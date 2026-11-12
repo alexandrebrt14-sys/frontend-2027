@@ -25,6 +25,10 @@ export const MEDIR = async ({ semFps = false } = {}) => {
   let vidros = 0;
   let transform3d = 0;
   let transformados = 0;
+  let fontesVariaveis = 0;
+  let mascaras = 0;
+  let filtros = 0;
+  let misturas = 0;
   let textoMenorPx = Infinity;
   const larguraTela = innerWidth;
   for (const el of document.querySelectorAll('body *')) {
@@ -47,6 +51,10 @@ export const MEDIR = async ({ semFps = false } = {}) => {
     if (s.backdropFilter && s.backdropFilter !== 'none') vidros++;
     if (s.transform !== 'none') transformados++;
     if (s.transform.includes('matrix3d') || s.perspective !== 'none' || s.transformStyle === 'preserve-3d') transform3d++;
+    if (s.fontVariationSettings && s.fontVariationSettings !== 'normal') fontesVariaveis++;
+    if ((s.clipPath && s.clipPath !== 'none') || (s.maskImage && s.maskImage !== 'none')) mascaras++;
+    if (s.filter !== 'none' && !s.filter.includes('drop-shadow')) filtros++;
+    if (s.mixBlendMode && s.mixBlendMode !== 'normal') misturas++;
   }
   const canvas = [...document.querySelectorAll('canvas')];
   // A canvas that already holds a WebGL context refuses a 2D one; probing with 2D never fakes WebGL.
@@ -67,7 +75,7 @@ export const MEDIR = async ({ semFps = false } = {}) => {
   const familia = (el) => getComputedStyle(el).fontFamily.split(',')[0].replace(/["']/g, '').trim();
   const titulos = [...document.querySelectorAll('h1, h2, h3')].filter(visivel);
   // A heading made of block children (a mark and a subtitle) is measured by its first block, not by the stack.
-  const linhasDe = (h) => { const alvo = [...h.children].find((c) => getComputedStyle(c).display === 'block') ?? h; const s = getComputedStyle(alvo); const lh = parseFloat(s.lineHeight) || parseFloat(s.fontSize) * 1.2; return Math.round(alvo.getBoundingClientRect().height / lh); };
+  const linhasDe = (h) => { const alvo = [...h.children].find((c) => getComputedStyle(c).display === 'block') ?? h; const s = getComputedStyle(alvo); const lh = parseFloat(s.lineHeight) || parseFloat(s.fontSize) * 1.2; const caixa = alvo.getBoundingClientRect().height - (parseFloat(s.paddingTop) || 0) - (parseFloat(s.paddingBottom) || 0) - (parseFloat(s.borderTopWidth) || 0) - (parseFloat(s.borderBottomWidth) || 0); return Math.round(caixa / lh); };
   const titulosLongos = titulos.filter((h) => linhasDe(h) > 2).length;
   const paragrafos = [...document.querySelectorAll('p')].filter((p) => visivel(p) && p.textContent.trim().length > 40);
   const justificados = paragrafos.filter((p) => getComputedStyle(p).textAlign === 'justify').length;
@@ -123,6 +131,47 @@ export const MEDIR = async ({ semFps = false } = {}) => {
     if (razao < 2.5) contrasteBaixo++;
   }
   const composicao = { sobrepostos, titulos: titulos.length, titulosLongos, paragrafos: paragrafos.length, justificados, hifenizados, medidaMedianaPx, paragrafoPx, fonteDeSistema, familiaTitulo, familiaTexto, textoCortado, blocosRolando, secoes, palavras, midiaVisivel, contrasteBaixo, textosMedidos };
+  // Vanguard techniques on screen (guide 44, fundamentos/assinatura.mjs): fixed WebGL scene, Rive,
+  // video, pinned narrative, virtual scroll, scroll theme, variable type, split text, transitions,
+  // snap, custom cursor, preloader, marquee, masks, sound and keyboard hints.
+  const vgScripts = [...document.scripts].map((s) => s.src).join(' ');
+  const vgCodigo = vgScripts + ' ' + [...document.querySelectorAll('script:not([src])')].map((s) => s.textContent).join('\n').slice(0, 1e6);
+  let vgCss = '';
+  for (const f of document.styleSheets) { try { for (const r of f.cssRules) vgCss += r.cssText + '\n'; } catch { /* folha de outra origem */ } }
+  const vgHtml = document.body.innerHTML.slice(0, 3e5);
+  const vgPreso = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) { const p = getComputedStyle(e).position; if (p === 'fixed' || p === 'sticky') return true; } return false; };
+  const vgTodos = [...document.querySelectorAll('body *')];
+  let vgFixos = 0;
+  for (const el of vgTodos.slice(0, 8000)) if (getComputedStyle(el).position === 'sticky') vgFixos++;
+  const vgSecoes = [...document.querySelectorAll('section, article')].filter((s) => s.getBoundingClientRect().height > 200);
+  const vgPrimeira = vgSecoes[0];
+  const vgUltima = vgSecoes[vgSecoes.length - 1];
+  const vgLuz = (el) => lum(fundoDe(el));
+  const tecnicas = {
+    cenaFixa: canvas.some((c) => { try { return c.getContext('2d') === null && vgPreso(c); } catch { return false; } }),
+    rive: !!window.rive || /rive/i.test(vgScripts) || !!document.querySelector('[data-rive], rive-player, canvas[class*="rive" i]'),
+    videos: [...document.querySelectorAll('video')].filter((v) => v.getBoundingClientRect().width >= 200).length,
+    fixos: vgFixos,
+    rolagemVirtual: !!(window.lenis || window.Lenis) || /lenis|locomotive-scroll/i.test(vgCodigo + document.documentElement.className) || (document.documentElement.scrollHeight <= innerHeight + 10 && vgTodos.length > 200 && canvas.length > 0),
+    temaPorRolagem: !!(vgPrimeira && vgUltima && vgPrimeira !== vgUltima && vgLuz(vgPrimeira) !== null && vgLuz(vgUltima) !== null && Math.abs(vgLuz(vgPrimeira) - vgLuz(vgUltima)) > 0.4),
+    fontesVariaveis,
+    textoDividido: document.querySelectorAll('[class*="word" i], [class*="char" i], [class*="split" i], [class*="line" i]').length,
+    viewTransitions: /view-transition|startViewTransition/.test(vgCss + vgCodigo),
+    snap: /scroll-snap-type/.test(vgCss),
+    cursor: /cursor:\s*none/.test(vgCss) || [...document.querySelectorAll('[class*="cursor" i]')].some((el) => { const s = getComputedStyle(el); return s.position === 'fixed' && s.pointerEvents === 'none'; }),
+    preloader: document.querySelectorAll('[class*="preload" i], [class*="loader" i], [id*="loader" i]').length,
+    letreiro: /marquee|ticker/i.test(vgCss + vgHtml) || (/translate(X|3d)\(-(50|100)%/.test(vgCss) && /infinite/.test(vgCss)),
+    mascaras, filtros, misturas,
+    som: document.querySelectorAll('audio').length > 0 || /AudioContext|howler/i.test(vgCodigo),
+    atalhos: document.querySelectorAll('kbd').length,
+    bibliotecas: Object.entries({
+      three: !!window.THREE || /three(\.module)?(\.min)?\.js|react-three/i.test(vgScripts),
+      gsap: !!window.gsap || /gsap|ScrollTrigger/i.test(vgCodigo),
+      motion: /framer-motion|motion\.dev|__framer|data-framer/i.test(vgCodigo + vgHtml),
+      lottie: !!window.lottie || /lottie/i.test(vgCodigo),
+      lenis: !!(window.lenis || window.Lenis) || /lenis/i.test(vgCodigo),
+    }).filter(([, v]) => v).map(([k]) => k),
+  };
   const fps = semFps ? null : await new Promise((ok) => {
     let n = 0;
     const t0 = performance.now();
@@ -144,6 +193,7 @@ export const MEDIR = async ({ semFps = false } = {}) => {
     imagensCarregadas,
     alturaPagina,
     composicao,
+    tecnicas,
     overflowHorizontal: document.documentElement.scrollWidth > larguraTela + 1,
     textoMenorPx: Number.isFinite(textoMenorPx) ? textoMenorPx : null,
     fps: fps === null ? null : Math.round(fps),

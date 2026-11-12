@@ -4,6 +4,7 @@
 // that covers the gaps left after review. Pure: no browser, no network, no disk writes ("Conselheiro não
 // executa"). Every number here is a target to push the site toward more power, never a gate.
 import { auditRenderedExuberance } from './algoritmos/qualidade/tela.mjs';
+import { signaturePlan } from './algoritmos/fundamentos/assinatura.mjs';
 import { loadTaxonomy, RAIZ, normalizar } from './taxonomia.mjs';
 import { tokensOf } from './waves.mjs';
 import { conversionAudit } from './algoritmos/layout/conversao.mjs';
@@ -141,7 +142,13 @@ export function diagnoseSite(captura) {
   // 7. Motion
   const mov = eixo('movimento');
   const scroll = qualquer((i) => i.cssModerno.scrollTimeline);
-  notas.movimento = limitar(mov * 55 + (scroll ? 20 : 0) + (qualquer((i) => i.stack.includes('gsap')) ? 10 : 0) + Math.min(15, total((i) => i.movimento.keyframes)));
+  const comAssinatura = telas.filter((t) => t.assinatura?.medido);
+  const temAssinatura = comAssinatura.some((t) => t.assinatura.assinaturas.length > 0);
+  const apoios = Math.max(0, ...comAssinatura.map((t) => t.assinatura.apoios.length));
+  const faltamAssinatura = [...new Set(comAssinatura.flatMap((t) => t.assinatura.faltam.map((f) => f.nome)))].slice(0, 3);
+  notas.movimento = limitar(mov * 55 + (scroll ? 20 : 0) + (qualquer((i) => i.stack.includes('gsap')) ? 10 : 0) + Math.min(15, total((i) => i.movimento.keyframes)) + (temAssinatura ? 10 : 0));
+  if (comAssinatura.length && !temAssinatura) achados.push(achado('movimento', 2, `nenhuma assinatura de movimento na tela (as referências de vanguarda usam ${faltamAssinatura.join(', ') || 'cena fixa, Rive, vídeo e narrativa fixa'})`, 'uma assinatura no herói escolhida por signaturePlan pelo perfil e pela ousadia, com reserva escrita (guia 44)', ['signaturePlan'], 4));
+  if (comAssinatura.length && temAssinatura && apoios < 2) achados.push(achado('movimento', 1, 'assinatura de movimento sem técnicas de apoio', 'duas a quatro técnicas das referências: fonte variável em movimento, transição de página, letreiro, máscaras (signaturePlan)', ['signaturePlan'], 2));
   if (mov < 0.5) achados.push(achado('movimento', 2, `pouco movimento em curso (eixo ${mov.toFixed(2)})`, 'assinatura com mola via linear(), entrada escalonada e número que conta', ['springEasing', 'staggerCss']));
   if (!scroll) achados.push(achado('movimento', 2, 'nenhuma animação guiada pela rolagem', 'revelação e parallax com animation-timeline: view()', ['scrollRevealCss']));
 
@@ -411,13 +418,12 @@ const OPCOES = {
   graficos: { 1: ['small-multiples', 'barras horizontais ordenadas'], 2: ['area-empilhada', 'small-multiples', 'sparkline dentro do KPI'], 3: ['streamgraph', 'mapa de calor por hora e dia', 'número-herói animado com sparkline'] },
   formatos: { 1: ['timeline', 'tree', 'flowchart'], 2: ['infographic', 'layers', 'funil', 'roadmap'], 3: ['exploded-view', 'iceberg', 'blueprint', 'canvas'] },
   molas: { 1: ['suave', 'firme'], 2: ['elastica', 'firme', 'pesada'], 3: ['explosiva', 'elastica'] },
-  assinaturas: { 1: ['número que conta', 'entrada escalonada'], 2: ['revelação pela rolagem', 'parallax de camadas', 'número que conta'], 3: ['morph do herói pela rolagem', 'cursor com rastro', 'texto que se monta letra a letra'] },
   plataforma: { 1: ['text-wrap: balance', 'container queries', 'color-mix()'], 2: ['View Transitions', 'scroll-driven animations', '@property', 'subgrid'], 3: ['anchor positioning', '@scope', 'View Transitions entre páginas', 'scroll-driven animations com view()'] },
 };
 
 // The free choices of a wave, drawn by seed and boldness (1 to 3). They vary the work without touching
 // what is fixed: areas, targets and gaps.
-export function freeChoices(wave, { ousadia = 2, semente = 0 } = {}) {
+export function freeChoices(wave, { ousadia = 2, semente = 0, perfil = 'landing' } = {}) {
   const o = Math.min(3, Math.max(1, Math.round(ousadia)));
   const rnd = seededRandom((semente + wave * 7919) >>> 0);
   const sorteio = (lista) => lista[Math.floor(rnd() * lista.length)];
@@ -438,8 +444,10 @@ export function freeChoices(wave, { ousadia = 2, semente = 0 } = {}) {
     escolhas = { grafico: de('graficos'), formato: de('formatos') };
     linhas = [`- Forma de gráfico alternativa a experimentar: ${escolhas.grafico} (\`chartForQuestion\`)`, `- Formato visual para um conteúdo explicativo: \`${escolhas.formato}\` (\`node src/cli.mjs formato --id ${escolhas.formato}\`)`];
   } else if (wave === 4) {
-    escolhas = { mola: de('molas'), assinatura: de('assinaturas') };
-    linhas = [`- Mola: \`${escolhas.mola}\` (\`node src/cli.mjs mola --tipo ${escolhas.mola}\`)`, `- Assinatura de movimento do herói: ${escolhas.assinatura}`];
+    // The hero signature and its supports come from the vanguard catalog (guide 44), by profile and seed.
+    const plano = signaturePlan({ perfil, ousadia: o, semente: (semente + 4 * 7919) >>> 0 });
+    escolhas = { mola: de('molas'), assinatura: plano.assinatura?.id ?? 'movimento-funcional', apoios: plano.apoios.map((a) => a.id) };
+    linhas = [`- Mola: \`${escolhas.mola}\` (\`node src/cli.mjs mola --tipo ${escolhas.mola}\`)`, ...plano.linhas, `- Plano completo: \`node src/cli.mjs assinatura --perfil ${plano.perfil} --ousadia ${o} --semente ${plano.semente}\``];
   } else if (wave === 5) {
     const lista = [...OPCOES.plataforma[o]];
     const a = lista.splice(Math.floor(rnd() * lista.length), 1)[0];
@@ -609,7 +617,7 @@ export function planEvolution(diag, { repo = null, mapa = null, referencias = []
       entrega: base.entrega,
       metas: metasPorArea.map(linhaMeta),
       metasPorArea,
-      escolhas: freeChoices(base.n, { ousadia, semente: seed }),
+      escolhas: freeChoices(base.n, { ousadia, semente: seed, perfil: diag.perfil }),
       foco: achados.reduce((s, a) => s + a.severidade, 0),
     };
     return { ...w, prompt: wavePrompt(w, { url: diag.url, repo, diag, mapa }) };

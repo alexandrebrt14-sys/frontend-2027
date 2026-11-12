@@ -34,7 +34,7 @@ Dois princípios: "Quem escreve não corrige a própria prova" (o veredito da wa
 3. **Decisões.** Resolva as decisões da wave na ordem, chamando a função indicada (importe de `src/algoritmos/index.mjs`) ou o comando de linha. Cada resultado alimenta a decisão seguinte: a paleta entra nos tokens, a escala no herói, o tamanho na peça.
 4. **Profundidade sob demanda.** Abra um guia de `orientacoes/<dominio>/` só quando a decisão pedir número ou receita que a skill não traz. Abra as receitas de `receitas/<dominio>/` só para copiar código pronto.
 5. **Geração.** Use `node src/cli.mjs gerar <categoria> --brief briefing.md --simular` para ver modelos e custo, e depois sem `--simular`. Ou implemente direto no projeto com a stack de `stacks/exuberante.json`.
-6. **Qualidade.** Feche com `node src/cli.mjs exuberancia <artefato>`, mirando 80 ou mais e nenhum sinal de cara de IA. Para HTML, rode também `node src/cli.mjs tela <url servida ou prévia>`, que captura 390 e 1440 px no Chromium e mede, antes da cor, a composição (sobreposição, título com mais de duas linhas, justificado, fonte de sistema, texto cortado, página-muro, mídia na tela) pelas faixas das dez referências, e depois cor viva, escala, profundidade, movimento e quadros por segundo. Meça no host de verdade (bundle, especificidade e tema), nunca com CSS solto. Use `auditar-css` e `auditar-svg` quando houver CSS ou SVG, e `auditButtonCss` e `auditButtonMarkup` quando houver botões. Aplique as sugestões; nada bloqueia.
+6. **Qualidade.** Feche com `node src/cli.mjs exuberancia <artefato>`, mirando 80 ou mais e nenhum sinal de cara de IA. Para HTML, rode também `node src/cli.mjs tela <url servida ou prévia>`, que captura 390 e 1440 px no Chromium e mede, antes da cor, a composição (sobreposição, título com mais de duas linhas, justificado, fonte de sistema, texto cortado, página-muro, mídia na tela) pelas faixas das dez referências de produto, depois cor viva, escala, profundidade, movimento e quadros por segundo, e por fim a assinatura: quais das 18 técnicas das dez referências de vanguarda a tela tem (`presentes`) e quais faltam, por uso nas referências. Meça no host de verdade (bundle, especificidade e tema), nunca com CSS solto. Use `auditar-css` e `auditar-svg` quando houver CSS ou SVG, e `auditButtonCss` e `auditButtonMarkup` quando houver botões. Aplique as sugestões; nada bloqueia.
 7. **Crítica com print, obrigatória.** Capture topo, meio e fim em 1440 e 390 px no host real e leia as capturas antes de abrir o PR; uma grade quebrada ou um título em quatro linhas não passa pela nota, passa pelo olho. Compare com o briefing, acrescente uma ousadia e retire um enfeite.
 
 ## Escolha da categoria quando o plano hesitar
@@ -57,6 +57,10 @@ As fronteiras ficam em `TAXONOMIA.md`. As mais comuns:
 ## Mapa
 
 `TAXONOMIA.md` (gerado de `taxonomia.json`) liga cada domínio às suas decisões, módulos, categorias, skill, guias e receitas.
+
+## Referências
+
+Duas famílias medidas no Chromium em 12/11/2026. Produto (Linear, Stripe, Anthropic, Vercel, Apple, Mercury, Supabase, Figma, A24, Booking) dá as faixas de composição: título de 34 a 64 px, 5 a 15 seções, 3 a 14 mil px, nenhuma tabela, fonte de marca. Vanguarda (Lusion, Unseen, basement.studio, Rive, Runway, Framer, Arc, Daylight, Dropbox Brand e Linear de novo) dá as 18 técnicas de assinatura e apoio de `TECNICAS`, com uso contado por referência. Uma página gerada fica dentro das faixas da primeira família e usa uma assinatura e dois a quatro apoios da segunda (`signaturePlan`, guia 44 de fundamentos); a wave 4 do `evoluir` recebe esse plano sorteado pela semente.
 
 ## Conversão
 

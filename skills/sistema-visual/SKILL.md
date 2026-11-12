@@ -65,6 +65,12 @@ Os tokens de tom valem para o texto: um verbo por rótulo, uma exclamação por 
 - `fontPairing({ tom, ousadia, disponiveis })` escolhe display, texto e mono; o que o host já carrega vence. Só fonte de sistema é lacuna de severidade 3; Inter nunca sozinha.
 - Parágrafo à esquerda, sem `hyphens: auto`, 60 a 75 caracteres por linha, 14 a 21 px: faixa das referências (guia 43 de qualidade).
 
+## Assinatura de vanguarda
+
+- `signaturePlan({ perfil, ousadia, semente, presentes })` escolhe a assinatura do herói (cena WebGL fixa, Rive, vídeo, narrativa fixa, tema por rolagem ou tipografia brutal) e dois a quatro apoios (fonte variável em movimento, título revelado por linha, transição de página, snap, letreiro, cursor, máscaras, som, atalhos) entre as 18 técnicas medidas nas referências de vanguarda (Lusion, Unseen, basement.studio, Rive, Runway, Framer, Arc, Daylight, Dropbox Brand, Linear), cada uma com peso, cuidado e reserva. `node src/cli.mjs assinatura --perfil landing --ousadia 3 --semente 7`; `--tecnicas` lista o catálogo.
+- O que a tela já tem fica e se aprofunda; o que entra respeita o perfil (nada de rolagem virtual, cursor ou abertura com progresso em painel, aplicativo ou leitura) e o orçamento de peso dos apoios.
+- `node src/cli.mjs tela <url>` devolve o eixo `assinatura` e a lista `faltam`, ordenada pelo uso nas referências. Guia 44 traz as dez medições e as regras; a receita `assinatura-de-vanguarda.md` traz o código de cada técnica.
+
 ## Profundidade
 
-`orientacoes/fundamentos/README.md`. Os principais são o 03 (tokens e CSS moderno), o 07 (movimento) e o 05 (ícones). Receitas: `receitas/fundamentos/`, com Tailwind, ícones e CSS moderno.
+`orientacoes/fundamentos/README.md`. Os principais são o 03 (tokens e CSS moderno), o 07 (movimento), o 44 (assinatura pelas referências de vanguarda) e o 05 (ícones). Receitas: `receitas/fundamentos/`, com Tailwind, ícones e CSS moderno.

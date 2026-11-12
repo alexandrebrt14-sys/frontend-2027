@@ -3,6 +3,7 @@
 // code. Input comes from src/adaptadores/navegador.mjs; the function is pure and never blocks.
 import { hexToOklab } from '../fundamentos/cor.mjs';
 import { FAIXAS } from './referencias.mjs';
+import { techniquesOnScreen, compareTechniques } from '../fundamentos/assinatura.mjs';
 
 const rgbParaHex = (rgb) => {
   const m = String(rgb).match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:[,\s/]+([\d.]+))?/i);
@@ -55,6 +56,18 @@ export function scoreComposition(m, { perfil = pageProfile(m), faixas = FAIXAS }
   return { pontos: Number(Math.max(0, 1 - perda).toFixed(2)), problemas, medido: true, perfil };
 }
 
+// Signature of motion on screen (guide 44): the techniques of the vanguard references that the
+// `tecnicas` block of MEDIR detects. Half the axis is having one signature (fixed WebGL scene, Rive,
+// video, pinned narrative, scroll theme, brutal type); the other half is up to four supports.
+export function scoreSignature(m, { perfil = pageProfile(m) } = {}) {
+  if (!m.tecnicas) return { pontos: 0, presentes: [], assinaturas: [], apoios: [], faltam: [], medido: false };
+  const fontes = (m.fontesPx ?? []).filter((x) => x > 0);
+  const presentes = techniquesOnScreen(m.tecnicas, { maiorFontePx: fontes.length ? Math.max(...fontes) : 0, transform3d: m.transform3d ?? 0, perfil });
+  const c = compareTechniques(presentes, { perfil: perfil === 'leitura' ? 'leitura' : 'landing', ousadia: 3 });
+  const pontos = Math.min(1, (c.temAssinatura ? 0.5 : 0) + Math.min(1, c.apoios.length / 4) * 0.5);
+  return { pontos: Number(pontos.toFixed(2)), presentes, assinaturas: c.assinaturas, apoios: c.apoios, faltam: c.ausentes.slice(0, 4), medido: true };
+}
+
 // Rendered metrics shape (all optional): { largura, cores: [{ cor, area }], fontesPx: [n],
 // sombras, vidros, transform3d, animacoes, scrollTimeline, viewTransition, canvas, webgl,
 // numerosVisiveis, overflowHorizontal, textoMenorPx, fps, alturaPagina, composicao }.
@@ -79,6 +92,7 @@ export function auditRenderedExuberance(m, { alvo = 60, perfil = pageProfile(m),
   // Reading pages: a 64 px title is full score (the references' top) and past 110 px it hurts.
   const escala = leitura ? Math.min(1, maior / faixas.h1Px[1]) * (maior > 110 ? 0.5 : 1) : Math.min(1, Math.max(maior / 120, razaoEscala / 8));
   const composicao = scoreComposition(m, { perfil, faixas });
+  const assinatura = scoreSignature(m, { perfil });
 
   const eixos = {
     cor: Math.min(1, matizesVivos / 3 * 0.6 + Math.min(1, areaViva / (leitura ? 0.12 : 0.25)) * 0.4),
@@ -88,11 +102,15 @@ export function auditRenderedExuberance(m, { alvo = 60, perfil = pageProfile(m),
     densidade: Math.min(1, (m.numerosVisiveis ?? 0) / 30),
     'render-rico': Math.min(1, ((m.canvas ?? 0) + 2 * (m.webgl ?? 0)) / 2),
     composicao: composicao.pontos,
+    ...(assinatura.medido ? { assinatura: assinatura.pontos } : {}),
   };
+  // The signature axis only enters when the capture measured the techniques; the other weights sum
+  // 100, so a capture without that block scores exactly as before.
   const PESOS = leitura
-    ? { cor: 12, escala: 10, profundidade: 8, movimento: 10, densidade: 2, 'render-rico': 2, composicao: 56 }
-    : { cor: 18, escala: 14, profundidade: 12, movimento: 14, densidade: 8, 'render-rico': 8, composicao: 26 };
-  let pontuacao = Object.entries(eixos).reduce((s, [k, v]) => s + v * PESOS[k], 0);
+    ? { cor: 12, escala: 10, profundidade: 8, movimento: 10, densidade: 2, 'render-rico': 2, composicao: 56, assinatura: 6 }
+    : { cor: 18, escala: 14, profundidade: 12, movimento: 14, densidade: 8, 'render-rico': 8, composicao: 26, assinatura: 12 };
+  const somaPesos = Object.keys(eixos).reduce((s, k) => s + PESOS[k], 0);
+  let pontuacao = (Object.entries(eixos).reduce((s, [k, v]) => s + v * PESOS[k], 0) / somaPesos) * 100;
 
   const problemas = [...composicao.problemas];
   if (m.overflowHorizontal) problemas.push(`rolagem horizontal em ${m.largura} px: algo passa da largura da tela`);
@@ -108,10 +126,13 @@ export function auditRenderedExuberance(m, { alvo = 60, perfil = pageProfile(m),
     densidade: 'poucos números visíveis: KPI com denominador e sparkline',
     'render-rico': 'nenhum canvas ou WebGL: um gráfico em canvas ou uma cena leve dá profundidade técnica',
     composicao: 'a composição falha antes da cor: resolva os problemas listados (sobreposição, títulos longos, justificado, fonte de sistema, página-muro) e meça de novo',
+    assinatura: assinatura.assinaturas.length
+      ? 'assinatura sem apoio: duas a quatro técnicas das referências de vanguarda (fonte variável em movimento, transição de página, letreiro, máscaras), por signaturePlan'
+      : `sem assinatura de movimento na tela; as referências de vanguarda usam ${assinatura.faltam.map((f) => `${f.nome} (${f.usoNasReferencias} refs)`).join(', ') || 'cena fixa, Rive, vídeo ou narrativa fixa'}: signaturePlan escolhe uma pelo perfil e pela ousadia`,
   };
   const sugestoes = Object.entries(eixos).filter(([, v]) => v < 0.5).sort((a, b) => a[1] - b[1]).map(([k]) => SUGESTOES[k]);
   const nivel = pontuacao >= 80 ? 'exuberante' : pontuacao >= alvo ? 'potente' : pontuacao >= 35 ? 'morno' : 'tímido';
-  return { largura: m.largura, perfil, pontuacao, nivel, eixos: Object.fromEntries(Object.entries(eixos).map(([k, v]) => [k, Number(v.toFixed(2))])), problemas, sugestoes };
+  return { largura: m.largura, perfil, pontuacao, nivel, eixos: Object.fromEntries(Object.entries(eixos).map(([k, v]) => [k, Number(v.toFixed(2))])), problemas, sugestoes, assinatura: assinatura.medido ? { medido: true, presentes: assinatura.presentes, assinaturas: assinatura.assinaturas, apoios: assinatura.apoios, faltam: assinatura.faltam } : { medido: false } };
 }
 
 // Interactive states (src/adaptadores/site.mjs, captureStates): each entry is

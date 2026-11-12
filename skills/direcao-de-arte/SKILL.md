@@ -18,7 +18,7 @@ Domínio `direcao`, sempre o primeiro do plano. Módulos: `src/algoritmos/direca
    - ousadia;
    - dados realistas.
 
-   Junte 3 a 5 referências de fora do algoritmo, os eixos fixos da marca e a frase de assinatura. Os padrões genéricos de `PADROES_PROIBIDOS` entram proibidos pelo nome.
+   Junte 3 a 5 referências de fora do algoritmo, os eixos fixos da marca e a frase de assinatura. As vinte referências medidas do repositório (`REFERENCIAS`: dez de produto para a composição, dez de vanguarda para o movimento) são o ponto de partida, cada uma com o que empresta. Os padrões genéricos de `PADROES_PROIBIDOS` entram proibidos pelo nome.
 2. **Papel das referências** (`referenceRoles`). Cada referência empresta uma dimensão (margens, luz, escala do título) e diz o que permanece próprio. Quando duas disputam a mesma dimensão, o conflito se resolve por dimensão.
 3. **Direção de arte** (`DECISOES_DIRECAO`, `SITUACOES_TESTE`). São três decisões: atmosfera e materialidade, sequência de conteúdo e papel da interação. A direção é testada em abertura, texto longo, agenda e confirmação, e não só na capa.
 4. **Imagem**, quando houver:

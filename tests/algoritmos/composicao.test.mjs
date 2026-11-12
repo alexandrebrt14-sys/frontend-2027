@@ -2,7 +2,7 @@
 // the reading display scale and the bento markup contract.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { REFERENCIAS, FAIXAS, faixasDeReferencia, compareWithReferences } from '../../src/algoritmos/qualidade/referencias.mjs';
+import { REFERENCIAS, FAIXAS, faixasDeReferencia, compareWithReferences, familiaDe } from '../../src/algoritmos/qualidade/referencias.mjs';
 import { auditRenderedExuberance, scoreComposition, pageProfile } from '../../src/algoritmos/qualidade/tela.mjs';
 import { displayScale, fontPairing, FONTES_DISPLAY } from '../../src/algoritmos/fundamentos/tipografia.mjs';
 import { bentoLayout, bentoCss, bentoHtml } from '../../src/algoritmos/layout/bento.mjs';
@@ -14,7 +14,7 @@ const muro = { sobrepostos: 28, titulos: 24, titulosLongos: 24, paragrafos: 104,
 const base = { largura: 1440, cores, fontesPx: [14, 76, 151], sombras: 6, vidros: 2, transform3d: 1, animacoes: 5, scrollTimeline: true, canvas: 1, webgl: 0, numerosVisiveis: 40, fps: 60 };
 
 test('faixas saem das sete referências medidas e deixam de fora os rótulos de seção', () => {
-  assert.equal(REFERENCIAS.filter((r) => r.medido).length, 7);
+  assert.equal(REFERENCIAS.filter((r) => r.medido && familiaDe(r) === 'produto').length, 7);
   assert.deepEqual(FAIXAS.h1Px, [34, 64]);
   assert.deepEqual(FAIXAS.h2Px, [28, 70]);
   assert.deepEqual(FAIXAS.pPx, [12, 21]);
