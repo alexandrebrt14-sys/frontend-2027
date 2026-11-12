@@ -31,9 +31,15 @@ Entrada normal: um link
   diagnosticar <url> [--paginas 5] [--json]  abre a página ou portal no Chromium, segue os links e
                                          diagnostica dez áreas (cor, tipografia, layout, fluxos, dados,
                                          movimento, profundidade, CSS moderno, desempenho, consistência)
-  evoluir <url> [--repo pasta] [--agente claude|codex] [--build cmd] [--publicar cmd] [--executar]
-                                         diagnóstico + plano fixo de 5 waves incrementais + rodada final;
-                                         com --executar roda o agente no repo, builda, publica e revisa
+  mapa <pasta> [--json]                  mapa factual do código: stack, scripts, rotas, componentes, tokens,
+                                         fontes, design system, git, lacunas e próximos passos (só leitura)
+  evoluir <url> [--repo pasta] [--agente claude|codex] [--build cmd] [--previa cmd] [--publicar cmd]
+          [--revisao url] [--producao-por-wave] [--referencias url,url] [--revisor codex] [--git cmd]
+          [--ousadia 1..3] [--semente n] [--executar]
+                                         mapa do repo + diagnóstico + plano fixo de 5 waves + rodada final;
+                                         com --executar roda o agente no repo, builda (dois reparos, depois
+                                         reverte), publica a prévia por wave e a produção uma vez no fim,
+                                         espera a sentinela e mede de novo. --revisor só quando o dono pedir.
 
 Entrada para agentes:
   waves "<pedido>" [--wave n] [--janela 24000] [--repo pasta] [--json]
@@ -93,6 +99,7 @@ const { positionals, values } = parseArgs({
     formato: { type: 'string' }, duracao: { type: 'string' }, camadas: { type: 'string' },
     genero: { type: 'string' }, promessa: { type: 'string' }, prova: { type: 'string' }, leitor: { type: 'string' },
     paginas: { type: 'string' }, agente: { type: 'string' }, build: { type: 'string' }, publicar: { type: 'string' }, executar: { type: 'boolean' }, revisao: { type: 'string' },
+    previa: { type: 'string' }, 'producao-por-wave': { type: 'boolean' }, referencias: { type: 'string' }, revisor: { type: 'string' }, git: { type: 'string' }, ousadia: { type: 'string' }, semente: { type: 'string' },
     wave: { type: 'string' }, janela: { type: 'string' }, repo: { type: 'string' }, larguras: { type: 'string' },
     brief: { type: 'string' }, simular: { type: 'boolean' }, teto: { type: 'string' }, saida: { type: 'string' },
   },
@@ -211,16 +218,34 @@ async function main() {
       const d = diagnoseSite(await captureSite(args[0], { maxPaginas: Number(values.paginas ?? 5) }));
       return imprimir(values.json ? d : diagnosisToMarkdown(d));
     }
+    case 'mapa': {
+      const { mapRepo, repoMapToMarkdown } = await import('./adaptadores/repositorio.mjs');
+      if (!args[0]) throw new Error('Informe a pasta do código: node src/cli.mjs mapa ../site');
+      const m = mapRepo(args[0]);
+      return imprimir(values.json ? m : repoMapToMarkdown(m));
+    }
     case 'evoluir': {
       const { captureSite } = await import('./adaptadores/site.mjs');
       const capturar = (alvo, pasta) => captureSite(alvo, { maxPaginas: Number(values.paginas ?? 5), pasta });
+      const referencias = (values.referencias ?? '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 3);
+      const ousadia = Number(values.ousadia ?? 2);
+      const semente = values.semente != null ? Number(values.semente) : null;
       if (!values.executar) {
-        const d = diagnoseSite(await capturar(args[0], join('saida', 'evolucao', new URL(args[0]).hostname, 'inicial')));
-        const p = planEvolution(d, { repo: values.repo ?? null });
-        return imprimir(values.json ? { diagnostico: d, plano: p } : diagnosisToMarkdown(d) + '\n' + evolutionToMarkdown(p));
+        const { mapRepo } = await import('./adaptadores/repositorio.mjs');
+        const base = join('saida', 'evolucao', new URL(args[0]).hostname);
+        const mapa = values.repo && existsSync(values.repo) ? mapRepo(values.repo) : null;
+        const refs = [];
+        for (const [i, ref] of referencias.entries()) refs.push(diagnoseSite(await capturar(ref, join(base, `referencia-${i + 1}`))));
+        const d = diagnoseSite(await capturar(args[0], join(base, 'inicial')));
+        const p = planEvolution(d, { repo: values.repo ?? null, mapa, referencias: refs, ousadia, semente });
+        return imprimir(values.json ? { mapa, diagnostico: d, plano: p } : diagnosisToMarkdown(d) + '\n' + evolutionToMarkdown(p));
       }
-      const r = await runEvolution({ url: args[0], urlRevisao: values.revisao ?? args[0], repo: values.repo ?? null, agente: values.agente ?? 'claude', build: values.build ?? null, publicar: values.publicar ?? null, executar: true, capturar, log: (m) => console.error(`> ${m}`) });
-      return imprimir({ inicial: r.inicial, final: r.final, gapsRestantes: r.gapsRestantes, pasta: r.pasta });
+      const r = await runEvolution({
+        url: args[0], urlRevisao: values.revisao ?? null, repo: values.repo ?? null, agente: values.agente ?? 'claude', revisor: values.revisor ?? null,
+        build: values.build ?? null, previa: values.previa ?? null, publicar: values.publicar ?? null, producaoPorWave: Boolean(values['producao-por-wave']), git: values.git ?? null,
+        referencias, ousadia, semente, executar: true, capturar, log: (m) => console.error(`> ${m}`),
+      });
+      return imprimir({ inicial: r.inicial, final: r.final, modo: r.modo, vereditos: r.vereditos, gapsRestantes: r.gapsRestantes, pasta: r.pasta });
     }
     case 'tela': {
       const { captureAndMeasure } = await import('./adaptadores/navegador.mjs');

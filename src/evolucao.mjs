@@ -1,9 +1,10 @@
 // Evolution from a link: diagnoses a page or portal captured in the browser (src/adaptadores/site.mjs),
-// scores ten areas, profiles the site and builds the fixed plan of five sequential, incremental waves
-// for vibecoding (Codex or Claude Code), plus a final round that covers the gaps left after review.
-// Pure: no browser, no network. Every number here is a target to push the site toward more power.
+// scores eleven areas, profiles the site, synthesizes the findings by common cause and builds the fixed
+// plan of five sequential, incremental waves for vibecoding (Codex or Claude Code), plus a final round
+// that covers the gaps left after review. Pure: no browser, no network, no disk writes ("Conselheiro não
+// executa"). Every number here is a target to push the site toward more power, never a gate.
 import { auditRenderedExuberance } from './algoritmos/qualidade/tela.mjs';
-import { loadTaxonomy, RAIZ } from './taxonomia.mjs';
+import { loadTaxonomy, RAIZ, normalizar } from './taxonomia.mjs';
 import { tokensOf } from './waves.mjs';
 import { conversionAudit } from './algoritmos/layout/conversao.mjs';
 
@@ -26,6 +27,11 @@ export const AREAS = {
   desempenho: { titulo: 'Desempenho percebido', dominio: 'qualidade', wave: 5 },
 };
 
+// Hours a finding of each area usually takes (1 token or CSS, 2 component, 4 structure, 8 data wiring).
+// Always an estimate, marked as such on every finding.
+const ESFORCO = { identidade: 2, tipografia: 2, consistencia: 4, layout: 4, fluxos: 4, conversao: 2, dados: 8, movimento: 2, profundidade: 4, cssModerno: 2, desempenho: 4 };
+export const META = 80;
+
 // Site profile decides what the third wave deepens: data, explanatory formats or media.
 export function profileSite(paginas) {
   const ins = paginas.map((p) => p.inspecao).filter(Boolean);
@@ -41,10 +47,10 @@ export function profileSite(paginas) {
   return { perfil, sinais: Object.fromEntries(Object.entries(sinais).map(([k, v]) => [k, Number(v.toFixed(1))])) };
 }
 
-const achado = (area, severidade, gap, recomendacao, funcoes = []) => ({ area, dominio: AREAS[area].dominio, wave: AREAS[area].wave, severidade, gap, recomendacao, funcoes });
+const achado = (area, severidade, gap, recomendacao, funcoes = [], esforco = ESFORCO[area]) => ({ area, dominio: AREAS[area].dominio, wave: AREAS[area].wave, severidade, gap, recomendacao, funcoes, esforco, esforcoEstimado: true, fonte: 'tela' });
 
-// Full diagnosis of a captured site: per-area score, findings with severity and the function that
-// answers each one, rendered score per page and width, stack and profile.
+// Full diagnosis of a captured site: per-area score, findings with severity, estimated effort and the
+// function that answers each one, rendered score per page and width, stack, profile and the synthesis.
 export function diagnoseSite(captura) {
   const paginas = captura.paginas.filter((p) => p.inspecao);
   const telas = paginas.flatMap((p) => p.telas.map((t) => ({ url: p.url, ...auditRenderedExuberance(t.metricas ?? {}), metricas: t.metricas ?? {} })));
@@ -70,7 +76,7 @@ export function diagnoseSite(captura) {
   notas.tipografia = limitar(Math.min(1, h1 / 120) * 60 + eixo('escala') * 25 + (soSistema ? 0 : 15));
   if (h1 < 96) achados.push(achado('tipografia', h1 < 60 ? 3 : 2, `título principal de ${Math.round(h1)} px`, 'escala display com herói de 120 a 168 px no desktop e tracking negativo', ['displayScale', 'textFitHero']));
   if (soSistema) achados.push(achado('tipografia', 2, `só fontes de sistema (${familias.slice(0, 3).join(', ')})`, 'fonte variável de marca para títulos, com eixo de peso animável', ['displayScale']));
-  if (!qualquer((i) => i.cssModerno.textWrap)) achados.push(achado('tipografia', 1, 'títulos sem text-wrap balance', 'text-wrap: balance nos títulos e pretty nos parágrafos', ['progressiveCss']));
+  if (!qualquer((i) => i.cssModerno.textWrap)) achados.push(achado('tipografia', 1, 'títulos sem text-wrap balance', 'text-wrap: balance nos títulos e pretty nos parágrafos', ['progressiveCss'], 1));
 
   // 3. Consistency across pages
   const variacaoH1 = desvio(ins.map((i) => i.tipografia.h1Px ?? 0));
@@ -82,7 +88,7 @@ export function diagnoseSite(captura) {
   const overflow = celular.filter((t) => t.metricas.overflowHorizontal).length;
   const gradeModerna = ['container', 'subgrid', 'has'].filter((k) => qualquer((i) => i.cssModerno[k])).length;
   notas.layout = limitar(55 + gradeModerna * 10 + eixo('profundidade') * 15 - overflow * 15);
-  if (overflow) achados.push(achado('layout', 3, `rolagem horizontal em ${overflow} página(s) no celular`, 'grade pelo contêiner e mídia com max-inline-size: 100%', ['bentoLayout']));
+  if (overflow) achados.push(achado('layout', 3, `rolagem horizontal em ${overflow} página(s) no celular`, 'grade pelo contêiner e mídia com max-inline-size: 100%', ['bentoLayout'], 2));
   if (gradeModerna < 2) achados.push(achado('layout', 2, 'grade sem container queries ou subgrid', 'bento de 12 colunas no painel e cartões que se adaptam ao contêiner', ['bentoLayout']));
 
   // 5. Navigation and flows
@@ -90,8 +96,8 @@ export function diagnoseSite(captura) {
   const viewTransition = qualquer((i) => i.cssModerno.viewTransition);
   notas.fluxos = limitar(60 + (viewTransition ? 15 : 0) + (qualquer((i) => i.estrutura.headerFixo) ? 10 : 0) - (navLinks > 12 ? 15 : 0) + Math.min(15, total((i) => i.estrutura.botoes) / 10));
   if (navLinks > 12) achados.push(achado('fluxos', 2, `${navLinks} destinos na navegação`, 'navegação por forma certa para o volume (mega menu ou paleta de comandos com estado na URL)', ['navForm', 'commandSearch']));
-  if (!viewTransition) achados.push(achado('fluxos', 2, 'troca de página sem transição', 'View Transitions entre páginas e entre estados do mesmo fluxo', ['progressiveCss']));
-  if (total((i) => i.estrutura.botoes) > 0) achados.push(achado('fluxos', 1, 'botões e chamadas sem hierarquia medida', 'oito níveis de hierarquia, dez estados e rótulo com verbo e objeto', ['buttonElement']));
+  if (!viewTransition) achados.push(achado('fluxos', 2, 'troca de página sem transição', 'View Transitions entre páginas e entre estados do mesmo fluxo', ['progressiveCss'], 2));
+  if (total((i) => i.estrutura.botoes) > 0) achados.push(achado('fluxos', 1, 'botões e chamadas sem hierarquia medida', 'oito níveis de hierarquia, dez estados e rótulo com verbo e objeto', ['buttonElement'], 2));
 
   // 5b. Conversion and communication (landing anatomy, CTAs, proof, speed as the audit sees it)
   const conv = ins.map((i) => conversionAudit(i));
@@ -99,7 +105,7 @@ export function diagnoseSite(captura) {
   const sugConv = [...new Set(conv.flatMap((c) => c.sugestoes.map((x) => (typeof x === 'string' ? x : x.sugestao ?? x.mensagem ?? JSON.stringify(x)))))];
   const eixosFracos = [...new Set(conv.flatMap((c) => Object.entries(c.eixos).filter(([, e]) => !e.semDados && e.pontos < 60).map(([k]) => k)))];
   if (eixosFracos.length) achados.push(achado('conversao', 2, `conversão fraca em ${eixosFracos.join(', ')}`, sugConv.slice(0, 3).join('; ') || 'anatomia da landing, CTAs posicionados e prova social', ['landingAnatomy', 'ctaPlan', 'socialProofPlan']));
-  achados.push(achado('conversao', 1, 'texto da tela sem auditoria de escrita', 'título com a promessa, botão com verbo e objeto, número amarrado; passar por auditCopy e headlineVariants', ['writingBrief', 'headlineVariants', 'ctaLabel']));
+  achados.push(achado('conversao', 1, 'texto da tela sem auditoria de escrita', 'título com a promessa, botão com verbo e objeto, número amarrado; passar por auditCopy e headlineVariants', ['writingBrief', 'headlineVariants', 'ctaLabel'], 1));
   if (!qualquer((i) => i.estrutura.formularios > 0 || i.estrutura.botoes > 3)) achados.push(achado('conversao', 2, 'nenhum caminho claro de conversão', 'CTA primário repetido, formulário curto ou WhatsApp e página de agradecimento', ['ctaPlan', 'formPlan', 'postConversion']));
 
   // 6. Data, charts and dashboards
@@ -109,7 +115,7 @@ export function diagnoseSite(captura) {
   notas.dados = limitar(40 + Math.min(30, graficos * 6) + eixo('densidade') * 20 + (qualquer((i) => i.stack.includes('echarts') || i.stack.includes('d3')) ? 10 : 0));
   if (numeros > 15 && graficos < 2) achados.push(achado('dados', 3, `${Math.round(numeros)} números por tela e ${graficos} gráfico(s)`, 'gráfico pela pergunta de quem lê, KPI com denominador e sparkline, tema ECharts da paleta', ['chartForQuestion', 'echartsTheme']));
   if (linhas > 50) achados.push(achado('dados', 2, `tabela com até ${linhas} linhas`, 'estratégia pela quantidade de linhas (virtualização, filtro e coluna fixa)', ['tableStrategy']));
-  if (graficos === 0) achados.push(achado('dados', 1, 'nenhum gráfico no site', 'ao menos um painel denso com small multiples ou um número-herói animado', ['chartForQuestion', 'bentoLayout']));
+  if (graficos === 0) achados.push(achado('dados', 1, 'nenhum gráfico no site', 'ao menos um painel denso com small multiples ou um número-herói animado', ['chartForQuestion', 'bentoLayout'], 4));
 
   // 7. Motion
   const mov = eixo('movimento');
@@ -122,7 +128,7 @@ export function diagnoseSite(captura) {
   const prof = eixo('profundidade');
   const rico = eixo('render-rico');
   notas.profundidade = limitar(prof * 50 + rico * 40 + (qualquer((i) => i.stack.includes('three')) ? 10 : 0));
-  if (prof < 0.5) achados.push(achado('profundidade', 2, 'tela chapada', 'sombra colorida, vidro com backdrop-filter e camadas com perspectiva', ['vividPalette']));
+  if (prof < 0.5) achados.push(achado('profundidade', 2, 'tela chapada', 'sombra colorida, vidro com backdrop-filter e camadas com perspectiva', ['vividPalette'], 2));
   if (rico < 0.5) achados.push(achado('profundidade', 1, 'sem canvas nem WebGL', 'uma cena leve no herói com tier e orçamento de quadro, carregada sob demanda', ['canvasTier', 'chooseRenderBackend']));
 
   // 9. Modern CSS and platform
@@ -142,11 +148,13 @@ export function diagnoseSite(captura) {
   notas.desempenho = limitar(100 - (lcp > 2500 ? Math.min(30, (lcp - 2500) / 100) : 0) - (cls > 0.1 ? 20 : 0) - (js > 400000 ? 15 : 0) - (modernas < 0.6 ? 15 : 0) - (fps && fps < 50 ? 15 : 0));
   if (lcp > 2500) achados.push(achado('desempenho', 2, `maior conteúdo aparece em ${Math.round(lcp)} ms`, 'herói com imagem prioritária em AVIF e o pesado carregado sob demanda', []));
   if (js > 400000) achados.push(achado('desempenho', 2, `${Math.round(js / 1024)} KB de JavaScript`, 'dividir por rota e carregar biblioteca pesada (3D, gráfico) só onde aparece', ['leakAudit']));
-  if (modernas < 0.6) achados.push(achado('desempenho', 1, `${Math.round(modernas * 100)}% das imagens em WebP ou AVIF`, 'imagens em AVIF ou WebP no tamanho exibido', []));
-  if (cls > 0.1) achados.push(achado('desempenho', 2, `deslocamento de layout de ${cls}`, 'reservar espaço de mídia e fontes com size-adjust', []));
+  if (modernas < 0.6) achados.push(achado('desempenho', 1, `${Math.round(modernas * 100)}% das imagens em WebP ou AVIF`, 'imagens em AVIF ou WebP no tamanho exibido', [], 2));
+  if (cls > 0.1) achados.push(achado('desempenho', 2, `deslocamento de layout de ${cls}`, 'reservar espaço de mídia e fontes com size-adjust', [], 2));
 
   const PESOS = { identidade: 13, tipografia: 11, consistencia: 5, layout: 11, fluxos: 9, conversao: 10, dados: 11, movimento: 11, profundidade: 9, cssModerno: 5, desempenho: 5 };
   const pontuacao = limitar(Object.entries(PESOS).reduce((s, [k, w]) => s + notas[k] * w, 0) / 100);
+  const ordenados = achados.sort((a, b) => b.severidade - a.severidade);
+  const sintese = synthesizeFindings(ordenados);
   return {
     url: captura.url,
     data: captura.data,
@@ -156,9 +164,119 @@ export function diagnoseSite(captura) {
     pontuacao,
     areas: Object.fromEntries(Object.keys(AREAS).map((k) => [k, { titulo: AREAS[k].titulo, nota: notas[k], wave: AREAS[k].wave }])),
     telas: telas.map((t) => ({ url: t.url, largura: t.largura, pontuacao: t.pontuacao, nivel: t.nivel })),
-    achados: achados.sort((a, b) => b.severidade - a.severidade),
+    achados: ordenados,
+    lacunas: ordenados,
+    sintese,
+    proximosPassos: sintese.proximosPassos,
   };
 }
+
+// ---------- synthesis: "junta repetidos, acha causas comuns e ordena por gravidade e esforço" ----------
+
+// Same area and same gap once normalized (numbers become #, accents dropped) count as one finding.
+const chaveDoGap = (a) => `${a.area}:${normalizar(a.gap).replace(/\d+([.,]\d+)?/g, '#').trim()}`;
+const razao = (a) => a.severidade / Math.max(1, a.esforco ?? 2);
+const ordenarAchados = (xs) => [...xs].sort((a, b) => razao(b) - razao(a) || b.severidade - a.severidade);
+const WAVE_DA_LACUNA = [
+  [/strict|typescript|tsconfig|build|publica|script|package\.json|framework|\.git|sem git|varredura/, 5],
+  [/token|oklch|hex|fonte/, 1],
+  [/design system|componente|rota/, 2],
+  [/stack exuberante|biblioteca/, 4],
+];
+
+// A gap of the repository map becomes a finding of area "repositorio", so it sits at the same table.
+export function repoGapToFinding(texto) {
+  const t = normalizar(texto);
+  return {
+    area: 'repositorio', dominio: 'codigo', wave: WAVE_DA_LACUNA.find(([re]) => re.test(t))?.[1] ?? 1,
+    severidade: /varredura|\.git|sem git/.test(t) ? 1 : 2, gap: texto, recomendacao: null, funcoes: [], esforco: 2, esforcoEstimado: true, fonte: 'repositorio',
+  };
+}
+
+// Fixed catalog of root causes: each one names the areas and gap words it gathers, the action that
+// resolves it and the functions of the library. The first cause that matches wins; "outros" takes the rest.
+export const CAUSAS = [
+  { id: 'tokens', titulo: 'Sistema de tokens ausente ou solto', acao: 'criar ou estender os tokens em oklch, um só arquivo que todas as páginas leem', funcoes: ['vividPalette', 'designTokensToTheme'], casa: [['identidade', /.*/], ['cssModerno', /color-?mix|oklch|property|layer|scope/], ['consistencia', /.*/], ['repositorio', /token|oklch|hex|tailwind/]] },
+  { id: 'tipografia', titulo: 'Escala tipográfica sem herói', acao: 'fonte variável de marca e escala display com herói de 120 a 168 px', funcoes: ['displayScale', 'textFitHero'], casa: [['tipografia', /.*/], ['repositorio', /fonte/]] },
+  { id: 'movimento', titulo: 'Sem camada de movimento', acao: 'assinatura de movimento com mola, entrada escalonada, rolagem animada e View Transitions', funcoes: ['springEasing', 'scrollRevealCss', 'staggerCss', 'progressiveCss'], casa: [['movimento', /.*/], ['fluxos', /transicao|view transition/], ['cssModerno', /scroll|view-?transition|animation/], ['repositorio', /movimento|gsap|motion/]] },
+  { id: 'render', titulo: 'Sem renderização rica', acao: 'camadas com sombra colorida e vidro, e uma cena leve no herói com tier e orçamento de quadro', funcoes: ['canvasTier', 'chooseRenderBackend', 'vividPalette'], casa: [['profundidade', /.*/], ['repositorio', /3d|three|cena/]] },
+  { id: 'navegacao', titulo: 'Navegação sem forma pelo volume', acao: 'navegação pela forma certa para o volume, hierarquia de botões e grade pelo contêiner', funcoes: ['navForm', 'commandSearch', 'buttonElement', 'bentoLayout'], casa: [['fluxos', /.*/], ['layout', /.*/], ['repositorio', /rota|design system|componente/]] },
+  { id: 'dados', titulo: 'Dados sem estratégia por volume', acao: 'gráfico pela pergunta, tabela pela quantidade de linhas e tema ECharts da paleta', funcoes: ['chartForQuestion', 'tableStrategy', 'echartsTheme'], casa: [['dados', /.*/]] },
+  { id: 'carregamento', titulo: 'Carregamento sem orçamento', acao: 'imagem prioritária em AVIF, biblioteca pesada sob demanda e espaço reservado para mídia e fontes', funcoes: ['leakAudit', 'platformAdoption'], casa: [['desempenho', /.*/], ['repositorio', /build|publica/]] },
+  { id: 'tipos', titulo: 'Stack sem contrato de tipos', acao: 'tsconfig por cenário com strict ligado', funcoes: ['tsconfigFor'], casa: [['repositorio', /strict|typescript|tsconfig/]] },
+  { id: 'conversao', titulo: 'Sem caminho de conversão', acao: 'anatomia da landing, CTAs posicionados, prova social e texto de tela auditado', funcoes: ['landingAnatomy', 'ctaPlan', 'socialProofPlan', 'auditCopy'], casa: [['conversao', /.*/]] },
+];
+const OUTROS = { id: 'outros', titulo: 'Outros', acao: 'tratar um a um os achados sem causa comum, pela ordem de gravidade', funcoes: [] };
+
+// Pure synthesis of findings (and, when given, the repository map's gaps): repeated findings merge,
+// common causes come from CAUSAS, everything is ordered by priority = gravity x occurrences / effort,
+// and the recommended next steps come out one per cause. Advice only, never a gate.
+export function synthesizeFindings(achados, { lacunasDoMapa = [] } = {}) {
+  const mesa = [...achados.map((a) => ({ ...a, fonte: a.fonte ?? 'tela' })), ...lacunasDoMapa.map(repoGapToFinding)];
+  // 1. Repeated findings become one, with occurrences and the pages they came from (when known).
+  const unicos = new Map();
+  let repetidos = 0;
+  for (const a of mesa) {
+    const k = chaveDoGap(a);
+    const paginas = a.paginas ?? (a.pagina ? [a.pagina] : []);
+    if (!unicos.has(k)) { unicos.set(k, { ...a, ocorrencias: a.ocorrencias ?? 1, paginas: [...paginas] }); continue; }
+    const u = unicos.get(k);
+    repetidos++;
+    u.ocorrencias += a.ocorrencias ?? 1;
+    u.paginas = [...new Set([...u.paginas, ...paginas])];
+    u.severidade = Math.max(u.severidade, a.severidade);
+    u.funcoes = [...new Set([...u.funcoes, ...(a.funcoes ?? [])])];
+  }
+  // 2. Common causes from the fixed catalog; what matches none goes to "outros".
+  const grupos = new Map(CAUSAS.map((c) => [c.id, []]));
+  const soltos = [];
+  for (const a of unicos.values()) {
+    const texto = normalizar(a.gap);
+    const causa = CAUSAS.find((c) => c.casa.some(([area, re]) => area === a.area && re.test(texto)));
+    (causa ? grupos.get(causa.id) : soltos).push(a);
+  }
+  const montar = (c, lista) => {
+    const filhos = ordenarAchados(lista);
+    const gravidade = Math.max(...filhos.map((a) => a.severidade));
+    const esforco = filhos.reduce((s, a) => s + (a.esforco ?? 2), 0);
+    const ocorrencias = filhos.reduce((s, a) => s + a.ocorrencias, 0);
+    const dosFilhos = [...new Set(filhos.flatMap((a) => a.funcoes))];
+    return {
+      id: c.id, titulo: c.titulo, acao: c.acao, achados: filhos,
+      areas: [...new Set(filhos.map((a) => a.area))],
+      waves: [...new Set(filhos.map((a) => a.wave))].sort((x, y) => x - y),
+      wave: Math.min(...filhos.map((a) => a.wave)),
+      gravidade, esforco, esforcoEstimado: true, ocorrencias,
+      prioridade: Number(((gravidade * ocorrencias) / Math.max(1, esforco)).toFixed(2)),
+      funcoes: dosFilhos.length ? dosFilhos : c.funcoes,
+    };
+  };
+  // 3. Causes by priority, then gravity; "outros" closes the list.
+  const causas = CAUSAS.filter((c) => grupos.get(c.id).length).map((c) => montar(c, grupos.get(c.id))).sort((a, b) => b.prioridade - a.prioridade || b.gravidade - a.gravidade);
+  if (soltos.length) causas.push(montar(OUTROS, soltos));
+  const proximosPassos = causas.map((c, i) => ({ ordem: i + 1, causa: c.id, titulo: c.titulo, wave: c.wave, passo: c.acao, funcao: c.funcoes[0] ?? null, lacunas: c.achados.length, ocorrencias: c.ocorrencias, gravidade: c.gravidade, esforco: c.esforco, prioridade: c.prioridade }));
+  return { causas, total: unicos.size, repetidosJuntados: repetidos, fontes: { tela: achados.length, repositorio: lacunasDoMapa.length }, proximosPassos };
+}
+
+const tituloDaArea = (a) => (a.area === 'repositorio' ? 'Repositório' : AREAS[a.area]?.titulo ?? a.area);
+const linhaAchado = (a, prefixo = '- ') => `${prefixo}[${'!'.repeat(a.severidade)}] **${tituloDaArea(a)}:** ${a.gap}${a.recomendacao ? `. ${a.recomendacao}` : ''}${a.funcoes?.length ? ` (${a.funcoes.map((f) => `\`${f}\``).join(', ')})` : ''}${a.ocorrencias > 1 ? ` · ${a.ocorrencias} ocorrências${a.paginas?.length ? ` em ${a.paginas.join(', ')}` : ''}` : ''}`;
+const linhaCausa = (c, nivel = '###') => `${nivel} ${c.titulo} · gravidade ${c.gravidade} · cerca de ${c.esforco} h (estimativa) · ${c.ocorrencias} ocorrência(s) · wave${c.waves.length > 1 ? 's' : ''} ${c.waves.join(', ')}`;
+const linhaPasso = (p) => `${p.ordem}. [wave ${p.wave}] ${p.passo}${p.funcao ? ` — \`${p.funcao}\`` : ''} · resolve ${p.lacunas} lacuna(s), gravidade ${p.gravidade}, cerca de ${p.esforco} h (estimativa)`;
+
+export function synthesisToMarkdown(s) {
+  return [
+    '## Lacunas',
+    '',
+    'Agrupadas por causa comum, da maior prioridade (gravidade vezes ocorrências, dividido pelo esforço estimado) para a menor; repetidos já juntados. A função que resolve vai entre crases.',
+    '',
+    ...(s.causas.length ? s.causas.flatMap((c) => [linhaCausa(c), '', ...c.achados.map((a) => linhaAchado(a)), '']) : ['- Nenhuma lacuna.', '']),
+    '## Próximos passos recomendados',
+    '',
+    ...(s.proximosPassos.length ? s.proximosPassos.map(linhaPasso) : ['- Nenhum passo pendente: aprofunde a ousadia.']),
+  ];
+}
+
+// ---------- the fixed plan ----------
 
 const WAVES = [
   { n: 1, titulo: 'Fundação visual: direção, cor e tipografia', dominios: ['direcao', 'fundamentos'], areas: ['identidade', 'tipografia', 'consistencia'], entrega: 'direção de arte em três decisões, tokens em oklch, escala display e fonte de marca aplicados ao site inteiro' },
@@ -169,15 +287,18 @@ const WAVES = [
 ];
 
 const TERCEIRA = { painel: ['dados'], aplicativo: ['dados', 'layout'], portal: ['dados', 'diagramas'], landing: ['dados', 'midia'] };
-const META = 80;
 
 // Decisions of a wave: functions named by the findings first, then the domain's own, up to `limite`.
-function decisoesDaWave(dominios, achados, taxonomia, limite) {
+// When the repository map already has a token file, wave 1 extends it instead of creating tokens anew.
+function decisoesDaWave(dominios, achados, taxonomia, limite, { wave = null, mapa = null } = {}) {
   const todas = dominios.flatMap((d) => taxonomia.dominios[d].decisoes.map((x) => ({ ...x, dominio: d })));
   const pedidas = new Set(achados.flatMap((a) => a.funcoes));
   const primeiro = todas.filter((x) => pedidas.has(x.funcao));
   const resto = todas.filter((x) => !pedidas.has(x.funcao));
-  return [...primeiro, ...resto].slice(0, Math.max(limite, primeiro.length)).map((x) => ({ dominio: x.dominio, decisao: x.decisao, funcao: x.funcao ?? null, cli: x.cli ? `node src/cli.mjs ${x.cli}` : null }));
+  const lista = [...primeiro, ...resto].slice(0, Math.max(limite, primeiro.length)).map((x) => ({ dominio: x.dominio, decisao: x.decisao, funcao: x.funcao ?? null, cli: x.cli ? `node src/cli.mjs ${x.cli}` : null }));
+  const tokens = tokensDoMapa(mapa);
+  if (wave === 1 && tokens) return lista.map((d) => (d.funcao === 'designTokensToTheme' ? { ...d, decisao: `Estender os tokens em \`${tokens}\` com a paleta de \`vividPalette\` e a escala de \`displayScale\`, sem criar outro arquivo` } : d));
+  return lista;
 }
 
 function leituraDaWave(dominios, taxonomia, janela) {
@@ -193,24 +314,179 @@ function leituraDaWave(dominios, taxonomia, janela) {
   return { ler: escolhidos, tokens };
 }
 
-// Vibecoding prompt for one wave, ready for Codex or Claude Code.
-export function wavePrompt(w, { url, repo, diag, frontend2027 = RAIZ }) {
+// ---------- what the repository map says to each wave ----------
+
+const tokensDoMapa = (mapa) => mapa?.designSystem?.tokens ?? mapa?.tokens?.principal ?? null;
+const nomeDaStack = (mapa) => {
+  const s = mapa?.stack ?? {};
+  return [s.framework && `${s.framework.nome} ${s.framework.versao ?? ''}`.trim(), s.estilo && `${s.estilo.nome} ${s.estilo.versao ?? ''}`.trim()].filter(Boolean);
+};
+
+// Wave 1: extend the tokens that exist, or create them once. Wave 2: the components follow the design system.
+export function tokensRule(mapa) {
+  const t = tokensDoMapa(mapa);
+  return t
+    ? `estenda os tokens em \`${t}\` com a paleta de \`vividPalette\` e a escala de \`displayScale\`; não crie outro arquivo`
+    : 'crie os tokens com `designTokensToTheme`, num só arquivo importado no layout raiz';
+}
+export function componentsRule(mapa) {
+  const ds = mapa?.designSystem ?? {};
+  if (ds.nome && ds.nome !== 'próprio') return `re-estilize os componentes de \`${ds.nome}\` pelos tokens, sem trocar a biblioteca`;
+  if (ds.nome === 'próprio') return `evolua os componentes em \`${ds.pastaUi ?? 'ui/'}\``;
+  return 'monte os componentes pela stack exuberante (shadcn sobre Base UI)';
+}
+function regraDaStack(mapa) {
+  if (!mapa) return 'Respeite a stack que existe.';
+  const nomes = nomeDaStack(mapa);
+  return `Respeite a stack${nomes.length ? ` (${nomes.join(' com ')})` : ' que existe'}: ${tokensRule(mapa)}.`;
+}
+
+// Six lines of the map for waves 2 to 5 (and the final round), so the window stays for the work.
+export function shortRepoMap(mapa) {
+  const s = mapa.stack ?? {};
+  const nomes = nomeDaStack(mapa);
+  const ts = s.typescript?.presente ? `TypeScript${s.typescript.strict ? ' strict' : ''}` : 'sem TypeScript';
+  const t = tokensDoMapa(mapa);
+  const principal = mapa.tokens?.arquivos?.find((a) => a.arquivo === t);
+  const r = mapa.rotas ?? {};
+  const c = mapa.componentes ?? {};
+  const ds = mapa.designSystem ?? {};
+  return [
+    `- Stack: ${nomes.length ? nomes.join(' · ') : 'framework não encontrado'} · ${ts}`,
+    `- Tokens: ${t ? `${t}${principal ? ` (${principal.propriedades} propriedades)` : ''}` : 'nenhum arquivo de tokens: use o que a wave 1 criou'}`,
+    `- Rotas: ${r.total ?? 0}${r.tipo ? ` (${r.tipo} em ${r.pasta})` : ''}`,
+    `- Componentes: ${c.total ?? 0}${c.pastas?.length ? `, mais em ${c.pastas[0].pasta}` : ''} · design system: ${ds.nome ?? 'não encontrado'}`,
+    `- Build: ${mapa.scripts?.build ?? 'não encontrado'} · publicar: ${mapa.scripts?.publicar ?? 'não encontrado'}`,
+    '- Mapa completo em mapa-do-repo.md na pasta de saída.',
+  ].join('\n');
+}
+
+const linhaMeta = (m) => (m.melhorReferencia != null
+  ? `${m.titulo}: sua nota ${m.nota}, melhor referência ${m.melhorReferencia}, meta ${m.meta} ou mais`
+  : `${m.titulo}: de ${m.nota} para ${m.meta} ou mais`);
+
+// ---------- free choices: rules fit on one screen, the rest is open space ----------
+
+// Deterministic generator (mulberry32): the same seed gives the same choices, so a run can be repeated.
+export const seededRandom = (semente) => {
+  let a = semente >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+export const newSeed = () => Math.floor(Math.random() * 2 ** 31);
+
+// Options per boldness: 1 stays safe, 2 is the house default, 3 goes to the edge.
+const OPCOES = {
+  esquemas: { 1: ['analoga', 'analoga-ampla', 'complementar'], 2: ['triade', 'complementar-dividido', 'tetrade', 'complementar'], 3: ['neon', 'tetrade', 'triade', 'complementar-dividido'] },
+  razoes: { 1: ['terca-maior', 'quarta-justa'], 2: ['aurea', 'quinta-justa', 'sexta-menor'], 3: ['aurea', 'oitava', 'sexta-maior'] },
+  tendencias: { 1: ['microinteracoes-orientadoras', 'interfaces-calmas-densas', 'tipografia-cinetica-variavel'], 2: ['tipografia-cinetica-variavel', 'gradientes-atmosfericos', 'vidro-funcional'], 3: ['rolagem-narrativa-3d', 'tipografia-cinetica-variavel', 'gradientes-atmosfericos'] },
+  herois: { 1: ['título à esquerda e mídia à direita', 'título centralizado com mídia abaixo'], 2: ['herói de tela inteira com mídia ao fundo', 'bento com o título na célula maior', 'título à esquerda e mídia à direita'], 3: ['herói de tela inteira com cena 3D', 'título em escala display na largura toda, mídia atravessando a dobra', 'bento assimétrico com o título em duas células'] },
+  ctas: { 1: ['CTA no herói e no fim da página'], 2: ['CTA no herói, no meio e no fim, com barra fixa no celular'], 3: ['CTA no herói, a cada duas telas e em barra fixa; o mesmo destino em todos'] },
+  graficos: { 1: ['small-multiples', 'barras horizontais ordenadas'], 2: ['area-empilhada', 'small-multiples', 'sparkline dentro do KPI'], 3: ['streamgraph', 'mapa de calor por hora e dia', 'número-herói animado com sparkline'] },
+  formatos: { 1: ['timeline', 'tree', 'flowchart'], 2: ['infographic', 'layers', 'funil', 'roadmap'], 3: ['exploded-view', 'iceberg', 'blueprint', 'canvas'] },
+  molas: { 1: ['suave', 'firme'], 2: ['elastica', 'firme', 'pesada'], 3: ['explosiva', 'elastica'] },
+  assinaturas: { 1: ['número que conta', 'entrada escalonada'], 2: ['revelação pela rolagem', 'parallax de camadas', 'número que conta'], 3: ['morph do herói pela rolagem', 'cursor com rastro', 'texto que se monta letra a letra'] },
+  plataforma: { 1: ['text-wrap: balance', 'container queries', 'color-mix()'], 2: ['View Transitions', 'scroll-driven animations', '@property', 'subgrid'], 3: ['anchor positioning', '@scope', 'View Transitions entre páginas', 'scroll-driven animations com view()'] },
+};
+
+// The free choices of a wave, drawn by seed and boldness (1 to 3). They vary the work without touching
+// what is fixed: areas, targets and gaps.
+export function freeChoices(wave, { ousadia = 2, semente = 0 } = {}) {
+  const o = Math.min(3, Math.max(1, Math.round(ousadia)));
+  const rnd = seededRandom((semente + wave * 7919) >>> 0);
+  const sorteio = (lista) => lista[Math.floor(rnd() * lista.length)];
+  const de = (k) => sorteio(OPCOES[k][o]);
+  let escolhas = {};
+  let linhas = [];
+  if (wave === 1) {
+    escolhas = { matiz: Math.floor(rnd() * 360), esquema: de('esquemas'), razao: de('razoes'), tendencia: de('tendencias') };
+    linhas = [
+      `- Paleta: matiz ${escolhas.matiz} graus, esquema \`${escolhas.esquema}\` (\`node src/cli.mjs vibrante --matiz ${escolhas.matiz} --esquema ${escolhas.esquema} --vars\`)`,
+      `- Escala display: razão \`${escolhas.razao}\` (\`node src/cli.mjs display --razao ${escolhas.razao} --vars\`)`,
+      `- Tendência de 2026 para experimentar: \`${escolhas.tendencia}\` (\`trendMenu\`)`,
+    ];
+  } else if (wave === 2) {
+    escolhas = { heroi: de('herois'), cta: de('ctas') };
+    linhas = [`- Forma do herói: ${escolhas.heroi} (\`heroSpec\`)`, `- Posição dos CTAs: ${escolhas.cta} (\`ctaPlan\`)`];
+  } else if (wave === 3) {
+    escolhas = { grafico: de('graficos'), formato: de('formatos') };
+    linhas = [`- Forma de gráfico alternativa a experimentar: ${escolhas.grafico} (\`chartForQuestion\`)`, `- Formato visual para um conteúdo explicativo: \`${escolhas.formato}\` (\`node src/cli.mjs formato --id ${escolhas.formato}\`)`];
+  } else if (wave === 4) {
+    escolhas = { mola: de('molas'), assinatura: de('assinaturas') };
+    linhas = [`- Mola: \`${escolhas.mola}\` (\`node src/cli.mjs mola --tipo ${escolhas.mola}\`)`, `- Assinatura de movimento do herói: ${escolhas.assinatura}`];
+  } else if (wave === 5) {
+    const lista = [...OPCOES.plataforma[o]];
+    const a = lista.splice(Math.floor(rnd() * lista.length), 1)[0];
+    const b = lista.splice(Math.floor(rnd() * lista.length), 1)[0];
+    escolhas = { plataforma: [a, b] };
+    linhas = [`- Dois recursos de plataforma para experimentar com reserva (@supports): ${a} e ${b} (\`progressiveCss\`)`];
+  }
+  return { wave, ousadia: o, semente, escolhas, linhas };
+}
+
+const LIMITES = { lacunas: 8, licoes: 5, parecer: 20, mapaCurto: 6, mapaCompleto: 40, passagem: 5 };
+const dataCurta = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`; };
+export const lessonLine = (l) => `[${l.tipo}] wave ${l.wave}${l.data ? `, ${dataCurta(l.data)}` : ''}: ${l.texto}${l.prova ? ` (${l.prova})` : ''}${l.ocorrencias > 1 ? ` · ${l.ocorrencias} vezes` : ''}`;
+
+// Vibecoding prompt for one wave, ready for Codex or Claude Code. The executor implements; the diagnosis
+// (and the reviewer, when there is one) judges: "Quem escreve não corrige a própria prova". Rules fit on
+// one screen (8 gaps, 5 lessons, 20 lines of review, 6 lines of map outside wave 1); the rest is free.
+export function wavePrompt(w, { url, repo, diag, mapa = null, parecer = null, licoes = [], passagem = null, sentinela = null, escolhas = w.escolhas ?? null, frontend2027 = RAIZ }) {
+  let restantes = 0;
+  let lacunas;
+  if (w.sintese?.causas?.length) {
+    let cota = LIMITES.lacunas;
+    lacunas = w.sintese.causas.flatMap((c) => {
+      if (cota <= 0) { restantes += c.achados.length; return []; }
+      const mostrar = c.achados.slice(0, cota);
+      restantes += c.achados.length - mostrar.length;
+      cota -= mostrar.length;
+      return [`- **${c.titulo}** (gravidade ${c.gravidade}, cerca de ${c.esforco} h estimadas):`, ...mostrar.map((a) => `  ${linhaAchado(a, '- ').replace(/\*\*[^*]+\*\* /, '')}${a.fonte === 'repositorio' ? ' [repositório]' : ''}`)];
+    });
+  } else {
+    lacunas = w.achados.slice(0, LIMITES.lacunas).map((a) => `- [${'!'.repeat(a.severidade)}] ${a.gap}: ${a.recomendacao}${a.funcoes.length ? ` (${a.funcoes.map((f) => `\`${f}\``).join(', ')})` : ''}`);
+    restantes = Math.max(0, w.achados.length - LIMITES.lacunas);
+  }
+  if (restantes) lacunas.push(`- (+${restantes} lacuna(s) no plano.json, fora do prompt para não pesar)`);
+  const vigentes = [...licoes].filter((l) => l.vigente !== false).sort((a, b) => String(b.data).localeCompare(String(a.data))).slice(0, LIMITES.licoes);
+  const mapaNoPrompt = mapa ? (w.wave === 1 ? mapa.resumo.replace(/^## /gm, '### ').split('\n').slice(0, LIMITES.mapaCompleto) : shortRepoMap(mapa).split('\n').slice(0, LIMITES.mapaCurto)) : [];
   const linhas = [
     `# Wave ${w.wave} de ${w.final ? 'fechamento' : '5'}: ${w.titulo}`,
     '',
     `Site: ${url}${repo ? ` · código em ${repo}` : ''}`,
     `Missão: exuberância e profundidade tecnológica em visual, layout e design. Na dúvida entre conter e ousar, ouse. Texto visível em português do Brasil com acentuação completa: conclusão na frente, título com a promessa em até 12 palavras, número amarrado a base e comparação, botão com verbo e objeto, sem adjetivo vazio (passe o texto por auditCopy).`,
+    'Você executa o plano desta wave; não replaneje, não mude as metas nem as áreas. Quem julga a wave é o diagnóstico e, quando houver, o revisor.',
     `Biblioteca de decisões: ${frontend2027} (rode os comandos de lá com node src/cli.mjs; importe funções de src/algoritmos/index.mjs).`,
     '',
-    w.wave > 1 ? `Antes de começar, leia RESUMO-WAVE-${w.wave - 1}.md na raiz do projeto: preserve o que as waves anteriores entregaram e construa por cima.` : `Estado de partida: nota geral ${diag.pontuacao} de 100, perfil ${diag.perfil}, stack ${diag.stack.join(', ') || 'não detectada'}. Respeite a stack que existe.`,
+    w.wave > 1 ? `Antes de começar, leia RESUMO-WAVE-${w.wave - 1}.md na raiz do projeto: preserve o que as waves anteriores entregaram e construa por cima.` : `Estado de partida: nota geral ${diag.pontuacao} de 100, perfil ${diag.perfil}, stack ${diag.stack.join(', ') || 'não detectada'}. ${regraDaStack(mapa)}`,
+    ...(w.wave === 2 && mapa ? [`Componentes: ${componentsRule(mapa)}.`] : []),
+    ...(mapa ? ['', w.wave === 1 ? '## Mapa do repositório' : '## Mapa do repositório (resumo)', '', ...mapaNoPrompt] : []),
+    ...(passagem && (passagem.proxima?.length || passagem.naoFuncionou?.length) ? [
+      '', '## Passagem da wave anterior', '',
+      ...(passagem.proxima?.length ? ['O que ficou para a próxima:', ...passagem.proxima.slice(0, LIMITES.passagem).map((x) => `- ${x}`)] : []),
+      ...(passagem.naoFuncionou?.length ? ['O que não funcionou:', ...passagem.naoFuncionou.slice(0, LIMITES.passagem).map((x) => `- ${x}`)] : []),
+    ] : []),
+    ...(parecer ? ['', '## Parecer do revisor da wave anterior', '', ...parecer.trim().split('\n').slice(0, LIMITES.parecer)] : []),
+    ...(vigentes.length ? ['', '## Lições deste site', '', 'Leve em conta; nada aqui reprova a wave.', ...vigentes.map((l) => `- ${lessonLine(l)}`)] : []),
     '',
-    '## O que corrigir, do mais grave ao mais leve',
+    '## Lacunas, do mais grave ao mais leve',
     '',
-    ...(w.achados.length ? w.achados.map((a) => `- [${'!'.repeat(a.severidade)}] ${a.gap}: ${a.recomendacao}${a.funcoes.length ? ` (${a.funcoes.map((f) => `\`${f}\``).join(', ')})` : ''}`) : ['- Nenhum gap grave nesta etapa: aprofunde a ousadia das decisões abaixo.']),
+    ...(lacunas.length ? lacunas : ['- Nenhum gap grave nesta etapa: aprofunde a ousadia das decisões abaixo.']),
     '',
     '## Decisões, em ordem',
     '',
     ...w.decisoes.map((d, i) => `${i + 1}. ${d.decisao}${d.funcao ? ` — \`${d.funcao}\`` : ''}${d.cli ? ` — \`${d.cli}\`` : ''}`),
+    ...(escolhas?.linhas?.length ? [
+      '', `## Escolhas livres desta wave (ousadia ${escolhas.ousadia}, semente ${escolhas.semente})`, '',
+      ...escolhas.linhas,
+      '', 'O que é fixo: as áreas, as metas e as lacunas. O que é livre: as escolhas acima e tudo o que não contraria a stack existente. Na dúvida entre conter e ousar, ouse; com ousadia 3, surpreenda.',
+    ] : []),
+    ...(w.final && w.proximosPassos?.length ? ['', '## Próximos passos recomendados', '', ...w.proximosPassos.map(linhaPasso)] : []),
     '',
     `## Leia só isto (cerca de ${w.carregar.tokens.toLocaleString('pt-BR')} tokens)`,
     '',
@@ -221,76 +497,204 @@ export function wavePrompt(w, { url, repo, diag, frontend2027 = RAIZ }) {
     `- Entrega: ${w.entrega}.`,
     ...w.metas.map((m) => `- ${m}`),
     `- Rode o build do projeto e corrija o que quebrar. Mude o código de verdade em todas as páginas afetadas, não só na primeira.`,
-    `- Ao terminar, grave RESUMO-WAVE-${w.wave}.md (até 10 linhas: decisões, valores escolhidos, arquivos tocados) e faça um commit com a mensagem "wave ${w.wave}: ${w.titulo}".`,
+    ...(sentinela ? [`- Inclua <meta name="frontend-2027-wave" content="${sentinela}"> no <head> do layout raiz (ou no index.html de um site estático): é assim que o orquestrador confirma que a publicação chegou antes de medir.`] : []),
+    `- Ao terminar, preencha RESUMO-WAVE-${w.wave}.md, que já existe na raiz do projeto com os cabeçalhos fixos (${SECOES_RESUMO.slice(0, 5).join('; ')}), sem mudar os títulos e em até 10 linhas nas quatro primeiras seções; a seção Medida é do orquestrador. Depois faça um commit com a mensagem "wave ${w.wave}: ${w.titulo}".`,
   ];
   return linhas.join('\n') + '\n';
 }
 
-// The fixed plan: five sequential, incremental waves chosen from the diagnosis.
-export function planEvolution(diag, { repo = null, janela = 28000, limite = 7, taxonomia = loadTaxonomy() } = {}) {
+// ---------- the handoff summary with fixed headings ----------
+
+export const SECOES_RESUMO = ['Decisões tomadas', 'Valores escolhidos', 'Arquivos tocados', 'O que ficou para a próxima', 'O que não funcionou', 'Medida'];
+const CHAVES_RESUMO = { 'decisoes tomadas': 'decisoes', 'valores escolhidos': 'valores', 'arquivos tocados': 'arquivos', 'o que ficou para a proxima': 'proxima', 'o que nao funcionou': 'naoFuncionou', medida: 'medida' };
+
+// The skeleton the orchestrator writes before the executor runs; the executor fills it without renaming.
+export function summarySkeleton(wave, titulo = '') {
+  return [
+    `# RESUMO-WAVE-${wave}${titulo ? `: ${titulo}` : ''}`,
+    '',
+    'Preencha as seções sem mudar os títulos, em até 10 linhas nas quatro primeiras. "O que não funcionou" pode ficar em branco; "Medida" é preenchida pelo orquestrador.',
+    '',
+    ...SECOES_RESUMO.flatMap((s) => [`## ${s}`, '', '']),
+  ].join('\n');
+}
+
+// Reads a filled summary by its headings. Lines of "Medida" come back as one text.
+export function parseSummary(texto) {
+  const r = { decisoes: [], valores: [], arquivos: [], proxima: [], naoFuncionou: [], medida: '' };
+  if (!texto) return r;
+  let atual = null;
+  for (const linha of texto.replace(/\r\n/g, '\n').split('\n')) {
+    const h = linha.match(/^##\s+(.+?)\s*$/);
+    if (h) { atual = CHAVES_RESUMO[normalizar(h[1]).trim()] ?? null; continue; }
+    const t = linha.trim();
+    if (!atual || !t || t.startsWith('#')) continue;
+    if (atual === 'medida') r.medida += (r.medida ? '\n' : '') + t;
+    else r[atual].push(t.replace(/^[-*]\s+|^\d+\.\s+/, ''));
+  }
+  return r;
+}
+
+// Writes the summary back with the same headings, after the orchestrator completed files and measure.
+export function renderSummary(wave, p, titulo = '') {
+  const bloco = (nome, linhas) => [`## ${nome}`, '', ...linhas.map((l) => `- ${l}`), ''];
+  return [
+    `# RESUMO-WAVE-${wave}${titulo ? `: ${titulo}` : ''}`,
+    '',
+    ...bloco('Decisões tomadas', p.decisoes ?? []),
+    ...bloco('Valores escolhidos', p.valores ?? []),
+    ...bloco('Arquivos tocados', p.arquivos ?? []),
+    ...bloco('O que ficou para a próxima', p.proxima ?? []),
+    ...bloco('O que não funcionou', p.naoFuncionou ?? []),
+    '## Medida',
+    '',
+    p.medida || '',
+    '',
+  ].join('\n');
+}
+
+// References (competitors or sites to beat), up to three: per-area scores and the best one per area.
+export function compareReferences(referencias = []) {
+  const refs = referencias.slice(0, 3).map((r) => ({ url: r.url, pontuacao: r.pontuacao, areas: Object.fromEntries(Object.keys(AREAS).map((k) => [k, r.areas?.[k]?.nota ?? null])) }));
+  const melhorReferencia = Object.fromEntries(Object.keys(AREAS).map((k) => {
+    const notas = refs.map((r) => r.areas[k]).filter((n) => n != null);
+    return [k, notas.length ? Math.max(...notas) : null];
+  }));
+  return { referencias: refs, melhorReferencia };
+}
+// Target of an area: 80 or the best reference plus five; without references, 80 or the current score plus ten.
+const metaDaArea = (nota, melhor, { semReferencia = (n) => Math.max(META, n + 10) } = {}) => (melhor != null ? Math.max(META, melhor + 5) : semReferencia(nota));
+
+// The fixed plan: five sequential, incremental waves in the natural order of the frontend (direction,
+// structure, data, motion, code). The order and the domains never change; the diagnosis, the repository
+// map, the references, the seed and the boldness only change the content of each wave.
+export function planEvolution(diag, { repo = null, mapa = null, referencias = [], ousadia = 2, semente = null, janela = 28000, limite = 7, taxonomia = loadTaxonomy() } = {}) {
+  const comparacao = compareReferences(referencias);
+  const lacunasRepo = (mapa?.lacunas ?? []).map(repoGapToFinding);
+  const seed = semente ?? newSeed();
   const waves = WAVES.map((base) => {
     const dominios = base.n === 3 ? TERCEIRA[diag.perfil] ?? ['dados'] : base.dominios;
     const achados = diag.achados.filter((a) => base.areas.includes(a.area) || (base.n === 3 && dominios.includes(a.dominio) && a.wave === 3));
-    const metas = base.areas.map((a) => `${AREAS[a].titulo}: de ${diag.areas[a].nota} para ${Math.max(META, diag.areas[a].nota + 10)} ou mais`);
+    const metasPorArea = base.areas.map((a) => ({ area: a, titulo: AREAS[a].titulo, nota: diag.areas[a].nota, melhorReferencia: comparacao.melhorReferencia[a], meta: metaDaArea(diag.areas[a].nota, comparacao.melhorReferencia[a]) }));
     const w = {
       wave: base.n,
       titulo: base.n === 3 && diag.perfil !== 'painel' ? `${base.titulo} (perfil ${diag.perfil})` : base.titulo,
       dominios,
       areas: base.areas,
       achados,
-      decisoes: decisoesDaWave(dominios, achados, taxonomia, limite),
+      sintese: synthesizeFindings(achados, { lacunasDoMapa: lacunasRepo.filter((l) => l.wave === base.n).map((l) => l.gap) }),
+      decisoes: decisoesDaWave(dominios, achados, taxonomia, limite, { wave: base.n, mapa }),
       carregar: leituraDaWave(dominios, taxonomia, janela),
       entrega: base.entrega,
-      metas,
+      metas: metasPorArea.map(linhaMeta),
+      metasPorArea,
+      escolhas: freeChoices(base.n, { ousadia, semente: seed }),
       foco: achados.reduce((s, a) => s + a.severidade, 0),
     };
-    return { ...w, prompt: wavePrompt(w, { url: diag.url, repo, diag }) };
+    return { ...w, prompt: wavePrompt(w, { url: diag.url, repo, diag, mapa }) };
   });
+  const sintese = synthesizeFindings(diag.achados, { lacunasDoMapa: mapa?.lacunas ?? [] });
   return {
     url: diag.url,
     perfil: diag.perfil,
     pontuacaoInicial: diag.pontuacao,
+    ousadia,
+    semente: seed,
     waves,
+    comparacao,
+    metas: Object.fromEntries(waves.flatMap((w) => w.metasPorArea.map((m) => [m.area, m.meta]))),
+    sintese,
+    lacunas: {
+      total: sintese.total,
+      porWave: waves.map((w) => ({ wave: w.wave, titulo: w.titulo, lacunas: w.achados.length, graves: w.achados.filter((a) => a.severidade >= 3).length, causas: w.sintese.causas.map((c) => c.titulo) })),
+      repositorio: mapa?.lacunas ?? [],
+    },
+    proximosPassos: waves.map((w) => ({ wave: w.wave, titulo: w.titulo, passo: w.sintese.proximosPassos[0]?.passo ?? w.decisoes[0]?.decisao ?? null, funcao: w.sintese.proximosPassos[0]?.funcao ?? w.decisoes[0]?.funcao ?? null })),
     ciclo: ['implementar (agente)', 'build', 'publicar', 'diagnosticar de novo', 'comparar e gravar o resumo'],
     rodadaFinal: 'depois da wave 5, um novo diagnóstico gera a wave 6 só com os gaps que sobraram',
   };
 }
 
-// Before/after comparison per area, used in the review step of every wave.
-export function compareDiagnoses(antes, depois) {
+// Before/after comparison per area, used in the review step of every wave. The verdict never comes
+// from the executor: "pronta" when every area of the wave reached the target, "avancou" when the score
+// rose, "regrediu" when it fell, "parada" when it stayed.
+export function compareDiagnoses(antes, depois, { areas: daWave = null } = {}) {
   const areas = Object.keys(AREAS).map((k) => ({ area: k, titulo: AREAS[k].titulo, antes: antes.areas[k].nota, depois: depois.areas[k].nota, delta: depois.areas[k].nota - antes.areas[k].nota }));
   const chave = (a) => `${a.area}:${a.gap.replace(/\d+([.,]\d+)?/g, '#')}`;
   const anteriores = new Set(antes.achados.map(chave));
+  const alvo = daWave?.length ? daWave : Object.keys(AREAS);
+  const delta = depois.pontuacao - antes.pontuacao;
+  const pronta = alvo.every((k) => depois.areas[k].nota >= META);
   return {
     antes: antes.pontuacao,
     depois: depois.pontuacao,
-    delta: depois.pontuacao - antes.pontuacao,
+    delta,
+    veredito: pronta ? 'pronta' : delta > 0 ? 'avancou' : delta < 0 ? 'regrediu' : 'parada',
+    areasDaWave: alvo,
     areas,
     resolvidos: antes.achados.filter((a) => !depois.achados.some((b) => chave(b) === chave(a))).map((a) => a.gap),
     novos: depois.achados.filter((a) => !anteriores.has(chave(a))).map((a) => a.gap),
   };
 }
 
-// Final round: whatever is still below the target after wave 5 becomes wave 6.
-export function finalRound(inicial, atual, { repo = null, janela = 28000, taxonomia = loadTaxonomy() } = {}) {
-  const abaixo = Object.entries(atual.areas).filter(([, a]) => a.nota < META).map(([k]) => k);
-  const achados = atual.achados.filter((a) => abaixo.includes(a.area) || a.severidade >= 2);
+// Final round: whatever is still below the target after wave 5 becomes wave 6. A wave reverted for a
+// broken build brings its areas back here, with the lesson beside them.
+export function finalRound(inicial, atual, { repo = null, mapa = null, referencias = [], wavesRevertidas = [], janela = 28000, taxonomia = loadTaxonomy() } = {}) {
+  const comparacao = compareReferences(referencias);
+  const meta = (k) => metaDaArea(atual.areas[k].nota, comparacao.melhorReferencia[k], { semReferencia: () => META });
+  const abaixo = Object.keys(atual.areas).filter((k) => atual.areas[k].nota < meta(k));
+  const revertidos = wavesRevertidas.flatMap((r) => r.areas.map((area) => ({ area, dominio: AREAS[area].dominio, wave: r.wave, severidade: 2, gap: `wave ${r.wave} revertida: ${r.licao}`, recomendacao: `refazer a entrega da wave ${r.wave} em passos menores, com build a cada passo`, funcoes: [], esforco: 4, esforcoEstimado: true, fonte: 'reversao' })));
+  const achados = [...atual.achados.filter((a) => abaixo.includes(a.area) || a.severidade >= 2), ...revertidos];
   const dominios = [...new Set(achados.map((a) => a.dominio))];
   if (!dominios.includes('qualidade')) dominios.push('qualidade');
+  const sintese = synthesizeFindings(achados, { lacunasDoMapa: mapa?.lacunas ?? [] });
+  const metasPorArea = abaixo.map((a) => ({ area: a, titulo: AREAS[a].titulo, nota: atual.areas[a].nota, melhorReferencia: comparacao.melhorReferencia[a], meta: meta(a) }));
   const w = {
     wave: 6,
     final: true,
     titulo: 'Rodada final: os gaps que sobraram',
     dominios,
-    areas: abaixo,
+    areas: [...new Set([...abaixo, ...wavesRevertidas.flatMap((r) => r.areas)])],
     achados,
+    wavesRevertidas,
+    lacunas: achados,
+    sintese,
+    proximosPassos: sintese.proximosPassos,
     decisoes: decisoesDaWave(dominios, achados, taxonomia, 4),
     carregar: leituraDaWave(dominios, taxonomia, janela),
     entrega: achados.length ? 'cada gap restante resolvido ou registrado com o motivo' : 'polimento: uma ousadia a mais e um enfeite a menos em cada página',
-    metas: abaixo.map((a) => `${AREAS[a].titulo}: de ${atual.areas[a].nota} para ${META} ou mais`),
+    metas: metasPorArea.map(linhaMeta),
+    metasPorArea,
     comparacao: compareDiagnoses(inicial, atual),
+    referencias: comparacao,
   };
-  return { ...w, prompt: wavePrompt(w, { url: atual.url, repo, diag: atual }) };
+  return { ...w, prompt: wavePrompt(w, { url: atual.url, repo, diag: atual, mapa }) };
+}
+
+// Prompt of the reviewer, a different agent in read-only mode: it reads the comparison, the gaps of the
+// wave's areas and the executor's summary (input, never judgement) and returns advice of up to 20 lines.
+export function reviewPrompt(w, { comparacao, diag, resumo = null }) {
+  const lacunas = diag.achados.filter((a) => w.areas.includes(a.area));
+  return [
+    'Você revisa e aconselha; não edite arquivos, não rode build, não faça commit.',
+    '',
+    `# Revisão da wave ${w.wave}: ${w.titulo}`,
+    '',
+    `Veredito do diagnóstico: ${comparacao.veredito} (nota geral de ${comparacao.antes} para ${comparacao.depois}, delta ${comparacao.delta > 0 ? '+' : ''}${comparacao.delta}).`,
+    ...comparacao.areas.filter((a) => w.areas.includes(a.area)).map((a) => `- ${a.titulo}: de ${a.antes} para ${a.depois} (${a.delta >= 0 ? '+' : ''}${a.delta})`),
+    '',
+    '## Lacunas das áreas desta wave depois da execução',
+    '',
+    ...(lacunas.length ? lacunas.map((a) => `- [${'!'.repeat(a.severidade)}] ${a.gap}: ${a.recomendacao}`) : ['- Nenhuma lacuna medida nas áreas desta wave.']),
+    '',
+    '## Resumo do executor (insumo, não juízo)',
+    '',
+    resumo?.trim() || 'RESUMO não encontrado no repositório.',
+    '',
+    '## O que devolver',
+    '',
+    'Parecer de até 20 linhas: o que a wave entregou de fato, o que ficou pendente e o conselho para a wave seguinte. Não replaneje as metas nem as áreas; aponte, não execute.',
+  ].join('\n') + '\n';
 }
 
 export function diagnosisToMarkdown(d) {
@@ -303,9 +707,7 @@ export function diagnosisToMarkdown(d) {
     '|---|---|---|',
     ...Object.values(d.areas).map((a) => `| ${a.titulo} | ${a.nota} | ${a.wave} |`),
     '',
-    '## Gaps, do mais grave ao mais leve',
-    '',
-    ...d.achados.map((a) => `- [${'!'.repeat(a.severidade)}] **${AREAS[a.area].titulo}:** ${a.gap}. ${a.recomendacao}.`),
+    ...synthesisToMarkdown(d.sintese ?? synthesizeFindings(d.achados)),
     '',
     '## Telas',
     '',
@@ -314,12 +716,69 @@ export function diagnosisToMarkdown(d) {
   return linhas.join('\n') + '\n';
 }
 
+const host = (u) => { try { return new URL(u).hostname; } catch { return u; } };
+
+// RELATORIO-FINAL.md: scores, areas, one line per wave, remaining gaps, next steps and the lessons.
+export function finalReportToMarkdown(r) {
+  const sinal = (n) => `${n > 0 ? '+' : ''}${n}`;
+  const h = r.historico ?? [];
+  return [
+    `# Relatório final: ${r.url}`,
+    '',
+    `Nota inicial **${r.inicial}** · nota final **${r.final}** · delta ${sinal(r.comparacao.delta)} · veredito geral ${r.comparacao.veredito} · modo de publicação ${r.modo}${r.executado ? '' : ' (ensaio: nada rodou)'}`,
+    `Build: ${r.comandos?.build ?? 'não encontrado'} (${r.buildOrigem ?? 'nenhum'}) · publicar: ${r.comandos?.publicar ?? 'não encontrado'} (${r.publicarOrigem ?? 'nenhum'}) · semente ${r.semente}, ousadia ${r.ousadia}`,
+    '',
+    '## Áreas',
+    '',
+    '| Área | Inicial | Final | Delta |',
+    '|---|---|---|---|',
+    ...r.comparacao.areas.map((a) => `| ${a.titulo} | ${a.antes} | ${a.depois} | ${sinal(a.delta)} |`),
+    '',
+    '## Waves',
+    '',
+    '| Wave | Etapa | Veredito | Decisões | Arquivos tocados | O que não funcionou |',
+    '|---|---|---|---|---|---|',
+    ...h.map((x) => `| ${x.wave} | ${x.titulo} | ${x.revisao?.veredito ?? x.medida ?? (r.executado ? '-' : 'ensaio')}${x.revertido ? ' (revertida)' : ''}${x.aviso ? ` · ${x.aviso}` : ''} | ${x.resumo?.decisoes ?? '-'} | ${x.resumo?.arquivos ?? '-'} | ${x.resumo?.naoFuncionou?.join('; ') || '-'} |`),
+    '',
+    '## Lacunas',
+    '',
+    ...(r.lacunas?.length ? r.lacunas.map((a) => linhaAchado(a)) : ['- Nenhuma lacuna restante.']),
+    '',
+    '## Próximos passos recomendados',
+    '',
+    ...(r.proximosPassos?.length ? r.proximosPassos.map(linhaPasso) : ['- Nenhum passo pendente: aprofunde a ousadia.']),
+    ...(r.licoesRepetidas?.length ? ['', '## Lições que se repetiram', '', ...r.licoesRepetidas.map((l) => `- ${lessonLine(l)}`)] : []),
+    ...(r.licoes?.length ? ['', '## Lições deste site', '', ...r.licoes.slice(0, 10).map((l) => `- ${lessonLine(l)}`)] : []),
+    ...(r.poda ? ['', `Poda de capturas: ${r.poda.arquivos} arquivo(s) e ${r.poda.mb} MB removidos (PNG e JPG com mais de 10 dias ou acima do teto de 200 MB).`] : []),
+    '',
+  ].join('\n');
+}
+
 export function evolutionToMarkdown(p) {
+  const refs = p.comparacao?.referencias ?? [];
   return [
     `# Plano de evolução: ${p.url}`,
     '',
     `Nota inicial ${p.pontuacaoInicial} · perfil ${p.perfil} · ciclo de cada wave: ${p.ciclo.join(' > ')}`,
     '',
+    '## Lacunas',
+    '',
+    ...p.lacunas.porWave.map((w) => `- Wave ${w.wave} (${w.titulo}): ${w.lacunas} lacuna(s), ${w.graves} grave(s)${w.causas.length ? ` · causas: ${w.causas.join(', ')}` : ''}`),
+    ...(p.lacunas.repositorio.length ? [`- Repositório: ${p.lacunas.repositorio.length} lacuna(s) do mapa (${p.lacunas.repositorio.slice(0, 3).join('; ')}${p.lacunas.repositorio.length > 3 ? '; e mais' : ''})`] : []),
+    '',
+    '## Próximos passos recomendados',
+    '',
+    ...p.proximosPassos.map((s) => `${s.wave}. Wave ${s.wave} (${s.titulo}): ${s.passo ?? 'aprofundar a ousadia das decisões'}${s.funcao ? ` — \`${s.funcao}\`` : ''}`),
+    '6. Rodada final: novo diagnóstico gera a wave 6 só com o que sobrou',
+    '',
+    ...(refs.length ? [
+      '## Você e as referências',
+      '',
+      `| Área | Você | ${refs.map((r) => host(r.url)).join(' | ')} | Meta |`,
+      `|---|---|${refs.map(() => '---').join('|')}|---|`,
+      ...Object.keys(AREAS).map((k) => `| ${AREAS[k].titulo} | ${p.waves.flatMap((w) => w.metasPorArea).find((m) => m.area === k)?.nota ?? '-'} | ${refs.map((r) => r.areas[k] ?? '-').join(' | ')} | ${p.metas[k]} |`),
+      '',
+    ] : []),
     '| Wave | Etapa | Gaps | Decisões | Leitura |',
     '|---|---|---|---|---|',
     ...p.waves.map((w) => `| ${w.wave} | ${w.titulo} | ${w.achados.length} | ${w.decisoes.length} | ${w.carregar.tokens.toLocaleString('pt-BR')} tokens |`),

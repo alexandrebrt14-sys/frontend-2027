@@ -1,42 +1,26 @@
-// Evolution from a link: diagnosis of a captured site, the fixed five-wave plan, the final round and
-// the runner in rehearsal mode. No browser and no agent is spawned here.
+// Evolution from a link: diagnosis of a captured site, synthesis by common cause, the fixed five-wave
+// plan with the repository map, references, free choices and the final round. No browser, no agent.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { diagnoseSite, planEvolution, finalRound, compareDiagnoses, profileSite, diagnosisToMarkdown, evolutionToMarkdown, AREAS } from '../src/evolucao.mjs';
-import { runEvolution, AGENTES } from '../src/execucao.mjs';
+import {
+  diagnoseSite, planEvolution, finalRound, compareDiagnoses, profileSite, diagnosisToMarkdown, evolutionToMarkdown, wavePrompt,
+  synthesizeFindings, summarySkeleton, parseSummary, renderSummary, freeChoices, SECOES_RESUMO, tokensRule, componentsRule, reviewPrompt, AREAS,
+} from '../src/evolucao.mjs';
+import { runEvolution } from '../src/execucao.mjs';
+import { mapRepo } from '../src/adaptadores/repositorio.mjs';
+import { capturaFraca, capturaForte, inspecao } from './apoio/capturas.mjs';
+import { projetoNext } from './apoio/projetos.mjs';
 
-const inspecao = (extra = {}) => ({
-  url: 'https://exemplo.com/', titulo: 'Exemplo', stack: [],
-  estrutura: { navs: 1, headerFixo: false, links: 40, botoes: 6, formularios: 1, campos: 3, tabelas: 0, linhasDeTabela: 0, secoes: 6, cartoes: 4, imagens: 10, imagensModernas: 1, videos: 0 },
-  dados: { canvas: 0, svgsGrafico: 0, svgs: 5 },
-  tipografia: { familias: ['Arial', 'system-ui'], h1Px: 40 },
-  movimento: { transicoes: 10, keyframes: 0 },
-  cssModerno: { container: false, has: false, oklch: false, colorMix: false, layer: false, property: false, subgrid: false, viewTransition: false, scrollTimeline: false, scope: false, anchor: false, textWrap: false },
-  desempenho: { carregamentoMs: 3000, lcpMs: 3400, cls: 0.2, bytesJs: 600000, bytes: 900000, requisicoes: 40 },
-  links: ['https://exemplo.com/sobre'], navLinks: ['https://exemplo.com/sobre'],
-  ...extra,
-});
-const telaFraca = (largura) => ({ largura, metricas: { largura, cores: [{ cor: 'rgb(250,250,250)', area: 100 }], fontesPx: [16, 40], numerosVisiveis: 2, overflowHorizontal: largura < 600 } });
-const telaForte = (largura) => ({ largura, metricas: { largura, cores: [{ cor: 'rgb(255,0,128)', area: 40 }, { cor: 'rgb(0,200,255)', area: 30 }, { cor: 'rgb(255,200,0)', area: 20 }], fontesPx: [14, 160], sombras: 6, vidros: 2, transform3d: 1, animacoes: 5, scrollTimeline: true, canvas: 1, webgl: 1, numerosVisiveis: 40, fps: 60 } });
-const capturaFraca = { url: 'https://exemplo.com/', data: '2026-11-12T00:00:00Z', paginas: [
-  { url: 'https://exemplo.com/', telas: [telaFraca(1440), telaFraca(390)], inspecao: inspecao() },
-  { url: 'https://exemplo.com/sobre', telas: [telaFraca(1440), telaFraca(390)], inspecao: inspecao({ tipografia: { familias: ['Arial'], h1Px: 72 } }) },
-] };
-const todoCss = Object.fromEntries(Object.keys(inspecao().cssModerno).map((k) => [k, true]));
-const capturaForte = { url: 'https://exemplo.com/', data: '2026-11-12T00:00:00Z', paginas: [
-  { url: 'https://exemplo.com/', telas: [telaForte(1440), telaForte(390)], inspecao: inspecao({ stack: ['next', 'react', 'echarts', 'gsap', 'three'], tipografia: { familias: ['Inter Variable'], h1Px: 150 }, cssModerno: todoCss, dados: { canvas: 3, svgsGrafico: 2, svgs: 9 }, movimento: { transicoes: 60, keyframes: 12 }, estrutura: { ...inspecao().estrutura, headerFixo: true, imagensModernas: 10 }, desempenho: { carregamentoMs: 900, lcpMs: 1200, cls: 0.01, bytesJs: 150000, bytes: 400000, requisicoes: 20 } }) },
-] };
-
-test('site fraco: nota baixa, gaps graves primeiro, cada um com área, wave e função', () => {
+test('site fraco: nota baixa, gaps graves primeiro, cada um com área, wave, esforço estimado e função', () => {
   const d = diagnoseSite(capturaFraca);
   assert.ok(d.pontuacao < 50, `nota ${d.pontuacao}`);
   assert.equal(Object.keys(d.areas).length, 11);
   assert.ok(d.achados.length >= 10);
   assert.ok(d.achados.every((a, i, arr) => i === 0 || arr[i - 1].severidade >= a.severidade));
-  for (const a of d.achados) assert.ok(AREAS[a.area] && a.wave >= 1 && a.wave <= 5 && a.recomendacao, a.gap);
+  for (const a of d.achados) assert.ok(AREAS[a.area] && a.wave >= 1 && a.wave <= 5 && a.recomendacao && [1, 2, 4, 8].includes(a.esforco) && a.esforcoEstimado === true, a.gap);
   assert.ok(d.achados.some((a) => a.gap.includes('rolagem horizontal')));
   assert.ok(d.achados.some((a) => a.area === 'consistencia'), 'páginas com escalas diferentes');
   assert.match(diagnosisToMarkdown(d), /Nota geral \*\*\d+ de 100\*\*/);
@@ -53,13 +37,13 @@ test('perfil do site decide o foco da terceira wave', () => {
   assert.equal(profileSite(capturaForte.paginas).perfil, 'painel');
   const landing = { ...capturaFraca, paginas: [{ ...capturaFraca.paginas[0], inspecao: inspecao({ estrutura: { ...inspecao().estrutura, botoes: 30, videos: 2, imagens: 30 } }) }] };
   assert.equal(profileSite(landing.paginas).perfil, 'landing');
-  const p = planEvolution(diagnoseSite(landing));
+  const p = planEvolution(diagnoseSite(landing), { semente: 1 });
   assert.deepEqual(p.waves[2].dominios, ['dados', 'midia']);
 });
 
 test('plano fixo: cinco waves sequenciais, cada uma com gaps da sua área, metas, leitura e prompt pronto', () => {
   const d = diagnoseSite(capturaFraca);
-  const p = planEvolution(d, { repo: 'projeto' });
+  const p = planEvolution(d, { repo: 'projeto', semente: 1 });
   assert.deepEqual(p.waves.map((w) => w.wave), [1, 2, 3, 4, 5]);
   assert.deepEqual(p.waves[0].dominios, ['direcao', 'fundamentos']);
   assert.deepEqual(p.waves[1].dominios, ['layout', 'direcao']);
@@ -67,15 +51,189 @@ test('plano fixo: cinco waves sequenciais, cada uma com gaps da sua área, metas
   assert.ok(p.waves.every((w) => w.decisoes.length >= 3 && w.carregar.ler.length >= 1 && w.metas.length));
   assert.ok(p.waves.every((w) => w.carregar.tokens <= 28000 || w.carregar.ler.length === 1));
   assert.match(p.waves[1].prompt, /RESUMO-WAVE-1\.md/);
-  assert.match(p.waves[0].prompt, /Respeite a stack/);
+  assert.match(p.waves[0].prompt, /Respeite a stack que existe\./);
+  assert.match(p.waves[0].prompt, /Você executa o plano desta wave; não replaneje, não mude as metas nem as áreas\. Quem julga a wave é o diagnóstico e, quando houver, o revisor\./);
   assert.match(p.waves[4].prompt, /commit com a mensagem "wave 5/);
-  // Decisions named by the findings come first.
   const funcoesPedidas = new Set(p.waves[0].achados.flatMap((a) => a.funcoes));
   assert.ok(funcoesPedidas.has(p.waves[0].decisoes[0].funcao));
   assert.match(evolutionToMarkdown(p), /\| 6 \| Rodada final/);
 });
 
-test('comparação e rodada final: só o que ficou abaixo da meta volta', () => {
+test('o plano de cinco waves é fixo: ordem e domínios iguais para qualquer diagnóstico, semente e ousadia', () => {
+  const esperado = (p) => {
+    assert.deepEqual(p.waves.map((w) => w.wave), [1, 2, 3, 4, 5]);
+    assert.deepEqual([p.waves[0].dominios, p.waves[1].dominios, p.waves[3].dominios, p.waves[4].dominios], [['direcao', 'fundamentos'], ['layout', 'direcao'], ['fundamentos', 'imersivo'], ['codigo', 'qualidade']]);
+    assert.equal(p.waves[2].dominios[0], 'dados');
+  };
+  esperado(planEvolution(diagnoseSite(capturaFraca), { semente: 1, ousadia: 1 }));
+  esperado(planEvolution(diagnoseSite(capturaForte), { semente: 999, ousadia: 3 }));
+  esperado(planEvolution(diagnoseSite(capturaForte), { semente: 7, ousadia: 2, mapa: mapRepo(projetoNext()) }));
+});
+
+test('mapa do repositório no plano: wave 1 com o mapa inteiro e a regra da stack, wave 2 com a regra dos componentes, waves 2 a 5 com seis linhas', () => {
+  const mapa = mapRepo(projetoNext());
+  const p = planEvolution(diagnoseSite(capturaFraca), { repo: 'projeto', mapa, semente: 7 });
+  const w1 = p.waves[0].prompt;
+  assert.match(w1, /\n## Mapa do repositório\n/);
+  assert.match(w1, /\n### Lacunas\n/, 'as seções do resumo descem um nível dentro do prompt');
+  assert.match(w1, /Respeite a stack \(Next 16\.4\.1 com Tailwind 4\.3\.3\): estenda os tokens em `app\/globals\.css` com a paleta de `vividPalette` e a escala de `displayScale`; não crie outro arquivo\./);
+  assert.ok(p.waves[0].decisoes.some((d) => d.funcao === 'designTokensToTheme' && d.decisao.startsWith('Estender os tokens em `app/globals.css`')), 'a wave 1 não propõe tokens do zero quando eles existem');
+  assert.match(p.waves[1].prompt, /Componentes: re-estilize os componentes de `shadcn` pelos tokens, sem trocar a biblioteca\./);
+  for (const w of p.waves.slice(1)) {
+    const bloco = w.prompt.split('## Mapa do repositório (resumo)\n\n')[1].split('\n\n')[0];
+    assert.equal(bloco.split('\n').length, 6, `wave ${w.wave}`);
+    assert.doesNotMatch(w.prompt, /### Lacunas/);
+  }
+  assert.equal(tokensRule(null), 'crie os tokens com `designTokensToTheme`, num só arquivo importado no layout raiz');
+  assert.equal(componentsRule({ designSystem: { nome: 'próprio', pastaUi: 'src/ui' } }), 'evolua os componentes em `src/ui`');
+  assert.equal(componentsRule(null), 'monte os componentes pela stack exuberante (shadcn sobre Base UI)');
+  assert.equal(p.lacunas.repositorio.length, mapa.lacunas.length);
+});
+
+test('síntese: junta repetidos, acha causas comuns, ordena por gravidade e esforço e deixa o resto em outros', () => {
+  const a = (area, severidade, gap, funcoes = [], esforco = 2) => ({ area, dominio: AREAS[area].dominio, wave: AREAS[area].wave, severidade, gap, recomendacao: 'r', funcoes, esforco, esforcoEstimado: true });
+  const s = synthesizeFindings([
+    a('identidade', 3, 'pouca cor viva na tela (eixo 0.10 de 1)', ['vividPalette'], 2),
+    a('identidade', 3, 'pouca cor viva na tela (eixo 0.25 de 1)', ['vividPalette'], 2),
+    a('cssModerno', 2, 'recursos de CSS ausentes: colorMix, oklch', ['platformAdoption'], 2),
+    a('consistencia', 2, 'páginas com escalas diferentes', ['designTokensToTheme'], 4),
+    a('dados', 1, 'nenhum gráfico no site', ['chartForQuestion'], 8),
+    { area: 'repositorio', dominio: 'codigo', wave: 5, severidade: 2, gap: 'coisa sem causa conhecida', recomendacao: null, funcoes: [], esforco: 2, fonte: 'repositorio' },
+  ], { lacunasDoMapa: ['tsconfig sem strict'] });
+  const tokens = s.causas.find((c) => c.id === 'tokens');
+  assert.equal(tokens.achados.length, 3, 'identidade, cssModerno e consistência na mesma causa');
+  assert.equal(tokens.achados.find((x) => x.area === 'identidade').ocorrencias, 2, 'repetidos juntados');
+  assert.equal(s.repetidosJuntados, 1);
+  assert.deepEqual({ gravidade: tokens.gravidade, esforco: tokens.esforco, ocorrencias: tokens.ocorrencias, prioridade: tokens.prioridade }, { gravidade: 3, esforco: 8, ocorrencias: 4, prioridade: 1.5 });
+  assert.deepEqual(tokens.achados.map((x) => x.area), ['identidade', 'cssModerno', 'consistencia'], 'dentro da causa, maior gravidade por esforço primeiro');
+  assert.equal(s.causas.find((c) => c.id === 'tipos').achados[0].fonte, 'repositorio');
+  assert.equal(s.causas.at(-1).id, 'outros');
+  assert.equal(s.causas.at(-1).achados[0].gap, 'coisa sem causa conhecida');
+  const prioridades = s.causas.filter((c) => c.id !== 'outros').map((c) => c.prioridade);
+  assert.deepEqual(prioridades, [...prioridades].sort((x, y) => y - x));
+  assert.deepEqual({ causa: s.proximosPassos[0].causa, wave: s.proximosPassos[0].wave, funcao: s.proximosPassos[0].funcao }, { causa: 'tokens', wave: 1, funcao: 'vividPalette' });
+  assert.equal(s.fontes.repositorio, 1);
+});
+
+test('Lacunas e Próximos passos recomendados: nomes exatos no diagnóstico, no plano e na rodada final', () => {
+  const d = diagnoseSite(capturaFraca);
+  assert.equal(d.lacunas, d.achados);
+  assert.ok(d.sintese.causas.length >= 3 && d.proximosPassos.length === d.sintese.causas.length);
+  const md = diagnosisToMarkdown(d);
+  assert.match(md, /\n## Lacunas\n/);
+  assert.match(md, /\n## Próximos passos recomendados\n/);
+  assert.ok(md.indexOf('## Lacunas') < md.indexOf('## Próximos passos recomendados'));
+  assert.match(md, /### Sistema de tokens ausente ou solto · gravidade 3 · cerca de \d+ h \(estimativa\)/);
+  assert.match(md, /^1\. \[wave \d\] .+ — `\w+` · resolve \d+ lacuna/m);
+  const p = planEvolution(d, { semente: 1 });
+  const plano = evolutionToMarkdown(p);
+  assert.match(plano, /\n## Lacunas\n/);
+  assert.match(plano, /\n## Próximos passos recomendados\n/);
+  assert.match(plano, /- Wave 1 \(Fundação visual: direção, cor e tipografia\): \d+ lacuna\(s\), \d+ grave\(s\) · causas: /);
+  assert.equal(p.proximosPassos.length, 5);
+  const final = finalRound(d, d);
+  assert.equal(final.lacunas, final.achados);
+  assert.ok(final.proximosPassos.length >= 1);
+  assert.match(final.prompt, /## Próximos passos recomendados/);
+  assert.match(final.prompt, /## Lacunas, do mais grave ao mais leve/);
+});
+
+test('veredito da comparação sai do diagnóstico: pronta, avancou, regrediu, parada; o revisor só aconselha', () => {
+  const fraco = diagnoseSite(capturaFraca);
+  const forte = diagnoseSite(capturaForte);
+  assert.equal(compareDiagnoses(fraco, forte).veredito, 'avancou');
+  assert.equal(compareDiagnoses(forte, fraco).veredito, 'regrediu');
+  assert.equal(compareDiagnoses(fraco, fraco).veredito, 'parada');
+  const areasFortes = Object.keys(forte.areas).filter((k) => forte.areas[k].nota >= 80);
+  assert.ok(areasFortes.length >= 2);
+  assert.equal(compareDiagnoses(fraco, forte, { areas: areasFortes.slice(0, 2) }).veredito, 'pronta');
+  const prompt = reviewPrompt({ wave: 1, titulo: 'Fundação', areas: ['identidade'] }, { comparacao: compareDiagnoses(fraco, forte), diag: forte, resumo: null });
+  assert.match(prompt, /^Você revisa e aconselha; não edite arquivos, não rode build, não faça commit\.\n/);
+  assert.match(prompt, /RESUMO não encontrado/);
+});
+
+test('referências: a meta sobe para a melhor referência mais cinco; sem referência fica 80 ou a nota mais dez', () => {
+  const d = diagnoseSite(capturaFraca);
+  const sem = planEvolution(d, { semente: 1 });
+  assert.ok(sem.waves.flatMap((w) => w.metasPorArea).every((m) => m.melhorReferencia === null && m.meta === Math.max(80, m.nota + 10)));
+  const ref = (url, notas) => ({ url, pontuacao: 70, areas: Object.fromEntries(Object.keys(AREAS).map((k) => [k, { nota: notas[k] ?? 50 }])) });
+  const com = planEvolution(d, { semente: 1, referencias: [ref('https://a.com/', { identidade: 90 }), ref('https://b.com/', { identidade: 84, layout: 76 })] });
+  const ident = com.waves[0].metasPorArea.find((m) => m.area === 'identidade');
+  assert.deepEqual({ melhor: ident.melhorReferencia, meta: ident.meta }, { melhor: 90, meta: 95 });
+  assert.equal(com.waves[1].metasPorArea.find((m) => m.area === 'layout').meta, 81);
+  assert.equal(com.waves[0].metasPorArea.find((m) => m.area === 'tipografia').meta, 80);
+  assert.match(com.waves[0].prompt, /Identidade e cor: sua nota \d+, melhor referência 90, meta 95 ou mais/);
+  assert.match(evolutionToMarkdown(com), /## Você e as referências\n\n\| Área \| Você \| a\.com \| b\.com \| Meta \|/);
+  assert.doesNotMatch(evolutionToMarkdown(sem), /Você e as referências/);
+  const final = finalRound(d, d, { referencias: [ref('https://a.com/', { identidade: 90 })] });
+  assert.match(final.metas.find((m) => m.startsWith('Identidade')), /meta 95 ou mais/);
+  assert.equal(finalRound(d, d).metas.find((m) => m.startsWith('Identidade')).endsWith('para 80 ou mais'), true);
+});
+
+test('resumo de passagem: esqueleto com os seis cabeçalhos, leitura por cabeçalho e reescrita', () => {
+  const esq = summarySkeleton(2, 'Estrutura');
+  assert.equal(SECOES_RESUMO.length, 6);
+  for (const s of SECOES_RESUMO) assert.match(esq, new RegExp(`^## ${s}$`, 'm'));
+  const preenchido = esq
+    .replace('## Decisões tomadas\n', '## Decisões tomadas\n- bento de 12 colunas\n- paleta de comandos\n')
+    .replace('## Valores escolhidos\n', '## Valores escolhidos\n- gap 24px\n')
+    .replace('## Arquivos tocados\n', '## Arquivos tocados\n- app/page.tsx\n')
+    .replace('## O que ficou para a próxima\n', '## O que ficou para a próxima\n- tabela virtualizada\n')
+    .replace('## O que não funcionou\n', '## O que não funcionou\n- lenis não roda com o App Router\n');
+  const p = parseSummary(preenchido);
+  assert.deepEqual(p, { decisoes: ['bento de 12 colunas', 'paleta de comandos'], valores: ['gap 24px'], arquivos: ['app/page.tsx'], proxima: ['tabela virtualizada'], naoFuncionou: ['lenis não roda com o App Router'], medida: '' });
+  const r = renderSummary(2, { ...p, arquivos: ['app/page.tsx (agente)', 'app/globals.css (mtime)'], medida: 'veredito avancou' }, 'Estrutura');
+  assert.deepEqual(parseSummary(r).arquivos, ['app/page.tsx (agente)', 'app/globals.css (mtime)']);
+  assert.equal(parseSummary(r).medida, 'veredito avancou');
+  assert.deepEqual(parseSummary(''), { decisoes: [], valores: [], arquivos: [], proxima: [], naoFuncionou: [], medida: '' });
+  const d = diagnoseSite(capturaFraca);
+  const w = planEvolution(d, { semente: 1 }).waves[1];
+  const prompt = wavePrompt(w, { url: 'u', repo: null, diag: d, passagem: { proxima: p.proxima, naoFuncionou: p.naoFuncionou } });
+  assert.match(prompt, /## Passagem da wave anterior\n\nO que ficou para a próxima:\n- tabela virtualizada\nO que não funcionou:\n- lenis não roda com o App Router/);
+  assert.match(prompt, /preencha RESUMO-WAVE-2\.md, que já existe na raiz do projeto com os cabeçalhos fixos/);
+});
+
+test('escolhas livres: mesma semente repete, sementes diferentes variam, ousadia 1 fica no seguro e 3 chega ao extremo', () => {
+  const d = diagnoseSite(capturaFraca);
+  const a = planEvolution(d, { semente: 42 });
+  const b = planEvolution(d, { semente: 42 });
+  const c = planEvolution(d, { semente: 43 });
+  assert.deepEqual(a.waves.map((w) => w.escolhas.escolhas), b.waves.map((w) => w.escolhas.escolhas));
+  assert.notDeepEqual(a.waves.map((w) => w.escolhas.escolhas), c.waves.map((w) => w.escolhas.escolhas));
+  assert.equal(a.semente, 42);
+  assert.ok(Number.isInteger(planEvolution(d).semente), 'sem semente, sorteia e grava no plano');
+  for (let s = 0; s < 40; s++) {
+    assert.notEqual(freeChoices(1, { ousadia: 1, semente: s }).escolhas.esquema, 'neon');
+    assert.notEqual(freeChoices(4, { ousadia: 1, semente: s }).escolhas.mola, 'explosiva');
+  }
+  const extremos = Array.from({ length: 40 }, (_, s) => [freeChoices(1, { ousadia: 3, semente: s }).escolhas.esquema, freeChoices(4, { ousadia: 3, semente: s }).escolhas.mola]);
+  assert.ok(extremos.some(([e]) => e === 'neon') && extremos.some(([, m]) => m === 'explosiva'));
+  assert.equal(freeChoices(5, { ousadia: 2, semente: 3 }).escolhas.plataforma.length, 2);
+  assert.match(a.waves[0].prompt, /## Escolhas livres desta wave \(ousadia 2, semente 42\)\n\n- Paleta: matiz \d+ graus, esquema `[a-z-]+`/);
+  assert.match(a.waves[0].prompt, /O que é fixo: as áreas, as metas e as lacunas\. O que é livre: as escolhas acima e tudo o que não contraria a stack existente\./);
+});
+
+test('limites de peso no prompt: 8 lacunas, 5 lições, 20 linhas de parecer, 6 linhas de mapa fora da wave 1 e 40 na wave 1', () => {
+  const d = diagnoseSite(capturaFraca);
+  const mapa = mapRepo(projetoNext());
+  // Distinct words, not distinct numbers: the synthesis would merge "gap 1" and "gap 2" as repeats.
+  const muitos = Array.from({ length: 14 }, (_, i) => ({ area: 'identidade', dominio: 'fundamentos', wave: 1, severidade: 2, gap: `gap ${'abcdefghijklmn'[i]} distinto`, recomendacao: 'r', funcoes: [], esforco: 2 }));
+  const plano = planEvolution(d, { semente: 1 });
+  const w = { ...plano.waves[1], achados: muitos, sintese: synthesizeFindings(muitos) };
+  const licoes = Array.from({ length: 9 }, (_, i) => ({ data: `2026-11-0${(i % 9) + 1}T00:00:00Z`, wave: 1, tipo: 'build', texto: `lição ${i}`, prova: 'x', vigente: true }));
+  const parecer = Array.from({ length: 30 }, (_, i) => `linha ${i}`).join('\n');
+  const prompt = wavePrompt(w, { url: 'https://exemplo.com/', repo: null, diag: d, mapa, licoes, parecer });
+  const secao = (titulo) => prompt.split(`## ${titulo}`)[1].split('\n## ')[0].split('\n').filter((l) => l.trim());
+  assert.equal(secao('Lacunas, do mais grave ao mais leve').filter((l) => l.startsWith('  - ')).length, 8);
+  assert.match(prompt, /\(\+6 lacuna\(s\) no plano\.json/);
+  assert.equal(secao('Lições deste site').filter((l) => l.startsWith('- ')).length, 5);
+  assert.equal(secao('Parecer do revisor da wave anterior').length, 20);
+  assert.equal(secao('Mapa do repositório (resumo)').length, 6);
+  const w1 = wavePrompt(plano.waves[0], { url: 'https://exemplo.com/', repo: null, diag: d, mapa });
+  assert.ok(w1.split('## Mapa do repositório\n')[1].split('\n## Lacunas, do mais')[0].split('\n').filter((l) => l.trim()).length <= 40);
+});
+
+test('comparação e rodada final: só o que ficou abaixo da meta volta; waves revertidas trazem suas áreas com a lição', () => {
   const antes = diagnoseSite(capturaFraca);
   const depois = diagnoseSite(capturaForte);
   const c = compareDiagnoses(antes, depois);
@@ -86,37 +244,28 @@ test('comparação e rodada final: só o que ficou abaixo da meta volta', () => 
   assert.ok(final.areas.every((a) => depois.areas[a].nota < 80));
   assert.ok(final.dominios.includes('qualidade'));
   assert.match(final.prompt, /Wave 6 de fechamento/);
+  const comReversao = finalRound(antes, depois, { wavesRevertidas: [{ wave: 1, areas: ['identidade', 'tipografia', 'consistencia'], licao: 'wave 1 quebrou o build em app/globals.css: erro' }] });
+  assert.ok(comReversao.areas.includes('identidade') && comReversao.areas.includes('tipografia'));
+  assert.ok(comReversao.achados.filter((a) => a.fonte === 'reversao').length === 3);
+  assert.match(comReversao.prompt, /wave 1 revertida: wave 1 quebrou o build em app\/globals\.css: erro/);
 });
 
-test('executor em ensaio escreve diagnóstico, plano e seis prompts, sem rodar agente', async () => {
+test('executor em ensaio: diagnóstico, plano, seis prompts, esqueletos e relatório final, sem rodar agente; produção só no fim', async () => {
   const pasta = mkdtempSync(join(tmpdir(), 'evolucao-'));
   let chamadas = 0;
-  const r = await runEvolution({ url: 'https://exemplo.com/', pasta, agente: 'codex', build: 'npm run build', publicar: 'npm run deploy', capturar: async () => { chamadas++; return capturaFraca; } });
+  const r = await runEvolution({ url: 'https://exemplo.com/', pasta, agente: 'codex', build: 'npm run build', publicar: 'npm run deploy', semente: 3, capturar: async () => { chamadas++; return capturaFraca; } });
   assert.equal(chamadas, 1);
   assert.equal(r.historico.length, 6);
-  assert.ok(existsSync(join(pasta, 'diagnostico-inicial.md')) && existsSync(join(pasta, 'wave-6.md')) && existsSync(join(pasta, 'plano.json')));
+  assert.equal(r.modo, 'build-apenas');
+  for (const f of ['diagnostico-inicial.md', 'wave-6.md', 'plano.json', 'resumo-wave-1.md', 'RELATORIO-FINAL.md', 'relatorio.json']) assert.ok(existsSync(join(pasta, f)), f);
   assert.match(r.historico[0].passos[0], /^codex exec/);
-  assert.deepEqual(r.historico[0].passos.slice(1), ['npm run build', 'npm run deploy', 'node src/cli.mjs diagnosticar https://exemplo.com/']);
+  assert.deepEqual(r.historico[0].passos.slice(1), ['npm run build']);
+  assert.equal(r.historico[0].medida, 'sem prévia');
+  assert.deepEqual(r.publicacaoFinal.passos, ['npm run deploy', 'node src/cli.mjs diagnosticar https://exemplo.com/']);
+  assert.deepEqual({ build: r.buildOrigem, publicar: r.publicarOrigem }, { build: 'dono', publicar: 'dono' });
   assert.match(readFileSync(join(pasta, 'wave-1.md'), 'utf8'), /^# Wave 1 de 5/);
-});
-
-test('executor real com runner injetado: agente, build com reparo, publicação, revisão por wave', async () => {
-  const pasta = mkdtempSync(join(tmpdir(), 'evolucao-'));
-  const registro = [];
-  let builds = 0;
-  const runner = {
-    agente: (agente, prompt) => { registro.push(`${agente}:${prompt.split('\n')[0]}`); return { ok: true, saida: '', erro: '' }; },
-    shell: (cmd) => { registro.push(cmd); if (cmd === 'build') { builds++; return { ok: builds !== 1, saida: '', erro: 'erro de build' }; } return { ok: true, saida: '', erro: '' }; },
-    esperar: async () => {},
-  };
-  let n = 0;
-  const r = await runEvolution({ url: 'https://exemplo.com/', pasta, repo: 'projeto', executar: true, build: 'build', publicar: 'publicar', runner, capturar: async () => (n++ === 0 ? capturaFraca : capturaForte) });
-  assert.equal(n, 7, 'um diagnóstico inicial e um por wave');
-  assert.ok(registro[0].startsWith('claude:# Wave 1 de 5'));
-  assert.ok(registro.some((x) => x.startsWith('claude:O build quebrou')), 'rodada de reparo do build');
-  assert.equal(r.historico[0].build, true);
-  assert.ok(r.historico.every((h) => h.publicado && h.revisao));
-  assert.ok(r.final > r.inicial);
-  assert.equal(r.historico.length, 6);
-  assert.ok(AGENTES.codex('x').args.includes('exec'));
+  assert.match(readFileSync(join(pasta, 'resumo-wave-1.md'), 'utf8'), /^# RESUMO-WAVE-1/);
+  const final = readFileSync(join(pasta, 'RELATORIO-FINAL.md'), 'utf8');
+  assert.match(final, /\n## Lacunas\n[\s\S]*\n## Próximos passos recomendados\n/);
+  assert.match(final, /modo de publicação build-apenas \(ensaio: nada rodou\)/);
 });

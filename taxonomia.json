@@ -1017,6 +1017,10 @@
           "cli": "tela <arquivo.html>"
         },
         {
+          "decisao": "Mapear o repositório alvo antes da wave 1: stack, rotas, componentes, tokens, fontes e scripts",
+          "cli": "mapa <pasta>"
+        },
+        {
           "decisao": "Diagnosticar um site pelo link em dez áreas e montar o plano de cinco waves incrementais mais a rodada final",
           "cli": "evoluir <url>"
         }
