@@ -70,10 +70,16 @@ export const tokensOf = (arquivo, raiz = RAIZ) => {
   return existsSync(caminho) ? Math.ceil(statSync(caminho).size / 4) : 0;
 };
 
-// Chunks of n; a leftover of one item joins the previous chunk instead of opening a wave alone.
+// Chunks of at most n; a leftover of one item never opens a wave alone (the parts are rebalanced).
 const fatiar = (lista, n) => {
   const partes = Array.from({ length: Math.ceil(lista.length / n) || 1 }, (_, i) => lista.slice(i * n, i * n + n));
-  if (partes.length > 1 && partes.at(-1).length <= 1) partes.splice(-2, 2, [...partes.at(-2), ...partes.at(-1)]);
+  // A one-decision tail is rebalanced across the parts (7 with n = 6 becomes 4 + 3), so no wave
+  // carries a single decision and none goes over n.
+  if (partes.length > 1 && partes.at(-1).length <= 1) {
+    const k = partes.length;
+    const tam = Math.ceil(lista.length / k);
+    return Array.from({ length: k }, (_, i) => lista.slice(i * tam, i * tam + tam)).filter((p) => p.length);
+  }
   return partes;
 };
 

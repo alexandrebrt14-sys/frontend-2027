@@ -523,14 +523,23 @@
         "tempo real",
         "serie temporal",
         "series temporais",
-        "serie historica"
+        "serie historica",
+        "elemento visual",
+        "iconografia",
+        "visual em toda secao",
+        "cobertura visual"
       ],
       "modulos": [
+        "dados/visuais.mjs",
         "dados/graficos.mjs",
         "dados/tabelas.mjs",
         "dados/estados.mjs"
       ],
       "decisoes": [
+        {
+          "decisao": "Dar a cada seção um elemento visual pelo conteúdo dela (fluxo, gráfico, grade de ícones, painel denso, diagrama, linha do tempo ou comparação), sem repetir o tipo em seções vizinhas",
+          "funcao": "visualPlan"
+        },
         {
           "decisao": "Escolher o gráfico pela pergunta de quem lê",
           "funcao": "chartForQuestion",
@@ -565,6 +574,10 @@
       ],
       "skill": "dados-e-paineis",
       "orientacoes": [
+        {
+          "arquivo": "orientacoes/dados/45-elemento-visual-em-toda-secao.md",
+          "papel": "principal"
+        },
         {
           "arquivo": "orientacoes/dados/09-graficos-e-paineis-densos.md",
           "papel": "principal"
@@ -1076,6 +1089,10 @@
         {
           "decisao": "Medir na tela a assinatura de movimento e as técnicas de vanguarda presentes, apontando as que as referências usam e a página não tem",
           "funcao": "scoreSignature"
+        },
+        {
+          "decisao": "Medir na tela a cobertura visual: seções com fluxo, gráfico, ícones, painel ou diagrama, ícones e gráficos desenhados",
+          "funcao": "scoreVisualCoverage"
         }
       ],
       "categorias": [],

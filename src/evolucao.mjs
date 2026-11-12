@@ -142,6 +142,11 @@ export function diagnoseSite(captura) {
   notas.dados = limitar(40 + Math.min(30, graficos * 6) + eixo('densidade') * 20 + (qualquer((i) => i.stack.includes('echarts') || i.stack.includes('d3')) ? 10 : 0));
   if (numeros > 15 && graficos < 2) achados.push(achado('dados', 3, `${Math.round(numeros)} números por tela e ${graficos} gráfico(s)`, 'gráfico pela pergunta de quem lê, KPI com denominador e sparkline, tema ECharts da paleta', ['chartForQuestion', 'echartsTheme']));
   if (linhas > 50) achados.push(achado('dados', 2, `tabela com até ${linhas} linhas`, 'estratégia pela quantidade de linhas (virtualização, filtro e coluna fixa)', ['tableStrategy']));
+  const coberturas = comps.filter((c) => c.secoes && c.secoesComVisual != null).map((c) => c.secoesComVisual / c.secoes);
+  const cobertura = coberturas.length ? Math.min(...coberturas) : null;
+  if (cobertura !== null && cobertura < 0.8) achados.push(achado('dados', 3, `${Math.round((1 - cobertura) * 100)}% das seções sem elemento visual`, 'um elemento visual em cada seção pelo conteúdo dela: fluxo, gráfico, grade de ícones, painel denso, diagrama, linha do tempo ou comparação (regra do dono)', ['visualPlan', 'chartForQuestion', 'chooseVisualFormat', 'iconDelivery'], 4));
+  const iconesMin = comps.some((c) => c.icones != null) ? Math.min(...comps.filter((c) => c.icones != null).map((c) => c.icones)) : null;
+  if (iconesMin !== null && iconesMin < 12) achados.push(achado('dados', 2, `${iconesMin} ícones na página`, 'ícone em títulos de seção, cartões e listas, num sprite único (iconDelivery, strokeForSize)', ['iconDelivery', 'visualPlan'], 2));
   if (graficos === 0) achados.push(achado('dados', 1, 'nenhum gráfico no site', 'ao menos um painel denso com small multiples ou um número-herói animado', ['chartForQuestion', 'bentoLayout'], 4));
 
   // 7. Motion
@@ -314,7 +319,7 @@ export function synthesisToMarkdown(s) {
 const WAVES = [
   { n: 1, titulo: 'Fundação visual: direção, cor e tipografia', dominios: ['direcao', 'fundamentos'], areas: ['identidade', 'tipografia', 'consistencia'], entrega: 'direção de arte em três decisões, tokens em oklch, escala display e fonte de marca aplicados ao site inteiro' },
   { n: 2, titulo: 'Estrutura, navegação, fluxos e conversão', dominios: ['layout', 'direcao'], areas: ['layout', 'fluxos', 'conversao'], entrega: 'grade nova, navegação pela forma certa, anatomia de conversão com CTAs, prova e texto de tela reescrito, transições entre páginas' },
-  { n: 3, titulo: 'Dados, gráficos e conteúdo visual', dominios: ['dados'], areas: ['dados'], entrega: 'painéis, gráficos e formatos visuais densos com o tema da paleta' },
+  { n: 3, titulo: 'Dados, gráficos e conteúdo visual', dominios: ['dados'], areas: ['dados'], entrega: 'um elemento visual em cada seção (fluxo, gráfico, grade de ícones, painel denso, diagrama, linha do tempo ou comparação) pelo visualPlan, painéis e gráficos densos com o tema da paleta' },
   { n: 4, titulo: 'Movimento e profundidade', dominios: ['fundamentos', 'imersivo'], areas: ['movimento', 'profundidade'], entrega: 'assinatura de movimento, rolagem animada, camadas e uma cena no herói' },
   { n: 5, titulo: 'Código moderno, desempenho e acabamento', dominios: ['codigo', 'qualidade'], areas: ['cssModerno', 'desempenho'], entrega: 'CSS e plataforma de 2026 com reserva, carregamento sob demanda, auditoria da tela e publicação' },
 ];
