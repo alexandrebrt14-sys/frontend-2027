@@ -1,0 +1,27 @@
+{
+  "titulo": "Gráficos e painéis de dados",
+  "formato": "option do ECharts 6 em JSON, ou SVG estático para peças sem interação",
+  "extensao": "json",
+  "portoes": [],
+  "kits": [
+    "design graficos paleta",
+    "design graficos auditar"
+  ],
+  "ferramentas": [
+    "ECharts 6 (módulos)",
+    "Observable Plot",
+    "D3 para casos sob medida",
+    "@number-flow/react para KPI ao vivo"
+  ],
+  "criterios": [
+    "tipo de gráfico coerente com a pergunta e eixo de barra no zero",
+    "séries com 3:1 contra o fundo nos dois temas e cor nunca como único código",
+    "números e datas em pt-BR (vírgula decimal, dd/mm/aaaa)",
+    "tabela equivalente e resumo de uma frase com o achado principal"
+  ],
+  "tarefas": {
+    "planejar": "planejamento",
+    "gerar": "codigo",
+    "revisar": "revisao"
+  }
+}

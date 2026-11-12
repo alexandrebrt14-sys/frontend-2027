@@ -1,0 +1,32 @@
+{
+  "titulo": "Componentes de interface",
+  "formato": "componente React 19 com Tailwind 4 e Base UI",
+  "extensao": "tsx",
+  "portoes": [
+    "css"
+  ],
+  "kits": [
+    "design react revisar",
+    "design react lint",
+    "design tailwind cascata"
+  ],
+  "ferramentas": [
+    "React 19",
+    "Tailwind 4",
+    "shadcn/ui sobre Base UI",
+    "motion",
+    "cmdk",
+    "lucide-react"
+  ],
+  "criterios": [
+    "primitivo acessível como base e foco visível",
+    "cores apenas por token, sem hex solto",
+    "estados vazio, carregando, erro e sucesso",
+    "alvo de toque de 24 px no mínimo e 44 px em ação principal"
+  ],
+  "tarefas": {
+    "planejar": "planejamento",
+    "gerar": "codigo",
+    "revisar": "revisao"
+  }
+}

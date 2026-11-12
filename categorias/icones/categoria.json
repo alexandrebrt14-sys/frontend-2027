@@ -1,0 +1,31 @@
+{
+  "titulo": "Ícones, sprites e favicons",
+  "formato": "SVG otimizado por SVGO, sprite com ids prefixados ou pacote de favicon",
+  "extensao": "svg",
+  "portoes": [
+    "svg"
+  ],
+  "kits": [
+    "icones buscar",
+    "icones sprite",
+    "icones conferir",
+    "icones favicon"
+  ],
+  "ferramentas": [
+    "Lucide",
+    "Iconify offline",
+    "SVGO 4",
+    "sharp e resvg"
+  ],
+  "criterios": [
+    "mesma família, grade e espessura de traço em todo o conjunto",
+    "stroke ou fill em currentColor para herdar o token do contexto",
+    "rótulo acessível em ícone sem texto e alvo de 44 px",
+    "SVGO aplicado sem cleanupIds em sprite"
+  ],
+  "tarefas": {
+    "planejar": "planejamento",
+    "gerar": "codigo",
+    "revisar": "revisao"
+  }
+}

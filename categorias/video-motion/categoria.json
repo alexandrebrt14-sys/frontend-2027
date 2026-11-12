@@ -1,0 +1,27 @@
+{
+  "titulo": "Vídeo e motion graphics programáticos",
+  "formato": "composição em código (Remotion ou HTML animado) e roteiro de cenas",
+  "extensao": "tsx",
+  "portoes": [],
+  "kits": [
+    "@vidstack/react para o player",
+    "ffmpeg para exportar"
+  ],
+  "ferramentas": [
+    "Remotion",
+    "@vidstack/react 1.x",
+    "ffmpeg",
+    "Figma MCP (export_video)"
+  ],
+  "criterios": [
+    "roteiro com cenas, duração e texto antes do código",
+    "texto na área segura, legível por 2 s ou mais",
+    "legenda sincronizada",
+    "player Vidstack no site e arquivo final com peso declarado"
+  ],
+  "tarefas": {
+    "planejar": "planejamento",
+    "gerar": "codigo",
+    "revisar": "revisao"
+  }
+}

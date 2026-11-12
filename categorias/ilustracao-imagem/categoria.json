@@ -1,0 +1,27 @@
+{
+  "titulo": "Ilustrações e imagens geradas",
+  "formato": "prompt de imagem estruturado e SVG vetorial quando a peça for simples",
+  "extensao": "md",
+  "portoes": [],
+  "kits": [
+    "sharp (otimização no build)",
+    "svgo"
+  ],
+  "ferramentas": [
+    "modelos de imagem dos provedores",
+    "Figma MCP (generate_image)",
+    "sharp",
+    "SVGO"
+  ],
+  "criterios": [
+    "prompt com assunto, composição, luz, paleta, estilo e restrições negativas",
+    "nenhum texto embutido na imagem",
+    "texto alternativo que descreve a função da imagem",
+    "AVIF ou WebP até 150 KB com width e height declarados"
+  ],
+  "tarefas": {
+    "planejar": "planejamento",
+    "gerar": "codigo",
+    "revisar": "revisao"
+  }
+}

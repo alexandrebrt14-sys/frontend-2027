@@ -1,0 +1,29 @@
+{
+  "titulo": "Diagramas de fluxo, arquitetura e processo",
+  "formato": "SVG inline compilado a partir de Mermaid, D2 ou Graphviz",
+  "extensao": "svg",
+  "portoes": [
+    "svg"
+  ],
+  "kits": [
+    "design diagramas auditar",
+    "design diagramas compilar"
+  ],
+  "ferramentas": [
+    "Mermaid 11",
+    "D2 0.9",
+    "Graphviz",
+    "HTML/CSS para fluxogramas simples"
+  ],
+  "criterios": [
+    "viewBox presente e largura compatível com letra de 12 px a 390 px",
+    "fill explícito em todo <text> e contraste AA entre texto e caixa nos dois temas",
+    "<title> e role=\"img\" na raiz, com descrição do fluxo em texto ao lado",
+    "no máximo sete elementos por nível de leitura; o resto vira sub-diagrama"
+  ],
+  "tarefas": {
+    "planejar": "planejamento",
+    "gerar": "codigo",
+    "revisar": "revisao"
+  }
+}

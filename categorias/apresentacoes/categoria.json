@@ -1,0 +1,27 @@
+{
+  "titulo": "Apresentações e slides",
+  "formato": "deck em HTML com um slide por section, exportável para PDF",
+  "extensao": "html",
+  "portoes": [
+    "css"
+  ],
+  "kits": [
+    "diagramas e graficos deste repositório para as figuras"
+  ],
+  "ferramentas": [
+    "HTML e CSS com scroll-snap",
+    "Figma Slides via MCP",
+    "pptx quando o formato for exigido"
+  ],
+  "criterios": [
+    "título de slide como conclusão",
+    "uma ideia por slide e número com fonte e data",
+    "corpo de texto de 24 px ou mais a 1920 px",
+    "contraste AA e exportação em PDF sem corte"
+  ],
+  "tarefas": {
+    "planejar": "planejamento",
+    "gerar": "codigo",
+    "revisar": "revisao"
+  }
+}

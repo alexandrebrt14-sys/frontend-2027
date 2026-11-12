@@ -1,0 +1,29 @@
+{
+  "titulo": "Tokens de design e temas",
+  "formato": "bloco @theme do Tailwind 4 e tokens DTCG em JSON",
+  "extensao": "css",
+  "portoes": [
+    "css"
+  ],
+  "kits": [
+    "design tailwind tokens-contraste",
+    "design tailwind cascata"
+  ],
+  "ferramentas": [
+    "Tailwind 4 @theme",
+    "DTCG 2025.10",
+    "OKLCH e color-mix",
+    "Lightning CSS"
+  ],
+  "criterios": [
+    "camadas primitivo, papel e componente separadas",
+    "todos os pares de papel com 4,5:1 nos dois temas",
+    "tema escuro por prefers-color-scheme e por data-theme",
+    "zero hex fora de declaração de token"
+  ],
+  "tarefas": {
+    "planejar": "planejamento",
+    "gerar": "codigo",
+    "revisar": "revisao"
+  }
+}
