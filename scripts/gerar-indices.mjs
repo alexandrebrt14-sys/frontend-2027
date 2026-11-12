@@ -2,7 +2,7 @@
 // Generates TAXONOMIA.md and the README of every domain folder in orientacoes/ and receitas/
 // from taxonomia.json, categorias/ and the domain modules. Run `npm run indices` after changing
 // the taxonomy; tests/taxonomia.test.mjs fails when the generated files are out of date.
-import { readFileSync, readdirSync, existsSync, writeFileSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -83,7 +83,8 @@ export function gerarIndices() {
     const arquivos = existsSync(pasta) ? readdirSync(pasta).filter((f) => f !== 'README.md').sort() : [];
     const r = [`# Receitas de ${d.titulo.toLowerCase()}`, '', 'Arquivo gerado por `npm run indices`. Não edite à mão.', '', 'Códigos e prompts prontos, copiados das fontes. Use quando a decisão já estiver tomada e faltar a implementação.', '', '| Arquivo | Conteúdo | Tamanho |', '|---|---|---|'];
     for (const f of arquivos) {
-      const kb = Math.round(statSync(join(pasta, f)).size / 1024);
+      // Size of the content with LF line endings, so Windows (CRLF) and CI (LF) agree.
+      const kb = Math.round(Buffer.byteLength(readFileSync(join(pasta, f), 'utf8').replace(/\r\n/g, '\n')) / 1024);
       r.push(`| [${f}](${f}) | ${f.endsWith('.json') ? 'dados em JSON' : primeiraLinha(`receitas/${id}/${f}`).slice(0, 110)} | ${kb} KB |`);
     }
     r.push('');
