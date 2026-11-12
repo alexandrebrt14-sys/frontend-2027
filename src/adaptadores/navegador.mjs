@@ -29,7 +29,11 @@ export const MEDIR = async ({ semFps = false } = {}) => {
   let mascaras = 0;
   let filtros = 0;
   let misturas = 0;
+  // Smallest text is measured inside <main> when the page has one; the host's header, menu and
+  // footer go to `textoMenorPxFora`, since the page author cannot fix them.
+  const principal = document.querySelector('main');
   let textoMenorPx = Infinity;
+  let textoMenorPxFora = Infinity;
   const larguraTela = innerWidth;
   for (const el of document.querySelectorAll('body *')) {
     const r = el.getBoundingClientRect();
@@ -44,7 +48,8 @@ export const MEDIR = async ({ semFps = false } = {}) => {
     if (temTexto) {
       const px = parseFloat(s.fontSize);
       fontes.add(px);
-      textoMenorPx = Math.min(textoMenorPx, px);
+      if (!principal || principal.contains(el)) textoMenorPx = Math.min(textoMenorPx, px);
+      else textoMenorPxFora = Math.min(textoMenorPxFora, px);
       somar(s.color, Math.min(area, px * px * 20));
     }
     if (s.boxShadow !== 'none' || s.filter.includes('drop-shadow')) sombras++;
@@ -141,8 +146,23 @@ export const MEDIR = async ({ semFps = false } = {}) => {
   const vgHtml = document.body.innerHTML.slice(0, 3e5);
   const vgPreso = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) { const p = getComputedStyle(e).position; if (p === 'fixed' || p === 'sticky') return true; } return false; };
   const vgTodos = [...document.querySelectorAll('body *')];
+  const vgVisivel = (el) => { if (!(el instanceof Element)) return false; const r = el.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0)) return false; const s = getComputedStyle(el); return s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) !== 0; };
+  // Pinned blocks of a narrative: sticky or fixed, inside <main> (or <body> without one), outside the
+  // host's header, menu and sidebar, and at least 40% of the viewport tall. A sticky page header or a
+  // sticky table of contents is chrome, not a narrative.
+  const vgRaiz = principal ?? document.body;
   let vgFixos = 0;
-  for (const el of vgTodos.slice(0, 8000)) if (getComputedStyle(el).position === 'sticky') vgFixos++;
+  for (const el of [...vgRaiz.querySelectorAll('*')].slice(0, 8000)) {
+    const p = getComputedStyle(el).position;
+    if ((p !== 'sticky' && p !== 'fixed') || el.closest('header, nav, aside')) continue;
+    if (el.getBoundingClientRect().height >= innerHeight * 0.4) vgFixos++;
+  }
+  // Marquee: a running animation (not a transition) whose keyframes change the X offset of a visible
+  // element, or a visible element whose class names it. The word "ticker" in a stylesheet is not one.
+  const vgX = (k) => { const m = String(k.transform ?? '').match(/translate(?:X|3d)?\(\s*(-?[\d.]+[a-z%]*)/i); if (m) return m[1]; const tr = String(k.translate ?? 'none').trim(); return tr && tr !== 'none' ? tr.split(/\s+/)[0] : null; };
+  const vgMoveX = (kfs) => { const xs = kfs.map((k) => vgX(k) ?? '0'); if (kfs.length === 1) xs.push('0'); return new Set(xs.map((x) => (parseFloat(x) === 0 ? '0' : x))).size >= 2; };
+  const vgLetreiroAnimado = animacoes.some((a) => { try { return a.playState === 'running' && !(window.CSSTransition && a instanceof CSSTransition) && vgVisivel(a.effect?.target) && vgMoveX(a.effect.getKeyframes()); } catch { return false; } });
+  const vgLetreiroPorClasse = [...document.querySelectorAll('[class*="marquee" i], [class*="ticker" i], [class*="letreiro" i]')].some(vgVisivel);
   const vgSecoes = [...document.querySelectorAll('section, article')].filter((s) => s.getBoundingClientRect().height > 200);
   const vgPrimeira = vgSecoes[0];
   const vgUltima = vgSecoes[vgSecoes.length - 1];
@@ -158,9 +178,11 @@ export const MEDIR = async ({ semFps = false } = {}) => {
     textoDividido: document.querySelectorAll('[class*="word" i], [class*="char" i], [class*="split" i], [class*="line" i]').length,
     viewTransitions: /view-transition|startViewTransition/.test(vgCss + vgCodigo),
     snap: /scroll-snap-type/.test(vgCss),
-    cursor: /cursor:\s*none/.test(vgCss) || [...document.querySelectorAll('[class*="cursor" i]')].some((el) => { const s = getComputedStyle(el); return s.position === 'fixed' && s.pointerEvents === 'none'; }),
+    // Custom cursor: the body hides the system cursor, or a visible fixed element named cursor lets
+    // the pointer pass through it. A `cursor: none` left in a stylesheet does not count.
+    cursor: getComputedStyle(document.body).cursor === 'none' || [...document.querySelectorAll('[class*="cursor" i]')].some((el) => { const s = getComputedStyle(el); return vgVisivel(el) && s.position === 'fixed' && s.pointerEvents === 'none'; }),
     preloader: document.querySelectorAll('[class*="preload" i], [class*="loader" i], [id*="loader" i]').length,
-    letreiro: /marquee|ticker/i.test(vgCss + vgHtml) || (/translate(X|3d)\(-(50|100)%/.test(vgCss) && /infinite/.test(vgCss)),
+    letreiro: vgLetreiroAnimado || vgLetreiroPorClasse,
     mascaras, filtros, misturas,
     som: document.querySelectorAll('audio').length > 0 || /AudioContext|howler/i.test(vgCodigo),
     atalhos: document.querySelectorAll('kbd').length,
@@ -196,6 +218,7 @@ export const MEDIR = async ({ semFps = false } = {}) => {
     tecnicas,
     overflowHorizontal: document.documentElement.scrollWidth > larguraTela + 1,
     textoMenorPx: Number.isFinite(textoMenorPx) ? textoMenorPx : null,
+    textoMenorPxFora: Number.isFinite(textoMenorPxFora) ? textoMenorPxFora : null,
     fps: fps === null ? null : Math.round(fps),
   };
 };

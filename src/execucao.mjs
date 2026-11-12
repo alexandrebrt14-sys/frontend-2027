@@ -229,7 +229,12 @@ export async function runEvolution({
     const arquivoResumo = join(repo, `RESUMO-WAVE-${w.wave}.md`);
     writeFileSync(arquivoResumo, esqueleto);
     registro.agente = runner.agente(agente, prompt, repo);
-    const tocados = () => filesChangedSince(repo, inicioWave - 1).filter((f) => !/^RESUMO-WAVE-/.test(f));
+    // Files the wave touched, by mtime. The threshold is anchored on the prompt file written just
+    // before the wave, not on Date.now() alone: on Linux a file's mtime comes from the kernel's tick
+    // clock, which lags the wall clock by a few ms, so a file the agent writes right after
+    // `inicioWave` would otherwise carry an older stamp and be missed (CI of 12/11/2026).
+    const marcaDaWave = () => { try { return Math.min(inicioWave, statSync(arquivo).mtimeMs); } catch { return inicioWave; } };
+    const tocados = () => filesChangedSince(repo, marcaDaWave() - 1).filter((f) => !/^RESUMO-WAVE-/.test(f));
 
     // Build: one repair with the error, a second with the touched files, then revert. Publishing with a
     // broken build never happens: the measured URL would lie.

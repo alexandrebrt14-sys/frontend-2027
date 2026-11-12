@@ -71,10 +71,11 @@ export function scoreSignature(m, { perfil = pageProfile(m) } = {}) {
 
 // Rendered metrics shape (all optional): { largura, cores: [{ cor, area }], fontesPx: [n],
 // sombras, vidros, transform3d, animacoes, scrollTimeline, viewTransition, canvas, webgl,
-// numerosVisiveis, overflowHorizontal, textoMenorPx, fps, alturaPagina, composicao }.
+// numerosVisiveis, overflowHorizontal, textoMenorPx, textoMenorPxFora, fps, alturaPagina, composicao }.
 // Weights follow the profile: a reading page is judged mostly by composition and type; a hero
 // piece keeps color, motion and rich rendering in front, with composition as the gate that
-// catches a broken grid or a wall of text.
+// catches a broken grid or a wall of text. Returns `problemas` (they cost 5 points each) and
+// `avisos` (what the host's chrome shows and the page cannot fix; they cost nothing).
 export function auditRenderedExuberance(m, { alvo = 60, perfil = pageProfile(m), faixas = FAIXAS } = {}) {
   const cores = (m.cores ?? []).map((c) => ({ ...c, croma: chromaOf(c.cor) })).filter((c) => c.croma !== null);
   const area = cores.reduce((s, c) => s + (c.area ?? 1), 0) || 1;
@@ -91,7 +92,11 @@ export function auditRenderedExuberance(m, { alvo = 60, perfil = pageProfile(m),
   const razaoEscala = menor ? maior / menor : 0;
   const leitura = perfil === 'leitura';
   // Reading pages: a 64 px title is full score (the references' top) and past 110 px it hurts.
-  const escala = leitura ? Math.min(1, maior / faixas.h1Px[1]) * (maior > 110 ? 0.5 : 1) : Math.min(1, Math.max(maior / 120, razaoEscala / 8));
+  // Under 600 px the references' ranges were measured at 1440 px, so the title target shrinks:
+  // 40 px for reading (36 to 40 px is right on a phone) and 72 px for a hero piece.
+  const movel = (m.largura ?? 1440) < 600;
+  const alvoTitulo = leitura ? faixas.h1Px[1] * (movel ? 0.625 : 1) : movel ? 72 : 120;
+  const escala = leitura ? Math.min(1, maior / alvoTitulo) * (maior > 110 ? 0.5 : 1) : Math.min(1, Math.max(maior / alvoTitulo, razaoEscala / 8));
   const composicao = scoreComposition(m, { perfil, faixas });
   const assinatura = scoreSignature(m, { perfil });
 
@@ -113,15 +118,20 @@ export function auditRenderedExuberance(m, { alvo = 60, perfil = pageProfile(m),
   const somaPesos = Object.keys(eixos).reduce((s, k) => s + PESOS[k], 0);
   let pontuacao = (Object.entries(eixos).reduce((s, [k, v]) => s + v * PESOS[k], 0) / somaPesos) * 100;
 
+  // `textoMenorPx` comes from inside <main>; the host's header or footer (`textoMenorPxFora`) is out
+  // of the page author's reach, so it is a warning, never a problem.
   const problemas = [...composicao.problemas];
+  const avisos = [];
   if (m.overflowHorizontal) problemas.push(`rolagem horizontal em ${m.largura} px: algo passa da largura da tela`);
   if (m.textoMenorPx && m.textoMenorPx < 12) problemas.push(`texto de ${m.textoMenorPx} px na tela: suba para 12 px ou mais`);
+  if (m.textoMenorPxFora && m.textoMenorPxFora < 12) avisos.push(`cabeçalho ou rodapé do host com texto de ${m.textoMenorPxFora} px: fora do alcance da página`);
   if (m.fps && m.fps < 50) problemas.push(`${Math.round(m.fps)} quadros por segundo: alivie a cena (tier base, menos efeitos ou carregamento sob demanda)`);
   pontuacao = Math.max(0, Math.round(pontuacao - (problemas.length - composicao.problemas.length) * 5));
 
+  const faixaTitulo = movel ? `${Math.round(alvoTitulo * 0.9)} a ${Math.round(alvoTitulo)} px em ${m.largura} px` : `${faixas.h1Px[0]} a ${faixas.h1Px[1]} px`;
   const SUGESTOES = {
     cor: leitura ? 'a tela renderizada quase não tem cor: superfícies alternadas por seção (sectionSurfaces: base, tingida, invertida e malha no herói) e um acento da vividPalette em títulos e botões' : 'a tela renderizada tem pouca cor viva: leve acentos da vividPalette a pelo menos 25% da área visível',
-    escala: leitura ? `título principal fora da faixa das referências (${faixas.h1Px[0]} a ${faixas.h1Px[1]} px): displayScale com tipo leitura` : 'o maior texto da tela está pequeno: herói de 120 a 168 px (displayScale)',
+    escala: leitura ? `título principal fora da faixa das referências (${faixaTitulo}): displayScale com tipo leitura` : `o maior texto da tela está pequeno: herói de ${movel ? '72 a 100' : '120 a 168'} px (displayScale)`,
     profundidade: 'a tela está chapada: sombra colorida, vidro com backdrop-filter ou perspectiva 3D',
     movimento: 'nada se move na tela: assinatura com mola, revelação por rolagem ou View Transitions',
     densidade: 'poucos números visíveis: KPI com denominador e sparkline',
@@ -133,7 +143,7 @@ export function auditRenderedExuberance(m, { alvo = 60, perfil = pageProfile(m),
   };
   const sugestoes = Object.entries(eixos).filter(([, v]) => v < 0.5).sort((a, b) => a[1] - b[1]).map(([k]) => SUGESTOES[k]);
   const nivel = pontuacao >= 80 ? 'exuberante' : pontuacao >= alvo ? 'potente' : pontuacao >= 35 ? 'morno' : 'tímido';
-  return { largura: m.largura, perfil, pontuacao, nivel, eixos: Object.fromEntries(Object.entries(eixos).map(([k, v]) => [k, Number(v.toFixed(2))])), problemas, sugestoes, assinatura: assinatura.medido ? { medido: true, presentes: assinatura.presentes, assinaturas: assinatura.assinaturas, apoios: assinatura.apoios, faltam: assinatura.faltam } : { medido: false } };
+  return { largura: m.largura, perfil, pontuacao, nivel, eixos: Object.fromEntries(Object.entries(eixos).map(([k, v]) => [k, Number(v.toFixed(2))])), problemas, avisos, sugestoes, assinatura: assinatura.medido ? { medido: true, presentes: assinatura.presentes, assinaturas: assinatura.assinaturas, apoios: assinatura.apoios, faltam: assinatura.faltam } : { medido: false } };
 }
 
 // Interactive states (src/adaptadores/site.mjs, captureStates): each entry is
@@ -221,5 +231,6 @@ export function combineAudits(codigo, telas) {
     codigo: codigo.pontuacao,
     telas: telas.map((t) => ({ largura: t.largura, pontuacao: t.pontuacao })),
     sugestoes: [...new Set([...telas.flatMap((t) => [...t.problemas, ...t.sugestoes]), ...codigo.sugestoes])],
+    avisos: [...new Set(telas.flatMap((t) => t.avisos ?? []))],
   };
 }

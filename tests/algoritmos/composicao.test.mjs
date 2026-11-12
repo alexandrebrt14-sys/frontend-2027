@@ -59,6 +59,34 @@ test('a auditoria da tela com composição: a página de 12/11 cai de potente pa
   assert.ok(grandeDemais.eixos.escala <= 0.5, 'em leitura, 151 px perde metade da escala');
 });
 
+test('escala no celular: em 390 px o título de leitura mira 40 px e o herói 72 px, em vez das faixas de 1440 px', () => {
+  const movel = { ...base, largura: 390, fontesPx: [14, 17, 36], alturaPagina: 9000, composicao: limpa };
+  const leitura390 = auditRenderedExuberance(movel);
+  assert.equal(leitura390.perfil, 'leitura');
+  assert.equal(leitura390.eixos.escala, 0.9, 'título de 36 px em 390 px vale 36/40');
+  assert.equal(auditRenderedExuberance({ ...movel, fontesPx: [14, 17, 40] }).eixos.escala, 1, '40 px é escala cheia no celular');
+  assert.equal(auditRenderedExuberance({ ...movel, largura: 1440 }).eixos.escala, 0.56, 'em 1440 px os mesmos 36 px seguem 36/64');
+  assert.ok(!leitura390.sugestoes.some((s) => s.includes('título principal')), 'sem sugestão de escala quando o título cabe no celular');
+  const curto = auditRenderedExuberance({ ...movel, fontesPx: [14, 17, 18] });
+  assert.ok(curto.sugestoes.some((s) => s.includes('36 a 40 px em 390 px')), curto.sugestoes.join(' | '));
+  const heroi390 = auditRenderedExuberance({ ...base, largura: 390, fontesPx: [14, 72] }, { perfil: 'heroi' });
+  assert.equal(heroi390.eixos.escala, 1, 'herói de 72 px em 390 px é escala cheia');
+  assert.equal(auditRenderedExuberance({ ...base, largura: 1440, fontesPx: [14, 72] }, { perfil: 'heroi' }).eixos.escala, 0.64, 'em 1440 px, 72 px seguem 72/120 (a razão 72/14 dá 0,64)');
+});
+
+test('texto pequeno: dentro do main é problema e custa 5 pontos; no cabeçalho ou rodapé do host vira aviso sem custo', () => {
+  const limpo = auditRenderedExuberance({ ...base, alturaPagina: 9000, composicao: limpa, textoMenorPx: 14 });
+  const host = auditRenderedExuberance({ ...base, alturaPagina: 9000, composicao: limpa, textoMenorPx: 14, textoMenorPxFora: 9.6 });
+  assert.deepEqual(limpo.avisos, []);
+  assert.deepEqual(host.avisos, ['cabeçalho ou rodapé do host com texto de 9.6 px: fora do alcance da página']);
+  assert.equal(host.pontuacao, limpo.pontuacao, 'o aviso não reduz a nota');
+  assert.ok(!host.problemas.some((p) => p.includes('texto de')), 'o texto do host não entra em problemas');
+  const pagina = auditRenderedExuberance({ ...base, alturaPagina: 9000, composicao: limpa, textoMenorPx: 10, textoMenorPxFora: 9.6 });
+  assert.ok(pagina.problemas.some((p) => p === 'texto de 10 px na tela: suba para 12 px ou mais'));
+  assert.equal(pagina.pontuacao, limpo.pontuacao - 5);
+  assert.equal(auditRenderedExuberance({ ...base, textoMenorPxFora: 14 }).avisos.length, 0, 'texto do host com 12 px ou mais não gera aviso');
+});
+
 test('escala display de leitura: título até 96 px, nenhum outro passo acima de 48 px, coluna limita o herói', () => {
   const leitura = displayScale({ tipo: 'leitura' });
   const hero = leitura.find((e) => e.nome === 'hero');
