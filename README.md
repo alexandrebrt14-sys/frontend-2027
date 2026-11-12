@@ -9,14 +9,15 @@ A base de conhecimento vem de dois cursos, destilados com a lente exuberante:
 - [Frontends com Vibecoding](https://alexandrecaramaschi.com/educacao/frontends-com-vibecoding): 35 capítulos e 146 recursos, revisão de 26/10/2026.
 - [Claude Sheets, Whiteboards e Data](https://alexandrecaramaschi.com/educacao/claude-sheets-whiteboards-data): 12 capítulos e a galeria de 18 formatos visuais com 54 prompts, de 11/11/2026.
 - [Vídeo com IA: Claude Code, Codex e ElevenLabs](https://alexandrecaramaschi.com/educacao/video-com-ia-claude-code-codex-elevenlabs): 28 capítulos, dos quais saíram direção de cena, storyboard, legenda, montagem, revisão quadro a quadro, Remotion e HyperFrames.
+- [Astra Profundo](https://alexandrecaramaschi.com/educacao/astra-profundo): 31 capítulos de um projeto visual completo dirigido em rodadas, com composição, tipografia e cor, direção de arte, fotografia, coleção, profundidade na rolagem, 3D, jogo, filme, painel e portfólio.
 
 ## O que tem aqui
 
 | Pasta | Conteúdo |
 |---|---|
 | [`MISSAO.md`](MISSAO.md) | O que é e o que não é função do repositório |
-| `orientacoes/` | 22 guias: 16 do curso de frontends, 3 do curso de Sheets, Whiteboards e Data (planilhas visuais, quadros, galeria de 18 formatos) e 3 do curso de vídeo (direção e storyboard, montagem e legenda, Remotion e HyperFrames) |
-| `skills/` | 7 skills de agente: `frontend-exuberante`, `painel-denso`, `cenas-da-maquina`, `direcao-de-arte`, `stack-moderna-2027`, `formatos-visuais`, `video-exuberante` |
+| `orientacoes/` | 25 guias: 16 do curso de frontends, 3 do curso de Sheets, Whiteboards e Data (planilhas visuais, quadros, galeria de 18 formatos), 3 do curso de vídeo (direção e storyboard, montagem e legenda, Remotion e HyperFrames) e 3 do Astra Profundo (composição e interface, direção de arte e imagem, movimento, 3D, jogo e painel) |
+| `skills/` | 8 skills de agente: `frontend-exuberante`, `painel-denso`, `cenas-da-maquina`, `direcao-de-arte`, `stack-moderna-2027`, `formatos-visuais`, `video-exuberante`, `iteracao-visual-dirigida` |
 | `src/algoritmos/` | Funções puras sem dependência: paleta vibrante, escala display, molas e coreografia, bento denso, decisões de visualização, auditoria de exuberância, briefing, ficha de cena |
 | `categorias/` | 15 categorias com método, prompts de planejar, gerar e revisar e portões que só sugerem |
 | `stacks/exuberante.json` | Stack completa em 11 camadas, com versões |
@@ -32,7 +33,7 @@ A base de conhecimento vem de dois cursos, destilados com a lente exuberante:
 Node 22 ou superior, sem dependências para instalar.
 
 ```bash
-npm test                                                   # 48 testes, sem rede
+npm test                                                   # 52 testes, sem rede
 
 # Exuberância
 node src/cli.mjs vibrante --matiz 330 --esquema neon --vars  # paleta no limite do gamut, malha, brilho
@@ -69,6 +70,7 @@ npm run skills                                             # copia skills/ para 
 | `formatos-visuais.mjs` | Os 18 formatos da galeria (blueprint, roadmap, handwritten, matriz de decisão, fluxograma, infográfico, canvas, camadas, ciclo, diagrama, sketchnote, iceberg, vista explodida, árvore, linha do tempo, funil, mapa mental, raias), escolha pela intenção, paleta e escala da galeria, prompt visual em seis blocos |
 | `planilha-quadro.mjs` | Abas por tipo de planilha, quatro estados de cor vibrantes, escala condicional de três pontos em OKLCH, barra de dado, layout de quadros (raias, grade, colunas), campos do cartão, matriz 2x2 e matriz com pesos, linha do tempo de 5 a 9 etapas |
 | `video.mjs` | Área segura de 10%, legenda com palavra acesa (72 px, #FFD400, páginas de 800 ms, SRT de 42 caracteres), cortes nas pausas, janela vertical com rosto suavizado, ritmo de 3 a 5 s por plano, escala do Remotion, entrada escalonada, exportação H.264, amostragem de quadros e rubrica de seis defeitos, cena em cinco partes (SHOT, CAMERA, LIGHT, ACTION, AUDIO) com bloco fixo de identidade, storyboard de 6 painéis |
+| `direcao-iterativa.mjs` | Método do Astra Profundo: papel por referência, rodada de uma variável, nota de continuidade, seis funções de tipografia e cor, sete estados do fluxo, rubrica de cinco critérios para comparar versões, ficha de direção, prova de recorte em três proporções, matriz de coleção, cinco camadas de profundidade com CSS, formato 3D pela pergunta, painel de ação com mola, ocupação |
 | `cena.mjs` | Ficha de cena em dez campos, orçamento de quadro, layout do orquestrador, paralelismo, raias, caminho de imersão, tiers do canvas 3D |
 | `cor.mjs`, `paleta.mjs`, `tipografia.mjs`, `movimento.mjs` | Base: OKLCH, escala tonal, séries categóricas, escala fluida, transições de interface |
 
