@@ -1,4 +1,12 @@
 {
+  "dominio": "diagramas",
+  "gatilhos": [
+    "grafo",
+    "rede",
+    "nos",
+    "entidades",
+    "conhecimento"
+  ],
   "titulo": "Grafos, redes e fluxos vivos",
   "formato": "Componente React com @xyflow/react, sigma com graphology ou @cosmos.gl/graph, conforme o número de nós",
   "extensao": "tsx",

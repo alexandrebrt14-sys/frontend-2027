@@ -1,0 +1,13 @@
+# Guias de cenas imersivas
+
+Arquivo gerado por `npm run indices`. Não edite à mão.
+
+Que cena 3D ou simulação mostra a máquina trabalhando e roda lisa?
+
+Leia o principal primeiro. Os complementares acrescentam números, receitas e casos; abra só quando a decisão pedir.
+
+| Papel | Guia | Fonte |
+|---|---|---|
+| principal | [Cenas da máquina: orquestrador, paralelismo, robô, agentes em raias, medidor de quadros e mídia gerada](15-cenas-da-maquina.md) | curso Frontends com Vibecoding, capítulos 33 e 34 (revisão de 26/10/2026). |
+| complementar | [Grafo de conhecimento em movimento: layout de força em worker, WebGL com Sigma e modo massivo na GPU](16-grafo-de-conhecimento-em-movimento.md) | curso Frontends com Vibecoding, capítulo 35 (revisão de 26/10/2026). |
+| complementar | [Astra: movimento, profundidade, 3D, jogo, vídeo, painel e portfólio](25-astra-movimento-3d-jogo-video-e-painel.md) | curso Astra Profundo, capítulos 17 a 24, 29 (esteira de geração, reaproveitamento e aprovação visual), 30 e 31 (visual do portfólio e da página no ar) (2026). |

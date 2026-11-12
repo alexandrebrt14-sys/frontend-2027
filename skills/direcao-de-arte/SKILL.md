@@ -1,37 +1,55 @@
 ---
 name: direcao-de-arte
-description: Dá direção de arte própria a uma tela e elimina a cara de IA nas sete dimensões (cor, tipografia, espaçamento, layout, componentes, decoração, conteúdo), com DESIGN.md, plano de tokens antes do código e auditoria de exuberância do repositório frontend-2027. Use quando a tela parecer genérica, "template", "feita por IA", sem identidade, ou antes de desenhar a identidade de um projeto novo.
+description: Domínio direcao do frontend-2027. Abre todo plano visual com briefing em sete partes, repertório da marca com papel por referência, direção de arte em três decisões, fotografia, coleção visual, rodadas de uma variável e rubrica para comparar versões, eliminando a cara de IA. Use antes de desenhar qualquer tela ou peça, quando o pedido falar em identidade, marca, referência, redesenho, comparar versões, fotografia, coleção, ou quando a entrega parecer genérica ou "template".
 ---
 
-# Direção de arte sem cara de IA
+# Direção de arte
 
-## Plano antes do código
+Domínio `direcao`, sempre o primeiro do plano. Módulos: `src/algoritmos/direcao/briefing.mjs`, `iteracao.mjs` e `arte.mjs`.
 
-1. De 4 a 6 cores nomeadas com a origem de cada uma (de onde veio na marca ou na referência), geradas no limite do gamut por `vividPalette`.
-2. Uma ou duas famílias tipográficas com personalidade, uma delas display; escala por `displayScale`.
-3. Conceito de layout em uma frase e wireframe em texto.
-4. Uma ousadia única que a tela assume, e um enfeite a menos.
+## Sequência
 
-## DESIGN.md (oito seções, nesta ordem)
+1. **Briefing** (`buildBriefingPrompt`, `validateBriefing`). O briefing tem sete partes:
+   - objetivo, começando por um verbo de ação;
+   - público;
+   - tokens;
+   - layout;
+   - estados (vazio, carregando, erro e sucesso);
+   - ousadia;
+   - dados realistas.
 
-Visão geral, Cores, Tipografia, Layout, Elevação e profundidade, Formas, Componentes, Faça e não faça. O agente lê o arquivo antes de desenhar qualquer tela. Julgamento vira prosa no DESIGN.md, mecânica repetível vira CSS, o que dá para checar por máquina vira teste.
+   Junte 3 a 5 referências de fora do algoritmo, os eixos fixos da marca e a frase de assinatura. Os padrões genéricos de `PADROES_PROIBIDOS` entram proibidos pelo nome.
+2. **Papel das referências** (`referenceRoles`). Cada referência empresta uma dimensão (margens, luz, escala do título) e diz o que permanece próprio. Quando duas disputam a mesma dimensão, o conflito se resolve por dimensão.
+3. **Direção de arte** (`DECISOES_DIRECAO`, `SITUACOES_TESTE`). São três decisões: atmosfera e materialidade, sequência de conteúdo e papel da interação. A direção é testada em abertura, texto longo, agenda e confirmação, e não só na capa.
+4. **Imagem**, quando houver:
+   - pedido fotográfico em cinco elementos (`ELEMENTOS_FOTO`): sujeito, ambiente, luz, material e enquadramento, com o assunto de um lado e área calma do outro;
+   - edição em quatro passos (`PASSOS_EDICAO`);
+   - coleção com quatro constantes e quatro variáveis (`COLECAO`, `collectionCheck`).
 
-## As sete dimensões da cara de IA
+   O recorte fica em `midia` (`cropProof`).
+5. **Rodadas** (`iterationRound`):
+   - uma variável por rodada, com hipótese em três partes (observação, efeito e mudança) e lista do que fica preservado;
+   - a nota de continuidade (`NOTA_CONTINUIDADE`) registra o estado entre sessões.
+6. **Comparação** (`compareVersions`): rubrica de clareza, escolha, coerência, conclusão e adaptação, definida antes da preferência. A revisão usa três larguras (`reviewWidths`) e a amostra de tipografia e cor (`FUNCOES_TIPO_COR`, `AMOSTRA_TIPOGRAFIA`).
 
-| Dimensão | Sinal genérico | Troque por |
+## Cara de IA em sete dimensões
+
+| Dimensão | Sinal genérico | Troca |
 |---|---|---|
-| Cor | azul-violeta de fábrica, creme com terracota, quase-preto com verde-ácido | matiz da marca levado ao limite do gamut, acentos em harmonia neon ou tríade |
-| Tipografia | Inter sozinha, títulos de 36 px | display com personalidade em 120 a 168 px, tracking negativo |
-| Espaçamento | o mesmo padding em tudo | ritmo: blocos apertados e respiros enormes alternados |
-| Layout | herói centralizado com três cartões | bento assimétrico, sangria, sobreposição, grade quebrada de propósito |
-| Componentes | um raio e uma sombra em todos os cartões | um regime de forma (pílula, médio ou reto) e profundidade em camadas |
-| Decoração | eyebrow em caixa alta, ponto médio, seta no botão, mono decorativa | só o que carrega informação; brilho, malha e grão no lugar do enfeite |
-| Conteúdo | "Eleve", "Desbloqueie", "Transforme" | número concreto, verbo de ação, frase de assinatura da marca |
+| Cor | azul-violeta de fábrica, creme com terracota | matiz da marca no limite do gamut |
+| Tipografia | Inter sozinha, títulos de 36 px | display com personalidade, 120 a 168 px |
+| Espaçamento | o mesmo padding em tudo | ritmo de blocos apertados e respiros enormes |
+| Layout | herói centralizado com três cartões | bento assimétrico, sangria, sobreposição |
+| Componentes | um raio e uma sombra em tudo | um regime de forma e profundidade em camadas |
+| Decoração | eyebrow, ponto médio, seta no botão | brilho, malha e grão |
+| Conteúdo | "Eleve", "Desbloqueie" | número concreto, verbo de ação, assinatura |
 
-## Conferência
+A medição fica no domínio `qualidade`: `auditExuberance`.
 
-`node src/cli.mjs exuberancia arquivo.html` aponta cada sinal e sugere a troca; o alvo é 80 ou mais sem nenhum sinal. Teste do sósia: esconda logo e nome e pergunte a alguém de fora de quem é a tela; aprova quando a pessoa acerta o ramo.
+## DESIGN.md
 
-## Apoio
+As oito seções vêm nesta ordem: Visão geral, Cores, Tipografia, Layout, Elevação e profundidade, Formas, Componentes, Faça e não faça. O agente lê o DESIGN.md antes de desenhar, e `designTokensToTheme` (domínio `fundamentos`) o converte em `@theme`.
 
-`orientacoes/01-briefing-e-direcao.md`, `orientacoes/03-identidade-tokens-css-moderno.md`, `orientacoes/08-midia-e-direcao-visual.md`, `orientacoes/12-desempenho-publicacao-e-cara-de-ia.md`, `orientacoes/13-ambiente-skills-e-direcao-de-arte.md`.
+## Profundidade
+
+`orientacoes/direcao/README.md` (o principal é o 01). Receitas: `receitas/direcao/`, com os casos de Stripe e Apple e os prompts de frontend e de contêiner.

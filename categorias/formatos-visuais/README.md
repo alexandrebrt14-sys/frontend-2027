@@ -6,7 +6,7 @@
 
 ## Método
 
-O formato sai da intenção do pedido (`chooseVisualFormat` em `src/algoritmos/formatos-visuais.mjs`). Cada formato tem composição e elementos obrigatórios próprios, descritos em `orientacoes/19-galeria-de-18-formatos-visuais.md` e em `receitas/formatos-visuais/formatos.json`.
+O formato sai da intenção do pedido (`chooseVisualFormat` em `src/algoritmos/diagramas/formatos.mjs`). Cada formato tem composição e elementos obrigatórios próprios, descritos em `orientacoes/diagramas/19-galeria-de-18-formatos-visuais.md` e em `receitas/diagramas/formatos.json`.
 
 O prompt é montado por `buildVisualPrompt` em seis blocos: contexto, dados, estilo visual, regras, formato de saída e critério de pronto. Cada formato percorre três degraus: rascunho no quadro, dados na planilha ou no Claude Data, e versão final em SVG ou HTML.
 

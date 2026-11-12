@@ -1,0 +1,61 @@
+---
+name: dados-e-paineis
+description: Domínio dados do frontend-2027. Escolhe o gráfico pela pergunta, a técnica de desenho pelo volume, reduz séries longas, confere marcas por pixel e orçamento de séries, decide pilha ou matriz, a estratégia de tabela pelo número de linhas, os estados do dado e o tema do ECharts, para painéis densos com acabamento de produto caro. Use quando o pedido for gráfico, painel, dashboard, KPI, indicador, métrica, tabela, planilha ou série de dados.
+---
+
+# Dados e painéis
+
+Domínio `dados`. Módulos: `src/algoritmos/dados/graficos.mjs`, `tabelas.mjs` e `estados.mjs`. O bento do painel fica no domínio `layout` (`bentoLayout`, `densityScore`).
+
+## Sequência
+
+1. **Gráfico pela pergunta** (`chartForQuestion`; `node src/cli.mjs decidir --pergunta "..."`). Cada tipo de pergunta pede uma forma:
+
+   | Pergunta | Gráfico |
+   |---|---|
+   | tempo | linha |
+   | comparação | barra horizontal ordenada |
+   | parte do todo | barra empilhada a 100% |
+   | meta | bullet |
+   | fluxo | sankey |
+   | onde | mapa coroplético por taxa |
+   | número | KPI com sparkline |
+
+   Pizza só com até 3 fatias. Velocímetro, 3D decorativo e eixo duplo ficam fora (`axisCheck`, que admite o Pareto).
+2. **Técnica pelo volume** (`renderTechnique`): SVG até 2 mil pontos por série, Canvas até 200 mil, e WebGL ou renderização progressiva acima disso. Série longa é reduzida por `lttb`, ou por `minMaxAggregate` quando o pico precisa aparecer.
+3. **Limites** (`marksPerPixel`, `formBudgetCheck`, `stackOrMatrix`):
+   - linha com até 1 ponto por pixel;
+   - barra com pelo menos 3 px, que vira linha acima de 60 barras;
+   - até 4 séries com legenda, 15 barras e 5 camadas empilhadas;
+   - a pilha vira matriz quando as camadas se cruzam ou passam de 5.
+4. **Tabela** (`tableStrategy`; `decidir --linhas <n>`):
+   - até 300 linhas: nativa, com corte em 12 visíveis;
+   - até 2 mil: nativa;
+   - até 100 mil: virtualizada;
+   - acima disso: fatias do servidor, ou canvas quando os dados são locais;
+   - edição vai para o AG Grid, e pivô para o AntV S2;
+   - abaixo de 600 px, a tabela vira cartões.
+
+   Planilha: `ABAS`, `conditionalScale` (três pontos em OKLCH) e `dataBar`.
+5. **Estados** (`rate`, `chartState`, `skeletonPolicy`):
+   - ausência vira "Sem informação" e base zero vira "Sem base";
+   - o rótulo mantém a origem (30/40);
+   - o esqueleto entra só entre 1 e 10 s de espera.
+6. **Tema** (`echartsTheme`): tema do ECharts a partir de `vividPalette`, com linha de 3 px, área com 18% de opacidade e tooltip de vidro.
+
+## Acabamento de painel
+
+- **KPI-herói:** de 88 a 120 px, com denominador e duas comparações.
+- **Contagem:** com `@number-flow/react`, de 400 a 800 ms.
+- **Entrada:** `stagger(n, { perfil: 'painel' })`.
+- **ECharts:** importado sob demanda, com `dispose` ao sair e `echarts.connect` entre visões do mesmo eixo.
+- **Tela:** até 12 visões, com o índice de densidade acima de 0,25.
+
+## Executar
+
+- `graficos`: um gráfico isolado.
+- `paineis-densos`: a tela inteira.
+
+## Profundidade
+
+`orientacoes/dados/README.md`. O principal é o 09, com o guia do painel grande em nove passos. Receitas: `receitas/dados/`, com o laboratório de painel denso, as tabelas e os gráficos do leadlovers.

@@ -1,4 +1,13 @@
 {
+  "dominio": "fundamentos",
+  "gatilhos": [
+    "tokens",
+    "tema",
+    "paleta",
+    "tipografia",
+    "design.md",
+    "tailwind"
+  ],
   "titulo": "Tokens de design e temas",
   "formato": "bloco @theme do Tailwind 4 e tokens DTCG em JSON",
   "extensao": "css",

@@ -1,4 +1,12 @@
 {
+  "dominio": "midia",
+  "gatilhos": [
+    "ilustracao",
+    "imagem",
+    "foto",
+    "fotografia",
+    "arte gerada"
+  ],
   "titulo": "Ilustrações e imagens geradas",
   "formato": "prompt de imagem estruturado e SVG vetorial quando a peça for simples",
   "extensao": "md",

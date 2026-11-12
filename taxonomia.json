@@ -1,0 +1,746 @@
+{
+  "versao": "2026-11-12",
+  "descricao": "Mapa único do repositório: cada domínio liga pergunta, gatilhos, decisões em ordem, módulos, categorias do pipeline, skill, guias e receitas. TAXONOMIA.md e os índices de orientacoes/ e receitas/ são gerados daqui por scripts/gerar-indices.mjs.",
+  "orquestrador": "frontend-exuberante",
+  "ordem": [
+    "direcao",
+    "fundamentos",
+    "layout",
+    "dados",
+    "diagramas",
+    "imersivo",
+    "midia",
+    "codigo",
+    "qualidade"
+  ],
+  "sempre": {
+    "inicio": "direcao",
+    "base": "fundamentos",
+    "fim": "qualidade",
+    "decisoesDaBase": 3
+  },
+  "dominios": {
+    "direcao": {
+      "titulo": "Direção",
+      "pergunta": "O que esta peça precisa provocar, para quem, e qual ousadia a torna própria da marca?",
+      "gatilhos": [
+        "briefing",
+        "direcao de arte",
+        "identidade",
+        "marca",
+        "referencia",
+        "rodada",
+        "iterar",
+        "comparar versoes",
+        "fotografia",
+        "colecao",
+        "cara de ia",
+        "generico",
+        "template",
+        "design.md",
+        "redesenho"
+      ],
+      "modulos": [
+        "direcao/briefing.mjs",
+        "direcao/iteracao.mjs",
+        "direcao/arte.mjs"
+      ],
+      "decisoes": [
+        {
+          "decisao": "Montar o briefing em sete partes (a sexta é a ousadia) com 3 a 5 referências de fora do algoritmo",
+          "funcao": "buildBriefingPrompt"
+        },
+        {
+          "decisao": "Dar a cada referência a dimensão que ela empresta e o que permanece próprio",
+          "funcao": "referenceRoles"
+        },
+        {
+          "decisao": "Fixar a direção de arte em três decisões e testar em quatro situações",
+          "funcao": "DECISOES_DIRECAO"
+        },
+        {
+          "decisao": "Iterar mudando uma variável por rodada, com hipótese e lista do que fica preservado",
+          "funcao": "iterationRound"
+        },
+        {
+          "decisao": "Comparar versões pela rubrica de cinco critérios definida antes da preferência",
+          "funcao": "compareVersions"
+        }
+      ],
+      "categorias": [],
+      "skill": "direcao-de-arte",
+      "orientacoes": [
+        {
+          "arquivo": "orientacoes/direcao/01-briefing-e-direcao.md",
+          "papel": "principal"
+        },
+        {
+          "arquivo": "orientacoes/direcao/24-astra-direcao-de-arte-imagem-e-colecao.md",
+          "papel": "complementar"
+        },
+        {
+          "arquivo": "orientacoes/direcao/23-astra-composicao-tipografia-e-interface.md",
+          "papel": "complementar"
+        },
+        {
+          "arquivo": "orientacoes/direcao/13-ambiente-skills-e-direcao-de-arte.md",
+          "papel": "complementar"
+        }
+      ]
+    },
+    "fundamentos": {
+      "titulo": "Fundamentos visuais",
+      "pergunta": "Que cor, tipografia, tokens, movimento e ícones dão potência à peça?",
+      "gatilhos": [
+        "cor",
+        "paleta",
+        "gradiente",
+        "tipografia",
+        "fonte",
+        "titulo",
+        "tokens",
+        "tailwind",
+        "tema",
+        "css",
+        "animacao",
+        "movimento",
+        "mola",
+        "easing",
+        "rolagem",
+        "scroll",
+        "parallax",
+        "icone",
+        "sprite",
+        "favicon",
+        "emoji"
+      ],
+      "modulos": [
+        "fundamentos/cor.mjs",
+        "fundamentos/paleta.mjs",
+        "fundamentos/tipografia.mjs",
+        "fundamentos/tokens.mjs",
+        "fundamentos/movimento.mjs",
+        "fundamentos/rolagem.mjs",
+        "fundamentos/icones.mjs"
+      ],
+      "decisoes": [
+        {
+          "decisao": "Gerar a paleta no limite do gamut, com harmonia, malha de gradiente e brilho",
+          "funcao": "vividPalette",
+          "cli": "vibrante --matiz <h> --esquema neon --vars"
+        },
+        {
+          "decisao": "Gerar a escala display com herói de 120 a 168 px e tracking negativo",
+          "funcao": "displayScale",
+          "cli": "display --hero 168 --vars"
+        },
+        {
+          "decisao": "Levar cor, tipografia, raio e espaço para tokens no @theme do Tailwind 4",
+          "funcao": "designTokensToTheme"
+        },
+        {
+          "decisao": "Dar a cada movimento a duração do seu papel e uma curva (mola ou bezier em linear())",
+          "funcao": "durationFor",
+          "cli": "mola --tipo elastica"
+        },
+        {
+          "decisao": "Escalonar entradas pelo perfil (interface ou painel)",
+          "funcao": "stagger"
+        },
+        {
+          "decisao": "Ligar revelação, profundidade e scrub à rolagem",
+          "funcao": "parallaxCss"
+        },
+        {
+          "decisao": "Escolher entrega e traço dos ícones",
+          "funcao": "iconDelivery"
+        }
+      ],
+      "categorias": [
+        "tokens-tema",
+        "movimento",
+        "icones"
+      ],
+      "skill": "sistema-visual",
+      "orientacoes": [
+        {
+          "arquivo": "orientacoes/fundamentos/03-identidade-tokens-css-moderno.md",
+          "papel": "principal"
+        },
+        {
+          "arquivo": "orientacoes/fundamentos/32-tailwind-leadlovers.md",
+          "papel": "complementar"
+        },
+        {
+          "arquivo": "orientacoes/fundamentos/07-movimento-assinatura-e-rolagem.md",
+          "papel": "principal"
+        },
+        {
+          "arquivo": "orientacoes/fundamentos/05-icones-e-ilustracao.md",
+          "papel": "principal"
+        },
+        {
+          "arquivo": "orientacoes/fundamentos/34-icones-leadlovers.md",
+          "papel": "complementar"
+        }
+      ]
+    },
+    "layout": {
+      "titulo": "Layout e navegação",
+      "pergunta": "Como a página se organiza, se navega e se adapta da tela larga ao celular?",
+      "gatilhos": [
+        "pagina",
+        "landing",
+        "site",
+        "layout",
+        "grade",
+        "grid",
+        "bento",
+        "menu",
+        "navegacao",
+        "abas",
+        "paginacao",
+        "sumario",
+        "componente",
+        "formulario",
+        "celular",
+        "mobile",
+        "cabecalho",
+        "rodape",
+        "paleta de comandos"
+      ],
+      "modulos": [
+        "layout/bento.mjs",
+        "layout/navegacao.mjs"
+      ],
+      "decisoes": [
+        {
+          "decisao": "Escolher a forma da navegação pelo número de destinos",
+          "funcao": "navForm"
+        },
+        {
+          "decisao": "Montar a grade: bento de 12 colunas para painel, grade pelo contêiner para cartões",
+          "funcao": "bentoLayout",
+          "cli": "painel itens.json"
+        },
+        {
+          "decisao": "Dar paleta de comandos e estado na URL quando houver muitos destinos ou filtros",
+          "funcao": "commandSearch"
+        },
+        {
+          "decisao": "Guiar a leitura longa com sumário que acompanha a rolagem",
+          "funcao": "scrollSpyPick"
+        },
+        {
+          "decisao": "Limitar o tour a 3 passos e menos de 30 s",
+          "funcao": "tourCheck"
+        }
+      ],
+      "categorias": [
+        "paginas",
+        "componentes-ui"
+      ],
+      "skill": "layout-e-navegacao",
+      "orientacoes": [
+        {
+          "arquivo": "orientacoes/layout/06-navegacao-overlays-e-layout.md",
+          "papel": "principal"
+        },
+        {
+          "arquivo": "orientacoes/layout/29-navegacao-leadlovers.md",
+          "papel": "complementar"
+        },
+        {
+          "arquivo": "orientacoes/layout/04-componentes-e-catalogo.md",
+          "papel": "principal"
+        },
+        {
+          "arquivo": "orientacoes/layout/11-formularios-estados-e-comercio.md",
+          "papel": "complementar"
+        }
+      ]
+    },
+    "dados": {
+      "titulo": "Dados e painéis",
+      "pergunta": "Que gráfico responde à pergunta, como desenhar o volume e como mostrar muitos números por tela?",
+      "gatilhos": [
+        "grafico",
+        "painel",
+        "dashboard",
+        "kpi",
+        "indicador",
+        "metrica",
+        "tabela",
+        "planilha",
+        "serie",
+        "echarts",
+        "dados",
+        "relatorio de numeros"
+      ],
+      "modulos": [
+        "dados/graficos.mjs",
+        "dados/tabelas.mjs",
+        "dados/estados.mjs"
+      ],
+      "decisoes": [
+        {
+          "decisao": "Escolher o gráfico pela pergunta de quem lê",
+          "funcao": "chartForQuestion",
+          "cli": "decidir --pergunta <texto>"
+        },
+        {
+          "decisao": "Escolher a técnica pelo volume e reduzir séries longas",
+          "funcao": "renderTechnique",
+          "cli": "decidir --pontos <n>"
+        },
+        {
+          "decisao": "Conferir marcas por pixel, orçamento de séries e pilha ou matriz",
+          "funcao": "formBudgetCheck"
+        },
+        {
+          "decisao": "Escolher a estratégia da tabela pelo número de linhas",
+          "funcao": "tableStrategy",
+          "cli": "decidir --linhas <n>"
+        },
+        {
+          "decisao": "Tratar ausência, zero, base zero e espera",
+          "funcao": "rate"
+        },
+        {
+          "decisao": "Aplicar o tema do ECharts a partir da paleta vibrante",
+          "funcao": "echartsTheme"
+        }
+      ],
+      "categorias": [
+        "graficos",
+        "paineis-densos"
+      ],
+      "skill": "dados-e-paineis",
+      "orientacoes": [
+        {
+          "arquivo": "orientacoes/dados/09-graficos-e-paineis-densos.md",
+          "papel": "principal"
+        },
+        {
+          "arquivo": "orientacoes/dados/31-graficos-leadlovers.md",
+          "papel": "complementar"
+        },
+        {
+          "arquivo": "orientacoes/dados/17-planilhas-visuais-e-paineis-de-dados.md",
+          "papel": "complementar"
+        }
+      ]
+    },
+    "diagramas": {
+      "titulo": "Diagramas e formatos visuais",
+      "pergunta": "É um diagrama técnico mantido como código, uma peça visual de comunicação ou uma rede de nós?",
+      "gatilhos": [
+        "diagrama",
+        "fluxograma",
+        "fluxo",
+        "arquitetura",
+        "c4",
+        "mermaid",
+        "d2",
+        "infografico",
+        "roadmap",
+        "funil",
+        "matriz",
+        "canvas",
+        "linha do tempo",
+        "mapa mental",
+        "iceberg",
+        "quadro",
+        "whiteboard",
+        "grafo",
+        "rede",
+        "raias",
+        "organograma"
+      ],
+      "modulos": [
+        "diagramas/diagramas.mjs",
+        "diagramas/formatos.mjs",
+        "diagramas/quadros.mjs",
+        "diagramas/grafos.mjs",
+        "diagramas/svg-legivel.mjs"
+      ],
+      "decisoes": [
+        {
+          "decisao": "Separar: diagrama técnico mantido como código (diagramTool) ou peça de comunicação (chooseVisualFormat)",
+          "funcao": "diagramTool"
+        },
+        {
+          "decisao": "Escolher o formato visual pela intenção entre os 18 da galeria",
+          "funcao": "chooseVisualFormat",
+          "cli": "formato --intencao <texto>"
+        },
+        {
+          "decisao": "Respeitar os tetos do tipo de diagrama",
+          "funcao": "diagramLimitCheck"
+        },
+        {
+          "decisao": "Montar o prompt visual em seis blocos",
+          "funcao": "buildVisualPrompt",
+          "cli": "formato --id <formato>"
+        },
+        {
+          "decisao": "Distribuir quadros e matrizes",
+          "funcao": "boardLayout"
+        },
+        {
+          "decisao": "Escolher o motor de grafo pelo número de nós",
+          "funcao": "graphEngine",
+          "cli": "decidir --nos <n>"
+        },
+        {
+          "decisao": "Garantir letra legível no SVG",
+          "funcao": "effectiveFontPx"
+        }
+      ],
+      "categorias": [
+        "diagramas",
+        "formatos-visuais",
+        "grafos-rede"
+      ],
+      "skill": "diagramas-e-formatos",
+      "orientacoes": [
+        {
+          "arquivo": "orientacoes/diagramas/19-galeria-de-18-formatos-visuais.md",
+          "papel": "principal"
+        },
+        {
+          "arquivo": "orientacoes/diagramas/30-diagramas-leadlovers.md",
+          "papel": "principal"
+        },
+        {
+          "arquivo": "orientacoes/diagramas/10-mapas-diagramas-e-cenas-espaciais.md",
+          "papel": "complementar"
+        },
+        {
+          "arquivo": "orientacoes/diagramas/18-quadros-whiteboards-e-mapas-visuais.md",
+          "papel": "complementar"
+        }
+      ]
+    },
+    "imersivo": {
+      "titulo": "Cenas imersivas",
+      "pergunta": "Que cena 3D ou simulação mostra a máquina trabalhando e roda lisa?",
+      "gatilhos": [
+        "3d",
+        "three",
+        "webgl",
+        "cena 3d",
+        "imersivo",
+        "imersiva",
+        "realidade virtual",
+        "vr",
+        "fisica",
+        "robo",
+        "orquestrador",
+        "agentes",
+        "simulacao",
+        "particulas",
+        "blender"
+      ],
+      "modulos": [
+        "imersivo/cena-3d.mjs"
+      ],
+      "decisoes": [
+        {
+          "decisao": "Preencher a ficha de dez campos antes do código",
+          "funcao": "validate3dSceneSpec"
+        },
+        {
+          "decisao": "Escolher o formato 3D e o caminho de imersão pela pergunta",
+          "funcao": "explore3d"
+        },
+        {
+          "decisao": "Escolher o tier do canvas e respeitar o orçamento de quadro",
+          "funcao": "canvasTier"
+        },
+        {
+          "decisao": "Organizar palco do orquestrador, paralelismo e raias de agentes",
+          "funcao": "stageLayout"
+        }
+      ],
+      "categorias": [
+        "cenas-imersivas"
+      ],
+      "skill": "cenas-da-maquina",
+      "orientacoes": [
+        {
+          "arquivo": "orientacoes/imersivo/15-cenas-da-maquina.md",
+          "papel": "principal"
+        },
+        {
+          "arquivo": "orientacoes/imersivo/16-grafo-de-conhecimento-em-movimento.md",
+          "papel": "complementar"
+        },
+        {
+          "arquivo": "orientacoes/imersivo/25-astra-movimento-3d-jogo-video-e-painel.md",
+          "papel": "complementar"
+        }
+      ]
+    },
+    "midia": {
+      "titulo": "Mídia: vídeo, imagem e peças",
+      "pergunta": "Em que tamanho, ritmo e série a peça de mídia sai, e o que se deriva dela?",
+      "gatilhos": [
+        "video",
+        "reels",
+        "shorts",
+        "tiktok",
+        "youtube",
+        "legenda",
+        "storyboard",
+        "miniatura",
+        "thumbnail",
+        "carrossel",
+        "card",
+        "capa",
+        "slides",
+        "apresentacao",
+        "deck",
+        "imagem",
+        "ilustracao",
+        "podcast",
+        "cortes",
+        "pdf"
+      ],
+      "modulos": [
+        "midia/tamanhos.mjs",
+        "midia/video.mjs",
+        "midia/legenda.mjs",
+        "midia/pecas.mjs"
+      ],
+      "decisoes": [
+        {
+          "decisao": "Pegar o tamanho e a área segura do catálogo único",
+          "funcao": "safeArea",
+          "cli": "video --formato 9:16"
+        },
+        {
+          "decisao": "Aprovar storyboard de 6 painéis e pedir cada cena em cinco partes com bloco de identidade",
+          "funcao": "buildVideoScenePrompt"
+        },
+        {
+          "decisao": "Dar ritmo: plano novo a cada 3 a 5 s, cortes nas pausas, melhores clipes por nota",
+          "funcao": "pacingCheck"
+        },
+        {
+          "decisao": "Reenquadrar para o vertical pelo assunto",
+          "funcao": "reframeStrategy"
+        },
+        {
+          "decisao": "Gerar e conferir a legenda",
+          "funcao": "captionCheck"
+        },
+        {
+          "decisao": "Derivar as peças da principal (carrossel, cards, deck)",
+          "funcao": "derivationTree"
+        },
+        {
+          "decisao": "Exportar e revisar quadro a quadro",
+          "funcao": "ffmpegExport"
+        }
+      ],
+      "categorias": [
+        "video",
+        "pecas-sociais",
+        "apresentacoes",
+        "ilustracao-imagem"
+      ],
+      "skill": "video-e-pecas",
+      "orientacoes": [
+        {
+          "arquivo": "orientacoes/midia/20-direcao-visual-de-video-storyboard-e-cena.md",
+          "papel": "principal"
+        },
+        {
+          "arquivo": "orientacoes/midia/21-montagem-legenda-formatos-e-revisao-visual.md",
+          "papel": "principal"
+        },
+        {
+          "arquivo": "orientacoes/midia/22-video-programatico-remotion-e-hyperframes.md",
+          "papel": "complementar"
+        },
+        {
+          "arquivo": "orientacoes/midia/27-notebooklm-infografico-mapa-mental-carrossel-e-cards.md",
+          "papel": "principal"
+        },
+        {
+          "arquivo": "orientacoes/midia/26-notebooklm-estilos-slides-e-video.md",
+          "papel": "complementar"
+        },
+        {
+          "arquivo": "orientacoes/midia/28-notebooklm-peca-principal-derivados-e-distribuicao.md",
+          "papel": "complementar"
+        },
+        {
+          "arquivo": "orientacoes/midia/08-midia-e-direcao-visual.md",
+          "papel": "complementar"
+        },
+        {
+          "arquivo": "orientacoes/midia/14-app-instalavel-apresentacoes-e-pdf.md",
+          "papel": "complementar"
+        }
+      ]
+    },
+    "codigo": {
+      "titulo": "Código e stack",
+      "pergunta": "Com que stack, onde mora cada estado e como o código fica limpo?",
+      "gatilhos": [
+        "stack",
+        "react",
+        "next",
+        "biblioteca",
+        "instalar",
+        "dependencia",
+        "estado",
+        "zustand",
+        "tanstack",
+        "projeto novo",
+        "versao",
+        "pwa"
+      ],
+      "modulos": [
+        "codigo/react.mjs"
+      ],
+      "decisoes": [
+        {
+          "decisao": "Instalar a stack por camada, com o pesado carregado sob demanda",
+          "cli": "stack --camadas <lista>"
+        },
+        {
+          "decisao": "Decidir onde mora cada estado",
+          "funcao": "stateHome"
+        },
+        {
+          "decisao": "Adotar recurso novo de CSS pela política de Baseline",
+          "funcao": "baselinePolicy"
+        },
+        {
+          "decisao": "Auditar vazamento de efeitos e ouvintes",
+          "funcao": "leakAudit"
+        }
+      ],
+      "categorias": [],
+      "skill": "stack-moderna-2027",
+      "orientacoes": [
+        {
+          "arquivo": "orientacoes/codigo/02-stack-e-dependencias.md",
+          "papel": "principal"
+        },
+        {
+          "arquivo": "orientacoes/codigo/33-react-leadlovers.md",
+          "papel": "complementar"
+        }
+      ]
+    },
+    "qualidade": {
+      "titulo": "Qualidade",
+      "pergunta": "A peça ficou potente, sem cara de IA, e o código está limpo? (só sugere, nunca bloqueia)",
+      "gatilhos": [
+        "auditar",
+        "revisar",
+        "qualidade",
+        "desempenho",
+        "lcp",
+        "publicar"
+      ],
+      "modulos": [
+        "qualidade/exuberancia.mjs",
+        "qualidade/css.mjs",
+        "qualidade/svg.mjs"
+      ],
+      "decisoes": [
+        {
+          "decisao": "Medir potência e cara de IA, mirando 80 ou mais",
+          "funcao": "auditExuberance",
+          "cli": "exuberancia <arquivo>"
+        },
+        {
+          "decisao": "Limpar cor solta e classe dinâmica",
+          "funcao": "auditCss"
+        },
+        {
+          "decisao": "Conferir SVG: viewBox, fill e letra efetiva",
+          "funcao": "auditSvg"
+        }
+      ],
+      "categorias": [],
+      "skill": "frontend-exuberante",
+      "orientacoes": [
+        {
+          "arquivo": "orientacoes/qualidade/12-desempenho-publicacao-e-cara-de-ia.md",
+          "papel": "principal"
+        }
+      ]
+    }
+  },
+  "fronteiras": [
+    {
+      "entre": [
+        "diagramas",
+        "formatos-visuais"
+      ],
+      "regra": "Diagrama técnico mantido como código (arquitetura, C4, sequência, ER, estados, fluxo que vai ser editado) vai para diagramas; peça de comunicação desenhada para ser vista (infográfico, roadmap, funil, matriz, canvas, linha do tempo, fluxograma de apresentação) vai para formatos-visuais."
+    },
+    {
+      "entre": [
+        "diagramas",
+        "grafos-rede"
+      ],
+      "regra": "Até 300 nós com posição pensada é diagrama; rede com layout de força, busca e exploração (de centenas a milhões de nós) é grafos-rede, com o motor dado por graphEngine."
+    },
+    {
+      "entre": [
+        "graficos",
+        "paineis-densos"
+      ],
+      "regra": "Um gráfico isolado (option do ECharts ou SVG) é graficos; uma tela com vários números, KPIs e gráficos em grade é paineis-densos."
+    },
+    {
+      "entre": [
+        "paginas",
+        "paineis-densos"
+      ],
+      "regra": "Página para ler e converter (landing, artigo, curso, captura) é paginas; tela de operação e decisão com muitos números é paineis-densos."
+    },
+    {
+      "entre": [
+        "paginas",
+        "componentes-ui"
+      ],
+      "regra": "Uma página inteira é paginas; uma peça reutilizável (botão, campo, cartão, modal) com variantes é componentes-ui."
+    },
+    {
+      "entre": [
+        "movimento",
+        "video"
+      ],
+      "regra": "Micro-interação e animação de interface em CSS ou Motion é movimento; peça audiovisual com cenas, ritmo e exportação é video."
+    },
+    {
+      "entre": [
+        "pecas-sociais",
+        "apresentacoes"
+      ],
+      "regra": "Carrossel, card, capa e miniatura são pecas-sociais; deck de slides é apresentacoes."
+    },
+    {
+      "entre": [
+        "ilustracao-imagem",
+        "pecas-sociais"
+      ],
+      "regra": "Imagem gerada ou ilustração isolada é ilustracao-imagem; a peça montada com texto, grade e tamanho de canal é pecas-sociais."
+    },
+    {
+      "entre": [
+        "cenas-imersivas",
+        "grafos-rede"
+      ],
+      "regra": "Cena 3D, física e simulação são cenas-imersivas; grafo de conhecimento em WebGL é grafos-rede."
+    }
+  ]
+}

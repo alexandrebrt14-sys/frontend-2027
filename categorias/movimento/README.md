@@ -10,7 +10,7 @@ Movimento explica uma mudança de estado; se não explica nada, sai. A escada é
 
 A duração vem de durationMs (150 a 300 ms em componente, até 400 ms em tela inteira) e a curva, de CURVAS. Saída é 20% mais curta que entrada.
 
-Anime transform e opacity. Use molas (springEasing) e coreografia (choreograph) de src/algoritmos/movimento-expressivo.mjs; a assinatura da página pode durar de 900 a 1.800 ms.
+Anime transform e opacity. Use molas (springEasing) e coreografia (choreograph) de src/algoritmos/fundamentos/movimento.mjs; a assinatura da página pode durar de 900 a 1.800 ms.
 
 ## Critérios de aceite
 

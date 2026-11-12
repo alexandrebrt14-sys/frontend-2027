@@ -1,4 +1,15 @@
 {
+  "dominio": "diagramas",
+  "gatilhos": [
+    "diagrama",
+    "arquitetura",
+    "c4",
+    "sequencia",
+    "mermaid",
+    "d2",
+    "er ",
+    "estados"
+  ],
   "titulo": "Diagramas de fluxo, arquitetura e processo",
   "formato": "SVG inline compilado a partir de Mermaid, D2 ou Graphviz",
   "extensao": "svg",

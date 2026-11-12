@@ -1,8 +1,8 @@
 // Plan -> generate -> local gates -> cross review -> one reinforcement round.
 // Gates never block delivery: they return suggestions that push the piece toward more power.
-import { auditSvg } from './algoritmos/auditoria-svg.mjs';
-import { auditCss } from './algoritmos/auditoria-css.mjs';
-import { auditExuberance } from './algoritmos/auditoria-exuberancia.mjs';
+import { auditSvg } from './algoritmos/qualidade/svg.mjs';
+import { auditCss } from './algoritmos/qualidade/css.mjs';
+import { auditExuberance } from './algoritmos/qualidade/exuberancia.mjs';
 import { fillTemplate } from './categorias.mjs';
 import { estimateCost, estimateTokens } from './roteador.mjs';
 

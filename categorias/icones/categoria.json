@@ -1,4 +1,11 @@
 {
+  "dominio": "fundamentos",
+  "gatilhos": [
+    "icone",
+    "sprite",
+    "favicon",
+    "pictograma"
+  ],
   "titulo": "Ícones, sprites e favicons",
   "formato": "SVG otimizado por SVGO, sprite com ids prefixados ou pacote de favicon",
   "extensao": "svg",

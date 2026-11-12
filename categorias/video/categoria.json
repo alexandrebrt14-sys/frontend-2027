@@ -1,0 +1,39 @@
+{
+  "dominio": "midia",
+  "gatilhos": [
+    "video",
+    "reels",
+    "shorts",
+    "tiktok",
+    "storyboard",
+    "legenda",
+    "cortes"
+  ],
+  "titulo": "Vídeo",
+  "formato": "composição em código (Remotion ou HyperFrames) ou prompt de cena em cinco partes, com roteiro e storyboard de cenas",
+  "extensao": "tsx",
+  "portoes": [],
+  "kits": [
+    "hyperframes check --snapshots",
+    "ffmpeg para exportar e amostrar quadros"
+  ],
+  "ferramentas": [
+    "HyperFrames (cena como página web, GSAP, prévia e render)",
+    "Remotion (modelo programado, props, série a partir de dados)",
+    "ffmpeg (corte, vertical, legenda queimada, exportação)",
+    "@vidstack/react 1.x para o player no site",
+    "geradores de cena por tipo de plano (Veo, Seedance, Wan, Kling, Runway)"
+  ],
+  "criterios": [
+    "storyboard de 6 painéis aprovado antes de pagar por movimento, com a folha de referência em toda cena",
+    "cena em cinco partes (SHOT, CAMERA, LIGHT, ACTION, AUDIO) mais bloco fixo de identidade com até 80 palavras",
+    "um plano novo a cada 3 a 5 s e nenhum acima de 8 s",
+    "legenda com palavra acesa em 72 px, peso 800, #FFD400 sobre branco, dentro da área segura de 10%",
+    "versões 16:9 e 9:16 com reenquadramento pelo rosto, H.264 yuv420p 30 fps crf 20"
+  ],
+  "tarefas": {
+    "planejar": "planejamento",
+    "gerar": "codigo",
+    "revisar": "revisao"
+  }
+}

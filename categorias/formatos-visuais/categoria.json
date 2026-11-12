@@ -1,4 +1,19 @@
 {
+  "dominio": "diagramas",
+  "gatilhos": [
+    "infografico",
+    "roadmap",
+    "funil",
+    "matriz",
+    "canvas",
+    "linha do tempo",
+    "mapa mental",
+    "iceberg",
+    "blueprint",
+    "swimlane",
+    "raias",
+    "fluxograma"
+  ],
   "titulo": "Formatos visuais: quadros, infográficos e diagramas de negócio",
   "formato": "SVG ou HTML com 2.400 px ou mais de largura, 16:9 quando for slide, em um dos 18 formatos da galeria",
   "extensao": "svg",

@@ -1,4 +1,16 @@
 {
+  "dominio": "imersivo",
+  "gatilhos": [
+    "3d",
+    "webgl",
+    "cena",
+    "imersiv",
+    "realidade virtual",
+    "robo",
+    "fisica",
+    "orquestrador",
+    "simulacao"
+  ],
   "titulo": "Cenas imersivas 3D e WebGL",
   "formato": "Componente React com @react-three/fiber, drei e, quando pedido, rapier e xr; ou cena Three.js pura em módulo ES",
   "extensao": "tsx",
