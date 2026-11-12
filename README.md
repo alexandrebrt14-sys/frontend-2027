@@ -79,7 +79,7 @@ O plano sempre segue a mesma forma:
 | Comando | Para quê |
 |---|---|
 | `mapa <pasta> [--json]` | Mapa factual do repositório alvo antes da wave 1: stack, scripts, rotas, componentes, tokens, fontes, design system, git, lacunas e próximos passos (só leitura, sem LLM) |
-| `diagnosticar <url>` e `evoluir <url> [--revisor codex] [--executar]` | Entrada por link: mapa do repo, diagnóstico em onze áreas, plano de 5 waves, execução com prévia por wave, sentinela, produção no fim e veredito por diagnóstico |
+| `diagnosticar <url>` e `evoluir <url> [--revisor codex] [--executar]` | Entrada por link: mapa do repo, diagnóstico em onze áreas, plano de 5 waves, execução com prévia por wave, sentinela, produção uma vez no fim (só com `--publicar`) e veredito por diagnóstico |
 | `waves "<pedido>" [--wave n] [--repo pasta]` | Lê intenção, escopo e stack e divide o trabalho em waves que cabem na janela |
 | `plano "<pedido>" [--json]` | Plano completo de uma vez |
 | `taxonomia` e `dominio <id>` | Os 9 domínios; as decisões, módulos, guias e receitas de um domínio |

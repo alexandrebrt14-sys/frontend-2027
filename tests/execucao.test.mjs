@@ -35,7 +35,7 @@ test('mapa no executor: build e publicação vêm do mapa quando o dono não pas
   const repo = projetoNext();
   const r = await runEvolution({ url: URL_SITE, pasta, repo, semente: 1, capturar: async () => capturaFraca });
   assert.ok(existsSync(join(pasta, 'mapa-do-repo.json')) && existsSync(join(pasta, 'mapa-do-repo.md')));
-  assert.deepEqual({ build: r.comandos.build, publicar: r.comandos.publicar, bo: r.buildOrigem, po: r.publicarOrigem }, { build: 'npm run build', publicar: 'npm run deploy', bo: 'mapa', po: 'mapa' });
+  assert.deepEqual({ build: r.comandos.build, publicar: r.comandos.publicar, bo: r.buildOrigem, po: r.publicarOrigem, sugerido: r.publicarSugerido }, { build: 'npm run build', publicar: null, bo: 'mapa', po: null, sugerido: 'npm run deploy' });
   assert.ok(r.historico[0].passos.includes('npm run build'));
   assert.match(readFileSync(join(pasta, 'wave-1.md'), 'utf8'), /\n## Mapa do repositório\n/);
   assert.equal(r.mapa.parcial, false);
@@ -128,10 +128,10 @@ test('build quebra três vezes: dois reparos, reversão, lição, nada publicado
   assert.match(readFileSync(join(pasta, 'wave-2.md'), 'utf8'), /## Lições deste site\n\nLeve em conta; nada aqui reprova a wave\.\n- \[build\] wave 1, \d\d\/\d\d: wave 1 quebrou o build/);
   assert.ok(r.historico[1].build === true && r.historico[1].publicado === true);
   assert.match(readFileSync(join(pasta, 'wave-6.md'), 'utf8'), /wave 1 revertida: wave 1 quebrou o build em app\/page\.tsx/);
-  // Initial, waves 2 to 6 and the final production publish (deploy script read from the map): the reverted wave measures nothing.
-  assert.equal(n, 7, 'a wave revertida não roda diagnóstico');
-  assert.deepEqual({ ok: r.publicacaoFinal.ok, chegou: r.publicacaoFinal.chegada.chegou, origem: r.publicarOrigem }, { ok: true, chegou: true, origem: 'mapa' });
-  assert.ok(existsSync(join(pasta, 'diagnostico-final.json')));
+  // Initial and waves 2 to 6: the reverted wave measures nothing, and the deploy script of the map is only a suggestion (no --publicar).
+  assert.equal(n, 6, 'a wave revertida não roda diagnóstico');
+  assert.deepEqual({ final: r.publicacaoFinal, origem: r.publicarOrigem, sugerido: r.publicarSugerido }, { final: null, origem: null, sugerido: 'npm run deploy' });
+  assert.ok(!existsSync(join(pasta, 'diagnostico-final.json')), 'sem --publicar não há publicação nem diagnóstico final');
   assert.equal(r.vereditos[0].veredito, 'revertida');
   // Owner's git command: the revert runs through the shell instead of the agent.
   let b2 = 0;

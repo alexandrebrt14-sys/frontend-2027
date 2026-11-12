@@ -164,10 +164,13 @@ export async function runEvolution({
     writeFileSync(join(pasta, 'mapa-do-repo.json'), JSON.stringify(mapa, null, 2));
     writeFileSync(join(pasta, 'mapa-do-repo.md'), repoMapToMarkdown(mapa));
   }
-  const comandos = { build: build ?? mapa?.scripts?.build ?? null, previa, publicar: publicar ?? mapa?.scripts?.publicar ?? null };
+  // Build may come from the map; production never does: publishing is the owner's explicit decision (--publicar).
+  const comandos = { build: build ?? mapa?.scripts?.build ?? null, previa, publicar: publicar ?? null };
   const buildOrigem = build ? 'dono' : mapa?.scripts?.build ? 'mapa' : null;
-  const publicarOrigem = publicar ? 'dono' : mapa?.scripts?.publicar ? 'mapa' : null;
+  const publicarOrigem = publicar ? 'dono' : null;
+  const publicarSugerido = !publicar && mapa?.scripts?.publicar ? mapa.scripts.publicar : null;
   if (buildOrigem === 'mapa') log(`Build pelo mapa do repositório: ${comandos.build}`);
+  if (publicarSugerido) log(`Publicação sugerida pelo mapa (só roda com --publicar): ${publicarSugerido}`);
   const modo = producaoPorWave ? 'producao-por-wave' : previa ? 'previa' : 'build-apenas';
   const publicaNaWave = modo === 'previa' || (modo === 'producao-por-wave' && Boolean(comandos.publicar));
   const medeNaWave = modo !== 'build-apenas' || Boolean(urlRevisao);
@@ -348,6 +351,7 @@ export async function runEvolution({
     comandos,
     buildOrigem,
     publicarOrigem,
+    publicarSugerido,
     semente: seed,
     ousadia,
     mapa: mapa ? { arquivo: 'mapa-do-repo.md', parcial: mapa.parcial, lacunas: mapa.lacunas.length, leitura: mapa.leitura ?? null } : null,
