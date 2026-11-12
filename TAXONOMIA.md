@@ -1,0 +1,256 @@
+# Taxonomia do frontend-2027
+
+Arquivo gerado por `npm run indices` a partir de `taxonomia.json`. Não edite à mão.
+
+Como um agente usa este mapa:
+
+1. Rode `node src/cli.mjs plano "<pedido>"`. Ele devolve os domínios na ordem, a categoria do pipeline, as skills a carregar, as decisões com a função de cada uma e os guias principais.
+2. Carregue a skill `frontend-exuberante` e depois a skill de cada domínio do plano.
+3. Resolva as decisões na ordem, chamando a função indicada. Abra um guia só quando a decisão pedir mais profundidade.
+4. Gere com `node src/cli.mjs gerar <categoria>` e feche com `node src/cli.mjs exuberancia <artefato>`.
+
+Ordem dos domínios: `direcao` > `fundamentos` > `layout` > `dados` > `diagramas` > `imersivo` > `midia` > `codigo` > `qualidade`. `direcao` abre todo plano, `fundamentos` entra como base visual (as 3 primeiras decisões quando o pedido não a aciona) e `qualidade` fecha.
+
+| Domínio | Pergunta | Skill | Categorias | Módulos |
+|---|---|---|---|---|
+| `direcao` | O que esta peça precisa provocar, para quem, e qual ousadia a torna própria da marca? | `direcao-de-arte` | - | `direcao/briefing.mjs`, `direcao/iteracao.mjs`, `direcao/arte.mjs` |
+| `fundamentos` | Que cor, tipografia, tokens, movimento e ícones dão potência à peça? | `sistema-visual` | `tokens-tema`, `movimento`, `icones` | `fundamentos/cor.mjs`, `fundamentos/paleta.mjs`, `fundamentos/tipografia.mjs`, `fundamentos/tokens.mjs`, `fundamentos/movimento.mjs`, `fundamentos/rolagem.mjs`, `fundamentos/icones.mjs` |
+| `layout` | Como a página se organiza, se navega e se adapta da tela larga ao celular? | `layout-e-navegacao` | `paginas`, `componentes-ui` | `layout/bento.mjs`, `layout/navegacao.mjs` |
+| `dados` | Que gráfico responde à pergunta, como desenhar o volume e como mostrar muitos números por tela? | `dados-e-paineis` | `graficos`, `paineis-densos` | `dados/graficos.mjs`, `dados/tabelas.mjs`, `dados/estados.mjs` |
+| `diagramas` | É um diagrama técnico mantido como código, uma peça visual de comunicação ou uma rede de nós? | `diagramas-e-formatos` | `diagramas`, `formatos-visuais`, `grafos-rede` | `diagramas/diagramas.mjs`, `diagramas/formatos.mjs`, `diagramas/quadros.mjs`, `diagramas/grafos.mjs`, `diagramas/svg-legivel.mjs` |
+| `imersivo` | Que cena 3D ou simulação mostra a máquina trabalhando e roda lisa? | `cenas-da-maquina` | `cenas-imersivas` | `imersivo/cena-3d.mjs` |
+| `midia` | Em que tamanho, ritmo e série a peça de mídia sai, e o que se deriva dela? | `video-e-pecas` | `video`, `pecas-sociais`, `apresentacoes`, `ilustracao-imagem` | `midia/tamanhos.mjs`, `midia/video.mjs`, `midia/legenda.mjs`, `midia/pecas.mjs` |
+| `codigo` | Com que stack, onde mora cada estado e como o código fica limpo? | `stack-moderna-2027` | - | `codigo/react.mjs` |
+| `qualidade` | A peça ficou potente, sem cara de IA, e o código está limpo? (só sugere, nunca bloqueia) | `frontend-exuberante` | - | `qualidade/exuberancia.mjs`, `qualidade/css.mjs`, `qualidade/svg.mjs` |
+
+## Fronteiras entre categorias vizinhas
+
+| Entre | Regra |
+|---|---|
+| `diagramas` e `formatos-visuais` | Diagrama técnico mantido como código (arquitetura, C4, sequência, ER, estados, fluxo que vai ser editado) vai para diagramas; peça de comunicação desenhada para ser vista (infográfico, roadmap, funil, matriz, canvas, linha do tempo, fluxograma de apresentação) vai para formatos-visuais. |
+| `diagramas` e `grafos-rede` | Até 300 nós com posição pensada é diagrama; rede com layout de força, busca e exploração (de centenas a milhões de nós) é grafos-rede, com o motor dado por graphEngine. |
+| `graficos` e `paineis-densos` | Um gráfico isolado (option do ECharts ou SVG) é graficos; uma tela com vários números, KPIs e gráficos em grade é paineis-densos. |
+| `paginas` e `paineis-densos` | Página para ler e converter (landing, artigo, curso, captura) é paginas; tela de operação e decisão com muitos números é paineis-densos. |
+| `paginas` e `componentes-ui` | Uma página inteira é paginas; uma peça reutilizável (botão, campo, cartão, modal) com variantes é componentes-ui. |
+| `movimento` e `video` | Micro-interação e animação de interface em CSS ou Motion é movimento; peça audiovisual com cenas, ritmo e exportação é video. |
+| `pecas-sociais` e `apresentacoes` | Carrossel, card, capa e miniatura são pecas-sociais; deck de slides é apresentacoes. |
+| `ilustracao-imagem` e `pecas-sociais` | Imagem gerada ou ilustração isolada é ilustracao-imagem; a peça montada com texto, grade e tamanho de canal é pecas-sociais. |
+| `cenas-imersivas` e `grafos-rede` | Cena 3D, física e simulação são cenas-imersivas; grafo de conhecimento em WebGL é grafos-rede. |
+
+## Direção (`direcao`)
+
+O que esta peça precisa provocar, para quem, e qual ousadia a torna própria da marca?
+
+Skill: `skills/direcao-de-arte/SKILL.md`. Guias: `orientacoes/direcao/`. Receitas: `receitas/direcao/`.
+
+### Decisões em ordem
+
+1. Montar o briefing em sete partes (a sexta é a ousadia) com 3 a 5 referências de fora do algoritmo — `buildBriefingPrompt`
+2. Dar a cada referência a dimensão que ela empresta e o que permanece próprio — `referenceRoles`
+3. Fixar a direção de arte em três decisões e testar em quatro situações — `DECISOES_DIRECAO`
+4. Iterar mudando uma variável por rodada, com hipótese e lista do que fica preservado — `iterationRound`
+5. Comparar versões pela rubrica de cinco critérios definida antes da preferência — `compareVersions`
+
+### Módulos e funções
+
+- `src/algoritmos/direcao/briefing.mjs`: `PARTES_BRIEFING`, `REPERTORIO`, `ESTADOS_OBRIGATORIOS`, `PADROES_PROIBIDOS`, `ORDEM_CONTEINER`, `validateBriefing`, `buildBriefingPrompt`, `referenceRoles`
+- `src/algoritmos/direcao/iteracao.mjs`: `iterationRound`, `NOTA_CONTINUIDADE`, `ROTULOS_ITEM`, `FUNCOES_TIPO_COR`, `AMOSTRA_TIPOGRAFIA`, `ETAPAS_FLUXO`, `RUBRICA_INTERFACE`, `compareVersions`, `reviewWidths`
+- `src/algoritmos/direcao/arte.mjs`: `DECISOES_DIRECAO`, `SITUACOES_TESTE`, `ELEMENTOS_FOTO`, `PASSOS_EDICAO`, `COLECAO`, `collectionCheck`
+
+## Fundamentos visuais (`fundamentos`)
+
+Que cor, tipografia, tokens, movimento e ícones dão potência à peça?
+
+Skill: `skills/sistema-visual/SKILL.md`. Guias: `orientacoes/fundamentos/`. Receitas: `receitas/fundamentos/`.
+
+### Decisões em ordem
+
+1. Gerar a paleta no limite do gamut, com harmonia, malha de gradiente e brilho — `vividPalette` — `node src/cli.mjs vibrante --matiz <h> --esquema neon --vars`
+2. Gerar a escala display com herói de 120 a 168 px e tracking negativo — `displayScale` — `node src/cli.mjs display --hero 168 --vars`
+3. Levar cor, tipografia, raio e espaço para tokens no @theme do Tailwind 4 — `designTokensToTheme`
+4. Dar a cada movimento a duração do seu papel e uma curva (mola ou bezier em linear()) — `durationFor` — `node src/cli.mjs mola --tipo elastica`
+5. Escalonar entradas pelo perfil (interface ou painel) — `stagger`
+6. Ligar revelação, profundidade e scrub à rolagem — `parallaxCss`
+7. Escolher entrega e traço dos ícones — `iconDelivery`
+
+### Módulos e funções
+
+- `src/algoritmos/fundamentos/cor.mjs`: `hexToRgb`, `rgbToHex`, `relativeLuminance`, `contrastRatio`, `inSrgbGamut`, `oklchToHex`, `maxChroma`, `oklchCss`, `hexToOklab`, `deltaEOK`
+- `src/algoritmos/fundamentos/paleta.mjs`: `tonalScale`, `categoricalSeries`, `paletteToCss`, `vividColor`, `vividScale`, `ESQUEMAS`, `harmony`, `vividPalette`, `linearGradient`, `mulberry32`, `meshGradient`, `glow`, `vividPaletteToCss`, `paletteNeighbors`, `statusPalette`, `seriesHues`, `PALETA_GALERIA`
+- `src/algoritmos/fundamentos/tipografia.mjs`: `RAZOES`, `fluidClamp`, `lineHeightFor`, `trackingFor`, `weightFor`, `fluidScale`, `displayScale`, `sizeContrast`, `displayScaleToCss`
+- `src/algoritmos/fundamentos/tokens.mjs`: `resolveDtcg`, `designTokensToTheme`, `cascadeWinner`, `baselinePolicy`, `derivedStatesCost`
+- `src/algoritmos/fundamentos/movimento.mjs`: `CURVAS`, `durationMs`, `transition`, `springSamples`, `springEasing`, `MOLAS`, `ORCAMENTO_MS`, `durationFor`, `choreograph`, `cubicBezier`, `bezierToLinear`, `actionPanelMotion`, `PERFIS_ESCALONAMENTO`, `stagger`, `durationCheck`
+- `src/algoritmos/fundamentos/rolagem.mjs`: `scrollRevealCss`, `scrollProgressCss`, `CAMADAS_PROFUNDIDADE`, `parallaxCss`, `PONTOS_CAPTURA_ROLAGEM`, `scrubStep`, `scrubSettleSeconds`, `ATRASOS_SCRUB`, `scrubDelay`, `scrubDelayForRole`
+- `src/algoritmos/fundamentos/icones.mjs`: `strokeForSize`, `iconDelivery`, `spriteGate`, `SVGO_SPRITE`, `symbolsKept`, `iconLabel`, `ARQUIVOS_ICONE_MARCA`, `maskableSafe`, `EMOJI_POR_CANAL`, `emojiCheck`, `twoToneCheck`
+
+### Categorias do pipeline
+
+- `tokens-tema`: Tokens de design e temas. Gatilhos: tokens, tema, paleta, tipografia, design.md, tailwind.
+- `movimento`: Movimento e microinterações. Gatilhos: animacao, movimento, microinteracao, transicao, mola.
+- `icones`: Ícones, sprites e favicons. Gatilhos: icone, sprite, favicon, pictograma.
+
+## Layout e navegação (`layout`)
+
+Como a página se organiza, se navega e se adapta da tela larga ao celular?
+
+Skill: `skills/layout-e-navegacao/SKILL.md`. Guias: `orientacoes/layout/`. Receitas: `receitas/layout/`.
+
+### Decisões em ordem
+
+1. Escolher a forma da navegação pelo número de destinos — `navForm`
+2. Montar a grade: bento de 12 colunas para painel, grade pelo contêiner para cartões — `bentoLayout` — `node src/cli.mjs painel itens.json`
+3. Dar paleta de comandos e estado na URL quando houver muitos destinos ou filtros — `commandSearch`
+4. Guiar a leitura longa com sumário que acompanha a rolagem — `scrollSpyPick`
+5. Limitar o tour a 3 passos e menos de 30 s — `tourCheck`
+
+### Módulos e funções
+
+- `src/algoritmos/layout/bento.mjs`: `PEGADAS`, `bentoLayout`, `bentoCss`, `densityScore`, `containerBento`
+- `src/algoritmos/layout/navegacao.mjs`: `navForm`, `batchSize`, `MEGA_MENU_ATRASO_MS`, `commandScore`, `commandSearch`, `validateUrlState`, `readingMinutes`, `LIMIARES_SCROLL_SPY`, `scrollSpyPick`, `CONCLUSAO_TOUR`, `tourCheck`, `readingMapEnabled`, `RESUMO_ACIMA_DE_PALAVRAS`
+
+### Categorias do pipeline
+
+- `paginas`: Páginas. Gatilhos: pagina, landing, site, lancamento, artigo, captura, vitrine.
+- `componentes-ui`: Componentes de interface. Gatilhos: componente, botao, formulario, modal, card de interface, design system, catalogo.
+
+## Dados e painéis (`dados`)
+
+Que gráfico responde à pergunta, como desenhar o volume e como mostrar muitos números por tela?
+
+Skill: `skills/dados-e-paineis/SKILL.md`. Guias: `orientacoes/dados/`. Receitas: `receitas/dados/`.
+
+### Decisões em ordem
+
+1. Escolher o gráfico pela pergunta de quem lê — `chartForQuestion` — `node src/cli.mjs decidir --pergunta <texto>`
+2. Escolher a técnica pelo volume e reduzir séries longas — `renderTechnique` — `node src/cli.mjs decidir --pontos <n>`
+3. Conferir marcas por pixel, orçamento de séries e pilha ou matriz — `formBudgetCheck`
+4. Escolher a estratégia da tabela pelo número de linhas — `tableStrategy` — `node src/cli.mjs decidir --linhas <n>`
+5. Tratar ausência, zero, base zero e espera — `rate`
+6. Aplicar o tema do ECharts a partir da paleta vibrante — `echartsTheme`
+
+### Módulos e funções
+
+- `src/algoritmos/dados/graficos.mjs`: `chartForQuestion`, `LIMITES_DESENHO`, `renderTechnique`, `lttb`, `minMaxAggregate`, `marksPerPixel`, `ORCAMENTO_FORMA`, `formBudgetCheck`, `stackOrMatrix`, `axisCheck`, `echartsTheme`
+- `src/algoritmos/dados/tabelas.mjs`: `tableStrategy`, `CSV_SEPARADOR`, `ABAS`, `conditionalScale`, `dataBar`, `FILTRO_TABELA_MS`
+- `src/algoritmos/dados/estados.mjs`: `chartState`, `skeletonPolicy`, `rate`
+
+### Categorias do pipeline
+
+- `graficos`: Gráficos e painéis de dados. Gatilhos: grafico, serie, barra, linha, dispersao.
+- `paineis-densos`: Painéis densos de dados. Gatilhos: painel, dashboard, kpi, indicadores, cockpit, metricas.
+
+## Diagramas e formatos visuais (`diagramas`)
+
+É um diagrama técnico mantido como código, uma peça visual de comunicação ou uma rede de nós?
+
+Skill: `skills/diagramas-e-formatos/SKILL.md`. Guias: `orientacoes/diagramas/`. Receitas: `receitas/diagramas/`.
+
+### Decisões em ordem
+
+1. Separar: diagrama técnico mantido como código (diagramTool) ou peça de comunicação (chooseVisualFormat) — `diagramTool`
+2. Escolher o formato visual pela intenção entre os 18 da galeria — `chooseVisualFormat` — `node src/cli.mjs formato --intencao <texto>`
+3. Respeitar os tetos do tipo de diagrama — `diagramLimitCheck`
+4. Montar o prompt visual em seis blocos — `buildVisualPrompt` — `node src/cli.mjs formato --id <formato>`
+5. Distribuir quadros e matrizes — `boardLayout`
+6. Escolher o motor de grafo pelo número de nós — `graphEngine` — `node src/cli.mjs decidir --nos <n>`
+7. Garantir letra legível no SVG — `effectiveFontPx`
+
+### Módulos e funções
+
+- `src/algoritmos/diagramas/diagramas.mjs`: `LIMITES_DIAGRAMA`, `diagramLimitCheck`, `diagramTool`, `refuseConnection`, `incompletePath`
+- `src/algoritmos/diagramas/formatos.mjs`: `FORMATOS_VISUAIS`, `chooseVisualFormat`, `visualFormat`, `ESCALA_GALERIA`, `BLOCOS_PROMPT_VISUAL`, `buildVisualPrompt`
+- `src/algoritmos/diagramas/quadros.mjs`: `boardStates`, `QUADROS`, `CAMPOS_CARTAO`, `boardLayout`, `matrix2x2`, `weightedMatrix`, `validateTimeline`
+- `src/algoritmos/diagramas/grafos.mjs`: `graphEngine`, `sigmaSettings`, `nodeSize`
+- `src/algoritmos/diagramas/svg-legivel.mjs`: `fontFixFactor`, `fixFontSize`, `resolveFontPx`, `transformScale`, `effectiveFontPx`, `wrapLabel`
+
+### Categorias do pipeline
+
+- `diagramas`: Diagramas de fluxo, arquitetura e processo. Gatilhos: diagrama, arquitetura, c4, sequencia, mermaid, d2, er , estados.
+- `formatos-visuais`: Formatos visuais: quadros, infográficos e diagramas de negócio. Gatilhos: infografico, roadmap, funil, matriz, canvas, linha do tempo, mapa mental, iceberg, blueprint, swimlane, raias, fluxograma.
+- `grafos-rede`: Grafos, redes e fluxos vivos. Gatilhos: grafo, rede, nos, entidades, conhecimento.
+
+## Cenas imersivas (`imersivo`)
+
+Que cena 3D ou simulação mostra a máquina trabalhando e roda lisa?
+
+Skill: `skills/cenas-da-maquina/SKILL.md`. Guias: `orientacoes/imersivo/`. Receitas: `receitas/imersivo/`.
+
+### Decisões em ordem
+
+1. Preencher a ficha de dez campos antes do código — `validate3dSceneSpec`
+2. Escolher o formato 3D e o caminho de imersão pela pergunta — `explore3d`
+3. Escolher o tier do canvas e respeitar o orçamento de quadro — `canvasTier`
+4. Organizar palco do orquestrador, paralelismo e raias de agentes — `stageLayout`
+
+### Módulos e funções
+
+- `src/algoritmos/imersivo/cena-3d.mjs`: `CAMPOS_FICHA_CENA_3D`, `validate3dSceneSpec`, `frameBudget`, `stageLayout`, `parallelTiming`, `workerPool`, `laneLayout`, `immersionRoute`, `canvasTier`, `explore3d`
+
+### Categorias do pipeline
+
+- `cenas-imersivas`: Cenas imersivas 3D e WebGL. Gatilhos: 3d, webgl, cena, imersiv, realidade virtual, robo, fisica, orquestrador, simulacao.
+
+## Mídia: vídeo, imagem e peças (`midia`)
+
+Em que tamanho, ritmo e série a peça de mídia sai, e o que se deriva dela?
+
+Skill: `skills/video-e-pecas/SKILL.md`. Guias: `orientacoes/midia/`. Receitas: `receitas/midia/`.
+
+### Decisões em ordem
+
+1. Pegar o tamanho e a área segura do catálogo único — `safeArea` — `node src/cli.mjs video --formato 9:16`
+2. Aprovar storyboard de 6 painéis e pedir cada cena em cinco partes com bloco de identidade — `buildVideoScenePrompt`
+3. Dar ritmo: plano novo a cada 3 a 5 s, cortes nas pausas, melhores clipes por nota — `pacingCheck`
+4. Reenquadrar para o vertical pelo assunto — `reframeStrategy`
+5. Gerar e conferir a legenda — `captionCheck`
+6. Derivar as peças da principal (carrossel, cards, deck) — `derivationTree`
+7. Exportar e revisar quadro a quadro — `ffmpegExport`
+
+### Módulos e funções
+
+- `src/algoritmos/midia/tamanhos.mjs`: `safeArea`, `snapTo16`, `cropProof`, `IMAGENS_PAGINA`, `keepDerivatives`, `PROPORCOES`, `TAMANHOS`
+- `src/algoritmos/midia/video.mjs`: `PAINEIS_STORYBOARD`, `storyboard`, `sampleScript`, `PARTES_CENA_VIDEO`, `BLOCO_IDENTIDADE_VIDEO`, `buildVideoScenePrompt`, `remotionScale`, `durationInFrames`, `staggerFrames`, `pauseCuts`, `pacingCheck`, `verticalWindow`, `smoothFaceTrack`, `reframeStrategy`, `EXPORTACAO`, `ffmpegExport`, `frameSampling`, `DEFEITOS_QUADRO_VIDEO`, `triageFrame`, `frameTokens`, `FOLHA_QUADROS`, `contactSheetFilter`, `blurredBackgroundFilter`, `scoreClips`, `screenTextVerdict`
+- `src/algoritmos/midia/legenda.mjs`: `LEGENDA_ACESA`, `captionPages`, `srtBlocks`, `toSrt`, `captionCheck`, `LEGENDA_ASS`
+- `src/algoritmos/midia/pecas.mjs`: `mainFormat`, `derivationTree`, `VARIANTES_TEXTO_POST`, `PARTES_TEXTO_POST`, `LIMITES_INFOGRAFICO`, `checkInfographic`, `minFontForFeed`, `CARROSSEL`, `carouselPlan`, `sliceInfographic`, `LIMITES_DECK`, `checkDeck`, `VEREDITOS_SLIDE`, `DERIVADOS_POR_ORIGINAL`, `REVISAO_TRES_PASSADAS`
+
+### Categorias do pipeline
+
+- `video`: Vídeo. Gatilhos: video, reels, shorts, tiktok, storyboard, legenda, cortes.
+- `pecas-sociais`: Peças sociais. Gatilhos: carrossel, card, capa, miniatura, thumbnail, post.
+- `apresentacoes`: Apresentações e slides. Gatilhos: slides, apresentacao, deck, palestra.
+- `ilustracao-imagem`: Ilustrações e imagens geradas. Gatilhos: ilustracao, imagem, foto, fotografia, arte gerada.
+
+## Código e stack (`codigo`)
+
+Com que stack, onde mora cada estado e como o código fica limpo?
+
+Skill: `skills/stack-moderna-2027/SKILL.md`. Guias: `orientacoes/codigo/`. Receitas: `receitas/codigo/`.
+
+### Decisões em ordem
+
+1. Instalar a stack por camada, com o pesado carregado sob demanda — `node src/cli.mjs stack --camadas <lista>`
+2. Decidir onde mora cada estado — `stateHome`
+3. Adotar recurso novo de CSS pela política de Baseline — `baselinePolicy`
+4. Auditar vazamento de efeitos e ouvintes — `leakAudit`
+
+### Módulos e funções
+
+- `src/algoritmos/codigo/react.mjs`: `stateHome`, `leakAudit`
+
+## Qualidade (`qualidade`)
+
+A peça ficou potente, sem cara de IA, e o código está limpo? (só sugere, nunca bloqueia)
+
+Skill: `skills/frontend-exuberante/SKILL.md`. Guias: `orientacoes/qualidade/`. Receitas: `receitas/qualidade/`.
+
+### Decisões em ordem
+
+1. Medir potência e cara de IA, mirando 80 ou mais — `auditExuberance` — `node src/cli.mjs exuberancia <arquivo>`
+2. Limpar cor solta e classe dinâmica — `auditCss`
+3. Conferir SVG: viewBox, fill e letra efetiva — `auditSvg`
+
+### Módulos e funções
+
+- `src/algoritmos/qualidade/exuberancia.mjs`: `auditExuberance`
+- `src/algoritmos/qualidade/css.mjs`: `looseColors`, `dynamicClasses`, `auditCss`
+- `src/algoritmos/qualidade/svg.mjs`: `auditSvg`

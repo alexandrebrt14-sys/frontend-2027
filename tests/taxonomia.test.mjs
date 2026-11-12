@@ -1,0 +1,108 @@
+// Taxonomy consistency: taxonomia.json, src/algoritmos/<dominio>/, categorias/, skills/,
+// orientacoes/ and receitas/ must describe the same structure, with no ambiguity or duplication.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import * as algoritmos from '../src/algoritmos/index.mjs';
+import { loadTaxonomy, plan, planToMarkdown } from '../src/taxonomia.mjs';
+import { gerarIndices } from '../scripts/gerar-indices.mjs';
+
+const raiz = fileURLToPath(new URL('../', import.meta.url));
+const ler = (p) => readFileSync(join(raiz, p), 'utf8');
+const pastas = (p) => readdirSync(join(raiz, p)).filter((n) => statSync(join(raiz, p, n)).isDirectory());
+const t = loadTaxonomy();
+const dominios = Object.keys(t.dominios);
+
+test('a ordem cobre exatamente os domínios, com início, base e fim válidos', () => {
+  assert.deepEqual([...t.ordem].sort(), [...dominios].sort());
+  for (const k of ['inicio', 'base', 'fim']) assert.ok(dominios.includes(t.sempre[k]), k);
+});
+
+test('cada pasta de src/algoritmos é um domínio e cada módulo está listado no seu domínio', () => {
+  assert.deepEqual(pastas('src/algoritmos').sort(), [...dominios].sort());
+  for (const id of dominios) {
+    const arquivos = readdirSync(join(raiz, 'src/algoritmos', id)).filter((f) => f.endsWith('.mjs') && f !== 'index.mjs').map((f) => `${id}/${f}`);
+    assert.deepEqual([...t.dominios[id].modulos].sort(), arquivos.sort(), id);
+  }
+});
+
+test('nenhum nome é exportado por dois módulos (export * descartaria em silêncio)', () => {
+  const visto = new Map();
+  for (const id of dominios) for (const m of t.dominios[id].modulos) {
+    for (const [, nome] of ler(`src/algoritmos/${m}`).matchAll(/^export (?:async )?(?:function|const) ([A-Za-z0-9_]+)/gm)) {
+      assert.ok(!visto.has(nome), `${nome} exportado em ${visto.get(nome)} e em ${m}`);
+      visto.set(nome, m);
+    }
+  }
+  assert.equal(Object.keys(algoritmos).length, visto.size);
+});
+
+test('toda decisão aponta para uma função exportada ou um comando', () => {
+  for (const id of dominios) for (const d of t.dominios[id].decisoes) {
+    assert.ok(d.funcao || d.cli, `${id}: decisão sem função nem comando`);
+    if (d.funcao) assert.ok(d.funcao in algoritmos, `${id}: ${d.funcao} não é exportada`);
+  }
+});
+
+test('categorias: cada uma tem domínio e gatilhos, e cada domínio lista as suas', () => {
+  const cats = pastas('categorias');
+  const listadas = dominios.flatMap((id) => t.dominios[id].categorias);
+  assert.deepEqual([...listadas].sort(), [...cats].sort());
+  assert.equal(new Set(listadas).size, listadas.length, 'categoria em dois domínios');
+  for (const c of cats) {
+    const j = JSON.parse(ler(`categorias/${c}/categoria.json`));
+    assert.ok(t.dominios[j.dominio]?.categorias.includes(c), `${c}: domínio ${j.dominio}`);
+    assert.ok(j.gatilhos?.length >= 3, `${c}: gatilhos`);
+  }
+  for (const f of t.fronteiras) for (const c of f.entre) assert.ok(cats.includes(c), `fronteira com ${c}`);
+});
+
+test('skills: uma por domínio, todas existem e nenhuma sobra', () => {
+  const skills = pastas('skills');
+  const usadas = new Set([t.orquestrador, ...dominios.map((id) => t.dominios[id].skill)]);
+  assert.deepEqual([...usadas].sort(), [...skills].sort());
+  for (const s of skills) assert.ok(existsSync(join(raiz, 'skills', s, 'SKILL.md')), s);
+});
+
+test('guias e receitas: cada domínio tem suas pastas, e cada guia está listado uma vez', () => {
+  assert.deepEqual(pastas('orientacoes').sort(), [...dominios].sort());
+  assert.deepEqual(pastas('receitas').sort(), [...dominios].sort());
+  for (const id of dominios) {
+    const listados = t.dominios[id].orientacoes.map((o) => o.arquivo);
+    const existentes = readdirSync(join(raiz, 'orientacoes', id)).filter((f) => f.endsWith('.md') && f !== 'README.md').map((f) => `orientacoes/${id}/${f}`);
+    assert.deepEqual([...listados].sort(), existentes.sort(), id);
+    assert.ok(t.dominios[id].orientacoes.some((o) => o.papel === 'principal'), `${id}: sem guia principal`);
+  }
+});
+
+test('TAXONOMIA.md e os índices de domínio estão atualizados (rode npm run indices)', () => {
+  for (const [p, conteudo] of Object.entries(gerarIndices())) {
+    assert.equal(ler(p).replace(/\r\n/g, '\n'), conteudo, `${p} desatualizado`);
+  }
+});
+
+test('o plano roteia pedidos típicos para o domínio e a categoria certos', () => {
+  const casos = [
+    ['Painel de mídia paga com 12 KPIs e gráficos', 'dados', 'paineis-densos'],
+    ['Reels de 30 s do lançamento do curso com legenda', 'midia', 'video'],
+    ['Landing do curso com herói 3D', 'imersivo', 'paginas'],
+    ['Infográfico do funil de vendas', 'diagramas', 'formatos-visuais'],
+    ['Carrossel de 7 páginas sobre entregabilidade', 'midia', 'pecas-sociais'],
+    ['Fluxograma de arquitetura em C4', 'diagramas', 'diagramas'],
+    ['Paleta e tokens da marca no Tailwind', 'fundamentos', 'tokens-tema'],
+    ['Grafo de conhecimento com 20 mil nós', 'diagramas', 'grafos-rede'],
+    ['qualquer coisa', 'layout', 'paginas'],
+  ];
+  for (const [pedido, dominio, categoria] of casos) {
+    const p = plan(pedido);
+    assert.ok(p.dominios.includes(dominio), `${pedido}: ${p.dominios}`);
+    assert.equal(p.categoria, categoria, pedido);
+    assert.equal(p.dominios[0], 'direcao');
+    assert.equal(p.dominios[1], 'fundamentos');
+    assert.equal(p.dominios.at(-1), 'qualidade');
+    assert.ok(p.skills[0] === t.orquestrador && p.passos.length >= 10);
+  }
+  assert.match(planToMarkdown(plan('Landing do curso')), /^# Plano: Landing do curso\n/);
+});

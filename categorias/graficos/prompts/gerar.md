@@ -14,7 +14,7 @@ A forma vem da pergunta: tempo pede linha, comparação pede barra ordenada, par
 
 Eixo de barra começa no zero. Dado ausente entra como null, para o gráfico mostrar a lacuna em vez de inventar continuidade.
 
-As cores das séries saem de src/algoritmos/paleta.mjs (categoricalSeries) e precisam de 3:1 contra o fundo. Todo gráfico leva tabela e resumo em texto verificáveis contra a fonte.
+As cores das séries saem de src/algoritmos/fundamentos/paleta.mjs (categoricalSeries) e precisam de 3:1 contra o fundo. Todo gráfico leva tabela e resumo em texto verificáveis contra a fonte.
 
 Ferramentas preferidas: ECharts 6 (módulos), Observable Plot, D3 para casos sob medida, @number-flow/react para KPI ao vivo.
 

@@ -8,7 +8,6 @@
 
 Três camadas: primitivo (azul-600), papel (--cor-acao) e componente (--botao-fundo). Componente consome papel, nunca primitivo.
 
-Cada par de papel (texto sobre superfície, ação sobre fundo) é declarado e testado nos dois temas por auditTokenPairs. Cor derivada usa color-mix em OKLCH em vez de novo hex.
 
 O tema escuro não é a inversão do claro: superfícies sobem de luminosidade em degraus pequenos e a croma das cores de ação cai um pouco para não vibrar.
 

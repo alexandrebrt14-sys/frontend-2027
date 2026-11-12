@@ -1,0 +1,39 @@
+{
+  "dominio": "midia",
+  "gatilhos": [
+    "carrossel",
+    "card",
+    "capa",
+    "miniatura",
+    "thumbnail",
+    "post"
+  ],
+  "titulo": "Peças sociais",
+  "formato": "HTML ou SVG por peça (carrossel, card, capa, miniatura), exportável em PNG no tamanho do catálogo TAMANHOS",
+  "extensao": "html",
+  "portoes": [
+    "css",
+    "exuberancia"
+  ],
+  "kits": [
+    "design graficos paleta"
+  ],
+  "ferramentas": [
+    "HTML e CSS com Tailwind 4",
+    "Satori para card og",
+    "sharp para exportar",
+    "Playwright para captura"
+  ],
+  "criterios": [
+    "tamanho exato do catálogo TAMANHOS para o canal",
+    "fonte mínima de 28 px numa peça de 1080 px (minFontForFeed)",
+    "carrossel de 5 a 10 páginas com margem de 96 px e rodapé livre de 160 px",
+    "mesma grade e tipografia em toda a série, com o matiz da peça por seriesHues",
+    "título display gigante e número de destaque com brilho"
+  ],
+  "tarefas": {
+    "planejar": "planejamento",
+    "gerar": "codigo",
+    "revisar": "revisao"
+  }
+}

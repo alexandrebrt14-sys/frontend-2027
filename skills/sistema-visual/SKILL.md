@@ -1,0 +1,52 @@
+---
+name: sistema-visual
+description: Domínio fundamentos do frontend-2027, a base visual de todo plano. Gera paleta vibrante no limite do gamut, escala tipográfica display, tokens DTCG e @theme do Tailwind 4, movimento com mola e bezier em linear(), escalonamento único, rolagem com parallax e scrub, e ícones com traço, sprite e favicon. Use quando o pedido envolver cor, paleta, gradiente, tipografia, tokens, tema, Tailwind, CSS moderno, animação, movimento, rolagem, parallax, ícone, sprite ou favicon, e como base de qualquer página ou peça.
+---
+
+# Sistema visual
+
+Domínio `fundamentos`. Módulos em `src/algoritmos/fundamentos/`: `cor`, `paleta`, `tipografia`, `tokens`, `movimento`, `rolagem` e `icones`. As três primeiras decisões entram em todo plano.
+
+## Sequência
+
+1. **Paleta** (`vividPalette`; `node src/cli.mjs vibrante --matiz <h> --esquema neon --vars`):
+   - escala de 11 tons no limite do gamut (`vividScale`);
+   - harmonias complementar, tríade, tétrade, análoga e neon (`harmony`);
+   - neutros tingidos, malha de gradiente (`meshGradient`), conic-gradient e brilho (`glow`).
+
+   Séries de gráfico usam `categoricalSeries` e são validadas com `paletteNeighbors`: distância OKLab de pelo menos 0,15. Estados usam `statusPalette`, e séries de peças usam `seriesHues`.
+2. **Tipografia** (`displayScale`; `node src/cli.mjs display --hero 168 --vars`):
+   - herói de 120 a 168 px, com pelo menos 5 vezes o corpo no celular;
+   - entrelinha (`lineHeightFor`), tracking (`trackingFor`) e peso (`weightFor`) seguem o tamanho;
+   - o contraste de tamanho (`sizeContrast`) deve ficar em 8 ou mais, o nível dramático.
+
+   Para páginas de leitura, use `fluidScale`. Todas as razões estão em `RAZOES`.
+3. **Tokens** (`designTokensToTheme`, `resolveDtcg`): DTCG em três camadas, com aliases resolvidos até 8 saltos. O DESIGN.md é convertido para o `@theme` do Tailwind 4.
+   - Cor derivada sai de `color-mix`, nunca escrita à mão (`derivedStatesCost`).
+   - A cascata se resolve com `cascadeWinner`.
+   - Recurso novo de CSS entra pela política de `baselinePolicy`.
+4. **Movimento** (`durationFor`, `ORCAMENTO_MS`):
+   - durações por papel: feedback de 90 a 160 ms, componente de 180 a 320 ms, tela de 320 a 520 ms, entrada de 500 a 900 ms e assinatura de 900 a 1.800 ms;
+   - curva por mola (`springEasing`, `MOLAS`) ou por bezier amostrado em `linear()` (`bezierToLinear`);
+   - `durationCheck` aceita de 100 a 900 ms;
+   - uma assinatura por página, no herói.
+5. **Escalonamento** (`stagger`): o perfil `interface` usa 40 ms com teto de 400 ms, e o perfil `painel` usa 60 a 90 ms com teto de 1.600 ms. A coreografia de grupos usa `choreograph`, e o painel de ação, `actionPanelMotion`.
+6. **Rolagem** (`fundamentos/rolagem.mjs`):
+   - revelação (`scrollRevealCss`) e barra de progresso (`scrollProgressCss`), as duas com `animation-timeline`;
+   - profundidade em cinco camadas, com velocidades de 0,2 a 1,6 (`parallaxCss`);
+   - scrub exponencial (`scrubStep`), com atraso de 0,5 a 1 s para conteúdo e de 1,5 a 2 s para fundo.
+7. **Ícones** (`fundamentos/icones.mjs`):
+   - traço pelo tamanho (`strokeForSize`), com 2,25 em 16 px e 2 em 24 px;
+   - entrega pela contagem (`iconDelivery`);
+   - sprite com `spriteGate` e `SVGO_SPRITE`;
+   - rótulo por `iconLabel`;
+   - família de arquivos de marca (`ARQUIVOS_ICONE_MARCA`) e maskable em 40% (`maskableSafe`);
+   - emoji por canal (`emojiCheck`).
+
+## Executar
+
+Use as categorias `tokens-tema`, `movimento` e `icones`: `node src/cli.mjs gerar <categoria> --brief ...`.
+
+## Profundidade
+
+`orientacoes/fundamentos/README.md`. Os principais são o 03 (tokens e CSS moderno), o 07 (movimento) e o 05 (ícones). Receitas: `receitas/fundamentos/`, com Tailwind, ícones e CSS moderno.

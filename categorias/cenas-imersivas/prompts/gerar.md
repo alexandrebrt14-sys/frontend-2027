@@ -10,7 +10,7 @@ Plano:
 
 Produza o artefato completo no formato Componente React com @react-three/fiber, drei e, quando pedido, rapier e xr; ou cena Three.js pura em módulo ES, dentro de um único bloco de código. Siga o método:
 
-Toda cena nasce de uma ficha de dez campos (validateSceneSpec em src/algoritmos/cena.mjs): objetivo, metáfora, roteiro de 10 a 20 s, dado real, biblioteca, estados, orçamento, assinatura, critério de aceite e prompt contêiner.
+Toda cena nasce de uma ficha de dez campos (validate3dSceneSpec em src/algoritmos/imersivo/cena-3d.mjs): objetivo, metáfora, roteiro de 10 a 20 s, dado real, biblioteca, estados, orçamento, assinatura, critério de aceite e prompt contêiner.
 
 Duas camadas de qualidade (canvasTier): base com dpr até 1,5 e frameloop sob demanda; vitrine com dpr até 2, sombras e bloom quando o medidor passa de 55 fps no desktop. O orçamento do quadro é 16,7 ms a 60 Hz e 8,3 ms a 120 Hz.
 

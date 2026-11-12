@@ -1,0 +1,63 @@
+---
+name: diagramas-e-formatos
+description: Domínio diagramas do frontend-2027. Separa diagrama técnico mantido como código (Mermaid, D2, Graphviz, editor de fluxo) de peça de comunicação nos 18 formatos da galeria (blueprint, roadmap, matriz, fluxograma, infográfico, canvas, camadas, ciclo, iceberg, árvore, linha do tempo, funil, mapa mental, raias e outros) e de rede de nós (React Flow, Sigma, cosmos.gl), com quadros, matrizes 2x2 e SVG legível. Use quando o pedido for diagrama, fluxograma, arquitetura, C4, infográfico, roadmap, funil, matriz, canvas, linha do tempo, mapa mental, quadro, whiteboard, grafo ou rede.
+---
+
+# Diagramas e formatos
+
+Domínio `diagramas`. Módulos em `src/algoritmos/diagramas/`: `diagramas`, `formatos`, `quadros`, `grafos` e `svg-legivel`.
+
+## Sequência
+
+1. **Separar a peça.** Há três caminhos:
+   - diagrama técnico mantido como código: `diagramTool`. Se alguém salva ou volta a editar, vai para um editor; até uma dúzia de elementos, Mermaid; acima disso, D2 ou Graphviz;
+   - peça de comunicação: `chooseVisualFormat`;
+   - rede com mais de 300 nós: `graphEngine`.
+2. **Formato visual** (`chooseVisualFormat`; `node src/cli.mjs formato --intencao "..."`). A intenção escolhe um dos 18 formatos de `FORMATOS_VISUAIS`, por exemplo:
+
+   | Intenção | Formato |
+   |---|---|
+   | causa escondida | iceberg |
+   | entregas por mês | roadmap |
+   | perda por etapa | funil |
+   | passagem entre áreas | raias |
+3. **Tetos** (`diagramLimitCheck`):
+   - fluxograma: 15 caixas;
+   - sequência: 8 mensagens;
+   - raias: 5;
+   - organograma: 4 níveis;
+   - ER: 15 tabelas;
+   - Venn: 3 conjuntos;
+   - grafo de força: pelo menos 20 nós.
+4. **Prompt visual** (`buildVisualPrompt`; `formato --id <formato>`). São seis blocos: contexto, dados, estilo visual, regras, formato de saída e critério de pronto.
+   - Escala da galeria (`ESCALA_GALERIA`): título de 42 a 56 px, números de 54 a 64 px e notas de 14 a 18 px.
+   - Rótulos dentro de forma têm até 6 palavras.
+   - A peça tem 2.400 px ou mais.
+   - A paleta da galeria é `PALETA_GALERIA`.
+5. **Quadros e matrizes:**
+   - `boardLayout` monta o calendário editorial em 5 raias, a retrospectiva em 6 grupos de 3 colunas e o quadro de GEO em 6 colunas;
+   - `CAMPOS_CARTAO` dá os campos de cada cartão;
+   - `matrix2x2` põe esforço no eixo X e impacto no eixo Y, de 1 a 5 (ganho rápido quando o impacto é 4 ou mais e o esforço até 3);
+   - `weightedMatrix` soma nota vezes peso;
+   - `validateTimeline` confere de 5 a 9 marcos.
+6. **Grafo** (`graphEngine`, `sigmaSettings`, `nodeSize`):
+   - React Flow até 300 nós;
+   - d3-force em Canvas até 3 mil;
+   - Cytoscape até 8 mil;
+   - Sigma em WebGL até 100 mil;
+   - cosmos.gl na GPU acima disso.
+
+   O layout de força roda em Web Worker.
+7. **SVG legível** (`effectiveFontPx`, `fontFixFactor`, `wrapLabel`): letra efetiva de pelo menos 12 px na tela. O fator de correção é o teto de 12 dividido pela menor letra.
+
+Editor de fluxo: `refuseConnection` recusa ciclo, duplicata e par proibido, e `incompletePath` aponta os nós soltos.
+
+## Executar
+
+- `diagramas`: técnico.
+- `formatos-visuais`: peça.
+- `grafos-rede`: rede.
+
+## Profundidade
+
+`orientacoes/diagramas/README.md`. Os principais são o 19 (galeria de 18 formatos) e o 30 (diagramas). Receitas: `receitas/diagramas/`, com os 54 prompts da galeria, `formatos.json`, os diagramas do leadlovers e os mapas.

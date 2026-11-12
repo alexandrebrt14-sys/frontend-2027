@@ -1,4 +1,14 @@
 {
+  "dominio": "layout",
+  "gatilhos": [
+    "componente",
+    "botao",
+    "formulario",
+    "modal",
+    "card de interface",
+    "design system",
+    "catalogo"
+  ],
   "titulo": "Componentes de interface",
   "formato": "componente React 19 com Tailwind 4 e Base UI",
   "extensao": "tsx",

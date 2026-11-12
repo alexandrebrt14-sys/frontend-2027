@@ -1,4 +1,12 @@
 {
+  "dominio": "dados",
+  "gatilhos": [
+    "grafico",
+    "serie",
+    "barra",
+    "linha",
+    "dispersao"
+  ],
   "titulo": "Gráficos e painéis de dados",
   "formato": "option do ECharts 6 em JSON, ou SVG estático para peças sem interação",
   "extensao": "json",

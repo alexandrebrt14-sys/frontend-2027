@@ -1,4 +1,12 @@
 {
+  "dominio": "fundamentos",
+  "gatilhos": [
+    "animacao",
+    "movimento",
+    "microinteracao",
+    "transicao",
+    "mola"
+  ],
   "titulo": "Movimento e microinterações",
   "formato": "CSS de transição e animação, ou componente com motion",
   "extensao": "css",
