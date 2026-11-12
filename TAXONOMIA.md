@@ -15,7 +15,7 @@ Ordem dos domínios: `direcao` > `fundamentos` > `layout` > `dados` > `diagramas
 |---|---|---|---|---|
 | `direcao` | O que esta peça precisa provocar, para quem, e qual ousadia a torna própria da marca? | `direcao-de-arte` | - | `direcao/briefing.mjs`, `direcao/iteracao.mjs`, `direcao/arte.mjs` |
 | `fundamentos` | Que cor, tipografia, tokens, movimento e ícones dão potência à peça? | `sistema-visual` | `tokens-tema`, `movimento`, `icones` | `fundamentos/cor.mjs`, `fundamentos/paleta.mjs`, `fundamentos/tipografia.mjs`, `fundamentos/tokens.mjs`, `fundamentos/movimento.mjs`, `fundamentos/rolagem.mjs`, `fundamentos/icones.mjs` |
-| `layout` | Como a página se organiza, se navega e se adapta da tela larga ao celular? | `layout-e-navegacao` | `paginas`, `componentes-ui` | `layout/bento.mjs`, `layout/navegacao.mjs` |
+| `layout` | Como a página se organiza, se navega e se adapta da tela larga ao celular? | `layout-e-navegacao` | `paginas`, `componentes-ui` | `layout/bento.mjs`, `layout/navegacao.mjs`, `layout/botoes.mjs` |
 | `dados` | Que gráfico responde à pergunta, como desenhar o volume e como mostrar muitos números por tela? | `dados-e-paineis` | `graficos`, `paineis-densos` | `dados/graficos.mjs`, `dados/tabelas.mjs`, `dados/estados.mjs` |
 | `diagramas` | É um diagrama técnico mantido como código, uma peça visual de comunicação ou uma rede de nós? | `diagramas-e-formatos` | `diagramas`, `formatos-visuais`, `grafos-rede` | `diagramas/diagramas.mjs`, `diagramas/formatos.mjs`, `diagramas/quadros.mjs`, `diagramas/grafos.mjs`, `diagramas/svg-legivel.mjs` |
 | `imersivo` | Que cena 3D ou simulação mostra a máquina trabalhando e roda lisa? | `cenas-da-maquina` | `cenas-imersivas` | `imersivo/cena-3d.mjs` |
@@ -72,14 +72,15 @@ Skill: `skills/sistema-visual/SKILL.md`. Guias: `orientacoes/fundamentos/`. Rece
 5. Escalonar entradas pelo perfil (interface ou painel) — `stagger`
 6. Ligar revelação, profundidade e scrub à rolagem — `parallaxCss`
 7. Escolher entrega e traço dos ícones — `iconDelivery`
+8. Derivar da marca os estados, o rótulo legível, o raio e o movimento dos botões — `buttonStateTokens`
 
 ### Módulos e funções
 
 - `src/algoritmos/fundamentos/cor.mjs`: `hexToRgb`, `rgbToHex`, `relativeLuminance`, `contrastRatio`, `inSrgbGamut`, `oklchToHex`, `maxChroma`, `oklchCss`, `hexToOklab`, `deltaEOK`
-- `src/algoritmos/fundamentos/paleta.mjs`: `tonalScale`, `categoricalSeries`, `paletteToCss`, `vividColor`, `vividScale`, `ESQUEMAS`, `harmony`, `vividPalette`, `linearGradient`, `mulberry32`, `meshGradient`, `glow`, `vividPaletteToCss`, `paletteNeighbors`, `statusPalette`, `seriesHues`, `PALETA_GALERIA`
+- `src/algoritmos/fundamentos/paleta.mjs`: `tonalScale`, `categoricalSeries`, `paletteToCss`, `vividColor`, `vividScale`, `ESQUEMAS`, `harmony`, `vividPalette`, `linearGradient`, `mulberry32`, `meshGradient`, `glow`, `vividPaletteToCss`, `paletteNeighbors`, `statusPalette`, `seriesHues`, `PALETA_GALERIA`, `mixHex`, `buttonStateTokens`, `readableLabel`, `brandForLabel`
 - `src/algoritmos/fundamentos/tipografia.mjs`: `RAZOES`, `fluidClamp`, `lineHeightFor`, `trackingFor`, `weightFor`, `fluidScale`, `displayScale`, `sizeContrast`, `displayScaleToCss`
-- `src/algoritmos/fundamentos/tokens.mjs`: `resolveDtcg`, `designTokensToTheme`, `cascadeWinner`, `baselinePolicy`, `derivedStatesCost`
-- `src/algoritmos/fundamentos/movimento.mjs`: `CURVAS`, `durationMs`, `transition`, `springSamples`, `springEasing`, `MOLAS`, `ORCAMENTO_MS`, `durationFor`, `choreograph`, `cubicBezier`, `bezierToLinear`, `actionPanelMotion`, `PERFIS_ESCALONAMENTO`, `stagger`, `durationCheck`
+- `src/algoritmos/fundamentos/tokens.mjs`: `resolveDtcg`, `designTokensToTheme`, `cascadeWinner`, `baselinePolicy`, `derivedStatesCost`, `RAIO_POR_TOM`, `RAIO_POR_TAMANHO`, `buttonRadius`, `ESCALA_EXPRESSIVE`, `buttonTokensCss`
+- `src/algoritmos/fundamentos/movimento.mjs`: `CURVAS`, `durationMs`, `transition`, `springSamples`, `springEasing`, `MOLAS`, `ORCAMENTO_MS`, `durationFor`, `choreograph`, `cubicBezier`, `bezierToLinear`, `actionPanelMotion`, `PERFIS_ESCALONAMENTO`, `stagger`, `durationCheck`, `MOVIMENTO_BOTAO`, `buttonMotionCheck`
 - `src/algoritmos/fundamentos/rolagem.mjs`: `scrollRevealCss`, `scrollProgressCss`, `CAMADAS_PROFUNDIDADE`, `parallaxCss`, `PONTOS_CAPTURA_ROLAGEM`, `scrubStep`, `scrubSettleSeconds`, `ATRASOS_SCRUB`, `scrubDelay`, `scrubDelayForRole`
 - `src/algoritmos/fundamentos/icones.mjs`: `strokeForSize`, `iconDelivery`, `spriteGate`, `SVGO_SPRITE`, `symbolsKept`, `iconLabel`, `ARQUIVOS_ICONE_MARCA`, `maskableSafe`, `EMOJI_POR_CANAL`, `emojiCheck`, `twoToneCheck`
 
@@ -99,19 +100,21 @@ Skill: `skills/layout-e-navegacao/SKILL.md`. Guias: `orientacoes/layout/`. Recei
 
 1. Escolher a forma da navegação pelo número de destinos — `navForm`
 2. Montar a grade: bento de 12 colunas para painel, grade pelo contêiner para cartões — `bentoLayout` — `node src/cli.mjs painel itens.json`
-3. Dar paleta de comandos e estado na URL quando houver muitos destinos ou filtros — `commandSearch`
-4. Guiar a leitura longa com sumário que acompanha a rolagem — `scrollSpyPick`
-5. Limitar o tour a 3 passos e menos de 30 s — `tourCheck`
+3. Definir cada botão: elemento (botão ou link), nível na hierarquia, tamanho, dez estados e rótulo com verbo e objeto — `buttonElement`
+4. Dar paleta de comandos e estado na URL quando houver muitos destinos ou filtros — `commandSearch`
+5. Guiar a leitura longa com sumário que acompanha a rolagem — `scrollSpyPick`
+6. Limitar o tour a 3 passos e menos de 30 s — `tourCheck`
 
 ### Módulos e funções
 
 - `src/algoritmos/layout/bento.mjs`: `PEGADAS`, `bentoLayout`, `bentoCss`, `densityScore`, `containerBento`
 - `src/algoritmos/layout/navegacao.mjs`: `navForm`, `batchSize`, `MEGA_MENU_ATRASO_MS`, `commandScore`, `commandSearch`, `validateUrlState`, `readingMinutes`, `LIMIARES_SCROLL_SPY`, `scrollSpyPick`, `CONCLUSAO_TOUR`, `tourCheck`, `readingMapEnabled`, `RESUMO_ACIMA_DE_PALAVRAS`
+- `src/algoritmos/layout/botoes.mjs`: `buttonElement`, `TAMANHOS_BOTAO`, `PISOS_TOQUE`, `iconForHeight`, `target24Check`, `touchArea`, `HIERARQUIA_BOTAO`, `hierarchyCheck`, `ESTADOS_BOTAO`, `auditButtonMarkup`, `submitMachine`, `labelCheck`, `emailButtonHtml`, `ATRASOS_DICA_MS`
 
 ### Categorias do pipeline
 
 - `paginas`: Páginas. Gatilhos: pagina, landing, site, lancamento, artigo, captura, vitrine.
-- `componentes-ui`: Componentes de interface. Gatilhos: componente, botao, formulario, modal, card de interface, design system, catalogo.
+- `componentes-ui`: Componentes de interface. Gatilhos: botao, cta, componente, formulario, modal, card de interface, design system, catalogo.
 
 ## Dados e painéis (`dados`)
 
@@ -247,10 +250,11 @@ Skill: `skills/frontend-exuberante/SKILL.md`. Guias: `orientacoes/qualidade/`. R
 
 1. Medir potência e cara de IA, mirando 80 ou mais — `auditExuberance` — `node src/cli.mjs exuberancia <arquivo>`
 2. Limpar cor solta e classe dinâmica — `auditCss`
-3. Conferir SVG: viewBox, fill e letra efetiva — `auditSvg`
+3. Varrer CSS e HTML dos botões: hex cru no hover, disabled no envio, animação de layout, vidro sem reserva — `auditButtonCss`
+4. Conferir SVG: viewBox, fill e letra efetiva — `auditSvg`
 
 ### Módulos e funções
 
 - `src/algoritmos/qualidade/exuberancia.mjs`: `auditExuberance`
-- `src/algoritmos/qualidade/css.mjs`: `looseColors`, `dynamicClasses`, `auditCss`
+- `src/algoritmos/qualidade/css.mjs`: `looseColors`, `dynamicClasses`, `auditCss`, `auditButtonCss`
 - `src/algoritmos/qualidade/svg.mjs`: `auditSvg`

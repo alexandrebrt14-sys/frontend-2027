@@ -18,6 +18,10 @@ import {
   tourCheck,
   validateUrlState,
 } from '../../src/algoritmos/index.mjs';
+import {
+  buttonElement, iconForHeight, TAMANHOS_BOTAO, target24Check, touchArea, hierarchyCheck, ESTADOS_BOTAO,
+  auditButtonMarkup, submitMachine, labelCheck, emailButtonHtml, ATRASOS_DICA_MS,
+} from '../../src/algoritmos/index.mjs';
 test('bento denso coloca a prioridade no topo esquerdo e mede densidade', () => {
   const itens = [
     { id: 'receita', tipo: 'kpi-hero', prioridade: 10 },
@@ -62,4 +66,39 @@ test('navegação: tabela longa, leitura, scroll-spy, tour e curva', () => {
   assert.equal(bezierToLinear(0.16, 1, 0.3, 1).ultrapassa, false);
   assert.match(bezierToLinear(0.16, 1, 0.3, 1).css, /^linear\(0, /);
   assert.equal(durationCheck(1200), 'lenta-demais');
+});
+
+test('botão: elemento pela situação, tamanhos e ícone por altura', () => {
+  assert.equal(buttonElement({ navega: true }).elemento, 'a');
+  assert.equal(buttonElement({ alteraDados: true }).elemento, 'form');
+  assert.match(buttonElement({ abreDialogo: true }).atributos, /commandfor/);
+  assert.equal(TAMANHOS_BOTAO.padrao, 44);
+  assert.deepEqual([iconForHeight(32), iconForHeight(44), iconForHeight(64)], [16, 20, 24]);
+  assert.equal(touchArea(32).vaoMinimoPx, 12);
+  assert.equal(ATRASOS_DICA_MS.mostrar, 350);
+});
+
+test('botão: círculo de 24 px, hierarquia e varredura do HTML', () => {
+  assert.equal(target24Check([{ id: 'a', x: 0, y: 0, largura: 16, altura: 16 }, { id: 'b', x: 20, y: 0, largura: 16, altura: 16 }]).ok, false);
+  assert.equal(target24Check([{ id: 'a', x: 0, y: 0, largura: 16, altura: 16 }, { id: 'b', x: 40, y: 0, largura: 16, altura: 16 }]).ok, true);
+  assert.equal(target24Check([{ id: 'a', x: 0, y: 0, largura: 16, altura: 16, emTexto: true }, { id: 'b', x: 18, y: 0, largura: 16, altura: 16, emTexto: true }]).ok, true);
+  assert.equal(hierarchyCheck({ rodape: ['primario', 'primario'] }).ok, false);
+  assert.equal(hierarchyCheck({ topo: ['primario', 'secundario'] }).ok, true);
+  assert.equal(ESTADOS_BOTAO.length, 10);
+  const r = auditButtonMarkup('<form><button>Ir</button></form><a href="#">x</a><div onclick="f()">y</div>');
+  assert.equal(r.sugestoes.length, 3);
+});
+
+test('botão: envio sem clique duplo, rótulo e e-mail com VML', () => {
+  assert.deepEqual(submitMachine('repouso', 'clicar').estado, 'enviando');
+  assert.equal(submitMachine('repouso', 'clicar').novaChave, true);
+  assert.equal(submitMachine('enviando', 'clicar').ignorado, true);
+  assert.equal(submitMachine('enviando', 'ok').estado, 'sucesso');
+  assert.equal(labelCheck('Clique aqui').ok, false);
+  assert.equal(labelCheck('Baixar o relatório').ok, true);
+  assert.ok(labelCheck('Excluir contatos', { destrutivo: true }).sugestoes.some((s) => s.includes('quanto')));
+  const html = emailButtonHtml({ texto: 'Ver planos', href: 'https://exemplo.com', altura: 60 });
+  assert.match(html, /v:roundrect/);
+  assert.match(html, /arcsize="21%"/);
+  assert.match(html, /height:48px/);
 });

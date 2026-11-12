@@ -42,3 +42,19 @@ export function auditCss(codigo, { temaHex = [] } = {}) {
   if (EMOJI.test(codigo.replace(/<[^>]*>/g, ''))) problemas.push('Emoji em texto visível');
   return { aprovado: problemas.length === 0, problemas };
 }
+
+// Button CSS scan (advisory, buttons guide): raw hex on hover or pressed, opacity on a whole disabled
+// button, animated height, width or margin, glass without an opaque fallback, contrast-color()
+// without @supports, and infinite animations other than the 0.8 s loading spinner (the AI glow
+// budget is 2 passes of 1.6 s on load and 1 on hover).
+export function auditButtonCss(css) {
+  const sugestoes = [];
+  if (/:(hover|active)[^{]*\{[^}]*#[0-9a-f]{3,8}\b/i.test(css)) sugestoes.push('hover ou pressionado com hex cru: derive com color-mix da variável da marca');
+  if (/:disabled[^{]*\{[^}]*opacity\s*:/i.test(css)) sugestoes.push('opacity no botão desabilitado inteiro: derive a cor com color-mix sobre a página');
+  if (/transition[^;]*\b(height|width|margin)\b/i.test(css)) sugestoes.push('anima altura, largura ou margem: use transform e opacity');
+  if (/backdrop-filter/i.test(css) && !/@supports\s+not\s*\(\s*backdrop-filter/i.test(css)) sugestoes.push('vidro sem fundo opaco de reserva em @supports not (backdrop-filter)');
+  if (/contrast-color\(/i.test(css) && !/@supports[^{]*contrast-color/i.test(css)) sugestoes.push('contrast-color() sem @supports e reserva');
+  const infinitos = [...css.matchAll(/animation[^;}]*infinite[^;}]*/gi)].map((m) => m[0]);
+  if (infinitos.some((a) => !/(0?\.8s[^;]*linear|linear[^;]*0?\.8s)/.test(a))) sugestoes.push('animação infinita no botão: brilho de IA em até 2 passadas de 1,6 s');
+  return { ok: !sugestoes.length, sugestoes };
+}

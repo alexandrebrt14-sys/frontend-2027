@@ -37,6 +37,38 @@ Domínio `layout`. Módulos: `src/algoritmos/layout/bento.mjs` e `navegacao.mjs`
 - **Ritmo das seções:** bloco gigante, bento denso, faixa de números e prova em vídeo ou cena.
 - **Componentes:** decidem a própria forma por container query.
 
+## Botões
+
+Use o módulo `src/algoritmos/layout/botoes.mjs` e decida nesta ordem.
+
+1. **Elemento** (`buttonElement`). Botão faz algo e link leva a algum lugar:
+   - ação vira `<button>`, e em formulário leva `type`;
+   - navegação vira `<a href>`;
+   - ação que altera dados fora de um formulário vira um `<form method="post">`;
+   - diálogo abre com `commandfor` e `command`, sem JavaScript.
+2. **Hierarquia** (`hierarchyCheck`, `HIERARQUIA_BOTAO`): no máximo um primário por região, com os oito níveis em ordem fixa.
+3. **Tamanho e toque:**
+   - tamanhos de 32, 36, 44, 52 e 64 px (`TAMANHOS_BOTAO`);
+   - ícone de 16, 20 ou 24 px conforme a altura (`iconForHeight`);
+   - o teste do círculo de 24 px (`target24Check`);
+   - a área de toque com `max(100%, 44px)` (`touchArea`).
+4. **Dez estados** (`ESTADOS_BOTAO`). A varredura do HTML (`auditButtonMarkup`) acusa:
+   - `<button>` sem `type` dentro de formulário;
+   - `href="#"`;
+   - `disabled` durante o envio;
+   - `<div onclick>`.
+
+   O envio passa pela máquina de estados de `submitMachine`: uma chave de idempotência por intenção, com novos cliques ignorados durante o envio.
+5. **Rótulo** (`labelCheck`):
+   - verbo no infinitivo mais o objeto, em caixa de frase;
+   - nada de "Clique aqui" ou "Saiba mais";
+   - exclusão e pagamento levam o número ou o valor ("Excluir 3 contatos", "Pagar R$ 97").
+6. **Contexto:**
+   - e-mail com tabela e VML, até 240 x 48 px (`emailButtonHtml`);
+   - dica com atraso de 350 ms para mostrar e 150 ms para esconder (`ATRASOS_DICA_MS`).
+
+A cor, os estados derivados, o raio e o movimento do botão ficam no domínio `fundamentos` (`buttonStateTokens`). Guia principal: `orientacoes/layout/35-botoes-leadlovers.md`. Receitas: `receitas/layout/botoes-leadlovers.md`, com o contrato em CSS, Tailwind 4 e React 19, o e-mail com VML, Invoker Commands, popover com anchor e envio seguro.
+
 ## Executar
 
 - `paginas`: landing, artigo, curso, captura e vitrine.

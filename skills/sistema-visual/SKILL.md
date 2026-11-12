@@ -42,6 +42,14 @@ Domínio `fundamentos`. Módulos em `src/algoritmos/fundamentos/`: `cor`, `palet
    - rótulo por `iconLabel`;
    - família de arquivos de marca (`ARQUIVOS_ICONE_MARCA`) e maskable em 40% (`maskableSafe`);
    - emoji por canal (`emojiCheck`).
+8. **Botão visual** (guia 36):
+   - **Estados da marca** (`buttonStateTokens`): hover com 86% da marca misturada a preto no tema claro (a branco no escuro), pressionado em 74% (72% no escuro) e desabilitado em 40% da marca sobre a página. Use `color-mix`, nunca hex fixo.
+   - **Rótulo legível** (`readableLabel`): branco ou quase-preto `#16202c`, como faz o `contrast-color()`, com reserva em `@supports`.
+   - **Marca ajustada** (`brandForLabel`): quando a marca não destaca o rótulo, escureça em passos de 0,02.
+   - **Forma** (`buttonRadius`): o raio segue o tom (2 px sério, 8 a 12 px neutro, 999 px amigável), com squircle de 28 px sob `@supports`. As alturas do Material 3 Expressive estão em `ESCALA_EXPRESSIVE`, e o L e o XL ficam só para a ação principal.
+   - **Tokens** (`buttonTokensCss`): oito tokens de componente em `@layer tokens`.
+   - **Movimento** (`MOVIMENTO_BOTAO`, `buttonMotionCheck`): pressão de 80 a 120 ms com `scale(.97)`, hover de 150 ms, menu de 160 a 200 ms e sucesso de 300 ms, com teto de 500 ms.
+   - **Tendências 2026** (versão exuberante): vidro com fundo opaco de reserva, gradiente vivo com `@property` e brilho de IA em até 2 passadas de 1,6 s.
 
 ## Executar
 

@@ -16,7 +16,7 @@ Com isso, o agente constrói telas e peças potentes: cor no limite do gamut, ti
 ## Começar em três comandos
 
 ```bash
-npm test                                                     # 77 testes, sem rede
+npm test                                                     # 83 testes, sem rede
 node src/cli.mjs plano "Landing do curso com herói 3D"       # domínios, categoria, skills e decisões em ordem
 npm run skills                                               # instala as 9 skills em ~/.claude/skills
 ```
@@ -30,8 +30,8 @@ Tudo se organiza em nove domínios. Cada domínio tem a mesma pasta em `src/algo
 | Domínio | Pergunta | Skill | Categorias | Guias e receitas |
 |---|---|---|---|---|
 | `direcao` | O que a peça provoca e qual ousadia a torna própria? | `direcao-de-arte` | (abre todo plano) | 4 e 6 |
-| `fundamentos` | Que cor, tipografia, tokens, movimento e ícones dão potência? | `sistema-visual` | tokens-tema, movimento, icones | 5 e 5 |
-| `layout` | Como a página se organiza, se navega e se adapta? | `layout-e-navegacao` | paginas, componentes-ui | 4 e 8 |
+| `fundamentos` | Que cor, tipografia, tokens, movimento e ícones dão potência? | `sistema-visual` | tokens-tema, movimento, icones | 6 e 6 |
+| `layout` | Como a página se organiza, se navega e se adapta? | `layout-e-navegacao` | paginas, componentes-ui | 5 e 9 |
 | `dados` | Que gráfico, que técnica e quantos números por tela? | `dados-e-paineis` | graficos, paineis-densos | 3 e 4 |
 | `diagramas` | Diagrama técnico, peça de comunicação ou rede de nós? | `diagramas-e-formatos` | diagramas, formatos-visuais, grafos-rede | 4 e 5 |
 | `imersivo` | Que cena 3D mostra a máquina trabalhando e roda lisa? | `cenas-da-maquina` | cenas-imersivas | 3 e 7 |
@@ -52,12 +52,12 @@ O plano sempre segue a mesma forma:
 | `AGENTS.md` | Protocolo para qualquer agente e regras do repositório; `CLAUDE.md` importa este arquivo |
 | `MISSAO.md` | O que é e o que não é função do repositório |
 | `taxonomia.json` e `TAXONOMIA.md` | O mapa: domínios, decisões com função, módulos, categorias, skills, guias, receitas e fronteiras entre categorias |
-| `src/algoritmos/<dominio>/` | 29 módulos e 235 funções puras, sem dependência, exportadas por `src/algoritmos/index.mjs` |
+| `src/algoritmos/<dominio>/` | 30 módulos e 261 funções puras, sem dependência, exportadas por `src/algoritmos/index.mjs` |
 | `src/taxonomia.mjs` | O planejador: pedido vira domínios, categoria, skills, decisões, guias e comandos |
 | `skills/` | 9 skills: o orquestrador `frontend-exuberante` e uma por domínio |
 | `categorias/` | 15 categorias do pipeline, cada uma com domínio, gatilhos, método, critérios e três prompts |
-| `orientacoes/<dominio>/` | 34 guias de cinco cursos e seis guias de design, com índice gerado em cada pasta |
-| `receitas/<dominio>/` | 54 arquivos de código e prompts prontos, com índice gerado em cada pasta |
+| `orientacoes/<dominio>/` | 36 guias de cinco cursos e sete guias de design, com índice gerado em cada pasta |
+| `receitas/<dominio>/` | 56 arquivos de código e prompts prontos, com índice gerado em cada pasta |
 | `stacks/exuberante.json` | Stack completa em 11 camadas, com versões |
 | `bibliotecas/` | Catálogo de 159 bibliotecas com nível de uso, e o guia das dez principais |
 | `tests/` | Testes por domínio em `tests/algoritmos/`, mais taxonomia, categorias, roteador e missão |
@@ -79,7 +79,7 @@ O plano sempre segue a mesma forma:
 
 ## Fontes
 
-O conhecimento foi destilado com a lente exuberante de cinco cursos e de seis guias de design.
+O conhecimento foi destilado com a lente exuberante de cinco cursos e de sete guias de design.
 
 Cursos:
 - [Frontends com Vibecoding](https://alexandrecaramaschi.com/educacao/frontends-com-vibecoding)
@@ -94,7 +94,8 @@ Guias de design do [leadlovers2026](https://brasilgeo.ai/leadlovers2026/design/)
 - gráficos;
 - Tailwind;
 - React;
-- ícones.
+- ícones;
+- botões.
 
 A origem de cada guia está na linha "Fonte" dele e no índice da pasta do domínio.
 

@@ -13,3 +13,4 @@ Leia o principal primeiro. Os complementares acrescentam números, receitas e ca
 | principal | [Movimento, assinatura e rolagem](07-movimento-assinatura-e-rolagem.md) | curso Frontends com Vibecoding, capítulos 12 e 14 (revisão de 26/10/2026). |
 | principal | [Ícones, ilustração e identidade visual](05-icones-e-ilustracao.md) | curso Frontends com Vibecoding, capítulo 9 (revisão de 26/10/2026). |
 | complementar | [Ícones do leadlovers2026: coleções, grade, sprite, favicon, emoji e estados](34-icones-leadlovers.md) | guia Ícones do leadlovers2026, brasilgeo.ai/leadlovers2026/design/icones/ (2026). |
+| complementar | [Botões do leadlovers2026: cor, tokens, forma, movimento e tendências](36-botoes-visual-e-movimento-leadlovers.md) | guia Botões do leadlovers2026, brasilgeo.ai/leadlovers2026/design/botoes/ (2026). |

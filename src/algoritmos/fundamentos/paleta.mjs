@@ -1,7 +1,7 @@
 // Palettes: tonal and vivid scales, harmonies, gradients and glow, categorical series, status and series hues,
 // neighbor distance check and the gallery palette. Every color comes out as OKLCH CSS and hex.
 
-import { oklchToHex, contrastRatio, maxChroma, oklchCss, deltaEOK } from './cor.mjs';
+import { oklchToHex, contrastRatio, maxChroma, oklchCss, deltaEOK, hexToRgb, rgbToHex } from './cor.mjs';
 
 const r3 = (n) => Number(n.toFixed(3));
 
@@ -195,3 +195,56 @@ export const PALETA_GALERIA = {
   laranja: '#E65100',
   status: { planejado: '#6B2BD9', 'em-curso': '#FF3D7F', entregue: '#00A86B', 'em-risco': '#E65100' },
 };
+
+// Mix of two hex colors in sRGB (p = share of the first color, 0..1), like color-mix(in srgb, ...).
+export function mixHex(a, b, p) {
+  const ca = hexToRgb(a);
+  const cb = hexToRgb(b);
+  return rgbToHex(ca.map((v, i) => v * p + cb[i] * (1 - p)));
+}
+
+// Button states derived from the brand (buttons guide, "Derivar estados no próprio CSS"):
+// hover = 86% brand with black on light themes and with white on dark themes; pressed = 74% (light)
+// or 72% (dark); disabled = 40% brand over the page.
+export function buttonStateTokens(marca, { tema = 'claro', pagina } = {}) {
+  const escuro = tema === 'escuro';
+  const alvo = escuro ? '#ffffff' : '#000000';
+  const fundoPagina = pagina ?? (escuro ? '#0b0d12' : '#ffffff');
+  const mistura = escuro ? 'white' : 'black';
+  return {
+    repouso: marca,
+    hover: mixHex(marca, alvo, 0.86),
+    pressionado: mixHex(marca, alvo, escuro ? 0.72 : 0.74),
+    desabilitado: mixHex(marca, fundoPagina, 0.4),
+    css: {
+      hover: `color-mix(in srgb, var(--botao-fundo) 86%, ${mistura})`,
+      pressionado: `color-mix(in srgb, var(--botao-fundo) ${escuro ? 72 : 74}%, ${mistura})`,
+    },
+  };
+}
+
+// Label over a saturated brand: white or near-black #16202c, whichever stands out more (what
+// contrast-color() does), plus the hex for the @supports fallback.
+export function readableLabel(fundo, { escuro = '#16202c', claro = '#ffffff', alvo = 4.5 } = {}) {
+  const rClaro = contrastRatio(fundo, claro);
+  const rEscuro = contrastRatio(fundo, escuro);
+  const razao = Math.max(rClaro, rEscuro);
+  return { cor: rClaro >= rEscuro ? claro : escuro, razao: Number(razao.toFixed(2)), destacado: razao >= alvo };
+}
+
+// Darkens (light theme) or lightens (dark theme) the brand in small steps until the label stands
+// out: black mix from p = 1 down to 0.3 in steps of 0.02; white mix up to 0.9 in steps of 0.05.
+export function brandForLabel(marca, rotulo = '#ffffff', { tema = 'claro', alvo = 4.5 } = {}) {
+  if (tema === 'escuro') {
+    for (let q = 0; q <= 0.9 + 1e-9; q += 0.05) {
+      const cor = mixHex('#ffffff', marca, q);
+      if (contrastRatio(cor, rotulo) >= alvo) return { cor, passos: Math.round(q / 0.05), destacado: true };
+    }
+    return { cor: mixHex('#ffffff', marca, 0.9), destacado: false };
+  }
+  for (let p = 1; p >= 0.3 - 1e-9; p -= 0.02) {
+    const cor = mixHex(marca, '#000000', p);
+    if (contrastRatio(cor, rotulo) >= alvo) return { cor, passos: Math.round((1 - p) / 0.02), destacado: true };
+  }
+  return { cor: mixHex(marca, '#000000', 0.3), destacado: false };
+}
