@@ -66,3 +66,24 @@ test('direção de arte, foto com prova de recorte e coleção coerente', () => 
   assert.deepEqual(collectionCheck({ luz: 'lateral', paleta: 'âmbar' }, { luz: 'lateral', paleta: 'azul' }).divergencias, ['paleta']);
   assert.equal(PASSOS_EDICAO.length, 4);
 });
+
+// Visual trends 2026 (imported from the module file until the index is wired).
+import { TENDENCIAS_2026, trendMenu } from '../../src/algoritmos/direcao/tendencias.mjs';
+
+test('tendências: 12 itens completos', () => {
+  assert.equal(TENDENCIAS_2026.length, 12);
+  for (const t of TENDENCIAS_2026) {
+    for (const k of ['id', 'nome', 'visual', 'tecnica']) assert.ok(t[k], `${t.id}.${k}`);
+    assert.ok(t.exemplos.length && t.exemplos.every((e) => e.nome && e.url.startsWith('https://')));
+    assert.ok(t.dominios.length);
+  }
+});
+
+test('trendMenu sugere 2 a 3 tendências do domínio, perto da ousadia pedida', () => {
+  const alta = trendMenu({ dominio: 'imersivo', ousadia: 'alta' });
+  assert.ok(alta.length >= 2 && alta.length <= 3);
+  assert.equal(alta[0].id, 'rolagem-narrativa-3d');
+  const calma = trendMenu({ dominio: 'dados', ousadia: 'baixa' });
+  assert.ok(['paineis-contexto-operacional', 'interfaces-calmas-densas'].includes(calma[0].id));
+  assert.equal(trendMenu({ dominio: 'inexistente' }).length, 2);
+});

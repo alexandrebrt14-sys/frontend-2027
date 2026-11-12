@@ -1,0 +1,18 @@
+{
+  "descricao": "Tarefa do pipeline -> alias do geo-orchestrator (python cli.py models). Regras das lições de 10 a 12/11/2026: Fable só para julgamento com saída curta; geração com código no GPT Sol com task_type=code; revisão no Gemini Argon (prompt até 14 mil caracteres) com GPT Astra de reserva; pesquisa com fontes na Perplexity; saída de até 12 mil tokens por chamada.",
+  "tarefas": {
+    "planejamento": { "alias": "claude_fable", "reserva": "gpt_astra", "maxTokens": 12000 },
+    "codigo": { "alias": "gpt_sol", "reserva": "claude", "maxTokens": 8000, "taskType": "code" },
+    "revisao": { "alias": "gemini_argon", "reserva": "gpt_astra", "maxTokens": 4000, "limitePrompt": 14000 },
+    "pesquisa": { "alias": "perplexity", "reserva": "perplexity_fast", "maxTokens": 4000 },
+    "classificacao": { "alias": "claude_haiku", "reserva": "gpt_luna", "maxTokens": 2000 },
+    "redacao": { "alias": "claude", "reserva": "gpt_sol", "maxTokens": 7500 }
+  },
+  "provedores": {
+    "claude": "anthropic",
+    "gpt": "openai",
+    "gemini": "google",
+    "perplexity": "perplexity",
+    "grok": "xai"
+  }
+}

@@ -1,10 +1,12 @@
 {
   "dominio": "midia",
   "gatilhos": [
-    "slides",
     "apresentacao",
     "deck",
-    "palestra"
+    "palestra",
+    "slide",
+    "pitch",
+    "convencao"
   ],
   "titulo": "Apresentações e slides",
   "formato": "deck em HTML com um slide por section, exportável para PDF",

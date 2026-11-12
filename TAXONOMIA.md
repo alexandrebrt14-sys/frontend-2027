@@ -13,15 +13,15 @@ Ordem dos domínios: `direcao` > `fundamentos` > `layout` > `dados` > `diagramas
 
 | Domínio | Pergunta | Skill | Categorias | Módulos |
 |---|---|---|---|---|
-| `direcao` | O que esta peça precisa provocar, para quem, e qual ousadia a torna própria da marca? | `direcao-de-arte` | - | `direcao/briefing.mjs`, `direcao/iteracao.mjs`, `direcao/arte.mjs` |
-| `fundamentos` | Que cor, tipografia, tokens, movimento e ícones dão potência à peça? | `sistema-visual` | `tokens-tema`, `movimento`, `icones` | `fundamentos/cor.mjs`, `fundamentos/paleta.mjs`, `fundamentos/tipografia.mjs`, `fundamentos/tokens.mjs`, `fundamentos/movimento.mjs`, `fundamentos/rolagem.mjs`, `fundamentos/icones.mjs` |
+| `direcao` | O que esta peça precisa provocar, para quem, e qual ousadia a torna própria da marca? | `direcao-de-arte` | - | `direcao/briefing.mjs`, `direcao/iteracao.mjs`, `direcao/arte.mjs`, `direcao/tendencias.mjs` |
+| `fundamentos` | Que cor, tipografia, tokens, movimento e ícones dão potência à peça? | `sistema-visual` | `tokens-tema`, `movimento`, `icones` | `fundamentos/cor.mjs`, `fundamentos/paleta.mjs`, `fundamentos/tipografia.mjs`, `fundamentos/tokens.mjs`, `fundamentos/movimento.mjs`, `fundamentos/rolagem.mjs`, `fundamentos/icones.mjs`, `fundamentos/plataforma.mjs` |
 | `layout` | Como a página se organiza, se navega e se adapta da tela larga ao celular? | `layout-e-navegacao` | `paginas`, `componentes-ui` | `layout/bento.mjs`, `layout/navegacao.mjs`, `layout/botoes.mjs` |
 | `dados` | Que gráfico responde à pergunta, como desenhar o volume e como mostrar muitos números por tela? | `dados-e-paineis` | `graficos`, `paineis-densos` | `dados/graficos.mjs`, `dados/tabelas.mjs`, `dados/estados.mjs` |
 | `diagramas` | É um diagrama técnico mantido como código, uma peça visual de comunicação ou uma rede de nós? | `diagramas-e-formatos` | `diagramas`, `formatos-visuais`, `grafos-rede` | `diagramas/diagramas.mjs`, `diagramas/formatos.mjs`, `diagramas/quadros.mjs`, `diagramas/grafos.mjs`, `diagramas/svg-legivel.mjs` |
-| `imersivo` | Que cena 3D ou simulação mostra a máquina trabalhando e roda lisa? | `cenas-da-maquina` | `cenas-imersivas` | `imersivo/cena-3d.mjs` |
+| `imersivo` | Que cena 3D ou simulação mostra a máquina trabalhando e roda lisa? | `cenas-da-maquina` | `cenas-imersivas` | `imersivo/cena-3d.mjs`, `imersivo/renderizacao.mjs`, `imersivo/assets-3d.mjs` |
 | `midia` | Em que tamanho, ritmo e série a peça de mídia sai, e o que se deriva dela? | `video-e-pecas` | `video`, `pecas-sociais`, `apresentacoes`, `ilustracao-imagem` | `midia/tamanhos.mjs`, `midia/video.mjs`, `midia/legenda.mjs`, `midia/pecas.mjs` |
 | `codigo` | Com que stack, onde mora cada estado e como o código fica limpo? | `stack-moderna-2027` | - | `codigo/react.mjs` |
-| `qualidade` | A peça ficou potente, sem cara de IA, e o código está limpo? (só sugere, nunca bloqueia) | `frontend-exuberante` | - | `qualidade/exuberancia.mjs`, `qualidade/css.mjs`, `qualidade/svg.mjs` |
+| `qualidade` | A peça ficou potente, sem cara de IA, e o código está limpo? (só sugere, nunca bloqueia) | `frontend-exuberante` | - | `qualidade/exuberancia.mjs`, `qualidade/css.mjs`, `qualidade/svg.mjs`, `qualidade/tela.mjs` |
 
 ## Fronteiras entre categorias vizinhas
 
@@ -50,12 +50,14 @@ Skill: `skills/direcao-de-arte/SKILL.md`. Guias: `orientacoes/direcao/`. Receita
 3. Fixar a direção de arte em três decisões e testar em quatro situações — `DECISOES_DIRECAO`
 4. Iterar mudando uma variável por rodada, com hipótese e lista do que fica preservado — `iterationRound`
 5. Comparar versões pela rubrica de cinco critérios definida antes da preferência — `compareVersions`
+6. Escolher 2 a 3 tendências visuais de 2026 para o briefing, pela ousadia pedida — `trendMenu`
 
 ### Módulos e funções
 
 - `src/algoritmos/direcao/briefing.mjs`: `PARTES_BRIEFING`, `REPERTORIO`, `ESTADOS_OBRIGATORIOS`, `PADROES_PROIBIDOS`, `ORDEM_CONTEINER`, `validateBriefing`, `buildBriefingPrompt`, `referenceRoles`
 - `src/algoritmos/direcao/iteracao.mjs`: `iterationRound`, `NOTA_CONTINUIDADE`, `ROTULOS_ITEM`, `FUNCOES_TIPO_COR`, `AMOSTRA_TIPOGRAFIA`, `ETAPAS_FLUXO`, `RUBRICA_INTERFACE`, `compareVersions`, `reviewWidths`
 - `src/algoritmos/direcao/arte.mjs`: `DECISOES_DIRECAO`, `SITUACOES_TESTE`, `ELEMENTOS_FOTO`, `PASSOS_EDICAO`, `COLECAO`, `collectionCheck`
+- `src/algoritmos/direcao/tendencias.mjs`: `TENDENCIAS_2026`, `trendMenu`
 
 ## Fundamentos visuais (`fundamentos`)
 
@@ -73,6 +75,11 @@ Skill: `skills/sistema-visual/SKILL.md`. Guias: `orientacoes/fundamentos/`. Rece
 6. Ligar revelação, profundidade e scrub à rolagem — `parallaxCss`
 7. Escolher entrega e traço dos ícones — `iconDelivery`
 8. Derivar da marca os estados, o rótulo legível, o raio e o movimento dos botões — `buttonStateTokens`
+9. Escolher os recursos de plataforma de 2026 que entram e a reserva de cada um, pelo selo Baseline — `platformAdoption`
+10. Emitir o bloco @supports com a reserva de cada recurso novo — `progressiveCss`
+11. Escalonar a entrada de irmãos em CSS puro com sibling-index() — `staggerCss`
+12. Título de pôster que preenche a largura com text-fit — `textFitHero`
+13. Variar posição e rotação de elementos com random() — `randomScatterCss`
 
 ### Módulos e funções
 
@@ -83,12 +90,13 @@ Skill: `skills/sistema-visual/SKILL.md`. Guias: `orientacoes/fundamentos/`. Rece
 - `src/algoritmos/fundamentos/movimento.mjs`: `CURVAS`, `durationMs`, `transition`, `springSamples`, `springEasing`, `MOLAS`, `ORCAMENTO_MS`, `durationFor`, `choreograph`, `cubicBezier`, `bezierToLinear`, `actionPanelMotion`, `PERFIS_ESCALONAMENTO`, `stagger`, `durationCheck`, `MOVIMENTO_BOTAO`, `buttonMotionCheck`
 - `src/algoritmos/fundamentos/rolagem.mjs`: `scrollRevealCss`, `scrollProgressCss`, `CAMADAS_PROFUNDIDADE`, `parallaxCss`, `PONTOS_CAPTURA_ROLAGEM`, `scrubStep`, `scrubSettleSeconds`, `ATRASOS_SCRUB`, `scrubDelay`, `scrubDelayForRole`
 - `src/algoritmos/fundamentos/icones.mjs`: `strokeForSize`, `iconDelivery`, `spriteGate`, `SVGO_SPRITE`, `symbolsKept`, `iconLabel`, `ARQUIVOS_ICONE_MARCA`, `maskableSafe`, `EMOJI_POR_CANAL`, `emojiCheck`, `twoToneCheck`
+- `src/algoritmos/fundamentos/plataforma.mjs`: `RECURSOS_PLATAFORMA_2026`, `platformFeature`, `platformAdoption`, `progressiveCss`, `staggerCss`, `textFitHero`, `randomScatterCss`
 
 ### Categorias do pipeline
 
-- `tokens-tema`: Tokens de design e temas. Gatilhos: tokens, tema, paleta, tipografia, design.md, tailwind.
-- `movimento`: Movimento e microinterações. Gatilhos: animacao, movimento, microinteracao, transicao, mola.
-- `icones`: Ícones, sprites e favicons. Gatilhos: icone, sprite, favicon, pictograma.
+- `tokens-tema`: Tokens de design e temas. Gatilhos: tokens, tema, paleta, tipografia, design.md, tailwind, fonte, escala tipografica, variaveis css, regras visuais, gradiente, contraste, modo escuro.
+- `movimento`: Movimento e microinterações. Gatilhos: animacao, movimento, microinteracao, transicao, mola, motion, shimmer, skeleton, hover, parallax, rolagem, scroll, easing, animac, revelacao, transicoes.
+- `icones`: Ícones, sprites e favicons. Gatilhos: icone, sprite, favicon, pictograma, emoji, biblioteca de icones.
 
 ## Layout e navegação (`layout`)
 
@@ -113,8 +121,8 @@ Skill: `skills/layout-e-navegacao/SKILL.md`. Guias: `orientacoes/layout/`. Recei
 
 ### Categorias do pipeline
 
-- `paginas`: Páginas. Gatilhos: pagina, landing, site, lancamento, artigo, captura, vitrine.
-- `componentes-ui`: Componentes de interface. Gatilhos: botao, cta, componente, formulario, modal, card de interface, design system, catalogo.
+- `paginas`: Páginas. Gatilhos: pagina, landing, site, lancamento, artigo, captura, vitrine, home , institucional, portfolio, blog, e-commerce.
+- `componentes-ui`: Componentes de interface. Gatilhos: botao, cta, componente, formulario, modal, card de interface, design system, variante, input, dropdown, toast, tooltip, tabs, select, card de produto, catalogo de componentes, checkbox.
 
 ## Dados e painéis (`dados`)
 
@@ -139,8 +147,8 @@ Skill: `skills/dados-e-paineis/SKILL.md`. Guias: `orientacoes/dados/`. Receitas:
 
 ### Categorias do pipeline
 
-- `graficos`: Gráficos e painéis de dados. Gatilhos: grafico, serie, barra, linha, dispersao.
-- `paineis-densos`: Painéis densos de dados. Gatilhos: painel, dashboard, kpi, indicadores, cockpit, metricas.
+- `graficos`: Gráficos e painéis de dados. Gatilhos: grafico, barra, linha, dispersao, chart, histograma, rosca, pizza, donut, plot, barras, heatmap, mapa de calor, echarts, sparkline, serie temporal, series temporais.
+- `paineis-densos`: Painéis densos de dados. Gatilhos: painel, dashboard, kpi, indicadores, cockpit, metricas, dash, okr, painel executivo, acompanhamento de indicadores, tempo real.
 
 ## Diagramas e formatos visuais (`diagramas`)
 
@@ -170,7 +178,7 @@ Skill: `skills/diagramas-e-formatos/SKILL.md`. Guias: `orientacoes/diagramas/`. 
 
 - `diagramas`: Diagramas de fluxo, arquitetura e processo. Gatilhos: diagrama, arquitetura, c4, sequencia, mermaid, d2, er , estados.
 - `formatos-visuais`: Formatos visuais: quadros, infográficos e diagramas de negócio. Gatilhos: infografico, roadmap, funil, matriz, canvas, linha do tempo, mapa mental, iceberg, blueprint, swimlane, raias, fluxograma.
-- `grafos-rede`: Grafos, redes e fluxos vivos. Gatilhos: grafo, rede, nos, entidades, conhecimento.
+- `grafos-rede`: Grafos, redes e fluxos vivos. Gatilhos: grafo, rede, nos, entidades, conhecimento, conexoes, network, cluster, nos , rede de relacionamento, citacoes, layout de forca, centralidade.
 
 ## Cenas imersivas (`imersivo`)
 
@@ -184,14 +192,20 @@ Skill: `skills/cenas-da-maquina/SKILL.md`. Guias: `orientacoes/imersivo/`. Recei
 2. Escolher o formato 3D e o caminho de imersão pela pergunta — `explore3d`
 3. Escolher o tier do canvas e respeitar o orçamento de quadro — `canvasTier`
 4. Organizar palco do orquestrador, paralelismo e raias de agentes — `stageLayout`
+5. Escolher o backend de renderização (WebGPU com TSL ou WebGL 2) e o pós-processamento dentro de metade do quadro — `chooseRenderBackend`
+6. Dimensionar Gaussian Splatting por tier (1, 2, 4 ou 8 milhões de splats) — `gaussianSplatPlan`
+7. Comprimir malhas e texturas (Draco ou meshopt, KTX2 ETC1S ou UASTC) e caber no orçamento de VRAM — `gltfBudget`
+8. Usar HTML-in-Canvas e o elemento <model> onde o navegador já entrega — `htmlInCanvasPlan`
 
 ### Módulos e funções
 
 - `src/algoritmos/imersivo/cena-3d.mjs`: `CAMPOS_FICHA_CENA_3D`, `validate3dSceneSpec`, `frameBudget`, `stageLayout`, `parallelTiming`, `workerPool`, `laneLayout`, `immersionRoute`, `canvasTier`, `explore3d`
+- `src/algoritmos/imersivo/renderizacao.mjs`: `chooseRenderBackend`, `postProcessingPlan`, `gaussianSplatPlan`, `htmlInCanvasPlan`, `linearColorTarget`
+- `src/algoritmos/imersivo/assets-3d.mjs`: `selectMeshCompression`, `textureTranscodeTarget`, `estimateVramBytes`, `gltfBudget`, `modelElementPlan`
 
 ### Categorias do pipeline
 
-- `cenas-imersivas`: Cenas imersivas 3D e WebGL. Gatilhos: 3d, webgl, cena, imersiv, realidade virtual, robo, fisica, orquestrador, simulacao.
+- `cenas-imersivas`: Cenas imersivas 3D e WebGL. Gatilhos: 3d, webgl, imersiv, realidade virtual, robo, fisica, orquestrador, simulacao, blender, three, particula, showroom, vr , orbit, shader, cena 3d, cena imersiv.
 
 ## Mídia: vídeo, imagem e peças (`midia`)
 
@@ -218,10 +232,10 @@ Skill: `skills/video-e-pecas/SKILL.md`. Guias: `orientacoes/midia/`. Receitas: `
 
 ### Categorias do pipeline
 
-- `video`: Vídeo. Gatilhos: video, reels, shorts, tiktok, storyboard, legenda, cortes.
-- `pecas-sociais`: Peças sociais. Gatilhos: carrossel, card, capa, miniatura, thumbnail, post.
-- `apresentacoes`: Apresentações e slides. Gatilhos: slides, apresentacao, deck, palestra.
-- `ilustracao-imagem`: Ilustrações e imagens geradas. Gatilhos: ilustracao, imagem, foto, fotografia, arte gerada.
+- `video`: Vídeo. Gatilhos: video, reels, shorts, tiktok, storyboard, legenda, cortes, reel, roteiro, webinar, trilha, render, edicao de video.
+- `pecas-sociais`: Peças sociais. Gatilhos: carrossel, card, capa, miniatura, post, thumb, post , posts, story, stories, feed , instagram, linkedin, thumbnail.
+- `apresentacoes`: Apresentações e slides. Gatilhos: apresentacao, deck, palestra, slide, pitch, convencao.
+- `ilustracao-imagem`: Ilustrações e imagens geradas. Gatilhos: imagem, foto, fotografia, arte gerada, ilustra, mascote, personagem, aquarela, gerada, prompt de imagem.
 
 ## Código e stack (`codigo`)
 
@@ -252,9 +266,11 @@ Skill: `skills/frontend-exuberante/SKILL.md`. Guias: `orientacoes/qualidade/`. R
 2. Limpar cor solta e classe dinâmica — `auditCss`
 3. Varrer CSS e HTML dos botões: hex cru no hover, disabled no envio, animação de layout, vidro sem reserva — `auditButtonCss`
 4. Conferir SVG: viewBox, fill e letra efetiva — `auditSvg`
+5. Medir a tela renderizada em 390 e 1440 px: cor viva, escala, profundidade, movimento e quadros por segundo — `auditRenderedExuberance` — `node src/cli.mjs tela <arquivo.html>`
 
 ### Módulos e funções
 
 - `src/algoritmos/qualidade/exuberancia.mjs`: `auditExuberance`
 - `src/algoritmos/qualidade/css.mjs`: `looseColors`, `dynamicClasses`, `auditCss`, `auditButtonCss`
 - `src/algoritmos/qualidade/svg.mjs`: `auditSvg`
+- `src/algoritmos/qualidade/tela.mjs`: `chromaOf`, `auditRenderedExuberance`, `combineAudits`

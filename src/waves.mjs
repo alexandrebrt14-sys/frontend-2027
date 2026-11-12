@@ -1,0 +1,233 @@
+// Wave planner: reads how a request was made (intent, scope, files named, existing stack, haste) and
+// splits the work into execution waves, one frontend stage at a time. Each wave carries only the
+// decisions, skill and guides it needs, fits a context budget, names what it receives and what it
+// delivers, and ends with a short handoff, so the agent never loads the whole library at once.
+import { readFileSync, existsSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { plan, loadTaxonomy, loadCategoryTriggers, normalizar, RAIZ } from './taxonomia.mjs';
+
+const tem = (texto, termos) => termos.some((t) => new RegExp(`(^|[^a-z0-9])${t}`).test(texto));
+
+const INTENCOES = [
+  ['auditar', ['auditar', 'auditoria', 'avaliar', 'avalie', 'diagnost', 'revisar', 'revise', 'o que falta', 'dar nota']],
+  ['refazer', ['refazer', 'refaca', 'redesenh', 'redesign', 'repaginar', 'modernizar', 'migrar', 'reconstruir', 'do zero']],
+  ['ajustar', ['ajustar', 'ajuste', 'deixar', 'deixe', 'deixa', 'corrigir', 'corrija', 'trocar', 'troque', 'mudar', 'mude', 'melhorar', 'melhore', 'refinar', 'polir', 'deixar mais', 'deixe mais', 'aumentar', 'diminuir']],
+];
+
+const ESCOPOS = [
+  ['produto', ['painel', 'dashboard', 'app', 'aplicativo', 'portal', 'plataforma', 'sistema', 'admin', 'design system', 'produto', 'saas']],
+  ['pagina', ['pagina', 'landing', 'home', 'site', 'hero', 'secao', 'artigo', 'lancamento']],
+  ['peca', ['grafico', 'diagrama', 'infografico', 'post', 'carrossel', 'video', 'slide', 'apresentacao', 'capa', 'banner', 'logo', 'cena', 'ilustracao', 'imagem']],
+  ['componente', ['botao', 'botoes', 'card', 'cartao', 'componente', 'modal', 'menu', 'tabela', 'formulario', 'icone', 'tooltip', 'aba', 'abas', 'cabecalho', 'rodape']],
+];
+
+const PRESSA = ['rapido', 'rapida', 'so ', 'apenas', 'simples', 'enxuto', 'pequeno', 'urgente'];
+
+const BIBLIOTECAS = ['next', 'react', 'tailwindcss', 'three', '@react-three/fiber', 'echarts', 'gsap', 'motion', 'framer-motion', 'd3', '@xyflow/react', 'sigma', 'pixi.js', 'remotion', 'astro', 'vue', 'svelte'];
+
+// What the request says about itself: intent, scope, files it names, existing stack, haste.
+export function readContext(pedido, { repo = null } = {}) {
+  const texto = normalizar(pedido);
+  const intencao = INTENCOES.find(([, t]) => tem(texto, t))?.[0] ?? 'criar';
+  // Scope by the earliest noun: "landing com painel" is a page, "painel com landing" a product.
+  const posicao = (termos) => Math.min(...termos.map((t) => { const i = texto.search(new RegExp(`(^|[^a-z0-9])${t}`)); return i < 0 ? Infinity : i; }));
+  const escopo = ESCOPOS.map(([id, t]) => [id, posicao(t)]).filter(([, i]) => i < Infinity).sort((a, b) => a[1] - b[1])[0]?.[0] ?? 'pagina';
+  const arquivos = [...new Set(pedido.match(/[\w./\\-]+\.(?:html?|css|tsx?|jsx?|mjs|svg|md|json|vue|svelte|astro)\b/g) ?? [])];
+  let stack = [];
+  if (repo && existsSync(join(repo, 'package.json'))) {
+    const pkg = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8'));
+    const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+    stack = BIBLIOTECAS.filter((b) => deps[b]).map((b) => `${b}@${String(deps[b]).replace(/^[\^~]/, '')}`);
+  }
+  return { intencao, escopo, arquivos, stack, enxuto: tem(texto, PRESSA) || escopo === 'componente' };
+}
+
+const ETAPAS = {
+  direcao: { titulo: 'Direção', entrega: 'briefing.md: sete partes, referências com papel e direção de arte em três decisões', pronto: 'a ousadia está escrita numa frase e as referências dizem o que emprestam' },
+  fundamentos: { titulo: 'Sistema visual', entrega: 'tokens.css com @theme: paleta no limite do gamut, escala display e espaço', pronto: 'nenhuma cor ou tamanho solto; o herói tem 120 px ou mais' },
+  layout: { titulo: 'Estrutura e navegação', entrega: 'esqueleto da tela com grade, navegação e botões já nos tokens', pronto: 'abre em 390 e 1440 px sem rolagem horizontal' },
+  dados: { titulo: 'Dados e painéis', entrega: 'gráficos, KPIs e tabelas com o tema ECharts tirado da paleta', pronto: 'cada gráfico responde a uma pergunta e todo número tem denominador' },
+  diagramas: { titulo: 'Diagramas e formatos', entrega: 'diagramas e formatos visuais em SVG ou código, nos tokens', pronto: 'viewBox, fill e letra efetiva conferidos' },
+  imersivo: { titulo: 'Cena imersiva', entrega: 'cena com tier escolhido, orçamento de quadro e carregamento sob demanda', pronto: 'ficha de dez campos preenchida e 60 quadros por segundo no tier base' },
+  midia: { titulo: 'Imagem e vídeo', entrega: 'prompts, especificações e peças de imagem ou vídeo', pronto: 'formato, duração e corte definidos por canal' },
+  codigo: { titulo: 'Código e stack', entrega: 'componentes na stack escolhida, rodando localmente', pronto: 'build sem erro e dependências pelo que se usa' },
+  qualidade: { titulo: 'Auditoria e reforço', entrega: 'relatório de exuberância do código e da tela renderizada, com uma rodada de reforço', pronto: 'pontuação 80 ou mais, ou a rodada de reforço aplicada' },
+};
+
+// Approximate tokens of a text file (UTF-8 bytes / 4).
+export const tokensOf = (arquivo, raiz = RAIZ) => {
+  const caminho = resolve(raiz, arquivo);
+  return existsSync(caminho) ? Math.ceil(statSync(caminho).size / 4) : 0;
+};
+
+// Chunks of n; a leftover of one item joins the previous chunk instead of opening a wave alone.
+const fatiar = (lista, n) => {
+  const partes = Array.from({ length: Math.ceil(lista.length / n) || 1 }, (_, i) => lista.slice(i * n, i * n + n));
+  if (partes.length > 1 && partes.at(-1).length <= 1) partes.splice(-2, 2, [...partes.at(-2), ...partes.at(-1)]);
+  return partes;
+};
+
+const VAZIAS = new Set(['deixar', 'deixe', 'mais', 'menos', 'para', 'como', 'sobre', 'todo', 'toda', 'todos', 'cada', 'fazer', 'faca', 'criar', 'crie', 'quero', 'preciso', 'ajustar', 'ajuste', 'melhorar', 'melhore', 'corrigir', 'mudar', 'trocar', 'pagina', 'arquivo', 'apenas', 'simples', 'rapido', 'dizer', 'falta', 'auditar', 'com', 'sem', 'que']);
+// Light Portuguese stemming (plural and final vowel off, 5 letters), so "botoes" meets "botao".
+const radical = (w) => w.replace(/(oes|aes|ais|eis|ns|s)$/, '').replace(/(ao|a|o|e)$/, '').slice(0, 5);
+const palavrasDe = (texto) => normalizar(texto).replace(/[\w./-]+\.\w+/g, ' ').split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !VAZIAS.has(w));
+export const stemsOf = (texto) => [...new Set(palavrasDe(texto).map(radical).filter((r) => r.length >= 3))];
+
+// Splits the plan into waves sized for one agent context. Options: janela (tokens of reading
+// material per wave), maxDecisoes per wave, repo (folder with package.json of the target project).
+export function planWaves(pedido, { janela = 24000, maxDecisoes, repo = null, taxonomia = loadTaxonomy(), categorias = loadCategoryTriggers() } = {}) {
+  const contexto = readContext(pedido, { repo });
+  const p = plan(pedido, { taxonomia, categorias });
+  const limite = maxDecisoes ?? (contexto.enxuto ? 3 : 6);
+  const { inicio, base, fim } = taxonomia.sempre;
+  const pedidoNorm = normalizar(pedido);
+  const palavras = pedidoNorm.trim().split(/\s+/).filter((w) => w.length > 4);
+  const radicais = stemsOf(pedido);
+  const focado = contexto.intencao === 'ajustar' || contexto.enxuto;
+  const casa = (s) => { const r = new Set(stemsOf(`${s.decisao} ${(s.funcao ?? '').replace(/([A-Z])/g, ' $1')}`)); return radicais.some((x) => r.has(x)); };
+
+  // Which stages enter, by intent and scope.
+  let dominios = [...p.dominios];
+  const pedidosExplicitamente = new Set(Object.entries(p.notas).filter(([, n]) => n > 0).map(([id]) => id));
+  if (contexto.intencao === 'ajustar' || contexto.intencao === 'auditar') {
+    dominios = dominios.filter((id) => id === fim || pedidosExplicitamente.has(id) || (id === 'layout' && pedidosExplicitamente.size === 0));
+  }
+  // A focused request stays on its strongest stage: "corrigir a tabela do painel" is data, not palette.
+  const focadoNoPedido = contexto.intencao === 'ajustar' || contexto.enxuto;
+  if (focadoNoPedido) {
+    const notasMeio = dominios.filter((id) => id !== inicio && id !== fim).map((id) => p.notas[id] ?? 0);
+    const maior = Math.max(0, ...notasMeio);
+    if (maior > 0) dominios = dominios.filter((id) => id === inicio || id === fim || (p.notas[id] ?? 0) === maior);
+  }
+  if (contexto.escopo === 'componente' && !pedidosExplicitamente.has(inicio)) dominios = dominios.filter((id) => id !== inicio);
+  if (contexto.stack.length && !pedidosExplicitamente.has('codigo')) dominios = dominios.filter((id) => id !== 'codigo');
+
+  const passosDe = (id) => {
+    let passos = p.passos.filter((s) => s.dominio === id);
+    if (!passos.length) passos = taxonomia.dominios[id].decisoes.map((d, i) => ({ dominio: id, ordemNoDominio: i + 1, decisao: d.decisao, funcao: d.funcao ?? null, cli: d.cli ? `node src/cli.mjs ${d.cli}` : null }));
+    if (id === inicio && contexto.intencao === 'ajustar') passos = passos.filter((s) => s.funcao === 'iterationRound');
+    if (id === inicio && contexto.escopo === 'componente') passos = passos.slice(0, 1);
+    if (id === base && !pedidosExplicitamente.has(base) && contexto.escopo !== 'produto') passos = passos.slice(0, 3);
+    // Focused requests keep only the decisions that talk about what was asked (plus the main audit).
+    if (focado && id !== inicio) {
+      const relevantes = passos.filter((s) => casa(s) || (id === fim && s.funcao === 'auditExuberance'));
+      if (relevantes.length) passos = relevantes;
+    }
+    return passos;
+  };
+
+  const leituraDe = (id) => {
+    const orient = taxonomia.dominios[id].orientacoes ?? [];
+    const principais = orient.filter((o) => o.papel === 'principal').map((o) => o.arquivo);
+    const extras = orient.filter((o) => o.papel !== 'principal' && palavras.some((w) => normalizar(o.arquivo).includes(w.slice(0, 6)))).map((o) => o.arquivo);
+    if (focado) {
+      // Focused: only the guides whose name talks about what was asked; the main guide otherwise.
+      const doAssunto = orient.map((o) => o.arquivo).filter((a) => stemsOf(a.split('/').pop().replace(/^\d+-|\.md$/g, '').replace(/-/g, ' ')).some((r) => radicais.includes(r)));
+      return doAssunto.length ? doAssunto.slice(0, 2) : principais.slice(0, 1);
+    }
+    return [...principais, ...extras];
+  };
+
+  const auditoria = contexto.intencao === 'auditar';
+  const ordem = auditoria ? [fim, fim] : dominios;
+  const waves = [];
+  ordem.forEach((id, idxOrdem) => {
+    const etapa = ETAPAS[id] ?? { titulo: taxonomia.dominios[id].titulo, entrega: 'entrega do domínio', pronto: 'decisões respondidas' };
+    const diagnostico = auditoria && idxOrdem === 0;
+    if (auditoria && idxOrdem === 1) {
+      // Corrections are planned from the diagnosis, one focused request per weak axis.
+      const alvo = contexto.arquivos[0] ?? '<arquivo>';
+      waves.push({
+        wave: waves.length + 1,
+        dominio: null,
+        titulo: 'Correções focadas',
+        objetivo: 'reabrir só as etapas que o diagnóstico apontou, uma por vez',
+        recebe: [`${waves.at(-1).entrega} (wave ${waves.at(-1).wave})`],
+        decisoes: [{ decisao: `Para cada eixo fraco do diagnóstico, gere waves focadas: node src/cli.mjs waves "ajustar <eixo> em ${alvo}"`, funcao: 'planWaves', cli: null }],
+        carregar: { skill: null, ler: [] },
+        tokens: 0,
+        excedeJanela: false,
+        entrega: 'as correções aplicadas, uma wave focada por eixo',
+        pronto: 'cada sugestão do diagnóstico foi tratada ou descartada com motivo',
+        comandos: [`node src/cli.mjs waves "ajustar <eixo> em ${alvo}"`],
+      });
+    }
+    const passos = passosDe(id);
+    const blocos = id === fim ? [passos] : fatiar(passos, limite);
+    // Reading material: skill + guides that fit the window; complementary guides drop first.
+    const skill = `skills/${taxonomia.dominios[id].skill}/SKILL.md`;
+    let ler = leituraDe(id);
+    const custo = (lista) => tokensOf(skill) + lista.reduce((s, a) => s + tokensOf(a), 0);
+    while (ler.length > 1 && custo(ler) > janela) ler = ler.slice(0, -1);
+    const guiasPorBloco = fatiar(ler, Math.ceil(ler.length / blocos.length) || 1);
+    blocos.forEach((bloco, b) => {
+      const guias = guiasPorBloco[b] ?? [];
+      const tokens = tokensOf(skill) + guias.reduce((s, a) => s + tokensOf(a), 0);
+      const anterior = waves.at(-1);
+      const categoria = categorias.find((c) => c.nome === p.categoria && c.dominio === id) ? p.categoria : null;
+      waves.push({
+        wave: waves.length + 1,
+        dominio: id,
+        titulo: `${diagnostico ? 'Diagnóstico' : etapa.titulo}${blocos.length > 1 ? ` (${b + 1}/${blocos.length})` : ''}`,
+        objetivo: diagnostico ? `medir o que existe${contexto.arquivos.length ? ` em ${contexto.arquivos.join(', ')}` : ''} e decidir quais etapas reabrir` : etapa.entrega,
+        recebe: anterior ? [`${anterior.entrega} (wave ${anterior.wave})`, 'resumo de passagem da wave anterior'] : [contexto.arquivos.length ? `os arquivos citados: ${contexto.arquivos.join(', ')}` : 'o pedido'],
+        decisoes: bloco.map((s) => ({ decisao: s.decisao, funcao: s.funcao, cli: s.cli })),
+        carregar: { skill, ler: guias },
+        tokens,
+        excedeJanela: tokens > janela,
+        entrega: diagnostico ? 'diagnóstico com pontuação por eixo e lista de etapas a reabrir' : etapa.entrega,
+        pronto: diagnostico ? 'cada sugestão do diagnóstico aponta para uma etapa' : etapa.pronto,
+        comandos: [
+          ...bloco.filter((s) => s.cli).map((s) => s.cli),
+          ...(categoria ? [`node src/cli.mjs gerar ${categoria} --brief briefing.md --simular`] : []),
+          ...(id === fim ? ['node src/cli.mjs exuberancia <artefato>', 'node src/cli.mjs tela <artefato.html>'] : []),
+        ],
+      });
+    });
+  });
+
+  return {
+    pedido,
+    contexto,
+    categoria: p.categoria,
+    janela,
+    waves,
+    regras: [
+      'Execute uma wave por vez e carregue só o que ela lista; nada das waves seguintes.',
+      'Ao fechar a wave, grave a entrega e um resumo de passagem de até 10 linhas (decisões tomadas, valores escolhidos, arquivos tocados).',
+      'A wave seguinte lê o resumo e a entrega, não os guias anteriores; libere o contexto entre waves (/clear ou subagente novo).',
+      ...(contexto.stack.length ? [`Respeite a stack que já existe: ${contexto.stack.join(', ')}.`] : []),
+    ],
+  };
+}
+
+export function wavesToMarkdown(r, { so = null } = {}) {
+  const c = r.contexto;
+  const lista = so ? r.waves.filter((w) => w.wave === so) : r.waves;
+  const linhas = [
+    `# Waves: ${r.pedido}`,
+    '',
+    `Leitura do pedido: ${c.intencao}, escopo ${c.escopo}${c.enxuto ? ', enxuto' : ''}${c.arquivos.length ? `, arquivos ${c.arquivos.join(', ')}` : ''}${c.stack.length ? `, stack ${c.stack.join(', ')}` : ''}`,
+    `Categoria do pipeline: \`${r.categoria}\` · ${r.waves.length} waves · janela de ${r.janela.toLocaleString('pt-BR')} tokens por wave`,
+    '',
+    ...(so ? [] : ['| Wave | Etapa | Decisões | Tokens de leitura | Entrega |', '|---|---|---|---|---|', ...r.waves.map((w) => `| ${w.wave} | ${w.titulo} | ${w.decisoes.length} | ${w.tokens.toLocaleString('pt-BR')}${w.excedeJanela ? ' (passa da janela: leia por seção)' : ''} | ${w.entrega} |`), '']),
+  ];
+  for (const w of lista) {
+    linhas.push(
+      `## Wave ${w.wave}: ${w.titulo}`,
+      '',
+      `Objetivo: ${w.objetivo}`,
+      `Recebe: ${w.recebe.join('; ')}`,
+      w.carregar.skill ? `Carregar: \`${w.carregar.skill}\`${w.carregar.ler.map((a) => `, \`${a}\``).join('')} (cerca de ${w.tokens.toLocaleString('pt-BR')} tokens)` : 'Carregar: só o diagnóstico da wave anterior',
+      '',
+      ...w.decisoes.map((d, i) => `${i + 1}. ${d.decisao}${d.funcao ? ` — \`${d.funcao}\`` : ''}${d.cli ? ` — \`${d.cli}\`` : ''}`),
+      '',
+      ...(w.comandos.length ? ['Comandos:', ...w.comandos.map((x) => `- \`${x}\``), ''] : []),
+      `Entrega: ${w.entrega}`,
+      `Pronto quando: ${w.pronto}`,
+      '',
+    );
+  }
+  if (!so) linhas.push('## Regras de execução', '', ...r.regras.map((x) => `- ${x}`), '');
+  return linhas.join('\n');
+}

@@ -38,12 +38,15 @@
         "generico",
         "template",
         "design.md",
-        "redesenho"
+        "redesenho",
+        "logotipo",
+        "logo"
       ],
       "modulos": [
         "direcao/briefing.mjs",
         "direcao/iteracao.mjs",
-        "direcao/arte.mjs"
+        "direcao/arte.mjs",
+        "direcao/tendencias.mjs"
       ],
       "decisoes": [
         {
@@ -65,6 +68,10 @@
         {
           "decisao": "Comparar versões pela rubrica de cinco critérios definida antes da preferência",
           "funcao": "compareVersions"
+        },
+        {
+          "decisao": "Escolher 2 a 3 tendências visuais de 2026 para o briefing, pela ousadia pedida",
+          "funcao": "trendMenu"
         }
       ],
       "categorias": [],
@@ -85,6 +92,10 @@
         {
           "arquivo": "orientacoes/direcao/13-ambiente-skills-e-direcao-de-arte.md",
           "papel": "complementar"
+        },
+        {
+          "arquivo": "orientacoes/direcao/39-tendencias-visuais-2026.md",
+          "papel": "complementar"
         }
       ]
     },
@@ -102,7 +113,6 @@
         "tailwind",
         "tema",
         "css",
-        "animacao",
         "movimento",
         "mola",
         "easing",
@@ -112,7 +122,23 @@
         "icone",
         "sprite",
         "favicon",
-        "emoji"
+        "emoji",
+        "pictograma",
+        "transicao",
+        "microinteracao",
+        "motion",
+        "shimmer",
+        "skeleton",
+        "hover",
+        "animac",
+        "revelacao",
+        "fontes",
+        "design.md",
+        "regras visuais",
+        "escala tipografica",
+        "variaveis css",
+        "contraste",
+        "modo escuro"
       ],
       "modulos": [
         "fundamentos/cor.mjs",
@@ -121,7 +147,8 @@
         "fundamentos/tokens.mjs",
         "fundamentos/movimento.mjs",
         "fundamentos/rolagem.mjs",
-        "fundamentos/icones.mjs"
+        "fundamentos/icones.mjs",
+        "fundamentos/plataforma.mjs"
       ],
       "decisoes": [
         {
@@ -158,6 +185,26 @@
         {
           "decisao": "Derivar da marca os estados, o rótulo legível, o raio e o movimento dos botões",
           "funcao": "buttonStateTokens"
+        },
+        {
+          "decisao": "Escolher os recursos de plataforma de 2026 que entram e a reserva de cada um, pelo selo Baseline",
+          "funcao": "platformAdoption"
+        },
+        {
+          "decisao": "Emitir o bloco @supports com a reserva de cada recurso novo",
+          "funcao": "progressiveCss"
+        },
+        {
+          "decisao": "Escalonar a entrada de irmãos em CSS puro com sibling-index()",
+          "funcao": "staggerCss"
+        },
+        {
+          "decisao": "Título de pôster que preenche a largura com text-fit",
+          "funcao": "textFitHero"
+        },
+        {
+          "decisao": "Variar posição e rotação de elementos com random()",
+          "funcao": "randomScatterCss"
         }
       ],
       "categorias": [
@@ -190,6 +237,10 @@
         {
           "arquivo": "orientacoes/fundamentos/36-botoes-visual-e-movimento-leadlovers.md",
           "papel": "complementar"
+        },
+        {
+          "arquivo": "orientacoes/fundamentos/38-plataforma-web-2026.md",
+          "papel": "complementar"
         }
       ]
     },
@@ -219,7 +270,25 @@
         "botao",
         "cta",
         "chamada para acao",
-        "call to action"
+        "call to action",
+        "hero ",
+        "home ",
+        "portfolio",
+        "institucional",
+        "dropdown",
+        "toast",
+        "input",
+        "modal",
+        "variante",
+        "tooltip",
+        "tabs",
+        "select",
+        "design system",
+        "catalogo de componentes",
+        "card de produto",
+        "blog",
+        "e-commerce",
+        "loja virtual"
       ],
       "modulos": [
         "layout/bento.mjs",
@@ -293,10 +362,28 @@
         "metrica",
         "tabela",
         "planilha",
-        "serie",
         "echarts",
         "dados",
-        "relatorio de numeros"
+        "relatorio de numeros",
+        "chart",
+        "histograma",
+        "rosca",
+        "pizza",
+        "donut",
+        "plot",
+        "dash",
+        "okr",
+        "heatmap",
+        "mapa de calor",
+        "barras",
+        "sparkline",
+        "contas a receber",
+        "faturamento",
+        "cockpit",
+        "tempo real",
+        "serie temporal",
+        "series temporais",
+        "serie historica"
       ],
       "modulos": [
         "dados/graficos.mjs",
@@ -376,7 +463,22 @@
         "grafo",
         "rede",
         "raias",
-        "organograma"
+        "organograma",
+        "sequencia",
+        "er ",
+        "implantacao",
+        "uml",
+        "entidade",
+        "relacionamento",
+        "conexoes",
+        "network",
+        "cluster",
+        "nos ",
+        "citacoes",
+        "layout de forca",
+        "mapa de conexoes",
+        "swimlane",
+        "blueprint"
       ],
       "modulos": [
         "diagramas/diagramas.mjs",
@@ -461,10 +563,21 @@
         "agentes",
         "simulacao",
         "particulas",
-        "blender"
+        "blender",
+        "showroom virtual",
+        "tour virtual",
+        "modelo 3d",
+        "orbit",
+        "shader",
+        "particula",
+        "three.js",
+        "threejs",
+        "cenario 3d"
       ],
       "modulos": [
-        "imersivo/cena-3d.mjs"
+        "imersivo/cena-3d.mjs",
+        "imersivo/renderizacao.mjs",
+        "imersivo/assets-3d.mjs"
       ],
       "decisoes": [
         {
@@ -482,6 +595,22 @@
         {
           "decisao": "Organizar palco do orquestrador, paralelismo e raias de agentes",
           "funcao": "stageLayout"
+        },
+        {
+          "decisao": "Escolher o backend de renderização (WebGPU com TSL ou WebGL 2) e o pós-processamento dentro de metade do quadro",
+          "funcao": "chooseRenderBackend"
+        },
+        {
+          "decisao": "Dimensionar Gaussian Splatting por tier (1, 2, 4 ou 8 milhões de splats)",
+          "funcao": "gaussianSplatPlan"
+        },
+        {
+          "decisao": "Comprimir malhas e texturas (Draco ou meshopt, KTX2 ETC1S ou UASTC) e caber no orçamento de VRAM",
+          "funcao": "gltfBudget"
+        },
+        {
+          "decisao": "Usar HTML-in-Canvas e o elemento <model> onde o navegador já entrega",
+          "funcao": "htmlInCanvasPlan"
         }
       ],
       "categorias": [
@@ -499,6 +628,10 @@
         },
         {
           "arquivo": "orientacoes/imersivo/25-astra-movimento-3d-jogo-video-e-painel.md",
+          "papel": "complementar"
+        },
+        {
+          "arquivo": "orientacoes/imersivo/37-webgpu-splats-e-assets-3d.md",
           "papel": "complementar"
         }
       ]
@@ -519,14 +652,35 @@
         "carrossel",
         "card",
         "capa",
-        "slides",
         "apresentacao",
         "deck",
         "imagem",
-        "ilustracao",
         "podcast",
         "cortes",
-        "pdf"
+        "pdf",
+        "foto",
+        "gerada",
+        "ilustra",
+        "mascote",
+        "personagem",
+        "aquarela",
+        "thumb",
+        "post ",
+        "posts",
+        "story",
+        "stories",
+        "feed ",
+        "instagram",
+        "linkedin",
+        "reel",
+        "roteiro",
+        "webinar",
+        "trilha",
+        "episodio",
+        "redes sociais",
+        "palestra",
+        "pitch",
+        "slide"
       ],
       "modulos": [
         "midia/tamanhos.mjs",
@@ -622,7 +776,15 @@
         "tanstack",
         "projeto novo",
         "versao",
-        "pwa"
+        "pwa",
+        "tailwind",
+        "echarts",
+        "three.js",
+        "typescript",
+        "npm",
+        "framework",
+        "nextjs",
+        "next.js"
       ],
       "modulos": [
         "codigo/react.mjs"
@@ -672,7 +834,8 @@
       "modulos": [
         "qualidade/exuberancia.mjs",
         "qualidade/css.mjs",
-        "qualidade/svg.mjs"
+        "qualidade/svg.mjs",
+        "qualidade/tela.mjs"
       ],
       "decisoes": [
         {
@@ -691,6 +854,11 @@
         {
           "decisao": "Conferir SVG: viewBox, fill e letra efetiva",
           "funcao": "auditSvg"
+        },
+        {
+          "decisao": "Medir a tela renderizada em 390 e 1440 px: cor viva, escala, profundidade, movimento e quadros por segundo",
+          "funcao": "auditRenderedExuberance",
+          "cli": "tela <arquivo.html>"
         }
       ],
       "categorias": [],

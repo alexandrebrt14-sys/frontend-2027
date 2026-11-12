@@ -4,7 +4,7 @@ import { auditSvg } from './algoritmos/qualidade/svg.mjs';
 import { auditCss } from './algoritmos/qualidade/css.mjs';
 import { auditExuberance } from './algoritmos/qualidade/exuberancia.mjs';
 import { fillTemplate } from './categorias.mjs';
-import { estimateCost, estimateTokens } from './roteador.mjs';
+import { providerOf } from './orquestrador.mjs';
 
 const SISTEMA = `Você é um diretor de arte e engenheiro de frontend sênior. Sua missão é exuberância e profundidade tecnológica
 em visual, layout e design: cor saturada no limite do gamut, escala tipográfica dramática, profundidade em camadas,
@@ -34,24 +34,20 @@ export function runGates(categoria, artefato) {
   return { forte: resultados.every((r) => r.aprovado), sugestoes: resultados.flatMap((r) => r.problemas), resultados };
 }
 
-export function simulate(categoria, brief, roteador) {
+// Dry run: which geo-orchestrator alias answers each step (the review uses another provider than
+// the generation). Cost is measured by the orchestrator FinOps on the real run.
+export function simulate(categoria, brief, orquestrador) {
+  const geracao = orquestrador.aliasFor('codigo');
   const etapas = [
-    { etapa: 'planejar', tarefa: 'planejamento', maxTokens: 2000 },
-    { etapa: 'gerar', tarefa: 'codigo', maxTokens: 8000 },
-    { etapa: 'revisar', tarefa: 'revisao', maxTokens: 2000 },
+    { etapa: 'planejar', tarefa: 'planejamento', alias: orquestrador.aliasFor('planejamento', { prompt: brief }) },
+    { etapa: 'gerar', tarefa: 'codigo', alias: geracao },
+    { etapa: 'revisar', tarefa: 'revisao', alias: orquestrador.aliasFor('revisao', { excluirProvedor: providerOf(geracao, orquestrador.config) }) },
   ];
-  const entrada = estimateTokens(SISTEMA + brief) + 1500;
-  return etapas.map((e) => {
-    const cadeia = roteador.chain(e.tarefa);
-    const comChave = new Set(roteador.available(e.tarefa).map((m) => m.nome));
-    const escolhido = cadeia.find((m) => comChave.has(m.nome)) || cadeia[0];
-    return {
-      ...e,
-      cadeia: cadeia.map((m) => `${m.nome}${comChave.has(m.nome) ? '' : ' (sem chave)'}`),
-      escolhido: escolhido?.nome,
-      custoMaximo: Number(estimateCost(escolhido, entrada, e.maxTokens).toFixed(4)),
-    };
-  }).concat([{ etapa: 'portoes', portoes: categoria.portoes || [], kits: categoria.kits || [] }]);
+  return [
+    ...etapas,
+    { etapa: 'portoes', portoes: categoria.portoes || [], kits: categoria.kits || [] },
+    { etapa: 'teto', tetoUsd: orquestrador.teto },
+  ];
 }
 
 export async function runPipeline(categoria, brief, roteador, { log = () => {} } = {}) {

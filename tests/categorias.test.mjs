@@ -2,13 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { listCategories, fillTemplate } from '../src/categorias.mjs';
 import { PORTOES, runPipeline, simulate, extractArtifact } from '../src/pipeline.mjs';
-import { Roteador, loadModels } from '../src/roteador.mjs';
+import { Orquestrador, loadOrchestratorConfig } from '../src/orquestrador.mjs';
 
 const categorias = listCategories();
 
 test('toda categoria tem contrato completo', () => {
   assert.ok(categorias.length >= 10);
-  const tarefas = Object.keys(loadModels().cadeias);
+  const tarefas = Object.keys(loadOrchestratorConfig().tarefas);
   for (const c of categorias) {
     assert.match(c.nome, /^[a-z0-9-]+$/, 'pasta em kebab-case ASCII');
     for (const campo of ['titulo', 'formato', 'extensao', 'criterios', 'ferramentas', 'kits']) assert.ok(c[campo], `${c.nome}: falta ${campo}`);
@@ -25,33 +25,32 @@ test('preenchimento de modelo mantém chave desconhecida', () => {
   assert.equal(extractArtifact('texto\n```svg\n<svg/>\n```\nfim'), '<svg/>');
 });
 
-test('simulação lista cadeias e marca modelos sem chave', () => {
+test('simulação mostra o alias de cada etapa e a revisão em outro provedor', () => {
   const diagramas = categorias.find((c) => c.nome === 'diagramas');
-  const plano = simulate(diagramas, 'Fluxo de compra', new Roteador({ env: {} }));
-  assert.equal(plano[0].etapa, 'planejar');
-  assert.ok(plano[0].cadeia.every((m) => m.endsWith('(sem chave)')));
-  assert.deepEqual(plano.at(-1).portoes, ['svg']);
+  const plano = simulate(diagramas, 'Fluxo de compra', new Orquestrador({ executar: async () => ({}) }));
+  assert.deepEqual(plano.slice(0, 3).map((e) => e.alias), ['claude_fable', 'gpt_sol', 'gemini_argon']);
+  assert.deepEqual(plano[3].portoes, ['svg']);
 });
 
-test('pipeline completo com fetch simulado reforça artefato fraco e nunca bloqueia entrega', async () => {
+test('pipeline completo com execução simulada reforça artefato fraco e nunca bloqueia entrega', async () => {
   const diagramas = categorias.find((c) => c.nome === 'diagramas');
   const respostas = [
     'plano',
     '```svg\n<svg viewBox="0 0 390 100"><text>A</text></svg>\n```',
-    'REPROVADO\n- falta fill',
-    '```svg\n<svg viewBox="0 0 390 100" role="img"><title>T</title><text fill="#111" font-size="14">A</text></svg>\n```',
+    'REFORÇAR\n- falta fill',
+    '```svg\n<svg viewBox="0 0 390 100"><text fill="#111" font-size="14">A</text></svg>\n```',
   ];
-  const fetchImpl = async (url) => {
-    const texto = respostas.shift();
-    const corpo = url.includes('anthropic')
-      ? { content: [{ type: 'text', text: texto }], usage: { input_tokens: 10, output_tokens: 10 } }
-      : { choices: [{ message: { content: texto } }], usage: { prompt_tokens: 10, completion_tokens: 10 } };
-    return { ok: true, status: 200, text: async () => JSON.stringify(corpo) };
+  const chamadas = [];
+  const executar = async ({ alias, prompt }) => {
+    chamadas.push(alias);
+    return { texto: respostas.shift(), custo: 0.01, modelo: alias, prompt };
   };
-  const r = await runPipeline(diagramas, 'Fluxo', new Roteador({ env: { ANTHROPIC_API_KEY: 'a', OPENAI_API_KEY: 'o' }, fetchImpl }));
+  const r = await runPipeline(diagramas, 'Fluxo', new Orquestrador({ executar }));
   assert.equal(r.corrigido, true);
   assert.equal(r.portoes.forte, true);
   assert.ok(r.artefato.startsWith('<svg'));
-  assert.equal(r.chamadas.length, 4);
-  assert.equal(r.chamadas[2].provedor, 'openai', 'revisão usa provedor diferente do gerador');
+  assert.deepEqual(chamadas, ['claude_fable', 'gpt_sol', 'gemini_argon', 'gpt_sol']);
+  assert.notEqual(r.chamadas[2].provedor, r.chamadas[1].provedor, 'revisão usa provedor diferente do gerador');
+  assert.equal(r.custoTotal, 0.04);
+  assert.ok(loadOrchestratorConfig().tarefas.revisao.reserva);
 });

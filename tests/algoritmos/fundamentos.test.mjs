@@ -291,3 +291,48 @@ test('botão visual: raio, escala Expressive, tokens e movimento', () => {
   assert.equal(buttonMotionCheck('hover', 600), 'acima-do-teto');
   assert.throws(() => buttonMotionCheck('voo', 100));
 });
+
+// Web platform 2026 (imported from the module file until the index is wired).
+import {
+  RECURSOS_PLATAFORMA_2026,
+  platformAdoption,
+  platformFeature,
+  progressiveCss,
+  randomScatterCss,
+  staggerCss,
+  textFitHero,
+} from '../../src/algoritmos/fundamentos/plataforma.mjs';
+
+test('plataforma: 15 itens completos, 4 de referência imersiva', () => {
+  assert.equal(RECURSOS_PLATAFORMA_2026.length, 15);
+  for (const r of RECURSOS_PLATAFORMA_2026) {
+    for (const k of ['id', 'nome', 'permite', 'suporte', 'selo', 'url', 'reserva']) assert.ok(r[k], `${r.id}.${k}`);
+    assert.ok(['widely', 'newly', 'limitado'].includes(r.selo));
+    assert.ok(r.url.startsWith('https://'));
+  }
+  const imersivos = ['html-in-canvas', 'model-html', 'threejs-r186-splats', 'webgpu-linear'];
+  for (const id of imersivos) assert.equal(platformFeature(id).dominio, 'imersivo');
+});
+
+test('platformFeature devolve o item e lança no id desconhecido', () => {
+  assert.equal(platformFeature('text-fit').nome, 'CSS text-fit');
+  assert.throws(() => platformFeature('nao-existe'), /desconhecido/);
+});
+
+test('progressiveCss põe a reserva antes do bloco @supports', () => {
+  const css = progressiveCss('text-fit');
+  assert.ok(css.indexOf('clamp(') < css.indexOf('@supports (text-fit: grow)'));
+  assert.match(progressiveCss('html-in-canvas'), /sem bloco CSS/);
+  assert.equal(platformAdoption('sibling-index').entra, true);
+  assert.match(platformAdoption('random').modo, /melhoria progressiva/);
+});
+
+test('staggerCss, textFitHero e randomScatterCss trazem reserva determinística', () => {
+  const s = staggerCss('.item', { passoMs: 80, max: 3 });
+  assert.match(s, /\.item:nth-child\(3\) \{ animation-delay: 240ms/);
+  assert.match(s, /calc\(sibling-index\(\) \* 80ms\)/);
+  assert.match(textFitHero('h1'), /text-fit: grow/);
+  const r = randomScatterCss('.c', { faixa: { rotacaoGraus: 6, deslocamentoPx: 10 } });
+  assert.match(r, /random\(--r, -6deg, 6deg\)/);
+  assert.match(r, /nth-child\(3n\)/);
+});

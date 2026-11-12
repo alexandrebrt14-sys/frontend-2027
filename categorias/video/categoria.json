@@ -7,7 +7,13 @@
     "tiktok",
     "storyboard",
     "legenda",
-    "cortes"
+    "cortes",
+    "reel",
+    "roteiro",
+    "webinar",
+    "trilha",
+    "render",
+    "edicao de video"
   ],
   "titulo": "Vídeo",
   "formato": "composição em código (Remotion ou HyperFrames) ou prompt de cena em cinco partes, com roteiro e storyboard de cenas",

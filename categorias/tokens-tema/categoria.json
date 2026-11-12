@@ -6,7 +6,14 @@
     "paleta",
     "tipografia",
     "design.md",
-    "tailwind"
+    "tailwind",
+    "fonte",
+    "escala tipografica",
+    "variaveis css",
+    "regras visuais",
+    "gradiente",
+    "contraste",
+    "modo escuro"
   ],
   "titulo": "Tokens de design e temas",
   "formato": "bloco @theme do Tailwind 4 e tokens DTCG em JSON",

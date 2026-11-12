@@ -5,8 +5,16 @@
     "card",
     "capa",
     "miniatura",
-    "thumbnail",
-    "post"
+    "post",
+    "thumb",
+    "post ",
+    "posts",
+    "story",
+    "stories",
+    "feed ",
+    "instagram",
+    "linkedin",
+    "thumbnail"
   ],
   "titulo": "Peças sociais",
   "formato": "HTML ou SVG por peça (carrossel, card, capa, miniatura), exportável em PNG no tamanho do catálogo TAMANHOS",

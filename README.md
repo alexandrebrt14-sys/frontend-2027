@@ -16,12 +16,12 @@ Com isso, o agente constrói telas e peças potentes: cor no limite do gamut, ti
 ## Começar em três comandos
 
 ```bash
-npm test                                                     # 83 testes, sem rede
-node src/cli.mjs plano "Landing do curso com herói 3D"       # domínios, categoria, skills e decisões em ordem
+npm test                                                     # 100 testes, sem rede
+node src/cli.mjs waves "Landing do curso com herói 3D"       # o trabalho em waves por etapa, cada uma na janela
 npm run skills                                               # instala as 9 skills em ~/.claude/skills
 ```
 
-Agentes seguem [`AGENTS.md`](AGENTS.md): plano, skills, decisões em ordem, profundidade sob demanda, execução e auditoria.
+Agentes seguem [`AGENTS.md`](AGENTS.md): waves por etapa (uma por vez, com resumo de passagem), skill da wave, decisões em ordem, profundidade sob demanda, execução e auditoria do código e da tela.
 
 ## Taxonomia por domínio
 
@@ -52,11 +52,12 @@ O plano sempre segue a mesma forma:
 | `AGENTS.md` | Protocolo para qualquer agente e regras do repositório; `CLAUDE.md` importa este arquivo |
 | `MISSAO.md` | O que é e o que não é função do repositório |
 | `taxonomia.json` e `TAXONOMIA.md` | O mapa: domínios, decisões com função, módulos, categorias, skills, guias, receitas e fronteiras entre categorias |
-| `src/algoritmos/<dominio>/` | 30 módulos e 261 funções puras, sem dependência, exportadas por `src/algoritmos/index.mjs` |
-| `src/taxonomia.mjs` | O planejador: pedido vira domínios, categoria, skills, decisões, guias e comandos |
+| `src/algoritmos/<dominio>/` | 35 módulos e 283 funções puras, sem dependência, exportadas por `src/algoritmos/index.mjs` |
+| `src/waves.mjs` | O planejador de waves: lê intenção, escopo, arquivos, stack e pressa, e fatia o trabalho por etapa dentro da janela de contexto |
+| `src/taxonomia.mjs` | O roteador: pedido vira domínios, categoria, skills, decisões, guias e comandos (120 pedidos de avaliação em `avaliacoes/`, acerto de 0,99) |
 | `skills/` | 9 skills: o orquestrador `frontend-exuberante` e uma por domínio |
 | `categorias/` | 15 categorias do pipeline, cada uma com domínio, gatilhos, método, critérios e três prompts |
-| `orientacoes/<dominio>/` | 36 guias de cinco cursos e sete guias de design, com índice gerado em cada pasta |
+| `orientacoes/<dominio>/` | 39 guias de cinco cursos, sete guias de design e da pesquisa de plataforma e tendências de 2026, com índice gerado em cada pasta |
 | `receitas/<dominio>/` | 56 arquivos de código e prompts prontos, com índice gerado em cada pasta |
 | `stacks/exuberante.json` | Stack completa em 11 camadas, com versões |
 | `bibliotecas/` | Catálogo de 159 bibliotecas com nível de uso, e o guia das dez principais |
@@ -66,7 +67,8 @@ O plano sempre segue a mesma forma:
 
 | Comando | Para quê |
 |---|---|
-| `plano "<pedido>" [--json]` | Plano completo para o agente seguir |
+| `waves "<pedido>" [--wave n] [--repo pasta]` | Lê intenção, escopo e stack e divide o trabalho em waves que cabem na janela |
+| `plano "<pedido>" [--json]` | Plano completo de uma vez |
 | `taxonomia` e `dominio <id>` | Os 9 domínios; as decisões, módulos, guias e receitas de um domínio |
 | `vibrante`, `paleta`, `display`, `tipografia`, `mola` | Fundamentos: cor, escala e movimento |
 | `painel <itens.json>` | Bento de 12 colunas com densidade |
@@ -74,8 +76,9 @@ O plano sempre segue a mesma forma:
 | `formato --intencao` ou `--id` | Um dos 18 formatos visuais e o prompt em seis blocos |
 | `video --formato --duracao` | Área segura, legenda, storyboard, exportação e revisão |
 | `stack --camadas` | Comandos npm da stack |
-| `exuberancia`, `auditar-css`, `auditar-svg` | Qualidade, que só sugere |
-| `categorias` e `gerar <categoria> --brief` | Pipeline multi-LLM com revisão cruzada e rodada de reforço |
+| `exuberancia`, `auditar-css`, `auditar-svg` | Qualidade do código, que só sugere |
+| `tela <arquivo.html\|url>` | Qualidade da tela renderizada em 390 e 1440 px (Playwright opcional) |
+| `categorias` e `gerar <categoria> --brief` | Pipeline pelo geo-orchestrator, com revisão em outro provedor e rodada de reforço |
 
 ## Fontes
 
@@ -96,6 +99,8 @@ Guias de design do [leadlovers2026](https://brasilgeo.ai/leadlovers2026/design/)
 - React;
 - ícones;
 - botões.
+
+Três guias de 2026 (plataforma web, tendências visuais, WebGPU e assets 3D) vêm da pesquisa feita pelo geo-orchestrator em 12/11/2026, com os links oficiais no fim de cada um.
 
 A origem de cada guia está na linha "Fonte" dele e no índice da pasta do domínio.
 

@@ -1,0 +1,120 @@
+{"pedido":"Preciso de uma landing para vender minha mentoria de confeitaria, com depoimentos e botão de inscrição","categoria":"paginas","dominios":["layout"]}
+{"pedido":"Monta o site institucional da minha clínica odontológica, com hero grande e seção de equipe","categoria":"paginas","dominios":["layout"]}
+{"pedido":"Quero uma página de captura de e-mails para o meu e-book de finanças pessoais","categoria":"paginas","dominios":["layout"]}
+{"pedido":"Cria a home da minha loja de bicicletas elétricas, estilo vitrine, com destaque para os modelos","categoria":"paginas","dominios":["layout"]}
+{"pedido":"Faz a página de lançamento do meu curso de fotografia com contagem regressiva e garantia","categoria":"paginas","dominios":["layout"]}
+{"pedido":"Escreve um artigo longo sobre cafés especiais, página bonita de ler, com paleta quente","categoria":"paginas","dominios":["layout","fundamentos"]}
+{"pedido":"Preciso de uma landing page responsiva para celular, com depoimentos, e depois revisar o desempenho","categoria":"paginas","dominios":["layout","qualidade"]}
+{"pedido":"Site de portfólio para arquiteta, com grid de projetos e hero com foto de fundo","categoria":"paginas","dominios":["layout"]}
+{"pedido":"Preciso de um botão primário com estados de hover, foco e carregando","categoria":"componentes-ui","dominios":["layout"]}
+{"pedido":"Cria um formulário de cadastro com validação inline e campos de CPF e telefone","categoria":"componentes-ui","dominios":["layout"]}
+{"pedido":"Quero um modal de confirmação para exclusão de pedido, com variantes de tamanho","categoria":"componentes-ui","dominios":["layout"]}
+{"pedido":"Monta um design system pequeno para o meu app, com botões, inputs e selects","categoria":"componentes-ui","dominios":["layout"]}
+{"pedido":"Faz um catálogo de componentes reutilizáveis do meu produto, com as variantes de cada um","categoria":"componentes-ui","dominios":["layout"]}
+{"pedido":"Componente de tabs com navegação por teclado em React","categoria":"componentes-ui","dominios":["layout","codigo"]}
+{"pedido":"Preciso de um dropdown de seleção de cidade com busca e um toast de erro","categoria":"componentes-ui","dominios":["layout"]}
+{"pedido":"Cria o card de produto da loja com selo de desconto, botão de comprar e variantes de estado, usando tokens do tema","categoria":"componentes-ui","dominios":["layout","fundamentos"]}
+{"pedido":"Preciso de um gráfico de barras com as vendas mensais do ano","categoria":"graficos","dominios":["dados"]}
+{"pedido":"Faz um gráfico de linhas mostrando a evolução de assinantes nos últimos 12 meses","categoria":"graficos","dominios":["dados"]}
+{"pedido":"Quero um gráfico de dispersão entre gasto em anúncios e vendas","categoria":"graficos","dominios":["dados"]}
+{"pedido":"Monta uma série temporal do faturamento diário com média móvel em ECharts","categoria":"graficos","dominios":["dados","codigo"]}
+{"pedido":"Um chart de rosca com a divisão do orçamento por canal","categoria":"graficos","dominios":["dados"]}
+{"pedido":"Gráfico de funil de vendas com taxa de conversão por etapa, com cores da marca","categoria":"graficos","dominios":["dados","fundamentos"]}
+{"pedido":"Cria o gráfico de barras empilhadas das despesas e anima a entrada das barras","categoria":"graficos","dominios":["dados","fundamentos"]}
+{"pedido":"Plota o histograma da distribuição de idade dos meus clientes","categoria":"graficos","dominios":["dados"]}
+{"pedido":"Preciso de um dashboard de vendas com os KPIs principais, gráfico de receita e tabela dos últimos pedidos","categoria":"paineis-densos","dominios":["dados"]}
+{"pedido":"Cockpit de operações da logística com atrasos, entregas e alertas em tempo real","categoria":"paineis-densos","dominios":["dados"]}
+{"pedido":"Quero um painel de métricas de marketing com custo por lead, ROAS e CTR","categoria":"paineis-densos","dominios":["dados"]}
+{"pedido":"Faz um dash financeiro para o dono da padaria ver o caixa do dia","categoria":"paineis-densos","dominios":["dados"]}
+{"pedido":"Tela de acompanhamento de indicadores de atendimento: tempo de resposta, fila e satisfação","categoria":"paineis-densos","dominios":["dados"]}
+{"pedido":"Painel de OKRs da empresa com vários números e metas por time, e depois audita o desempenho","categoria":"paineis-densos","dominios":["dados","qualidade"]}
+{"pedido":"Dashboard de métricas do app com tema escuro e paleta neon","categoria":"paineis-densos","dominios":["dados","fundamentos"]}
+{"pedido":"Monta um painel executivo com KPIs, mini gráficos e uma tabela de contas a receber","categoria":"paineis-densos","dominios":["dados"]}
+{"pedido":"Desenha a arquitetura do meu sistema de pedidos, com API, fila e banco de dados","categoria":"diagramas","dominios":["diagramas"]}
+{"pedido":"Preciso de um diagrama de sequência do login com OAuth","categoria":"diagramas","dominios":["diagramas"]}
+{"pedido":"Faz um diagrama C4 de contexto para a plataforma de pagamentos","categoria":"diagramas","dominios":["diagramas"]}
+{"pedido":"Modelo entidade relacionamento do cadastro de alunos e cursos em Mermaid","categoria":"diagramas","dominios":["diagramas"]}
+{"pedido":"Diagrama de estados do pedido, de criado até entregue","categoria":"diagramas","dominios":["diagramas"]}
+{"pedido":"Quero o diagrama de implantação com os serviços na nuvem, em D2","categoria":"diagramas","dominios":["diagramas"]}
+{"pedido":"Diagrama de arquitetura de microsserviços e depois uma revisão do que está confuso","categoria":"diagramas","dominios":["diagramas","qualidade"]}
+{"pedido":"Mapa da arquitetura do app em React com a pilha de dependências, em formato diagrama","categoria":"diagramas","dominios":["diagramas","codigo"]}
+{"pedido":"Preciso de um infográfico explicando como funciona o ciclo da água","categoria":"formatos-visuais","dominios":["diagramas"]}
+{"pedido":"Faz um roadmap visual do produto para os próximos três trimestres","categoria":"formatos-visuais","dominios":["diagramas"]}
+{"pedido":"Quero um funil visual de vendas para mostrar na reunião","categoria":"formatos-visuais","dominios":["diagramas"]}
+{"pedido":"Monta uma matriz de priorização impacto versus esforço","categoria":"formatos-visuais","dominios":["diagramas"]}
+{"pedido":"Linha do tempo da história da minha empresa, de 2010 até hoje","categoria":"formatos-visuais","dominios":["diagramas"]}
+{"pedido":"Mapa mental sobre as ideias do meu novo negócio de comida congelada","categoria":"formatos-visuais","dominios":["diagramas"]}
+{"pedido":"Fluxograma do processo de atendimento ao cliente para apresentar à equipe","categoria":"formatos-visuais","dominios":["diagramas"]}
+{"pedido":"Um canvas do modelo de negócio com paleta suave e ícones em cada bloco","categoria":"formatos-visuais","dominios":["diagramas","fundamentos"]}
+{"pedido":"Preciso visualizar a rede de relacionamentos entre meus clientes e indicações","categoria":"grafos-rede","dominios":["diagramas"]}
+{"pedido":"Grafo de conhecimento das minhas anotações, com busca e zoom","categoria":"grafos-rede","dominios":["diagramas"]}
+{"pedido":"Quero explorar um grafo com 50 mil nós das transações suspeitas","categoria":"grafos-rede","dominios":["diagramas"]}
+{"pedido":"Mapa de conexões entre autores e artigos citados, com layout de força","categoria":"grafos-rede","dominios":["diagramas"]}
+{"pedido":"Visualização de rede social dos influenciadores do nicho fitness","categoria":"grafos-rede","dominios":["diagramas"]}
+{"pedido":"Grafo das entidades do meu catálogo e como elas se ligam, com cor por tipo","categoria":"grafos-rede","dominios":["diagramas","fundamentos"]}
+{"pedido":"Rede de dependências entre pacotes do projeto, para explorar clusters","categoria":"grafos-rede","dominios":["diagramas","codigo"]}
+{"pedido":"Network graph de conexões de fornecedores com destaque para nós centrais","categoria":"grafos-rede","dominios":["diagramas"]}
+{"pedido":"Preciso de um conjunto de ícones para o menu do meu aplicativo de finanças","categoria":"icones","dominios":["fundamentos"]}
+{"pedido":"Faz o favicon do meu site, algo simples com a letra M","categoria":"icones","dominios":["fundamentos"]}
+{"pedido":"Quero um sprite SVG com os pictogramas das categorias da loja","categoria":"icones","dominios":["fundamentos"]}
+{"pedido":"Qual biblioteca de ícones combina com um painel sóbrio? Preciso de uns 40 ícones","categoria":"icones","dominios":["fundamentos"]}
+{"pedido":"Ícone de app para iOS e Android da minha academia","categoria":"icones","dominios":["fundamentos"]}
+{"pedido":"Troca os emojis do meu e-mail marketing por ícones consistentes","categoria":"icones","dominios":["fundamentos"]}
+{"pedido":"Cria ícones de linha para as seções da landing page, com traço fino","categoria":"icones","dominios":["fundamentos","layout"]}
+{"pedido":"Pictogramas para sinalização do evento, que funcionem em tamanho pequeno e no PDF impresso","categoria":"icones","dominios":["fundamentos","midia"]}
+{"pedido":"Quero uma animação de entrada suave para os cards da página, com easing natural","categoria":"movimento","dominios":["fundamentos"]}
+{"pedido":"Microinteração no botão de curtir, tipo coração que pulsa","categoria":"movimento","dominios":["fundamentos"]}
+{"pedido":"Faz uma transição entre as telas do app que pareça fluida","categoria":"movimento","dominios":["fundamentos"]}
+{"pedido":"Animação com mola para o menu lateral abrir e fechar","categoria":"movimento","dominios":["fundamentos"]}
+{"pedido":"Preciso de motion no logotipo, só um efeito de revelação no carregamento","categoria":"movimento","dominios":["fundamentos"]}
+{"pedido":"Efeito de parallax e rolagem suave na home, com animações que reagem ao scroll","categoria":"movimento","dominios":["fundamentos","layout"]}
+{"pedido":"Animação de hover nos itens do menu de navegação","categoria":"movimento","dominios":["fundamentos","layout"]}
+{"pedido":"Skeleton com shimmer e transição suave quando o conteúdo carrega","categoria":"movimento","dominios":["fundamentos"]}
+{"pedido":"Preciso de uma paleta de cores para a marca de cosméticos naturais","categoria":"tokens-tema","dominios":["fundamentos"]}
+{"pedido":"Define a tipografia do site, com escala de tamanhos e pesos","categoria":"tokens-tema","dominios":["fundamentos"]}
+{"pedido":"Quero tokens de design em Tailwind 4 para o meu produto","categoria":"tokens-tema","dominios":["fundamentos","codigo"]}
+{"pedido":"Cria um tema claro e escuro com contraste bom entre eles","categoria":"tokens-tema","dominios":["fundamentos"]}
+{"pedido":"Monta o design.md do projeto com as regras visuais","categoria":"tokens-tema","dominios":["fundamentos","direcao"]}
+{"pedido":"Qual combinação de fontes usar num blog de culinária? Preciso da escala tipográfica","categoria":"tokens-tema","dominios":["fundamentos"]}
+{"pedido":"Variáveis CSS para espaçamento, raio e sombras, organizadas em tokens","categoria":"tokens-tema","dominios":["fundamentos"]}
+{"pedido":"Paleta de cores com gradiente para o hero da página de vendas","categoria":"tokens-tema","dominios":["fundamentos","layout"]}
+{"pedido":"Preciso de um deck para apresentar o plano de negócios a investidores","categoria":"apresentacoes","dominios":["midia"]}
+{"pedido":"Monta os slides da minha palestra sobre produtividade","categoria":"apresentacoes","dominios":["midia"]}
+{"pedido":"Apresentação de resultados trimestrais para a diretoria, com 12 slides","categoria":"apresentacoes","dominios":["midia"]}
+{"pedido":"Quero um pitch deck da startup, bem enxuto e visual","categoria":"apresentacoes","dominios":["midia"]}
+{"pedido":"Slides de treinamento para a equipe de vendas, com exercícios","categoria":"apresentacoes","dominios":["midia"]}
+{"pedido":"Cria um deck comercial com gráfico de crescimento e comparativo de planos","categoria":"apresentacoes","dominios":["midia","dados"]}
+{"pedido":"Apresentação do produto com diagrama da arquitetura no meio","categoria":"apresentacoes","dominios":["midia","diagramas"]}
+{"pedido":"Deck para a convenção com paleta da marca e transições entre os slides","categoria":"apresentacoes","dominios":["midia","fundamentos"]}
+{"pedido":"Preciso de um carrossel de Instagram com 7 dicas de organização financeira","categoria":"pecas-sociais","dominios":["midia"]}
+{"pedido":"Cria a capa do meu episódio de podcast sobre empreendedorismo","categoria":"pecas-sociais","dominios":["midia"]}
+{"pedido":"Quero uma thumb chamativa para o meu vídeo no YouTube sobre receitas","categoria":"pecas-sociais","dominios":["midia"]}
+{"pedido":"Post para o LinkedIn anunciando o lançamento do meu livro, com imagem","categoria":"pecas-sociais","dominios":["midia"]}
+{"pedido":"Card de promoção de Black Friday para o story","categoria":"pecas-sociais","dominios":["midia"]}
+{"pedido":"Miniatura para o canal, com rosto, texto grande e fundo vibrante","categoria":"pecas-sociais","dominios":["midia"]}
+{"pedido":"Carrossel com infográfico dos passos do método, para o Instagram","categoria":"pecas-sociais","dominios":["midia","diagramas"]}
+{"pedido":"Série de posts de feed com a paleta e a tipografia da minha marca","categoria":"pecas-sociais","dominios":["midia","fundamentos"]}
+{"pedido":"Preciso de uma ilustração de uma cafeteria aconchegante para o site","categoria":"ilustracao-imagem","dominios":["midia"]}
+{"pedido":"Gera uma imagem de um astronauta em estilo aquarela","categoria":"ilustracao-imagem","dominios":["midia"]}
+{"pedido":"Quero uma foto de produto com fundo branco para o catálogo, gerada por IA","categoria":"ilustracao-imagem","dominios":["midia"]}
+{"pedido":"Ilustra um personagem mascote para a minha marca de sorvetes","categoria":"ilustracao-imagem","dominios":["midia"]}
+{"pedido":"Arte gerada para a capa do meu livro de ficção científica","categoria":"ilustracao-imagem","dominios":["midia"]}
+{"pedido":"Fotografia de comida com luz natural para o cardápio","categoria":"ilustracao-imagem","dominios":["midia"]}
+{"pedido":"Cria uma ilustra em estilo flat para o hero da minha página, e define a paleta","categoria":"ilustracao-imagem","dominios":["midia","fundamentos","layout"]}
+{"pedido":"Imagem conceitual de uma cidade futurista, estilo cinematográfico, com prompt detalhado","categoria":"ilustracao-imagem","dominios":["midia"]}
+{"pedido":"Preciso editar um vídeo de 10 minutos para o YouTube, com cortes e legenda","categoria":"video","dominios":["midia"]}
+{"pedido":"Roteiro e storyboard de um vídeo institucional de 60 segundos","categoria":"video","dominios":["midia"]}
+{"pedido":"Quero reels curtos mostrando os bastidores do meu ateliê","categoria":"video","dominios":["midia"]}
+{"pedido":"Faz um vídeo vertical para TikTok com legenda palavra por palavra","categoria":"video","dominios":["midia"]}
+{"pedido":"Shorts explicando três erros comuns de quem começa a investir","categoria":"video","dominios":["midia"]}
+{"pedido":"Transforma a gravação do meu webinar em cortes para redes sociais","categoria":"video","dominios":["midia"]}
+{"pedido":"Vídeo explicativo com gráfico animado do crescimento das vendas","categoria":"video","dominios":["midia","dados"]}
+{"pedido":"Anúncio em vídeo com motion no logotipo e trilha, e depois audita a qualidade do render","categoria":"video","dominios":["midia","fundamentos","qualidade"]}
+{"pedido":"Preciso de uma cena 3D de um produto girando, feita com Three.js","categoria":"cenas-imersivas","dominios":["imersivo"]}
+{"pedido":"Quero um showroom virtual em WebGL da minha loja de móveis","categoria":"cenas-imersivas","dominios":["imersivo"]}
+{"pedido":"Simulação de partículas reagindo ao movimento do mouse","categoria":"cenas-imersivas","dominios":["imersivo"]}
+{"pedido":"Cena imersiva de um robô caminhando num cenário com física realista","categoria":"cenas-imersivas","dominios":["imersivo"]}
+{"pedido":"Experiência em realidade virtual para tour do apartamento","categoria":"cenas-imersivas","dominios":["imersivo"]}
+{"pedido":"Visualização 3D de orquestrador de agentes como uma cidade luminosa","categoria":"cenas-imersivas","dominios":["imersivo"]}
+{"pedido":"Cena 3D com iluminação cinematográfica e paleta de cores quente para o hero","categoria":"cenas-imersivas","dominios":["imersivo","fundamentos","layout"]}
+{"pedido":"Modelo no Blender exportado para web, com orbit controls, num projeto novo em Next","categoria":"cenas-imersivas","dominios":["imersivo","codigo"]}
