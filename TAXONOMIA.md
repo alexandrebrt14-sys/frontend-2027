@@ -21,7 +21,7 @@ Ordem dos domínios: `direcao` > `fundamentos` > `layout` > `dados` > `diagramas
 | `imersivo` | Que cena 3D ou simulação mostra a máquina trabalhando e roda lisa? | `cenas-da-maquina` | `cenas-imersivas` | `imersivo/cena-3d.mjs`, `imersivo/renderizacao.mjs`, `imersivo/assets-3d.mjs` |
 | `midia` | Em que tamanho, ritmo e série a peça de mídia sai, e o que se deriva dela? | `video-e-pecas` | `video`, `pecas-sociais`, `apresentacoes`, `ilustracao-imagem` | `midia/tamanhos.mjs`, `midia/video.mjs`, `midia/legenda.mjs`, `midia/pecas.mjs` |
 | `codigo` | Com que stack, onde mora cada estado e como o código fica limpo? | `stack-moderna-2027` | - | `codigo/react.mjs`, `codigo/typescript.mjs` |
-| `qualidade` | A peça ficou potente, sem cara de IA, e o código está limpo? (só sugere, nunca bloqueia) | `frontend-exuberante` | - | `qualidade/exuberancia.mjs`, `qualidade/css.mjs`, `qualidade/svg.mjs`, `qualidade/tela.mjs` |
+| `qualidade` | A peça ficou potente, sem cara de IA, e o código está limpo? (só sugere, nunca bloqueia) | `frontend-exuberante` | - | `qualidade/exuberancia.mjs`, `qualidade/css.mjs`, `qualidade/svg.mjs`, `qualidade/tela.mjs`, `qualidade/referencias.mjs` |
 
 ## Fronteiras entre categorias vizinhas
 
@@ -74,24 +74,25 @@ Skill: `skills/sistema-visual/SKILL.md`. Guias: `orientacoes/fundamentos/`. Rece
 ### Decisões em ordem
 
 1. Gerar a paleta no limite do gamut, com harmonia, malha de gradiente e brilho — `vividPalette` — `node src/cli.mjs vibrante --matiz <h> --esquema neon --vars`
-2. Gerar a escala display com herói de 120 a 168 px e tracking negativo — `displayScale` — `node src/cli.mjs display --hero 168 --vars`
-3. Levar cor, tipografia, raio e espaço para tokens no @theme do Tailwind 4 — `designTokensToTheme`
-4. Dar a cada movimento a duração do seu papel e uma curva (mola ou bezier em linear()) — `durationFor` — `node src/cli.mjs mola --tipo elastica`
-5. Escalonar entradas pelo perfil (interface ou painel) — `stagger`
-6. Ligar revelação, profundidade e scrub à rolagem — `parallaxCss`
-7. Escolher entrega e traço dos ícones — `iconDelivery`
-8. Derivar da marca os estados, o rótulo legível, o raio e o movimento dos botões — `buttonStateTokens`
-9. Escolher os recursos de plataforma de 2026 que entram e a reserva de cada um, pelo selo Baseline — `platformAdoption`
-10. Emitir o bloco @supports com a reserva de cada recurso novo — `progressiveCss`
-11. Escalonar a entrada de irmãos em CSS puro com sibling-index() — `staggerCss`
-12. Título de pôster que preenche a largura com text-fit — `textFitHero`
-13. Variar posição e rotação de elementos com random() — `randomScatterCss`
+2. Gerar a escala display pelo tipo: herói de 120 a 168 px numa peça de uma linha; página de leitura com título de 48 a 96 px e seções até 48 px, pela coluna — `displayScale` — `node src/cli.mjs display --hero 168 --vars`
+3. Escolher a família display e a de texto pelo tom e pela ousadia, usando o que o projeto já carrega; nunca só fonte de sistema — `fontPairing`
+4. Levar cor, tipografia, raio e espaço para tokens no @theme do Tailwind 4 — `designTokensToTheme`
+5. Dar a cada movimento a duração do seu papel e uma curva (mola ou bezier em linear()) — `durationFor` — `node src/cli.mjs mola --tipo elastica`
+6. Escalonar entradas pelo perfil (interface ou painel) — `stagger`
+7. Ligar revelação, profundidade e scrub à rolagem — `parallaxCss`
+8. Escolher entrega e traço dos ícones — `iconDelivery`
+9. Derivar da marca os estados, o rótulo legível, o raio e o movimento dos botões — `buttonStateTokens`
+10. Escolher os recursos de plataforma de 2026 que entram e a reserva de cada um, pelo selo Baseline — `platformAdoption`
+11. Emitir o bloco @supports com a reserva de cada recurso novo — `progressiveCss`
+12. Escalonar a entrada de irmãos em CSS puro com sibling-index() — `staggerCss`
+13. Título de pôster que preenche a largura com text-fit — `textFitHero`
+14. Variar posição e rotação de elementos com random() — `randomScatterCss`
 
 ### Módulos e funções
 
 - `src/algoritmos/fundamentos/cor.mjs`: `hexToRgb`, `rgbToHex`, `relativeLuminance`, `contrastRatio`, `inSrgbGamut`, `oklchToHex`, `maxChroma`, `oklchCss`, `hexToOklab`, `deltaEOK`
 - `src/algoritmos/fundamentos/paleta.mjs`: `tonalScale`, `categoricalSeries`, `paletteToCss`, `vividColor`, `vividScale`, `ESQUEMAS`, `harmony`, `vividPalette`, `linearGradient`, `mulberry32`, `meshGradient`, `glow`, `vividPaletteToCss`, `paletteNeighbors`, `statusPalette`, `seriesHues`, `PALETA_GALERIA`, `mixHex`, `buttonStateTokens`, `readableLabel`, `brandForLabel`
-- `src/algoritmos/fundamentos/tipografia.mjs`: `RAZOES`, `fluidClamp`, `lineHeightFor`, `trackingFor`, `weightFor`, `fluidScale`, `displayScale`, `sizeContrast`, `displayScaleToCss`
+- `src/algoritmos/fundamentos/tipografia.mjs`: `RAZOES`, `fluidClamp`, `lineHeightFor`, `trackingFor`, `weightFor`, `fluidScale`, `displayScale`, `FONTES_DISPLAY`, `fontPairing`, `sizeContrast`, `displayScaleToCss`
 - `src/algoritmos/fundamentos/tokens.mjs`: `resolveDtcg`, `designTokensToTheme`, `cascadeWinner`, `baselinePolicy`, `derivedStatesCost`, `RAIO_POR_TOM`, `RAIO_POR_TAMANHO`, `buttonRadius`, `ESCALA_EXPRESSIVE`, `buttonTokensCss`
 - `src/algoritmos/fundamentos/movimento.mjs`: `CURVAS`, `durationMs`, `transition`, `springSamples`, `springEasing`, `MOLAS`, `ORCAMENTO_MS`, `durationFor`, `choreograph`, `cubicBezier`, `bezierToLinear`, `actionPanelMotion`, `PERFIS_ESCALONAMENTO`, `stagger`, `durationCheck`, `MOVIMENTO_BOTAO`, `buttonMotionCheck`
 - `src/algoritmos/fundamentos/rolagem.mjs`: `scrollRevealCss`, `scrollProgressCss`, `CAMADAS_PROFUNDIDADE`, `parallaxCss`, `PONTOS_CAPTURA_ROLAGEM`, `scrubStep`, `scrubSettleSeconds`, `ATRASOS_SCRUB`, `scrubDelay`, `scrubDelayForRole`
@@ -114,24 +115,25 @@ Skill: `skills/layout-e-navegacao/SKILL.md`. Guias: `orientacoes/layout/`. Recei
 
 1. Escolher a forma da navegação pelo número de destinos — `navForm`
 2. Montar a grade: bento de 12 colunas para painel, grade pelo contêiner para cartões — `bentoLayout` — `node src/cli.mjs painel itens.json`
-3. Definir cada botão: elemento (botão ou link), nível na hierarquia, tamanho, dez estados e rótulo com verbo e objeto — `buttonElement`
-4. Dar paleta de comandos e estado na URL quando houver muitos destinos ou filtros — `commandSearch`
-5. Guiar a leitura longa com sumário que acompanha a rolagem — `scrollSpyPick`
-6. Limitar o tour a 3 passos e menos de 30 s — `tourCheck`
-7. Montar a sequência de seções da landing pela oferta, pelo nível de consciência e pelo canal — `landingAnatomy`
-8. Compor o herói na ordem headline, subheadline, CTA, prova e mídia, visível em 390 e 1440 px — `heroSpec`
-9. Contar, posicionar e colorir os CTAs, com barra fixa no celular — `ctaPlan`
-10. Escolher 3 a 4 gatilhos mentais com componente, evidência e o que desgasta a marca — `persuasionLayer`
-11. Distribuir a prova social por tipo, posição e densidade — `socialProofPlan`
-12. Dimensionar o formulário: campos, etapas, inline ou modal, WhatsApp, quiz ou calculadora — `formPlan`
-13. Montar a tabela de planos com um destaque, âncora e alternância mensal e anual — `pricingTable`
-14. Preparar a página para ser citada por motores generativos: resposta no topo, FAQ e schema.org — `geoReadiness`
-15. Desenhar o pós-conversão: agradecimento, próximos passos e continuação por e-mail e WhatsApp — `postConversion`
-16. Pontuar a conversão da página por eixo e comparar com a mediana do setor (só sugere) — `conversionAudit`
+3. Emitir a marcação do bento pelo contrato do CSS gerado (data-id), nunca grid-area à mão — `bentoHtml`
+4. Definir cada botão: elemento (botão ou link), nível na hierarquia, tamanho, dez estados e rótulo com verbo e objeto — `buttonElement`
+5. Dar paleta de comandos e estado na URL quando houver muitos destinos ou filtros — `commandSearch`
+6. Guiar a leitura longa com sumário que acompanha a rolagem — `scrollSpyPick`
+7. Limitar o tour a 3 passos e menos de 30 s — `tourCheck`
+8. Montar a sequência de seções da landing pela oferta, pelo nível de consciência e pelo canal — `landingAnatomy`
+9. Compor o herói na ordem headline, subheadline, CTA, prova e mídia, visível em 390 e 1440 px — `heroSpec`
+10. Contar, posicionar e colorir os CTAs, com barra fixa no celular — `ctaPlan`
+11. Escolher 3 a 4 gatilhos mentais com componente, evidência e o que desgasta a marca — `persuasionLayer`
+12. Distribuir a prova social por tipo, posição e densidade — `socialProofPlan`
+13. Dimensionar o formulário: campos, etapas, inline ou modal, WhatsApp, quiz ou calculadora — `formPlan`
+14. Montar a tabela de planos com um destaque, âncora e alternância mensal e anual — `pricingTable`
+15. Preparar a página para ser citada por motores generativos: resposta no topo, FAQ e schema.org — `geoReadiness`
+16. Desenhar o pós-conversão: agradecimento, próximos passos e continuação por e-mail e WhatsApp — `postConversion`
+17. Pontuar a conversão da página por eixo e comparar com a mediana do setor (só sugere) — `conversionAudit`
 
 ### Módulos e funções
 
-- `src/algoritmos/layout/bento.mjs`: `PEGADAS`, `bentoLayout`, `bentoCss`, `densityScore`, `containerBento`
+- `src/algoritmos/layout/bento.mjs`: `PEGADAS`, `bentoLayout`, `bentoCss`, `bentoHtml`, `densityScore`, `containerBento`
 - `src/algoritmos/layout/navegacao.mjs`: `navForm`, `batchSize`, `MEGA_MENU_ATRASO_MS`, `commandScore`, `commandSearch`, `validateUrlState`, `readingMinutes`, `LIMIARES_SCROLL_SPY`, `scrollSpyPick`, `CONCLUSAO_TOUR`, `tourCheck`, `readingMapEnabled`, `RESUMO_ACIMA_DE_PALAVRAS`
 - `src/algoritmos/layout/botoes.mjs`: `buttonElement`, `TAMANHOS_BOTAO`, `PISOS_TOQUE`, `iconForHeight`, `target24Check`, `touchArea`, `HIERARQUIA_BOTAO`, `hierarchyCheck`, `ESTADOS_BOTAO`, `auditButtonMarkup`, `submitMachine`, `labelCheck`, `emailButtonHtml`, `ATRASOS_DICA_MS`
 - `src/algoritmos/layout/conversao.mjs`: `OFERTAS`, `VIEWPORTS`, `CONSCIENCIA`, `landingAnatomy`, `heroSpec`, `ctaPlan`, `TRIGGERS`, `persuasionLayer`, `socialProofPlan`, `formPlan`, `pricingTable`, `exitAndTiming`, `geoReadiness`, `postConversion`, `BENCHMARKS_2026`, `benchmarkSetor`, `conversionAudit`
@@ -295,10 +297,13 @@ Skill: `skills/frontend-exuberante/SKILL.md`. Guias: `orientacoes/qualidade/`. R
 5. Medir a tela renderizada em 390 e 1440 px: cor viva, escala, profundidade, movimento e quadros por segundo — `auditRenderedExuberance` — `node src/cli.mjs tela <arquivo.html>`
 6. Mapear o repositório alvo antes da wave 1: stack, rotas, componentes, tokens, fontes e scripts — `node src/cli.mjs mapa <pasta>`
 7. Diagnosticar um site pelo link em dez áreas e montar o plano de cinco waves incrementais mais a rodada final — `node src/cli.mjs evoluir <url>`
+8. Medir a composição da tela antes da cor: sobreposição, título com mais de duas linhas, justificado, fonte de sistema, texto cortado, página-muro e mídia na tela — `scoreComposition`
+9. Comparar a página com as faixas das dez referências (título, seções, parágrafo, altura, tabelas, mídia, fonte) — `compareWithReferences`
 
 ### Módulos e funções
 
 - `src/algoritmos/qualidade/exuberancia.mjs`: `auditExuberance`
 - `src/algoritmos/qualidade/css.mjs`: `looseColors`, `dynamicClasses`, `auditCss`, `auditButtonCss`
 - `src/algoritmos/qualidade/svg.mjs`: `auditSvg`
-- `src/algoritmos/qualidade/tela.mjs`: `chromaOf`, `auditRenderedExuberance`, `scoreStates`, `mergeStatesIntoMetrics`, `combineAudits`
+- `src/algoritmos/qualidade/tela.mjs`: `chromaOf`, `pageProfile`, `scoreComposition`, `auditRenderedExuberance`, `scoreStates`, `mergeStatesIntoMetrics`, `combineAudits`
+- `src/algoritmos/qualidade/referencias.mjs`: `REFERENCIAS`, `faixasDeReferencia`, `FAIXAS`, `compareWithReferences`

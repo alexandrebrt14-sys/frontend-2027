@@ -58,6 +58,66 @@ export const MEDIR = async ({ semFps = false } = {}) => {
   const imagens = [...document.images];
   const imagensCarregadas = imagens.filter((i) => i.complete && i.naturalWidth > 0).length;
   const alturaPagina = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight, innerHeight);
+
+  // Composition: what the eye catches before any color: overlapping siblings, headings that wrap
+  // past two lines, justified or hyphenated paragraphs, system fonts, clipped text, scrolling blocks,
+  // page length per section, visible media and low text/background contrast (legibility as design).
+  const SISTEMA = /^(-apple-system|BlinkMacSystemFont|system-ui|ui-sans-serif|ui-serif|ui-monospace|Segoe UI|Roboto|Helvetica( Neue)?|Arial|sans-serif|serif|monospace|Times New Roman|Georgia|Verdana|Tahoma)$/i;
+  const visivel = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const familia = (el) => getComputedStyle(el).fontFamily.split(',')[0].replace(/["']/g, '').trim();
+  const titulos = [...document.querySelectorAll('h1, h2, h3')].filter(visivel);
+  const titulosLongos = titulos.filter((h) => { const s = getComputedStyle(h); const lh = parseFloat(s.lineHeight) || parseFloat(s.fontSize) * 1.2; return Math.round(h.getBoundingClientRect().height / lh) > 2; }).length;
+  const paragrafos = [...document.querySelectorAll('p')].filter((p) => visivel(p) && p.textContent.trim().length > 40);
+  const justificados = paragrafos.filter((p) => getComputedStyle(p).textAlign === 'justify').length;
+  const hifenizados = paragrafos.filter((p) => getComputedStyle(p).hyphens === 'auto').length;
+  const mediana = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : null; };
+  const medidaMedianaPx = mediana(paragrafos.map((p) => Math.round(p.getBoundingClientRect().width)));
+  const paragrafoPx = mediana(paragrafos.map((p) => parseFloat(getComputedStyle(p).fontSize)));
+  const h1 = titulos.find((h) => h.tagName === 'H1') ?? titulos[0] ?? null;
+  const familiaTitulo = h1 ? familia(h1) : null;
+  const familiaTexto = paragrafos[0] ? familia(paragrafos[0]) : familia(document.body);
+  const fonteDeSistema = (familiaTitulo ? SISTEMA.test(familiaTitulo) : true) && SISTEMA.test(familiaTexto);
+  let sobrepostos = 0;
+  let pais = 0;
+  for (const pai of document.querySelectorAll('body *')) {
+    if (pai.children.length < 2 || pais > 1500) continue;
+    pais++;
+    const filhos = [...pai.children].filter((c) => visivel(c) && !/absolute|fixed|sticky/.test(getComputedStyle(c).position)).slice(0, 40);
+    for (let i = 0; i < filhos.length && sobrepostos < 50; i++) {
+      const a = filhos[i].getBoundingClientRect();
+      for (let j = i + 1; j < filhos.length; j++) {
+        const b = filhos[j].getBoundingClientRect();
+        if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 8 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 8) sobrepostos++;
+      }
+    }
+  }
+  let textoCortado = 0;
+  let blocosRolando = 0;
+  for (const el of document.querySelectorAll('body *')) {
+    if (el.scrollWidth <= el.clientWidth + 2 || !visivel(el)) continue;
+    const ov = getComputedStyle(el).overflowX;
+    if (ov === 'auto' || ov === 'scroll') blocosRolando++;
+    else if ((ov === 'hidden' || ov === 'clip') && el.textContent.trim()) textoCortado++;
+  }
+  const secoes = document.querySelectorAll('main section, main article, body > section, body > article').length || document.querySelectorAll('section, article').length;
+  const palavras = (texto.trim().match(/\S+/g) ?? []).length;
+  const midiaVisivel = [...document.querySelectorAll('img, video, canvas, svg, picture')].filter((m) => { const r = m.getBoundingClientRect(); return r.width >= 120 && r.height >= 80; }).length;
+  const lum = (cor) => { const m = String(cor).match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/); if (!m) return null; const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(+m[1]) + 0.7152 * f(+m[2]) + 0.0722 * f(+m[3]); };
+  const fundoDe = (el) => { let e = el; for (let k = 0; e && k < 10; k++) { const bg = getComputedStyle(e).backgroundColor; if (bg && bg !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(bg)) return bg; e = e.parentElement; } return 'rgb(255, 255, 255)'; };
+  let contrasteBaixo = 0;
+  let textosMedidos = 0;
+  for (const el of document.querySelectorAll('p, li, h1, h2, h3, h4, span, a, td, th, dt, dd, label, small, strong')) {
+    if (textosMedidos > 800) break;
+    if (!visivel(el) || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    textosMedidos++;
+    const s = getComputedStyle(el);
+    if (s.webkitTextFillColor === 'transparent' || s.color === 'transparent') continue;
+    const l1 = lum(s.color); const l2 = lum(fundoDe(el));
+    if (l1 === null || l2 === null) continue;
+    const razao = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    if (razao < 2.5) contrasteBaixo++;
+  }
+  const composicao = { sobrepostos, titulos: titulos.length, titulosLongos, paragrafos: paragrafos.length, justificados, hifenizados, medidaMedianaPx, paragrafoPx, fonteDeSistema, familiaTitulo, familiaTexto, textoCortado, blocosRolando, secoes, palavras, midiaVisivel, contrasteBaixo, textosMedidos };
   const fps = semFps ? null : await new Promise((ok) => {
     let n = 0;
     const t0 = performance.now();
@@ -78,6 +138,7 @@ export const MEDIR = async ({ semFps = false } = {}) => {
     imagens: imagens.length,
     imagensCarregadas,
     alturaPagina,
+    composicao,
     overflowHorizontal: document.documentElement.scrollWidth > larguraTela + 1,
     textoMenorPx: Number.isFinite(textoMenorPx) ? textoMenorPx : null,
     fps: fps === null ? null : Math.round(fps),

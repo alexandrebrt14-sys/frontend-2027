@@ -2,6 +2,7 @@
 // depth, running animations, canvas and WebGL, numbers on screen, frame rate) instead of the source
 // code. Input comes from src/adaptadores/navegador.mjs; the function is pure and never blocks.
 import { hexToOklab } from '../fundamentos/cor.mjs';
+import { FAIXAS } from './referencias.mjs';
 
 const rgbParaHex = (rgb) => {
   const m = String(rgb).match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:[,\s/]+([\d.]+))?/i);
@@ -17,10 +18,50 @@ export function chromaOf(corComputada) {
   return Math.hypot(a, b);
 }
 
+// Page profile: a reading page (long text, many sections) is judged by the references' ranges for
+// reading; a hero piece (landing, product) keeps the exuberant ranges. Explicit `perfil` wins.
+export function pageProfile(m) {
+  const c = m.composicao ?? {};
+  if ((c.palavras ?? 0) > 2500 || (c.secoes ?? 0) > 8 || (m.alturaPagina ?? 0) > 20000) return 'leitura';
+  return 'heroi';
+}
+
+// Composition score, 0 (broken) to 1 (clean), from the composition block of MEDIR: overlapping
+// siblings, headings wrapping past two lines, justified or hyphenated paragraphs, system fonts,
+// clipped text, page length per section against the references, paragraph size and measure, media
+// and legibility. Each entry carries the message that becomes a problem on the audit.
+export function scoreComposition(m, { perfil = pageProfile(m), faixas = FAIXAS } = {}) {
+  const c = m.composicao;
+  if (!c) return { pontos: 1, problemas: [], medido: false };
+  const problemas = [];
+  let perda = 0;
+  const pena = (valor, msg) => { perda += valor; problemas.push(msg); };
+  if (c.sobrepostos > 0) pena(Math.min(0.35, 0.15 + c.sobrepostos * 0.02), `${c.sobrepostos} par(es) de elementos sobrepostos: grade quebrada ou grid-area sem casar com o CSS gerado (bentoHtml garante o contrato)`);
+  const razaoLongos = c.titulos ? c.titulosLongos / c.titulos : 0;
+  if (razaoLongos > 0.25) pena(Math.min(0.25, razaoLongos * 0.3), `${c.titulosLongos} de ${c.titulos} títulos passam de 2 linhas: título grande demais para a coluna (displayScale pela coluna, tipo leitura)`);
+  const razaoJust = c.paragrafos ? c.justificados / c.paragrafos : 0;
+  if (razaoJust > 0.3) pena(0.1, `${c.justificados} de ${c.paragrafos} parágrafos justificados: as referências alinham à esquerda ou ao centro, nunca justificam`);
+  if (c.paragrafos && c.hifenizados / c.paragrafos > 0.3) pena(0.05, `${c.hifenizados} parágrafos com hifenização automática: palavras quebradas no fim da linha`);
+  if (c.fonteDeSistema) pena(0.15, `só fonte de sistema na tela (${c.familiaTitulo ?? c.familiaTexto}): fonte de marca para títulos e texto (fontPairing)`);
+  if (c.textoCortado > 0) pena(Math.min(0.1, c.textoCortado * 0.03), `${c.textoCortado} bloco(s) de texto cortados por overflow`);
+  if (c.blocosRolando > 3) pena(0.05, `${c.blocosRolando} blocos rolando na horizontal: código e tabelas largos demais para a coluna`);
+  const altura = m.alturaPagina ?? 0;
+  if (perfil === 'leitura' ? altura > faixas.alturaPx[1] * 1.5 : altura > faixas.alturaPx[1]) pena(Math.min(0.2, 0.05 + altura / 100000), `página de ${Math.round(altura / 1000)} mil px: as referências ficam entre ${Math.round(faixas.alturaPx[0] / 1000)} e ${Math.round(faixas.alturaPx[1] / 1000)} mil px; corte seções e tabelas, uma ideia por tela`);
+  if (c.secoes > faixas.secoes[1] * 1.3) pena(0.08, `${c.secoes} seções: as referências têm de ${faixas.secoes[0]} a ${faixas.secoes[1]}`);
+  if (c.paragrafoPx && (c.paragrafoPx < faixas.pPx[0] || c.paragrafoPx > faixas.pPx[1] + 2)) pena(0.05, `parágrafo de ${Math.round(c.paragrafoPx)} px: faixa das referências de ${faixas.pPx[0]} a ${faixas.pPx[1]} px`);
+  if (c.medidaMedianaPx && c.medidaMedianaPx > faixas.pMedidaPx[1] + 60) pena(0.05, `medida de linha de ${c.medidaMedianaPx} px: acima de ${faixas.pMedidaPx[1]} px cansa a leitura`);
+  if ((c.midiaVisivel ?? 0) < 1 && (c.palavras ?? 0) > 600) pena(0.1, 'nenhuma imagem, vídeo, canvas ou SVG grande na tela: só texto; as referências mostram produto, foto ou cena');
+  if ((c.contrasteBaixo ?? 0) > 5) pena(0.08, `${c.contrasteBaixo} textos quase da cor do fundo: ilegíveis como design, não como norma`);
+  return { pontos: Number(Math.max(0, 1 - perda).toFixed(2)), problemas, medido: true, perfil };
+}
+
 // Rendered metrics shape (all optional): { largura, cores: [{ cor, area }], fontesPx: [n],
 // sombras, vidros, transform3d, animacoes, scrollTimeline, viewTransition, canvas, webgl,
-// numerosVisiveis, overflowHorizontal, textoMenorPx, fps }.
-export function auditRenderedExuberance(m, { alvo = 60 } = {}) {
+// numerosVisiveis, overflowHorizontal, textoMenorPx, fps, alturaPagina, composicao }.
+// Weights follow the profile: a reading page is judged mostly by composition and type; a hero
+// piece keeps color, motion and rich rendering in front, with composition as the gate that
+// catches a broken grid or a wall of text.
+export function auditRenderedExuberance(m, { alvo = 60, perfil = pageProfile(m), faixas = FAIXAS } = {}) {
   const cores = (m.cores ?? []).map((c) => ({ ...c, croma: chromaOf(c.cor) })).filter((c) => c.croma !== null);
   const area = cores.reduce((s, c) => s + (c.area ?? 1), 0) || 1;
   const vivas = cores.filter((c) => c.croma >= 0.12);
@@ -34,35 +75,43 @@ export function auditRenderedExuberance(m, { alvo = 60 } = {}) {
   const maior = fontes.length ? Math.max(...fontes) : 0;
   const menor = fontes.length ? Math.min(...fontes) : 0;
   const razaoEscala = menor ? maior / menor : 0;
+  const leitura = perfil === 'leitura';
+  // Reading pages: a 64 px title is full score (the references' top) and past 110 px it hurts.
+  const escala = leitura ? Math.min(1, maior / faixas.h1Px[1]) * (maior > 110 ? 0.5 : 1) : Math.min(1, Math.max(maior / 120, razaoEscala / 8));
+  const composicao = scoreComposition(m, { perfil, faixas });
 
   const eixos = {
-    cor: Math.min(1, matizesVivos / 3 * 0.6 + Math.min(1, areaViva / 0.25) * 0.4),
-    escala: Math.min(1, Math.max(maior / 120, razaoEscala / 8)),
+    cor: Math.min(1, matizesVivos / 3 * 0.6 + Math.min(1, areaViva / (leitura ? 0.12 : 0.25)) * 0.4),
+    escala,
     profundidade: Math.min(1, ((m.sombras ?? 0) + 2 * (m.vidros ?? 0) + 2 * (m.transform3d ?? 0)) / 8),
     movimento: Math.min(1, ((m.animacoes ?? 0) + 3 * ((m.scrollTimeline ? 1 : 0) + (m.viewTransition ? 1 : 0))) / 6),
     densidade: Math.min(1, (m.numerosVisiveis ?? 0) / 30),
     'render-rico': Math.min(1, ((m.canvas ?? 0) + 2 * (m.webgl ?? 0)) / 2),
+    composicao: composicao.pontos,
   };
-  const PESOS = { cor: 22, escala: 20, profundidade: 16, movimento: 18, densidade: 12, 'render-rico': 12 };
+  const PESOS = leitura
+    ? { cor: 12, escala: 10, profundidade: 8, movimento: 10, densidade: 2, 'render-rico': 2, composicao: 56 }
+    : { cor: 18, escala: 14, profundidade: 12, movimento: 14, densidade: 8, 'render-rico': 8, composicao: 26 };
   let pontuacao = Object.entries(eixos).reduce((s, [k, v]) => s + v * PESOS[k], 0);
 
-  const problemas = [];
+  const problemas = [...composicao.problemas];
   if (m.overflowHorizontal) problemas.push(`rolagem horizontal em ${m.largura} px: algo passa da largura da tela`);
   if (m.textoMenorPx && m.textoMenorPx < 12) problemas.push(`texto de ${m.textoMenorPx} px na tela: suba para 12 px ou mais`);
   if (m.fps && m.fps < 50) problemas.push(`${Math.round(m.fps)} quadros por segundo: alivie a cena (tier base, menos efeitos ou carregamento sob demanda)`);
-  pontuacao = Math.max(0, Math.round(pontuacao - problemas.length * 5));
+  pontuacao = Math.max(0, Math.round(pontuacao - (problemas.length - composicao.problemas.length) * 5));
 
   const SUGESTOES = {
-    cor: 'a tela renderizada tem pouca cor viva: leve acentos da vividPalette a pelo menos 25% da área visível',
-    escala: 'o maior texto da tela está pequeno: herói de 120 a 168 px (displayScale)',
+    cor: leitura ? 'a tela renderizada quase não tem cor: um acento da vividPalette em títulos, botões e marcas de seção' : 'a tela renderizada tem pouca cor viva: leve acentos da vividPalette a pelo menos 25% da área visível',
+    escala: leitura ? `título principal fora da faixa das referências (${faixas.h1Px[0]} a ${faixas.h1Px[1]} px): displayScale com tipo leitura` : 'o maior texto da tela está pequeno: herói de 120 a 168 px (displayScale)',
     profundidade: 'a tela está chapada: sombra colorida, vidro com backdrop-filter ou perspectiva 3D',
     movimento: 'nada se move na tela: assinatura com mola, revelação por rolagem ou View Transitions',
     densidade: 'poucos números visíveis: KPI com denominador e sparkline',
     'render-rico': 'nenhum canvas ou WebGL: um gráfico em canvas ou uma cena leve dá profundidade técnica',
+    composicao: 'a composição falha antes da cor: resolva os problemas listados (sobreposição, títulos longos, justificado, fonte de sistema, página-muro) e meça de novo',
   };
   const sugestoes = Object.entries(eixos).filter(([, v]) => v < 0.5).sort((a, b) => a[1] - b[1]).map(([k]) => SUGESTOES[k]);
   const nivel = pontuacao >= 80 ? 'exuberante' : pontuacao >= alvo ? 'potente' : pontuacao >= 35 ? 'morno' : 'tímido';
-  return { largura: m.largura, pontuacao, nivel, eixos: Object.fromEntries(Object.entries(eixos).map(([k, v]) => [k, Number(v.toFixed(2))])), problemas, sugestoes };
+  return { largura: m.largura, perfil, pontuacao, nivel, eixos: Object.fromEntries(Object.entries(eixos).map(([k, v]) => [k, Number(v.toFixed(2))])), problemas, sugestoes };
 }
 
 // Interactive states (src/adaptadores/site.mjs, captureStates): each entry is

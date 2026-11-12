@@ -9,3 +9,4 @@ Leia o principal primeiro. Os complementares acrescentam números, receitas e ca
 | Papel | Guia | Fonte |
 |---|---|---|
 | principal | [Desempenho, publicação e cara de IA](12-desempenho-publicacao-e-cara-de-ia.md) | curso Frontends com Vibecoding, capítulos 23, 24 e 25 (revisão de 26/10/2026). |
+| principal | [Composição pelas referências: o que a tela precisa acertar antes da cor](43-composicao-pelas-referencias.md) | curso Frontends com Vibecoding, com as dez referências do dono medidas no Chromium em 12/11/2026 (Linear, Stripe, Anthropic, Vercel, Apple, Mercury, Supabase, Figma, A24, Booking). |
