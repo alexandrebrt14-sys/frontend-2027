@@ -104,7 +104,8 @@ export function diagnoseSite(captura) {
   const gradeModerna = ['container', 'subgrid', 'has'].filter((k) => qualquer((i) => i.cssModerno[k])).length;
   const sobrepostos = Math.max(0, ...comps.map((c) => c.sobrepostos ?? 0));
   const cortados = Math.max(0, ...comps.map((c) => c.textoCortado ?? 0));
-  const alturaMax = Math.max(0, ...telas.map((t) => t.metricas.alturaPagina ?? 0));
+  // Height judged on the desktop capture when there is one: a 390 px column is taller by nature.
+  const alturaMax = Math.max(0, ...(desktop.length ? desktop : telas).map((t) => t.metricas.alturaPagina ?? 0));
   const secoesMax = Math.max(0, ...comps.map((c) => c.secoes ?? 0));
   const muro = alturaMax > 21000 || secoesMax > 20;
   const semMidia = comps.length > 0 && comps.every((c) => (c.midiaVisivel ?? 0) < 1 && (c.palavras ?? 0) > 600);
