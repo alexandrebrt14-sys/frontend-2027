@@ -11,7 +11,7 @@ import {
 } from '../src/evolucao.mjs';
 import { runEvolution } from '../src/execucao.mjs';
 import { mapRepo } from '../src/adaptadores/repositorio.mjs';
-import { capturaFraca, capturaForte, inspecao } from './apoio/capturas.mjs';
+import { capturaFraca, capturaForte, inspecao, telaFraca } from './apoio/capturas.mjs';
 import { projetoNext } from './apoio/projetos.mjs';
 
 test('site fraco: nota baixa, gaps graves primeiro, cada um com área, wave, esforço estimado e função', () => {
@@ -31,6 +31,19 @@ test('site forte: nota alta, stack detectada e poucos gaps', () => {
   assert.ok(d.pontuacao >= 80, `nota ${d.pontuacao}`);
   assert.deepEqual(d.stack, ['next', 'react', 'echarts', 'gsap', 'three']);
   assert.ok(d.achados.filter((a) => a.severidade >= 2).length <= 3);
+});
+
+test('página de leitura com pouca cor: o achado de identidade pede superfícies alternadas por seção', () => {
+  const telaLeitura = (largura) => ({ largura, metricas: { ...telaFraca(largura).metricas, alturaPagina: 9000, composicao: { palavras: 3000, secoes: 12, titulos: 12, titulosLongos: 0, paragrafos: 40, justificados: 40, midiaVisivel: 2 } } });
+  const leitura = { ...capturaFraca, paginas: [{ ...capturaFraca.paginas[0], telas: [telaLeitura(1440), telaLeitura(390)] }] };
+  const d = diagnoseSite(leitura);
+  const cor = d.achados.find((a) => a.area === 'identidade' && /pouca cor viva/.test(a.gap));
+  assert.ok(cor, 'achado de cor na página de leitura');
+  assert.match(cor.recomendacao, /superfícies alternadas por seção/);
+  assert.ok(cor.funcoes.includes('sectionSurfaces') && cor.funcoes.includes('vividPalette'));
+  assert.ok(planEvolution(d, { semente: 1 }).waves[0].decisoes.some((x) => x.funcao === 'sectionSurfaces'), 'a wave 1 traz a decisão das superfícies');
+  const heroi = diagnoseSite(capturaFraca).achados.find((a) => a.area === 'identidade' && /pouca cor viva/.test(a.gap));
+  assert.ok(heroi && !heroi.funcoes.includes('sectionSurfaces'), 'peça de herói segue com acentos em 25% da área');
 });
 
 test('perfil do site decide o foco da terceira wave', () => {

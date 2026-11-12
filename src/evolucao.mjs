@@ -64,10 +64,14 @@ export function diagnoseSite(captura) {
   const achados = [];
   const notas = {};
 
-  // 1. Identity and color
+  // 1. Identity and color. On a reading page the accents alone (titles, chips, borders over a continuous
+  // white page) leave the axis at 0.25 to 0.30, so the color has to come from the section surfaces.
   const cor = eixo('cor');
+  const leitura = telas.some((t) => t.perfil === 'leitura');
   notas.identidade = limitar(cor * 80 + (qualquer((i) => i.cssModerno.oklch) ? 10 : 0) + (qualquer((i) => i.cssModerno.colorMix) ? 10 : 0));
-  if (cor < 0.5) achados.push(achado('identidade', 3, `pouca cor viva na tela (eixo ${cor.toFixed(2)} de 1)`, 'paleta no limite do gamut em oklch, acentos em 25% da área visível, gradiente em malha no herói', ['vividPalette', 'designTokensToTheme']));
+  if (cor < 0.5) achados.push(leitura
+    ? achado('identidade', 3, `pouca cor viva na tela (eixo ${cor.toFixed(2)} de 1)`, 'superfícies alternadas por seção com sectionSurfaces (base, tingida pela marca em 6 a 12%, invertida a cada 3 ou 4 seções e uma malha no herói), sobre a paleta no limite do gamut em oklch; acento só em título e chip não sai de 0,30', ['sectionSurfaces', 'vividPalette', 'designTokensToTheme'])
+    : achado('identidade', 3, `pouca cor viva na tela (eixo ${cor.toFixed(2)} de 1)`, 'paleta no limite do gamut em oklch, acentos em 25% da área visível, gradiente em malha no herói', ['vividPalette', 'designTokensToTheme']));
   if (!qualquer((i) => i.cssModerno.oklch)) achados.push(achado('identidade', 2, 'cores fora de oklch', 'tokens de cor em oklch com display-p3 e color-mix para variações', ['vividPalette', 'designTokensToTheme']));
 
   // 2. Typography. A reading page (long text, many sections) is judged by the references' range
@@ -75,7 +79,6 @@ export function diagnoseSite(captura) {
   const h1 = media(ins.map((i) => i.tipografia.h1Px ?? 0));
   const familias = [...new Set(ins.flatMap((i) => i.tipografia.familias))];
   const comps = telas.map((t) => t.metricas.composicao).filter(Boolean);
-  const leitura = telas.some((t) => t.perfil === 'leitura');
   const soSistema = comps.length ? comps.every((c) => c.fonteDeSistema) : familias.length > 0 && familias.every((f) => FONTES_DE_SISTEMA.test(f) || /mono/i.test(f));
   const titulosLongos = comps.length ? media(comps.map((c) => (c.titulos ? c.titulosLongos / c.titulos : 0))) : 0;
   const justificados = comps.length ? media(comps.map((c) => (c.paragrafos ? c.justificados / c.paragrafos : 0))) : 0;

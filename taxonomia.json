@@ -177,6 +177,9 @@
         "variaveis css",
         "contraste",
         "modo escuro",
+        "superficie",
+        "fundo por secao",
+        "secao invertida",
         "assinatura",
         "vanguarda",
         "letreiro",
@@ -190,6 +193,7 @@
       "modulos": [
         "fundamentos/cor.mjs",
         "fundamentos/paleta.mjs",
+        "fundamentos/superficies.mjs",
         "fundamentos/tipografia.mjs",
         "fundamentos/tokens.mjs",
         "fundamentos/movimento.mjs",
@@ -203,6 +207,10 @@
           "decisao": "Gerar a paleta no limite do gamut, com harmonia, malha de gradiente e brilho",
           "funcao": "vividPalette",
           "cli": "vibrante --matiz <h> --esquema neon --vars"
+        },
+        {
+          "decisao": "Dar cor à página de leitura por superfícies alternadas por seção: base, tingida, invertida e uma malha no herói",
+          "funcao": "sectionSurfaces"
         },
         {
           "decisao": "Gerar a escala display pelo tipo: herói de 120 a 168 px numa peça de uma linha; página de leitura com título de 48 a 96 px e seções até 48 px, pela coluna",
