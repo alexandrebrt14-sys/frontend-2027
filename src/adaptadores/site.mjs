@@ -3,7 +3,7 @@
 // stack, structure, data, motion, modern CSS and speed. The result feeds src/diagnostico.mjs.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { loadPlaywright, MEDIR } from './navegador.mjs';
+import { loadPlaywright, MEDIR, aguardarAssentar } from './navegador.mjs';
 
 // Runs inside the page: what the site is made of.
 export const INSPECIONAR = () => {
@@ -316,6 +316,9 @@ export async function captureSite(url, { maxPaginas = 5, larguras = [390, 1440],
           tela.rolagem = await scrollToEnd(pagina, { tetoMs: tetoRolagemMs }).catch(() => null);
           if (largura === maior) registro.rolagem = tela.rolagem;
         }
+        // Measure first (see captureAndMeasure): the full-page capture stretches the viewport and fires every observer.
+        await aguardarAssentar(pagina);
+        tela.metricas = await pagina.evaluate(MEDIR).catch(() => ({ largura }));
         const captura = join(pasta, `${nome}-${largura}.png`);
         // Scroll-driven reveals (animation-timeline: view()) keep everything below the fold at opacity 0
         // while the page sits at the top, so a full-page capture would show blank blocks where the cards
@@ -326,7 +329,6 @@ export async function captureSite(url, { maxPaginas = 5, larguras = [390, 1440],
         await pagina.screenshot({ path: captura, fullPage: largura >= 1000 }).catch(() => {});
         if (congelar) await congelar.evaluate((el) => el.remove()).catch(() => {});
         tela.captura = captura;
-        tela.metricas = await pagina.evaluate(MEDIR).catch(() => ({ largura }));
         registro.telas.push(tela);
         if (largura === maior) {
           registro.inspecao = await pagina.evaluate(INSPECIONAR).catch(() => null);

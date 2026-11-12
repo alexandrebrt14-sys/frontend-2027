@@ -295,6 +295,20 @@ export const MEDIR = async ({ semFps = false } = {}) => {
 };
 
 // Captures and measures a page (file path or URL) at each width. Returns [{ largura, captura, metricas }].
+// Waits until the page stops mounting UI: no DOM mutation for `quietoMs` (default 500 ms), capped at
+// `tetoMs` (3 s), then two animation frames. Scripts that build the hero scene, split titles into lines
+// or mark the current chapter after load finish before the measurement.
+export async function aguardarAssentar(pagina, { quietoMs = 500, tetoMs = 3000 } = {}) {
+  await pagina.evaluate(({ quietoMs, tetoMs }) => new Promise((ok) => {
+    let timer = null;
+    const fim = () => { obs.disconnect(); clearTimeout(teto); requestAnimationFrame(() => requestAnimationFrame(ok)); };
+    const obs = new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(fim, quietoMs); });
+    obs.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
+    timer = setTimeout(fim, quietoMs);
+    const teto = setTimeout(fim, tetoMs);
+  }), { quietoMs, tetoMs }).catch(() => {});
+}
+
 export async function captureAndMeasure(alvo, { larguras = [390, 1440], pasta = 'saida/capturas', env = process.env } = {}) {
   const { chromium } = await loadPlaywright(env);
   const url = /^https?:\/\//.test(alvo) ? alvo : pathToFileURL(resolve(alvo)).href;
@@ -305,13 +319,22 @@ export async function captureAndMeasure(alvo, { larguras = [390, 1440], pasta = 
   try {
     for (const largura of larguras) {
       const pagina = await navegador.newPage({ viewport: { width: largura, height: largura < 600 ? 844 : 900 }, deviceScaleFactor: 1 });
+      // Resources that failed while loading make the measurement unreliable (a local test server that
+      // resets connections, a CDN hiccup): they are reported next to the metrics, never silently scored.
+      const falhas = [];
+      pagina.on('requestfailed', (r) => falhas.push(`${r.url()} (${r.failure()?.errorText ?? 'falhou'})`));
+      pagina.on('response', (r) => { if (r.status() >= 400) falhas.push(`${r.url()} (${r.status()})`); });
       await pagina.goto(url, { waitUntil: 'networkidle' });
       await pagina.evaluate(() => document.fonts && document.fonts.ready);
       await pagina.waitForTimeout(700);
       const captura = join(pasta, `${basename(alvo).replace(/\W+/g, '-').replace(/-html$/, '')}-${largura}.png`);
-      await pagina.screenshot({ path: captura, fullPage: true });
+      // Measure before the full-page capture: to shoot the whole page the browser stretches the viewport
+      // to the full height, which fires every observer (scroll-spy, hero scene, reveals) and leaves the
+      // page in a state no visitor sees. Two frames first, so scripts that run on load have settled.
+      await aguardarAssentar(pagina);
       const metricas = await pagina.evaluate(MEDIR);
-      resultado.push({ largura, captura, metricas });
+      await pagina.screenshot({ path: captura, fullPage: true });
+      resultado.push({ largura, captura, metricas, recursosFalhos: [...new Set(falhas)] });
       await pagina.close();
     }
   } finally {
