@@ -36,8 +36,8 @@ test('catálogo traz os 146 recursos do curso com nível', () => {
 
 test('orientações dos cursos estão completas', () => {
   const guias = listar('orientacoes').filter((f) => f.endsWith('.md'));
-  assert.ok(guias.length >= 22);
-  for (const g of guias) assert.match(ler(`orientacoes/${g}`), /^# .+\s{1,6}Fonte: curso (Frontends com Vibecoding|Claude Sheets, Whiteboards e Data|Vídeo com IA)/, g);
+  assert.ok(guias.length >= 25);
+  for (const g of guias) assert.match(ler(`orientacoes/${g}`), /^# .+\s{1,6}Fonte: curso (Frontends com Vibecoding|Claude Sheets, Whiteboards e Data|Vídeo com IA|Astra Profundo)/, g);
 });
 
 // Mission guard (MISSAO.md): no prompt, category, skill or pipeline rule may require accessibility

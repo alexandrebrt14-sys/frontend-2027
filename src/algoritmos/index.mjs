@@ -15,3 +15,4 @@ export * from './cena.mjs';
 export * from './formatos-visuais.mjs';
 export * from './planilha-quadro.mjs';
 export * from './video.mjs';
+export * from './direcao-iterativa.mjs';
