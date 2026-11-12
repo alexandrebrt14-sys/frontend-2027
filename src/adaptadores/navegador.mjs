@@ -177,6 +177,8 @@ export const MEDIR = async ({ semFps = false } = {}) => {
   const vgUltima = vgSecoes[vgSecoes.length - 1];
   const vgLuz = (el) => lum(fundoDe(el));
   const tecnicas = {
+    // A canvas scene behind the hero (2D or WebGL) also counts as the signature scene.
+    cenaHeroi: canvas.some((c) => { const r = c.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0 && r.width * r.height >= innerWidth * innerHeight * 0.2 && !!c.closest('header, [class*="hero" i], [class*="heroi" i]'); }),
     cenaFixa: canvas.some((c) => { try { return c.getContext('2d') === null && vgPreso(c); } catch { return false; } }),
     rive: !!window.rive || /rive/i.test(vgScripts) || !!document.querySelector('[data-rive], rive-player, canvas[class*="rive" i]'),
     videos: [...document.querySelectorAll('video')].filter((v) => v.getBoundingClientRect().width >= 200).length,

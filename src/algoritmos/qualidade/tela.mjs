@@ -4,6 +4,7 @@
 import { hexToOklab } from '../fundamentos/cor.mjs';
 import { FAIXAS } from './referencias.mjs';
 import { scoreVisualCoverage } from '../dados/visuais.mjs';
+import { scoreNavigation } from '../layout/navegabilidade.mjs';
 import { techniquesOnScreen, compareTechniques } from '../fundamentos/assinatura.mjs';
 
 const rgbParaHex = (rgb) => {
@@ -108,6 +109,8 @@ export function auditRenderedExuberance(m, { alvo = 60, perfil = pageProfile(m),
   const escala = leitura ? Math.min(1, maior / alvoTitulo) * (maior > 110 ? 0.5 : 1) : Math.min(1, Math.max(maior / alvoTitulo, razaoEscala / 8));
   const composicao = scoreComposition(m, { perfil, faixas });
   const assinatura = scoreSignature(m, { perfil });
+  // Navigation, menus and buttons (layout/navegabilidade.mjs), measured by MEDIR in `navegacao`.
+  const navegacao = m.navegacao ? scoreNavigation(m.navegacao, { perfil: leitura ? 'leitura' : 'landing', largura: m.largura }) : null;
 
   const eixos = {
     cor: Math.min(1, matizesVivos / 3 * 0.6 + Math.min(1, areaViva / (leitura ? 0.12 : 0.25)) * 0.4),
@@ -118,12 +121,13 @@ export function auditRenderedExuberance(m, { alvo = 60, perfil = pageProfile(m),
     'render-rico': Math.min(1, ((m.canvas ?? 0) + 2 * (m.webgl ?? 0)) / 2),
     composicao: composicao.pontos,
     ...(assinatura.medido ? { assinatura: assinatura.pontos } : {}),
+    ...(navegacao?.medido ? { navegacao: navegacao.pontos } : {}),
   };
   // The signature axis only enters when the capture measured the techniques; the other weights sum
   // 100, so a capture without that block scores exactly as before.
   const PESOS = leitura
-    ? { cor: 12, escala: 10, profundidade: 8, movimento: 10, densidade: 2, 'render-rico': 2, composicao: 56, assinatura: 6 }
-    : { cor: 18, escala: 14, profundidade: 12, movimento: 14, densidade: 8, 'render-rico': 8, composicao: 26, assinatura: 12 };
+    ? { cor: 12, escala: 10, profundidade: 8, movimento: 10, densidade: 2, 'render-rico': 2, composicao: 56, assinatura: 6, navegacao: 8 }
+    : { cor: 18, escala: 14, profundidade: 12, movimento: 14, densidade: 8, 'render-rico': 8, composicao: 26, assinatura: 12, navegacao: 8 };
   const somaPesos = Object.keys(eixos).reduce((s, k) => s + PESOS[k], 0);
   let pontuacao = (Object.entries(eixos).reduce((s, [k, v]) => s + v * PESOS[k], 0) / somaPesos) * 100;
 
@@ -145,6 +149,7 @@ export function auditRenderedExuberance(m, { alvo = 60, perfil = pageProfile(m),
     movimento: 'nada se move na tela: assinatura com mola, revelação por rolagem ou View Transitions',
     densidade: 'poucos números visíveis: KPI com denominador e sparkline',
     'render-rico': 'nenhum canvas ou WebGL: um gráfico em canvas ou uma cena leve dá profundidade técnica',
+    navegacao: `navegação, menus e botões abaixo do esperado: ${(navegacao?.problemas ?? []).slice(0, 2).join('; ') || 'faltam ' + (navegacao?.faltam ?? []).slice(0, 3).map((f) => f.nome).join(', ')} (navigationPlan, rodada a rodada)`,
     composicao: 'a composição falha antes da cor: resolva os problemas listados (sobreposição, títulos longos, parágrafo sem justificar, fonte de sistema, página-muro) e meça de novo',
     assinatura: assinatura.assinaturas.length
       ? 'assinatura sem apoio: duas a quatro técnicas das referências de vanguarda (fonte variável em movimento, transição de página, letreiro, máscaras), por signaturePlan'
@@ -152,7 +157,7 @@ export function auditRenderedExuberance(m, { alvo = 60, perfil = pageProfile(m),
   };
   const sugestoes = Object.entries(eixos).filter(([, v]) => v < 0.5).sort((a, b) => a[1] - b[1]).map(([k]) => SUGESTOES[k]);
   const nivel = pontuacao >= 80 ? 'exuberante' : pontuacao >= alvo ? 'potente' : pontuacao >= 35 ? 'morno' : 'tímido';
-  return { largura: m.largura, perfil, pontuacao, nivel, eixos: Object.fromEntries(Object.entries(eixos).map(([k, v]) => [k, Number(v.toFixed(2))])), problemas, avisos, sugestoes, assinatura: assinatura.medido ? { medido: true, presentes: assinatura.presentes, assinaturas: assinatura.assinaturas, apoios: assinatura.apoios, faltam: assinatura.faltam } : { medido: false } };
+  return { largura: m.largura, perfil, pontuacao, nivel, eixos: Object.fromEntries(Object.entries(eixos).map(([k, v]) => [k, Number(v.toFixed(2))])), problemas, avisos, sugestoes, assinatura: assinatura.medido ? { medido: true, presentes: assinatura.presentes, assinaturas: assinatura.assinaturas, apoios: assinatura.apoios, faltam: assinatura.faltam } : { medido: false }, navegacao: navegacao?.medido ? { medido: true, pontos: navegacao.pontos, presentes: navegacao.presentes, faltam: navegacao.faltam, problemas: navegacao.problemas } : { medido: false } };
 }
 
 // Interactive states (src/adaptadores/site.mjs, captureStates): each entry is

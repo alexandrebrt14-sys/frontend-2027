@@ -67,6 +67,7 @@ test('na tela: os sinais de MEDIR viram técnicas e a comparação lista o que f
   assert.equal(c.ausentes[0].id, 'texto-dividido');
   assert.ok(c.ausentes.every((a) => a.id !== 'atalhos-de-teclado'), 'atalhos não cabem em landing');
   assert.deepEqual(techniquesOnScreen(null), []);
+  assert.ok(techniquesOnScreen({ cenaHeroi: true }, { perfil: 'landing' }).includes('cena-webgl-fixa'), 'canvas no herói conta como cena');
   assert.ok(!techniquesOnScreen({}, { maiorFontePx: 90, perfil: 'leitura' }).includes('tipografia-brutal'), 'em leitura, título grande não é técnica');
 });
 
