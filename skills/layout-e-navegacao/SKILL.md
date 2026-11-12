@@ -5,7 +5,7 @@ description: Domínio layout do frontend-2027. Organiza páginas e componentes c
 
 # Layout e navegação
 
-Domínio `layout`. Módulos: `src/algoritmos/layout/bento.mjs` e `navegacao.mjs`.
+Domínio `layout`. Módulos: `src/algoritmos/layout/bento.mjs`, `navegacao.mjs` e `navegabilidade.mjs`.
 
 ## Sequência
 
@@ -15,20 +15,21 @@ Domínio `layout`. Módulos: `src/algoritmos/layout/bento.mjs` e `navegacao.mjs`
    - mega menu acima de uma dúzia de destinos, com atraso de 300 a 500 ms (`MEGA_MENU_ATRASO_MS`);
    - mega menu com paleta acima de 50 páginas;
    - barra inferior com 3 a 5 seções no celular.
-2. **Grade:**
+2. **Navegabilidade incremental** (`navegabilidade.mjs`): `scoreNavigation(m.navegacao, { perfil, largura })` pontua de 0 a 1 e lista o que falta por peso; `navigationPlan({ perfil, presentes, faltam, destinos, ousadia, rodada })` mantém o que existe e acrescenta 3, 4 ou 5 itens por rodada, com CSS moderno e reserva em `@supports`. Botões e menus pelas receitas `BOTAO_MODERNO` e `MENU_MODERNO` (guia 46).
+3. **Grade:**
    - painel com prioridade no topo esquerdo: `bentoLayout`, em 12 colunas a partir de 1.280 px, com o CSS de `bentoCss` (`node src/cli.mjs painel itens.json`);
    - cartões dentro de um bloco: `containerBento`, com 6 colunas, cartão de 2 e destaque de 4; até 640 px do contêiner são 2 colunas, e até 400 px, 1 coluna.
-3. **Busca e estado:**
+4. **Busca e estado:**
    - paleta de comandos (`commandSearch`), com nota de prefixo, trecho e subsequência, sem acento, até 14 resultados;
    - estado na URL validado (`validateUrlState`), corrigido com `replaceState`;
    - lote por carga (`batchSize`): 100 a 150 em catálogo visual e 15 a 30 no celular.
-4. **Leitura longa:**
+5. **Leitura longa:**
    - tempo de leitura (`readingMinutes`) em palavras divididas por 200;
    - sumário com scroll-spy (`scrollSpyPick`, limiares em `LIMIARES_SCROLL_SPY`), só com 2 ou mais títulos (`readingMapEnabled`);
    - resumo só em seção com mais de 600 palavras (`RESUMO_ACIMA_DE_PALAVRAS`).
 
    Tabela longa é decisão do domínio `dados` (`tableStrategy`), que vira cartões abaixo de 600 px.
-5. **Tour** (`tourCheck`): até 3 passos e menos de 30 s. Com 3 passos, 73% concluem; com 4, só 38%.
+6. **Tour** (`tourCheck`): até 3 passos e menos de 30 s. Com 3 passos, 73% concluem; com 4, só 38%.
 
 ## Regras de página
 
