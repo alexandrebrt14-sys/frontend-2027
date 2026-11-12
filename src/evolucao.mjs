@@ -80,11 +80,12 @@ export function diagnoseSite(captura) {
   const titulosLongos = comps.length ? media(comps.map((c) => (c.titulos ? c.titulosLongos / c.titulos : 0))) : 0;
   const justificados = comps.length ? media(comps.map((c) => (c.paragrafos ? c.justificados / c.paragrafos : 0))) : 0;
   const h1Ok = leitura ? h1 >= 34 && h1 <= 96 : h1 >= 96;
-  notas.tipografia = limitar((leitura ? (h1Ok ? 1 : 0.4) : Math.min(1, h1 / 120)) * 50 + eixo('escala') * 20 + (soSistema ? 0 : 15) + (1 - titulosLongos) * 10 + (1 - justificados) * 5);
+  notas.tipografia = limitar((leitura ? (h1Ok ? 1 : 0.4) : Math.min(1, h1 / 120)) * 50 + eixo('escala') * 20 + (soSistema ? 0 : 15) + (1 - titulosLongos) * 10 + justificados * 5);
   if (!leitura && h1 < 96) achados.push(achado('tipografia', h1 < 60 ? 3 : 2, `título principal de ${Math.round(h1)} px`, 'escala display com herói de 120 a 168 px no desktop e tracking negativo', ['displayScale', 'textFitHero']));
   if (leitura && !h1Ok) achados.push(achado('tipografia', 3, `título principal de ${Math.round(h1)} px numa página de leitura`, 'escala display de tipo leitura: título entre 48 e 96 px, demais passos até 48 px (faixa das referências: 34 a 64 px)', ['displayScale']));
   if (titulosLongos > 0.25) achados.push(achado('tipografia', 3, `${Math.round(titulosLongos * 100)}% dos títulos passam de 2 linhas`, 'título dimensionado pela coluna (displayScale com coluna e tipo leitura) e frases de até 8 palavras', ['displayScale', 'headlineVariants']));
-  if (justificados > 0.3) achados.push(achado('tipografia', 2, `${Math.round(justificados * 100)}% dos parágrafos justificados ou hifenizados`, 'texto alinhado à esquerda, sem hifenização automática, medida de 60 a 75 caracteres', ['displayScale'], 1));
+  // Owner's rule (12/11/2026): improved pages justify every paragraph for a regular reading rhythm.
+  if (comps.some((c) => (c.paragrafos ?? 0) >= 3) && justificados < 0.7) achados.push(achado('tipografia', 2, `${Math.round((1 - justificados) * 100)}% dos parágrafos sem justificar`, 'parágrafos com text-align: justify, hyphens: auto e lang no html, medida de 60 a 75 caracteres: leitura regular (regra do dono)', ['displayScale'], 1));
   if (soSistema) achados.push(achado('tipografia', 3, `só fontes de sistema (${(comps[0]?.familiaTitulo ?? familias[0] ?? 'sistema')})`, 'fonte de marca para títulos e texto, variável, carregada do projeto (fontPairing)', ['fontPairing', 'displayScale']));
   if (!qualquer((i) => i.cssModerno.textWrap)) achados.push(achado('tipografia', 1, 'títulos sem text-wrap balance', 'text-wrap: balance nos títulos e pretty nos parágrafos', ['progressiveCss'], 1));
 

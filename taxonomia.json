@@ -1058,7 +1058,7 @@
           "cli": "evoluir <url>"
         },
         {
-          "decisao": "Medir a composição da tela antes da cor: sobreposição, título com mais de duas linhas, justificado, fonte de sistema, texto cortado, página-muro e mídia na tela",
+          "decisao": "Medir a composição da tela antes da cor: sobreposição, título com mais de duas linhas, parágrafo sem justificar, fonte de sistema, texto cortado, página-muro e mídia na tela",
           "funcao": "scoreComposition"
         },
         {

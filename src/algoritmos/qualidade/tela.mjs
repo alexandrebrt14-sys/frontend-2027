@@ -40,9 +40,10 @@ export function scoreComposition(m, { perfil = pageProfile(m), faixas = FAIXAS }
   if (c.sobrepostos > 0) pena(Math.min(0.35, 0.15 + c.sobrepostos * 0.02), `${c.sobrepostos} par(es) de elementos sobrepostos: grade quebrada ou grid-area sem casar com o CSS gerado (bentoHtml garante o contrato)`);
   const razaoLongos = c.titulos ? c.titulosLongos / c.titulos : 0;
   if (razaoLongos > 0.25) pena(Math.min(0.25, razaoLongos * 0.3), `${c.titulosLongos} de ${c.titulos} títulos passam de 2 linhas: título grande demais para a coluna (displayScale pela coluna, tipo leitura)`);
-  const razaoJust = c.paragrafos ? c.justificados / c.paragrafos : 0;
-  if (razaoJust > 0.3) pena(0.1, `${c.justificados} de ${c.paragrafos} parágrafos justificados: as referências alinham à esquerda ou ao centro, nunca justificam`);
-  if (c.paragrafos && c.hifenizados / c.paragrafos > 0.3) pena(0.05, `${c.hifenizados} parágrafos com hifenização automática: palavras quebradas no fim da linha`);
+  // Owner's rule (12/11/2026): every improved page justifies its paragraphs, so reading keeps a
+  // regular rhythm. The penalty falls on paragraphs left ragged; hyphenation goes with justify.
+  const razaoJust = c.paragrafos ? c.justificados / c.paragrafos : 1;
+  if (c.paragrafos >= 3 && razaoJust < 0.7) pena(0.1, `${c.paragrafos - c.justificados} de ${c.paragrafos} parágrafos sem justificar: text-align: justify com hyphens: auto e lang no html, para leitura regular (regra do dono)`);
   if (c.fonteDeSistema) pena(0.15, `só fonte de sistema na tela (${c.familiaTitulo ?? c.familiaTexto}): fonte de marca para títulos e texto (fontPairing)`);
   if (c.textoCortado > 0) pena(Math.min(0.1, c.textoCortado * 0.03), `${c.textoCortado} bloco(s) de texto cortados por overflow`);
   if (c.blocosRolando > 3) pena(0.05, `${c.blocosRolando} blocos rolando na horizontal: código e tabelas largos demais para a coluna`);
@@ -125,7 +126,7 @@ export function auditRenderedExuberance(m, { alvo = 60, perfil = pageProfile(m),
     movimento: 'nada se move na tela: assinatura com mola, revelação por rolagem ou View Transitions',
     densidade: 'poucos números visíveis: KPI com denominador e sparkline',
     'render-rico': 'nenhum canvas ou WebGL: um gráfico em canvas ou uma cena leve dá profundidade técnica',
-    composicao: 'a composição falha antes da cor: resolva os problemas listados (sobreposição, títulos longos, justificado, fonte de sistema, página-muro) e meça de novo',
+    composicao: 'a composição falha antes da cor: resolva os problemas listados (sobreposição, títulos longos, parágrafo sem justificar, fonte de sistema, página-muro) e meça de novo',
     assinatura: assinatura.assinaturas.length
       ? 'assinatura sem apoio: duas a quatro técnicas das referências de vanguarda (fonte variável em movimento, transição de página, letreiro, máscaras), por signaturePlan'
       : `sem assinatura de movimento na tela; as referências de vanguarda usam ${assinatura.faltam.map((f) => `${f.nome} (${f.usoNasReferencias} refs)`).join(', ') || 'cena fixa, Rive, vídeo ou narrativa fixa'}: signaturePlan escolhe uma pelo perfil e pela ousadia`,

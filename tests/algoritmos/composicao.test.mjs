@@ -8,7 +8,7 @@ import { displayScale, fontPairing, FONTES_DISPLAY } from '../../src/algoritmos/
 import { bentoLayout, bentoCss, bentoHtml } from '../../src/algoritmos/layout/bento.mjs';
 
 const cores = [{ cor: 'rgb(255,0,128)', area: 40 }, { cor: 'rgb(0,200,255)', area: 30 }, { cor: 'rgb(255,200,0)', area: 20 }, { cor: 'rgb(10,10,20)', area: 60 }];
-const limpa = { sobrepostos: 0, titulos: 12, titulosLongos: 1, paragrafos: 40, justificados: 0, hifenizados: 0, medidaMedianaPx: 620, paragrafoPx: 17, fonteDeSistema: false, familiaTitulo: 'Newsreader Variable', familiaTexto: 'Inter Variable', textoCortado: 0, blocosRolando: 1, secoes: 10, palavras: 3200, midiaVisivel: 6, contrasteBaixo: 0 };
+const limpa = { sobrepostos: 0, titulos: 12, titulosLongos: 1, paragrafos: 40, justificados: 40, hifenizados: 40, medidaMedianaPx: 620, paragrafoPx: 17, fonteDeSistema: false, familiaTitulo: 'Newsreader Variable', familiaTexto: 'Inter Variable', textoCortado: 0, blocosRolando: 1, secoes: 10, palavras: 3200, midiaVisivel: 6, contrasteBaixo: 0 };
 // The published page of 12/11/2026, as the capture saw it.
 const muro = { sobrepostos: 28, titulos: 24, titulosLongos: 24, paragrafos: 104, justificados: 104, hifenizados: 104, medidaMedianaPx: 699, paragrafoPx: 18, fonteDeSistema: true, familiaTitulo: 'Segoe UI', familiaTexto: 'Segoe UI', textoCortado: 1, blocosRolando: 5, secoes: 24, palavras: 10236, midiaVisivel: 0, contrasteBaixo: 2 };
 const base = { largura: 1440, cores, fontesPx: [14, 76, 151], sombras: 6, vidros: 2, transform3d: 1, animacoes: 5, scrollTimeline: true, canvas: 1, webgl: 0, numerosVisiveis: 40, fps: 60 };
@@ -39,7 +39,8 @@ test('composição limpa vale quase 1; a página-muro de 12/11 cai para menos de
   assert.equal(ok.problemas.length, 0);
   const ruim = scoreComposition({ composicao: muro, alturaPagina: 60224 });
   assert.ok(ruim.pontos < 0.2, String(ruim.pontos));
-  for (const trecho of ['sobrepostos', 'passam de 2 linhas', 'justificados', 'fonte de sistema', 'mil px', 'seções', 'nenhuma imagem']) assert.ok(ruim.problemas.some((p) => p.includes(trecho)), trecho);
+  assert.ok(scoreComposition({ composicao: { ...limpa, justificados: 0 }, alturaPagina: 9000 }).problemas.some((p) => p.includes('sem justificar')), 'parágrafo sem justificar é problema (regra do dono)');
+  for (const trecho of ['sobrepostos', 'passam de 2 linhas', 'fonte de sistema', 'mil px', 'seções', 'nenhuma imagem']) assert.ok(ruim.problemas.some((p) => p.includes(trecho)), trecho);
   assert.equal(scoreComposition({}).medido, false);
 });
 

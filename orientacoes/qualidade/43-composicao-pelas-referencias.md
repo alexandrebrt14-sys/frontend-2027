@@ -12,7 +12,7 @@ A régua deixa de ser "maior e mais colorido" e passa a ser "dentro da faixa do 
 1. Meça a tela no host de verdade (bundle, especificidade e tema do portal), não com CSS solto: o `tela` recebe a URL servida ou a prévia.
 2. Título pela coluna: `displayScale({ tipo: 'leitura', coluna })` em página de leitura; `tipo: 'heroi'` só para uma linha de até três palavras.
 3. Nenhum título passa de duas linhas. Se passa, encurte a frase ou desça um passo da escala.
-4. Parágrafo alinhado à esquerda (ou ao centro no herói), sem `hyphens: auto`, medida de 60 a 75 caracteres (387 a 700 px nas referências), corpo de 14 a 21 px.
+4. Parágrafo justificado (`text-align: justify`) com `hyphens: auto` e `lang` no html, medida de 60 a 75 caracteres (387 a 700 px nas referências), corpo de 14 a 21 px. Regra do dono (12/11/2026): toda página aprimorada justifica o texto corrido para leitura regular; as referências alinham à esquerda ou ao centro, e nisso o repositório não as segue.
 5. Fonte de marca sempre: uma display e uma de texto (`fontPairing`), carregadas do projeto; só fonte de sistema é lacuna de severidade 3.
 6. Grade pelo contrato: a marcação usa os ganchos que o CSS gerado espera (`bentoHtml` para o `bentoCss`); sobreposição entre irmãos é lacuna de severidade 3.
 7. Comprimento pelas referências: 5 a 15 seções e 3 a 14 mil px. Página de leitura pode ir até 21 mil; acima disso é muro.
@@ -26,7 +26,7 @@ A régua deixa de ser "maior e mais colorido" e passa a ser "dentro da faixa do 
 |---|---|---|---|
 | Título principal | 34 a 64 px | 151 px | fora |
 | Títulos de seção (mediana) | 28 a 48 px | 76 px, 3 a 4 linhas | fora |
-| Parágrafo | 14 a 21 px, 387 a 700 px de medida, esquerda ou centro | 18 px, 699 px, justificado com hífens | medida ok, alinhamento fora |
+| Parágrafo | 14 a 21 px, 387 a 700 px de medida; justificado com hífens (regra do dono) | 18 px, 699 px, justificado com hífens | medida e alinhamento ok |
 | Altura da página | 3.227 a 14.439 px | 60.224 px | fora |
 | Seções | 5 a 15 | 24 | fora |
 | Tabelas | 0 | 20 | fora |
@@ -45,7 +45,7 @@ Pesos de `auditRenderedExuberance` por perfil:
 | render-rico | 2 | 8 |
 | composição | 56 | 26 |
 
-Penalidades de `scoreComposition` (somadas e subtraídas de 1): sobreposição 0,15 mais 0,02 por par (teto 0,35); títulos longos até 0,25; justificado 0,10; hifenizado 0,05; fonte de sistema 0,15; texto cortado até 0,10; blocos rolando 0,05; página-muro 0,05 mais altura por 100 mil (teto 0,20); seções acima da faixa 0,08; parágrafo fora da faixa 0,05; medida longa 0,05; sem mídia 0,10; contraste baixo 0,08.
+Penalidades de `scoreComposition` (somadas e subtraídas de 1): sobreposição 0,15 mais 0,02 por par (teto 0,35); títulos longos até 0,25; parágrafo sem justificar 0,10; fonte de sistema 0,15; texto cortado até 0,10; blocos rolando 0,05; página-muro 0,05 mais altura por 100 mil (teto 0,20); seções acima da faixa 0,08; parágrafo fora da faixa 0,05; medida longa 0,05; sem mídia 0,10; contraste baixo 0,08.
 
 ## Receitas
 
@@ -56,7 +56,7 @@ Penalidades de `scoreComposition` (somadas e subtraídas de 1): sobreposição 0
 
 ## Prompts prontos
 
-- "Esta é uma página de leitura: título de 64 px, seções de 40 px, parágrafo de 17 px alinhado à esquerda, 68 caracteres por linha, fonte display e fonte de texto do projeto; nenhum título passa de duas linhas."
+- "Esta é uma página de leitura: título de 64 px, seções de 40 px, parágrafo de 17 px justificado com hifenização, 68 caracteres por linha, fonte display e fonte de texto do projeto; nenhum título passa de duas linhas."
 - "Corte a página para no máximo 12 seções e 14 mil px: cada tabela vira cartões ou um link; uma peça visual por grupo."
 - "Antes de abrir o PR, capture topo, meio e fim em 1440 e 390 px no host real e leia as capturas."
 
@@ -64,7 +64,7 @@ Penalidades de `scoreComposition` (somadas e subtraídas de 1): sobreposição 0
 
 - Escala de herói (120 a 168 px) em página de texto.
 - `grid-area` escrito à mão sobre um CSS gerado que espera `data-id`.
-- Justificar porque o host justifica: a página sobrescreve com especificidade maior.
+- Deixar o parágrafo sem justificar porque o host alinha à esquerda: a página sobrescreve com especificidade maior.
 - Testar com CSS solto e publicar com bundle.
 - Vinte tabelas para mostrar um catálogo: lista curta e link.
 - Confiar na nota sem olhar a captura.

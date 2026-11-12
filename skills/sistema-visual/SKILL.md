@@ -63,7 +63,7 @@ Os tokens de tom valem para o texto: um verbo por rótulo, uma exclamação por 
 
 - `displayScale({ tipo: 'leitura', coluna })` para página que se lê: título de 48 a 96 px, seções até 48 px, nenhum título em mais de duas linhas. `tipo: 'heroi'` (120 a 168 px) só para uma linha de até três palavras.
 - `fontPairing({ tom, ousadia, disponiveis })` escolhe display, texto e mono; o que o host já carrega vence. Só fonte de sistema é lacuna de severidade 3; Inter nunca sozinha.
-- Parágrafo à esquerda, sem `hyphens: auto`, 60 a 75 caracteres por linha, 14 a 21 px: faixa das referências (guia 43 de qualidade).
+- Parágrafo sempre justificado (`text-align: justify`) com `hyphens: auto` e `lang="pt-BR"` no html, 60 a 75 caracteres por linha, 14 a 21 px. Regra do dono (12/11/2026): toda página aprimorada justifica o texto corrido para leitura regular; os tamanhos vêm das referências (guia 43 de qualidade).
 
 ## Assinatura de vanguarda
 
