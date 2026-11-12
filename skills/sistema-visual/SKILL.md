@@ -59,6 +59,12 @@ Use as categorias `tokens-tema`, `movimento` e `icones`: `node src/cli.mjs gerar
 
 Os tokens de tom valem para o texto: um verbo por rótulo, uma exclamação por tela no máximo, sem travessão em série nem tríade de slogan. Cada estado (vazio, erro, carregando, sucesso) tem título e apoio no padrão "o que aconteceu + o que fazer", sem culpa (`microcopySet`).
 
+## Tipo pelo uso
+
+- `displayScale({ tipo: 'leitura', coluna })` para página que se lê: título de 48 a 96 px, seções até 48 px, nenhum título em mais de duas linhas. `tipo: 'heroi'` (120 a 168 px) só para uma linha de até três palavras.
+- `fontPairing({ tom, ousadia, disponiveis })` escolhe display, texto e mono; o que o host já carrega vence. Só fonte de sistema é lacuna de severidade 3; Inter nunca sozinha.
+- Parágrafo à esquerda, sem `hyphens: auto`, 60 a 75 caracteres por linha, 14 a 21 px: faixa das referências (guia 43 de qualidade).
+
 ## Profundidade
 
 `orientacoes/fundamentos/README.md`. Os principais são o 03 (tokens e CSS moderno), o 07 (movimento) e o 05 (ícones). Receitas: `receitas/fundamentos/`, com Tailwind, ícones e CSS moderno.

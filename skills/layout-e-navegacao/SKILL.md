@@ -78,6 +78,10 @@ A cor, os estados derivados, o raio e o movimento do botão ficam no domínio `f
 
 Landing page: a ordem das seções, os pontos de CTA, a prova, o formulário, o preço, a camada de gatilhos e a auditoria vêm de `conversao.mjs` (`landingAnatomy`, `heroSpec`, `ctaPlan`, `persuasionLayer`, `formPlan`, `pricingTable`, `geoReadiness`, `conversionAudit`) e do guia 42; o texto vem de `escrita.mjs`. No máximo 2 gatilhos visíveis por tela, cada um com dado real.
 
+## Contrato da grade
+
+O CSS gerado por `bentoCss` espera `data-id` em cada peça: emita a marcação com `bentoHtml`, nunca `grid-area` à mão. Sobreposição entre irmãos é lacuna de severidade 3 na auditoria da tela. Página de leitura cabe em 5 a 15 seções e até 14 mil px (faixa das referências); acima de 21 mil é página-muro.
+
 ## Boa escrita
 
 Rótulo de botão e de menu abre com verbo e objeto, em 2 a 4 palavras ("Reservar aula", não "Clique aqui"). Título de seção que já diz a mensagem do bloco vale mais que "Contexto" (`ctaLabel`, `headlineVariants`).

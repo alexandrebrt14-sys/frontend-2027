@@ -195,9 +195,13 @@
           "cli": "vibrante --matiz <h> --esquema neon --vars"
         },
         {
-          "decisao": "Gerar a escala display com herói de 120 a 168 px e tracking negativo",
+          "decisao": "Gerar a escala display pelo tipo: herói de 120 a 168 px numa peça de uma linha; página de leitura com título de 48 a 96 px e seções até 48 px, pela coluna",
           "funcao": "displayScale",
           "cli": "display --hero 168 --vars"
+        },
+        {
+          "decisao": "Escolher a família display e a de texto pelo tom e pela ousadia, usando o que o projeto já carrega; nunca só fonte de sistema",
+          "funcao": "fontPairing"
         },
         {
           "decisao": "Levar cor, tipografia, raio e espaço para tokens no @theme do Tailwind 4",
@@ -365,6 +369,10 @@
           "decisao": "Montar a grade: bento de 12 colunas para painel, grade pelo contêiner para cartões",
           "funcao": "bentoLayout",
           "cli": "painel itens.json"
+        },
+        {
+          "decisao": "Emitir a marcação do bento pelo contrato do CSS gerado (data-id), nunca grid-area à mão",
+          "funcao": "bentoHtml"
         },
         {
           "decisao": "Definir cada botão: elemento (botão ou link), nível na hierarquia, tamanho, dez estados e rótulo com verbo e objeto",
@@ -985,13 +993,18 @@
         "qualidade",
         "desempenho",
         "lcp",
-        "publicar"
+        "publicar",
+        "referencia de qualidade",
+        "composicao",
+        "pagina-muro",
+        "fonte de marca"
       ],
       "modulos": [
         "qualidade/exuberancia.mjs",
         "qualidade/css.mjs",
         "qualidade/svg.mjs",
-        "qualidade/tela.mjs"
+        "qualidade/tela.mjs",
+        "qualidade/referencias.mjs"
       ],
       "decisoes": [
         {
@@ -1023,6 +1036,14 @@
         {
           "decisao": "Diagnosticar um site pelo link em dez áreas e montar o plano de cinco waves incrementais mais a rodada final",
           "cli": "evoluir <url>"
+        },
+        {
+          "decisao": "Medir a composição da tela antes da cor: sobreposição, título com mais de duas linhas, justificado, fonte de sistema, texto cortado, página-muro e mídia na tela",
+          "funcao": "scoreComposition"
+        },
+        {
+          "decisao": "Comparar a página com as faixas das dez referências (título, seções, parágrafo, altura, tabelas, mídia, fonte)",
+          "funcao": "compareWithReferences"
         }
       ],
       "categorias": [],
@@ -1030,6 +1051,10 @@
       "orientacoes": [
         {
           "arquivo": "orientacoes/qualidade/12-desempenho-publicacao-e-cara-de-ia.md",
+          "papel": "principal"
+        },
+        {
+          "arquivo": "orientacoes/qualidade/43-composicao-pelas-referencias.md",
           "papel": "principal"
         }
       ]

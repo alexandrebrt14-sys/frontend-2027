@@ -60,6 +60,17 @@ export function bentoCss(layout, { seletor = '.painel', alturaLinha = 88, vao = 
   return `${seletor} {\n  display: grid;\n  grid-template-columns: repeat(${layout.colunas}, minmax(0, 1fr));\n  grid-auto-rows: ${alturaLinha}px;\n  gap: ${vao}px;\n}\n${regras.join('\n')}\n`;
 }
 
+// Markup that honors the CSS contract of bentoCss: one child per tile with the data-id the rules
+// target, in reading order (row, then column). `render(item)` returns the inner HTML of each tile.
+// Using this instead of hand-written grid-area names is what keeps the tiles from collapsing onto
+// each other when the names and the CSS drift apart.
+export function bentoHtml(layout, render, { tag = 'ul', classe = 'painel', filho } = {}) {
+  const item = filho ?? (tag === 'ul' || tag === 'ol' ? 'li' : 'div');
+  const ordem = [...layout.posicoes].sort((a, b) => a.linha - b.linha || a.coluna - b.coluna);
+  const filhos = ordem.map((p) => `  <${item} data-id="${p.id}">${render(p)}</${item}>`);
+  return `<${tag} class="${classe}">\n${filhos.join('\n')}\n</${tag}>`;
+}
+
 // Data marks a tile type typically carries (a KPI with sparkline: 1 number + ~30 points).
 const MARCAS = { kpi: 2, 'kpi-sparkline': 32, 'kpi-hero': 40, grafico: 120, 'grafico-largo': 200, 'grafico-alto': 120, 'small-multiples': 480, tabela: 160, 'tabela-larga': 320, mapa: 300, heatmap: 365, lista: 20, feed: 24 };
 

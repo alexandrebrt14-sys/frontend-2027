@@ -38,7 +38,7 @@ Princípios da entrada por link:
 3. **Decisões.** Resolva as decisões da wave na ordem. Cada uma tem uma função em `src/algoritmos/index.mjs` ou um comando de `src/cli.mjs`, e o resultado de uma alimenta a próxima.
 4. **Profundidade sob demanda.** Abra `orientacoes/<dominio>/README.md` e o guia indicado só quando a decisão pedir mais do que a skill traz. Use `receitas/<dominio>/` para copiar código pronto.
 5. **Execução.** Use `node src/cli.mjs gerar <categoria> --brief <arquivo> --simular` e depois sem `--simular`, ou implemente direto com a stack de `stacks/exuberante.json`.
-6. **Fechamento.** Rode `node src/cli.mjs exuberancia <artefato>` e, para HTML, `node src/cli.mjs tela <artefato.html>` (captura 390 e 1440 px no Chromium e mede o que foi pintado), mirando 80 ou mais, e aplique as sugestões.
+6. **Fechamento.** Rode `node src/cli.mjs exuberancia <artefato>` e, para HTML, `node src/cli.mjs tela <url servida ou prévia>` (captura 390 e 1440 px no Chromium no host real e mede a composição pelas faixas das dez referências antes da cor), mirando 80 ou mais, e aplique as sugestões. Crítica com print obrigatória: leia topo, meio e fim em 1440 e 390 px antes do PR.
 
 ## Mapa
 

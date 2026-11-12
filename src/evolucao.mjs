@@ -69,13 +69,22 @@ export function diagnoseSite(captura) {
   if (cor < 0.5) achados.push(achado('identidade', 3, `pouca cor viva na tela (eixo ${cor.toFixed(2)} de 1)`, 'paleta no limite do gamut em oklch, acentos em 25% da área visível, gradiente em malha no herói', ['vividPalette', 'designTokensToTheme']));
   if (!qualquer((i) => i.cssModerno.oklch)) achados.push(achado('identidade', 2, 'cores fora de oklch', 'tokens de cor em oklch com display-p3 e color-mix para variações', ['vividPalette', 'designTokensToTheme']));
 
-  // 2. Typography
+  // 2. Typography. A reading page (long text, many sections) is judged by the references' range
+  // (34 to 64 px for the title); a hero piece keeps the exuberant range (120 to 168 px).
   const h1 = media(ins.map((i) => i.tipografia.h1Px ?? 0));
   const familias = [...new Set(ins.flatMap((i) => i.tipografia.familias))];
-  const soSistema = familias.length > 0 && familias.every((f) => FONTES_DE_SISTEMA.test(f) || /mono/i.test(f));
-  notas.tipografia = limitar(Math.min(1, h1 / 120) * 60 + eixo('escala') * 25 + (soSistema ? 0 : 15));
-  if (h1 < 96) achados.push(achado('tipografia', h1 < 60 ? 3 : 2, `título principal de ${Math.round(h1)} px`, 'escala display com herói de 120 a 168 px no desktop e tracking negativo', ['displayScale', 'textFitHero']));
-  if (soSistema) achados.push(achado('tipografia', 2, `só fontes de sistema (${familias.slice(0, 3).join(', ')})`, 'fonte variável de marca para títulos, com eixo de peso animável', ['displayScale']));
+  const comps = telas.map((t) => t.metricas.composicao).filter(Boolean);
+  const leitura = telas.some((t) => t.perfil === 'leitura');
+  const soSistema = comps.length ? comps.every((c) => c.fonteDeSistema) : familias.length > 0 && familias.every((f) => FONTES_DE_SISTEMA.test(f) || /mono/i.test(f));
+  const titulosLongos = comps.length ? media(comps.map((c) => (c.titulos ? c.titulosLongos / c.titulos : 0))) : 0;
+  const justificados = comps.length ? media(comps.map((c) => (c.paragrafos ? c.justificados / c.paragrafos : 0))) : 0;
+  const h1Ok = leitura ? h1 >= 34 && h1 <= 96 : h1 >= 96;
+  notas.tipografia = limitar((leitura ? (h1Ok ? 1 : 0.4) : Math.min(1, h1 / 120)) * 50 + eixo('escala') * 20 + (soSistema ? 0 : 15) + (1 - titulosLongos) * 10 + (1 - justificados) * 5);
+  if (!leitura && h1 < 96) achados.push(achado('tipografia', h1 < 60 ? 3 : 2, `título principal de ${Math.round(h1)} px`, 'escala display com herói de 120 a 168 px no desktop e tracking negativo', ['displayScale', 'textFitHero']));
+  if (leitura && !h1Ok) achados.push(achado('tipografia', 3, `título principal de ${Math.round(h1)} px numa página de leitura`, 'escala display de tipo leitura: título entre 48 e 96 px, demais passos até 48 px (faixa das referências: 34 a 64 px)', ['displayScale']));
+  if (titulosLongos > 0.25) achados.push(achado('tipografia', 3, `${Math.round(titulosLongos * 100)}% dos títulos passam de 2 linhas`, 'título dimensionado pela coluna (displayScale com coluna e tipo leitura) e frases de até 8 palavras', ['displayScale', 'headlineVariants']));
+  if (justificados > 0.3) achados.push(achado('tipografia', 2, `${Math.round(justificados * 100)}% dos parágrafos justificados ou hifenizados`, 'texto alinhado à esquerda, sem hifenização automática, medida de 60 a 75 caracteres', ['displayScale'], 1));
+  if (soSistema) achados.push(achado('tipografia', 3, `só fontes de sistema (${(comps[0]?.familiaTitulo ?? familias[0] ?? 'sistema')})`, 'fonte de marca para títulos e texto, variável, carregada do projeto (fontPairing)', ['fontPairing', 'displayScale']));
   if (!qualquer((i) => i.cssModerno.textWrap)) achados.push(achado('tipografia', 1, 'títulos sem text-wrap balance', 'text-wrap: balance nos títulos e pretty nos parágrafos', ['progressiveCss'], 1));
 
   // 3. Consistency across pages
@@ -84,10 +93,22 @@ export function diagnoseSite(captura) {
   notas.consistencia = paginas.length < 2 ? 70 : limitar(100 - variacaoH1 * 2 - variacaoNota * 2 - Math.max(0, familias.length - 4) * 8);
   if (paginas.length > 1 && (variacaoH1 > 12 || variacaoNota > 15)) achados.push(achado('consistencia', 2, `páginas com escalas e potência diferentes (desvio de ${Math.round(variacaoH1)} px no título e ${Math.round(variacaoNota)} pontos na tela)`, 'um só sistema de tokens e uma direção de arte em três decisões aplicada a todas as páginas', ['DECISOES_DIRECAO', 'designTokensToTheme']));
 
-  // 4. Layout
+  // 4. Layout, including what the composition block of the capture saw: overlapping siblings,
+  // clipped text, page length per section and media on screen.
   const overflow = celular.filter((t) => t.metricas.overflowHorizontal).length;
   const gradeModerna = ['container', 'subgrid', 'has'].filter((k) => qualquer((i) => i.cssModerno[k])).length;
-  notas.layout = limitar(55 + gradeModerna * 10 + eixo('profundidade') * 15 - overflow * 15);
+  const sobrepostos = Math.max(0, ...comps.map((c) => c.sobrepostos ?? 0));
+  const cortados = Math.max(0, ...comps.map((c) => c.textoCortado ?? 0));
+  const alturaMax = Math.max(0, ...telas.map((t) => t.metricas.alturaPagina ?? 0));
+  const secoesMax = Math.max(0, ...comps.map((c) => c.secoes ?? 0));
+  const muro = alturaMax > 21000 || secoesMax > 20;
+  const semMidia = comps.length > 0 && comps.every((c) => (c.midiaVisivel ?? 0) < 1 && (c.palavras ?? 0) > 600);
+  const composicao = eixo('composicao');
+  notas.layout = limitar(40 + gradeModerna * 8 + eixo('profundidade') * 10 + composicao * 26 - overflow * 15 - (sobrepostos ? 15 : 0) - (muro ? 10 : 0));
+  if (sobrepostos) achados.push(achado('layout', 3, `${sobrepostos} par(es) de elementos sobrepostos`, 'grade quebrada: marcação pelo contrato do CSS gerado (bentoHtml com data-id) e captura lida antes de publicar', ['bentoHtml', 'bentoLayout'], 2));
+  if (muro) achados.push(achado('layout', 2, `página-muro: ${Math.round(alturaMax / 1000)} mil px e ${secoesMax} seções`, 'cortar para 5 a 15 seções e 3 a 14 mil px como as referências: uma ideia por tela, tabelas viram cartões ou links', ['landingAnatomy', 'bentoLayout'], 4));
+  if (cortados) achados.push(achado('layout', 2, `${cortados} bloco(s) de texto cortados por overflow`, 'quebra de linha em código e rótulos, largura mínima das tabelas pela coluna', [], 1));
+  if (semMidia) achados.push(achado('layout', 2, 'nenhuma imagem, vídeo, canvas ou SVG grande na tela', 'uma peça visual na primeira tela (captura, diagrama, cena ou produto) e uma por grupo de seções', ['chooseVisualFormat', 'canvasTier'], 4));
   if (overflow) achados.push(achado('layout', 3, `rolagem horizontal em ${overflow} página(s) no celular`, 'grade pelo contêiner e mídia com max-inline-size: 100%', ['bentoLayout'], 2));
   if (gradeModerna < 2) achados.push(achado('layout', 2, 'grade sem container queries ou subgrid', 'bento de 12 colunas no painel e cartões que se adaptam ao contêiner', ['bentoLayout']));
 
@@ -197,7 +218,7 @@ export function repoGapToFinding(texto) {
 // resolves it and the functions of the library. The first cause that matches wins; "outros" takes the rest.
 export const CAUSAS = [
   { id: 'tokens', titulo: 'Sistema de tokens ausente ou solto', acao: 'criar ou estender os tokens em oklch, um só arquivo que todas as páginas leem', funcoes: ['vividPalette', 'designTokensToTheme'], casa: [['identidade', /.*/], ['cssModerno', /color-?mix|oklch|property|layer|scope/], ['consistencia', /.*/], ['repositorio', /token|oklch|hex|tailwind/]] },
-  { id: 'tipografia', titulo: 'Escala tipográfica sem herói', acao: 'fonte variável de marca e escala display com herói de 120 a 168 px', funcoes: ['displayScale', 'textFitHero'], casa: [['tipografia', /.*/], ['repositorio', /fonte/]] },
+  { id: 'tipografia', titulo: 'Escala tipográfica sem herói', acao: 'fonte de marca (fontPairing) e escala display pelo tipo da página: herói de 120 a 168 px numa peça de uma linha, título de 48 a 96 px em página de leitura, nenhum título em mais de duas linhas', funcoes: ['fontPairing', 'displayScale', 'textFitHero'], casa: [['tipografia', /.*/], ['repositorio', /fonte/]] },
   { id: 'movimento', titulo: 'Sem camada de movimento', acao: 'assinatura de movimento com mola, entrada escalonada, rolagem animada e View Transitions', funcoes: ['springEasing', 'scrollRevealCss', 'staggerCss', 'progressiveCss'], casa: [['movimento', /.*/], ['fluxos', /transicao|view transition/], ['cssModerno', /scroll|view-?transition|animation/], ['repositorio', /movimento|gsap|motion/]] },
   { id: 'render', titulo: 'Sem renderização rica', acao: 'camadas com sombra colorida e vidro, e uma cena leve no herói com tier e orçamento de quadro', funcoes: ['canvasTier', 'chooseRenderBackend', 'vividPalette'], casa: [['profundidade', /.*/], ['repositorio', /3d|three|cena/]] },
   { id: 'navegacao', titulo: 'Navegação sem forma pelo volume', acao: 'navegação pela forma certa para o volume, hierarquia de botões e grade pelo contêiner', funcoes: ['navForm', 'commandSearch', 'buttonElement', 'bentoLayout'], casa: [['fluxos', /.*/], ['layout', /.*/], ['repositorio', /rota|design system|componente/]] },
