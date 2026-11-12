@@ -280,7 +280,11 @@ async function main() {
       const { captureAndMeasure } = await import('./adaptadores/navegador.mjs');
       const larguras = (values.larguras ?? '390,1440').split(',').map(Number);
       const capturas = await captureAndMeasure(args[0], { larguras });
-      const telas = capturas.map((c) => ({ ...auditRenderedExuberance(c.metricas), captura: c.captura }));
+      const telas = capturas.map((c) => {
+        const a = auditRenderedExuberance(c.metricas);
+        const falhas = c.recursosFalhos ?? [];
+        return { ...a, ...(falhas.length ? { avisos: [...(a.avisos ?? []), `medição contaminada: ${falhas.length} recurso(s) falharam ao carregar (${falhas.slice(0, 2).join('; ')}); meça de novo antes de agir`], recursosFalhos: falhas } : {}), captura: c.captura };
+      });
       const codigo = /^https?:/.test(args[0]) ? null : auditExuberance(readFileSync(args[0], 'utf8'));
       return imprimir(codigo ? { ...combineAudits(codigo, telas), detalhes: telas } : { telas });
     }
