@@ -36,7 +36,7 @@ test('catálogo traz os 146 recursos do curso com nível', () => {
 
 test('orientações dos cursos estão completas', () => {
   const guias = listar('orientacoes').filter((f) => f.endsWith('.md'));
-  assert.ok(guias.length >= 31);
+  assert.ok(guias.length >= 34);
   for (const g of guias) assert.match(ler(`orientacoes/${g}`), /^# .+\s{1,6}Fonte: (curso (Frontends com Vibecoding|Claude Sheets, Whiteboards e Data|Vídeo com IA|Astra Profundo|NotebookLM: criar conteúdo)|guia .+ do leadlovers2026)/, g);
 });
 
