@@ -130,7 +130,7 @@ export function auditRenderedExuberance(m, { alvo = 60, perfil = pageProfile(m),
 
   const faixaTitulo = movel ? `${Math.round(alvoTitulo * 0.9)} a ${Math.round(alvoTitulo)} px em ${m.largura} px` : `${faixas.h1Px[0]} a ${faixas.h1Px[1]} px`;
   const SUGESTOES = {
-    cor: leitura ? 'a tela renderizada quase não tem cor: um acento da vividPalette em títulos, botões e marcas de seção' : 'a tela renderizada tem pouca cor viva: leve acentos da vividPalette a pelo menos 25% da área visível',
+    cor: leitura ? 'a tela renderizada quase não tem cor: superfícies alternadas por seção (sectionSurfaces: base, tingida, invertida e malha no herói) e um acento da vividPalette em títulos e botões' : 'a tela renderizada tem pouca cor viva: leve acentos da vividPalette a pelo menos 25% da área visível',
     escala: leitura ? `título principal fora da faixa das referências (${faixaTitulo}): displayScale com tipo leitura` : `o maior texto da tela está pequeno: herói de ${movel ? '72 a 100' : '120 a 168'} px (displayScale)`,
     profundidade: 'a tela está chapada: sombra colorida, vidro com backdrop-filter ou perspectiva 3D',
     movimento: 'nada se move na tela: assinatura com mola, revelação por rolagem ou View Transitions',
