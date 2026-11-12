@@ -8,7 +8,16 @@
     "modal",
     "card de interface",
     "design system",
-    "catalogo"
+    "variante",
+    "input",
+    "dropdown",
+    "toast",
+    "tooltip",
+    "tabs",
+    "select",
+    "card de produto",
+    "catalogo de componentes",
+    "checkbox"
   ],
   "titulo": "Componentes de interface",
   "formato": "componente React 19 com Tailwind 4 e Base UI",

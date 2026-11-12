@@ -1,6 +1,6 @@
 ---
 name: frontend-exuberante
-description: Ponto de entrada do repositório frontend-2027 para qualquer pedido visual (página, landing, painel, gráfico, diagrama, infográfico, cena 3D, vídeo, carrossel, slides, tokens, ícones). Monta o plano com `node src/cli.mjs plano`, escolhe o domínio e a categoria, carrega as skills de domínio na ordem, executa e fecha com a auditoria de exuberância. Use sempre que o pedido for criar ou melhorar algo visual com exuberância e profundidade tecnológica, ou quando a tela parecer genérica, tímida ou com cara de IA.
+description: Ponto de entrada do repositório frontend-2027 para qualquer pedido visual (página, landing, painel, gráfico, diagrama, infográfico, cena 3D, vídeo, carrossel, slides, tokens, ícones). Lê intenção, escopo e stack do pedido e divide o trabalho em waves por etapa com `node src/cli.mjs waves`, carregando só a skill e os guias da wave da vez, executa e fecha com a auditoria de exuberância. Use sempre que o pedido for criar ou melhorar algo visual com exuberância e profundidade tecnológica, ou quando a tela parecer genérica, tímida ou com cara de IA.
 ---
 
 # Frontend exuberante: orquestrador
@@ -9,13 +9,10 @@ Missão: exuberância e profundidade tecnológica em visual, layout e design. Ac
 
 ## Protocolo
 
-1. **Plano.** Rode `node src/cli.mjs plano "<pedido>"` (com `--json` para máquina). O plano devolve:
-   - os domínios, na ordem;
-   - a categoria do pipeline;
-   - as skills a carregar;
-   - as decisões numeradas, com a função de cada uma;
-   - os guias principais.
-2. **Skills.** Carregue a skill de cada domínio do plano, na ordem. Cada domínio tem uma skill só, e elas não se sobrepõem.
+1. **Waves.** Rode `node src/cli.mjs waves "<pedido>"` (`--repo <projeto alvo>` para ler a stack que já existe). O algoritmo lê intenção (criar, refazer, ajustar, auditar), escopo (componente, peça, página, produto), arquivos citados, stack e pressa, e devolve as waves na ordem do frontend: direção, sistema visual, estrutura, dados, diagramas, cena, mídia, código e auditoria. Pedido focado ("ajustar os botões") vira poucas waves com só as decisões e guias do assunto; pedido amplo vira uma wave por etapa, cada uma dentro da janela de contexto.
+   - Execute uma wave por vez (`--wave <n>` mostra só ela), grave a entrega e um resumo de passagem de até 10 linhas, e só então abra a seguinte.
+   - A wave seguinte recebe o resumo e a entrega; os guias da anterior saem do contexto.
+2. **Skills.** Carregue só a skill do domínio da wave da vez. Cada domínio tem uma skill só, e elas não se sobrepõem.
 
    | Domínio | Skill |
    |---|---|
@@ -28,10 +25,10 @@ Missão: exuberância e profundidade tecnológica em visual, layout e design. Ac
    | midia | video-e-pecas |
    | codigo | stack-moderna-2027 |
    | qualidade | esta skill |
-3. **Decisões.** Resolva as decisões na ordem do plano, chamando a função indicada (importe de `src/algoritmos/index.mjs`) ou o comando de linha. Cada resultado alimenta a decisão seguinte: a paleta entra nos tokens, a escala no herói, o tamanho na peça.
+3. **Decisões.** Resolva as decisões da wave na ordem, chamando a função indicada (importe de `src/algoritmos/index.mjs`) ou o comando de linha. Cada resultado alimenta a decisão seguinte: a paleta entra nos tokens, a escala no herói, o tamanho na peça.
 4. **Profundidade sob demanda.** Abra um guia de `orientacoes/<dominio>/` só quando a decisão pedir número ou receita que a skill não traz. Abra as receitas de `receitas/<dominio>/` só para copiar código pronto.
 5. **Geração.** Use `node src/cli.mjs gerar <categoria> --brief briefing.md --simular` para ver modelos e custo, e depois sem `--simular`. Ou implemente direto no projeto com a stack de `stacks/exuberante.json`.
-6. **Qualidade.** Feche com `node src/cli.mjs exuberancia <artefato>`, mirando 80 ou mais e nenhum sinal de cara de IA. Use também `auditar-css` e `auditar-svg` quando houver CSS ou SVG, e `auditButtonCss` e `auditButtonMarkup` quando houver botões. Aplique as sugestões; nada bloqueia.
+6. **Qualidade.** Feche com `node src/cli.mjs exuberancia <artefato>`, mirando 80 ou mais e nenhum sinal de cara de IA. Para HTML, rode também `node src/cli.mjs tela <artefato.html>`, que captura 390 e 1440 px no Chromium e mede cor viva, escala, profundidade, movimento e quadros por segundo do que foi pintado. Use `auditar-css` e `auditar-svg` quando houver CSS ou SVG, e `auditButtonCss` e `auditButtonMarkup` quando houver botões. Aplique as sugestões; nada bloqueia.
 7. **Crítica com print.** Capture 390 e 1440 px, compare com o briefing, acrescente uma ousadia e retire um enfeite.
 
 ## Escolha da categoria quando o plano hesitar

@@ -12,3 +12,4 @@ Leia o principal primeiro. Os complementares acrescentam números, receitas e ca
 | complementar | [Direção de arte, fotografia, edição, coleção, entrega editável e documentos](24-astra-direcao-de-arte-imagem-e-colecao.md) | curso Astra Profundo, capítulos 11 a 16 (2026). |
 | complementar | [Composição, tipografia, cor e interface pela tarefa do visitante](23-astra-composicao-tipografia-e-interface.md) | curso Astra Profundo, capítulos 1 e 3 a 10 (2026). |
 | complementar | [Ambiente, skills, direção de arte e escolha de modelo para frontend](13-ambiente-skills-e-direcao-de-arte.md) | curso Frontends com Vibecoding, capítulos 26 a 30 (revisão de 26/10/2026). |
+| complementar | [Tendências visuais 2026: doze direções para o briefing](39-tendencias-visuais-2026.md) | pesquisa do geo-orchestrator (Perplexity, 12/11/2026), com links para os anúncios oficiais. |

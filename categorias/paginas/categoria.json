@@ -7,7 +7,12 @@
     "lancamento",
     "artigo",
     "captura",
-    "vitrine"
+    "vitrine",
+    "home ",
+    "institucional",
+    "portfolio",
+    "blog",
+    "e-commerce"
   ],
   "titulo": "Páginas",
   "formato": "Página Next.js 16 com Tailwind 4, Motion e GSAP, ou HTML único com CSS moderno",

@@ -26,8 +26,9 @@ export const normalizar = (t) => ` ${t.normalize('NFD').replace(/\p{M}/gu, '').t
 const escapar = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // A trigger matches at the start of a word, so "grafico" matches "graficos" but not "infografico".
-const pontos = (texto, gatilhos) =>
-  gatilhos.filter((g) => new RegExp(`(^|[^a-z0-9])${escapar(normalizar(g).trim())}`).test(texto)).length;
+// A trailing space in the trigger ("er ", "post ") demands a whole word, so "er " does not match "erro".
+export const gatilhoRegex = (g) => new RegExp(`(^|[^a-z0-9])${escapar(normalizar(g).trim())}${/s$/.test(g) ? '(?![a-z0-9])' : ''}`);
+const pontos = (texto, gatilhos) => gatilhos.filter((g) => gatilhoRegex(g).test(texto)).length;
 
 // Plan for a request. Direction always opens, the visual base (fundamentos) always follows and
 // quality always closes; when nothing matches, the request is treated as a page (layout).
@@ -43,12 +44,13 @@ export function plan(pedido, { taxonomia = loadTaxonomy(), categorias = loadCate
 
   // Ties go to the category whose trigger appears first: the opening noun is usually the piece.
   const primeiro = (gatilhos) => Math.min(...gatilhos.map((g) => {
-    const m = texto.search(new RegExp(`(^|[^a-z0-9])${escapar(normalizar(g).trim())}`));
+    const m = texto.search(gatilhoRegex(g));
     return m < 0 ? Infinity : m;
   }));
   const candidatas = categorias
     .filter((c) => meio.includes(c.dominio) || (c.dominio === base && !baseParcial))
     .map((c) => ({ ...c, nota: pontos(texto, c.gatilhos) + (notas[c.dominio] ?? 0) / 10, posicao: primeiro(c.gatilhos) }))
+    .map((c, _, todas) => ({ ...c, nota: c.nota + (c.nota >= 1 && c.posicao === Math.min(...todas.filter((o) => o.nota >= 1).map((o) => o.posicao)) ? 0.5 : 0) }))
     .sort((a, b) => Math.floor(b.nota) - Math.floor(a.nota) || a.posicao - b.posicao || b.nota - a.nota);
   const categoria = candidatas.find((c) => c.nota >= 1)?.nome ?? 'paginas';
 

@@ -37,7 +37,7 @@ test('catálogo traz os 146 recursos do curso com nível', () => {
 test('cada guia de orientacoes/<dominio>/ abre com título e fonte', () => {
   const guias = listar('orientacoes').flatMap((d) => listar(`orientacoes/${d}`).filter((f) => f.endsWith('.md') && f !== 'README.md').map((f) => `orientacoes/${d}/${f}`));
   assert.ok(guias.length >= 34);
-  for (const g of guias) assert.match(ler(g), /^# .+\s{1,6}Fonte: (curso (Frontends com Vibecoding|Claude Sheets, Whiteboards e Data|Vídeo com IA|Astra Profundo|NotebookLM: criar conteúdo)|guia .+ do leadlovers2026)/, g);
+  for (const g of guias) assert.match(ler(g), /^# .+\s{1,6}Fonte: (curso (Frontends com Vibecoding|Claude Sheets, Whiteboards e Data|Vídeo com IA|Astra Profundo|NotebookLM: criar conteúdo)|guia .+ do leadlovers2026|pesquisa do geo-orchestrator)/, g);
 });
 
 // Mission guard (MISSAO.md): no prompt, category, skill or pipeline rule may require accessibility

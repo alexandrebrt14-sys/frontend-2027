@@ -4,11 +4,13 @@ import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { listCategories, loadCategory } from './categorias.mjs';
-import { Roteador } from './roteador.mjs';
+import { Orquestrador } from './orquestrador.mjs';
 import { runPipeline, simulate } from './pipeline.mjs';
 import { loadEnv } from './env.mjs';
 import { loadStack, installPlan } from './stacks.mjs';
 import { loadTaxonomy, plan, planToMarkdown } from './taxonomia.mjs';
+import { planWaves, wavesToMarkdown } from './waves.mjs';
+import { auditRenderedExuberance, combineAudits } from './algoritmos/qualidade/tela.mjs';
 import {
   vividPalette, vividPaletteToCss, ESQUEMAS, tonalScale, paletteToCss, categoricalSeries,
   fluidScale, displayScale, displayScaleToCss, springEasing, MOLAS,
@@ -22,6 +24,9 @@ import {
 const AJUDA = `frontend-2027: exuberância e profundidade tecnológica em visual, layout e design.
 
 Entrada para agentes:
+  waves "<pedido>" [--wave n] [--janela 24000] [--repo pasta] [--json]
+                                         lê intenção, escopo e stack do pedido e divide o trabalho em
+                                         waves por etapa do frontend, cada uma com o que carregar
   plano "<pedido>" [--json]              domínios, categoria, skills, decisões em ordem, guias e comandos
   taxonomia                              os 9 domínios com pergunta, skill e categorias
   dominio <id>                           decisões, módulos, guias e receitas de um domínio
@@ -52,6 +57,8 @@ qualidade (só sugere, nunca bloqueia):
   exuberancia <arquivo>
   auditar-css <arquivo>
   auditar-svg <arquivo>
+  tela <arquivo.html|url> [--larguras 390,1440]   captura no Chromium e mede o que foi pintado
+                                         (Playwright opcional; PLAYWRIGHT_MODULE aponta outra pasta)
 
 pipeline:
   categorias
@@ -68,6 +75,7 @@ const { positionals, values } = parseArgs({
     largura: { type: 'string' }, pergunta: { type: 'string' }, pontos: { type: 'string' }, linhas: { type: 'string' }, nos: { type: 'string' },
     intencao: { type: 'string' }, id: { type: 'string' }, contexto: { type: 'string' },
     formato: { type: 'string' }, duracao: { type: 'string' }, camadas: { type: 'string' },
+    wave: { type: 'string' }, janela: { type: 'string' }, repo: { type: 'string' }, larguras: { type: 'string' },
     brief: { type: 'string' }, simular: { type: 'boolean' }, teto: { type: 'string' }, saida: { type: 'string' },
   },
 });
@@ -84,6 +92,14 @@ async function main() {
       if (!pedido) throw new Error('Informe o pedido: node src/cli.mjs plano "Landing do curso com herói 3D"');
       const p = plan(pedido);
       return imprimir(values.json ? p : planToMarkdown(p));
+    }
+    case 'waves': {
+      const pedido = args.join(' ').trim();
+      if (!pedido) throw new Error('Informe o pedido: node src/cli.mjs waves "Landing do curso com herói 3D"');
+      const r = planWaves(pedido, { janela: Number(values.janela ?? 24000), repo: values.repo ?? null });
+      const so = values.wave ? Number(values.wave) : null;
+      if (values.json) return imprimir(so ? r.waves.find((w) => w.wave === so) : r);
+      return imprimir(wavesToMarkdown(r, { so }));
     }
     case 'taxonomia': {
       const t = loadTaxonomy();
@@ -164,6 +180,15 @@ async function main() {
     case 'auditar-svg':
       return imprimir(auditSvg(readFileSync(args[0], 'utf8')));
 
+    case 'tela': {
+      const { captureAndMeasure } = await import('./adaptadores/navegador.mjs');
+      const larguras = (values.larguras ?? '390,1440').split(',').map(Number);
+      const capturas = await captureAndMeasure(args[0], { larguras });
+      const telas = capturas.map((c) => ({ ...auditRenderedExuberance(c.metricas), captura: c.captura }));
+      const codigo = /^https?:/.test(args[0]) ? null : auditExuberance(readFileSync(args[0], 'utf8'));
+      return imprimir(codigo ? { ...combineAudits(codigo, telas), detalhes: telas } : { telas });
+    }
+
     // pipeline
     case 'categorias':
       for (const c of listCategories()) console.log(`${c.nome.padEnd(18)} ${c.dominio.padEnd(12)} ${c.titulo}`);
@@ -172,9 +197,9 @@ async function main() {
       const categoria = loadCategory(args[0]);
       const brief = lerTexto(values.brief);
       if (!brief) throw new Error('Informe --brief com texto ou caminho de arquivo');
-      const roteador = new Roteador({ env: loadEnv(), teto: Number(values.teto ?? 1) });
-      if (values.simular) return imprimir(simulate(categoria, brief, roteador));
-      const r = await runPipeline(categoria, brief, roteador, { log: (m) => console.error(`> ${m}`) });
+      const orquestrador = new Orquestrador({ env: { ...process.env, ...loadEnv() }, teto: Number(values.teto ?? 1) });
+      if (values.simular) return imprimir(simulate(categoria, brief, orquestrador));
+      const r = await runPipeline(categoria, brief, orquestrador, { log: (m) => console.error(`> ${m}`) });
       const pasta = values.saida || join('saida', `${categoria.nome}-${Date.now()}`);
       mkdirSync(pasta, { recursive: true });
       writeFileSync(join(pasta, `artefato.${categoria.extensao || 'txt'}`), r.artefato);

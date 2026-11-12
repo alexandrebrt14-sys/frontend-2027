@@ -5,7 +5,15 @@
     "rede",
     "nos",
     "entidades",
-    "conhecimento"
+    "conhecimento",
+    "conexoes",
+    "network",
+    "cluster",
+    "nos ",
+    "rede de relacionamento",
+    "citacoes",
+    "layout de forca",
+    "centralidade"
   ],
   "titulo": "Grafos, redes e fluxos vivos",
   "formato": "Componente React com @xyflow/react, sigma com graphology ou @cosmos.gl/graph, conforme o número de nós",

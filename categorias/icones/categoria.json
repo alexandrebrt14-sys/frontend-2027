@@ -4,7 +4,9 @@
     "icone",
     "sprite",
     "favicon",
-    "pictograma"
+    "pictograma",
+    "emoji",
+    "biblioteca de icones"
   ],
   "titulo": "Ícones, sprites e favicons",
   "formato": "SVG otimizado por SVGO, sprite com ids prefixados ou pacote de favicon",

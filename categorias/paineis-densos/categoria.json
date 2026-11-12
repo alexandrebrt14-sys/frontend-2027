@@ -6,7 +6,12 @@
     "kpi",
     "indicadores",
     "cockpit",
-    "metricas"
+    "metricas",
+    "dash",
+    "okr",
+    "painel executivo",
+    "acompanhamento de indicadores",
+    "tempo real"
   ],
   "titulo": "Painéis densos de dados",
   "formato": "Página Next.js 16 ou HTML único com ECharts 6, grade bento de 12 colunas e KPIs animados",
