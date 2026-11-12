@@ -15,7 +15,7 @@ Ordem dos domínios: `direcao` > `fundamentos` > `layout` > `dados` > `diagramas
 |---|---|---|---|---|
 | `direcao` | O que esta peça precisa provocar, para quem, e qual ousadia a torna própria da marca? | `direcao-de-arte` | - | `direcao/briefing.mjs`, `direcao/iteracao.mjs`, `direcao/arte.mjs`, `direcao/tendencias.mjs`, `direcao/escrita.mjs` |
 | `fundamentos` | Que cor, tipografia, tokens, movimento e ícones dão potência à peça? | `sistema-visual` | `tokens-tema`, `movimento`, `icones` | `fundamentos/cor.mjs`, `fundamentos/paleta.mjs`, `fundamentos/superficies.mjs`, `fundamentos/tipografia.mjs`, `fundamentos/tokens.mjs`, `fundamentos/movimento.mjs`, `fundamentos/rolagem.mjs`, `fundamentos/assinatura.mjs`, `fundamentos/icones.mjs`, `fundamentos/plataforma.mjs`, `fundamentos/compartilhamento.mjs` |
-| `layout` | Como a página se organiza, se navega e se adapta da tela larga ao celular? | `layout-e-navegacao` | `paginas`, `componentes-ui` | `layout/bento.mjs`, `layout/navegacao.mjs`, `layout/botoes.mjs`, `layout/conversao.mjs` |
+| `layout` | Como a página se organiza, se navega e se adapta da tela larga ao celular? | `layout-e-navegacao` | `paginas`, `componentes-ui` | `layout/bento.mjs`, `layout/navegacao.mjs`, `layout/botoes.mjs`, `layout/conversao.mjs`, `layout/navegabilidade.mjs` |
 | `dados` | Que gráfico responde à pergunta, como desenhar o volume e como mostrar muitos números por tela? | `dados-e-paineis` | `graficos`, `paineis-densos` | `dados/visuais.mjs`, `dados/graficos.mjs`, `dados/tabelas.mjs`, `dados/estados.mjs` |
 | `diagramas` | É um diagrama técnico mantido como código, uma peça visual de comunicação ou uma rede de nós? | `diagramas-e-formatos` | `diagramas`, `formatos-visuais`, `grafos-rede` | `diagramas/diagramas.mjs`, `diagramas/formatos.mjs`, `diagramas/quadros.mjs`, `diagramas/grafos.mjs`, `diagramas/svg-legivel.mjs` |
 | `imersivo` | Que cena 3D ou simulação mostra a máquina trabalhando e roda lisa? | `cenas-da-maquina` | `cenas-imersivas` | `imersivo/cena-3d.mjs`, `imersivo/renderizacao.mjs`, `imersivo/assets-3d.mjs` |
@@ -120,22 +120,24 @@ Skill: `skills/layout-e-navegacao/SKILL.md`. Guias: `orientacoes/layout/`. Recei
 ### Decisões em ordem
 
 1. Escolher a forma da navegação pelo número de destinos — `navForm`
-2. Montar a grade: bento de 12 colunas para painel, grade pelo contêiner para cartões — `bentoLayout` — `node src/cli.mjs painel itens.json`
-3. Emitir a marcação do bento pelo contrato do CSS gerado (data-id), nunca grid-area à mão — `bentoHtml`
-4. Definir cada botão: elemento (botão ou link), nível na hierarquia, tamanho, dez estados e rótulo com verbo e objeto — `buttonElement`
-5. Dar paleta de comandos e estado na URL quando houver muitos destinos ou filtros — `commandSearch`
-6. Guiar a leitura longa com sumário que acompanha a rolagem — `scrollSpyPick`
-7. Limitar o tour a 3 passos e menos de 30 s — `tourCheck`
-8. Montar a sequência de seções da landing pela oferta, pelo nível de consciência e pelo canal — `landingAnatomy`
-9. Compor o herói na ordem headline, subheadline, CTA, prova e mídia, visível em 390 e 1440 px — `heroSpec`
-10. Contar, posicionar e colorir os CTAs, com barra fixa no celular — `ctaPlan`
-11. Escolher 3 a 4 gatilhos mentais com componente, evidência e o que desgasta a marca — `persuasionLayer`
-12. Distribuir a prova social por tipo, posição e densidade — `socialProofPlan`
-13. Dimensionar o formulário: campos, etapas, inline ou modal, WhatsApp, quiz ou calculadora — `formPlan`
-14. Montar a tabela de planos com um destaque, âncora e alternância mensal e anual — `pricingTable`
-15. Preparar a página para ser citada por motores generativos: resposta no topo, FAQ e schema.org — `geoReadiness`
-16. Desenhar o pós-conversão: agradecimento, próximos passos e continuação por e-mail e WhatsApp — `postConversion`
-17. Pontuar a conversão da página por eixo e comparar com a mediana do setor (só sugere) — `conversionAudit`
+2. Medir a navegação, os menus e os CTAs e listar o que falta, por peso — `scoreNavigation`
+3. Melhorar a navegação de forma incremental: manter o que existe e acrescentar os próximos itens por peso a cada rodada — `navigationPlan`
+4. Montar a grade: bento de 12 colunas para painel, grade pelo contêiner para cartões — `bentoLayout` — `node src/cli.mjs painel itens.json`
+5. Emitir a marcação do bento pelo contrato do CSS gerado (data-id), nunca grid-area à mão — `bentoHtml`
+6. Definir cada botão: elemento (botão ou link), nível na hierarquia, tamanho, dez estados e rótulo com verbo e objeto — `buttonElement`
+7. Dar paleta de comandos e estado na URL quando houver muitos destinos ou filtros — `commandSearch`
+8. Guiar a leitura longa com sumário que acompanha a rolagem — `scrollSpyPick`
+9. Limitar o tour a 3 passos e menos de 30 s — `tourCheck`
+10. Montar a sequência de seções da landing pela oferta, pelo nível de consciência e pelo canal — `landingAnatomy`
+11. Compor o herói na ordem headline, subheadline, CTA, prova e mídia, visível em 390 e 1440 px — `heroSpec`
+12. Contar, posicionar e colorir os CTAs, com barra fixa no celular — `ctaPlan`
+13. Escolher 3 a 4 gatilhos mentais com componente, evidência e o que desgasta a marca — `persuasionLayer`
+14. Distribuir a prova social por tipo, posição e densidade — `socialProofPlan`
+15. Dimensionar o formulário: campos, etapas, inline ou modal, WhatsApp, quiz ou calculadora — `formPlan`
+16. Montar a tabela de planos com um destaque, âncora e alternância mensal e anual — `pricingTable`
+17. Preparar a página para ser citada por motores generativos: resposta no topo, FAQ e schema.org — `geoReadiness`
+18. Desenhar o pós-conversão: agradecimento, próximos passos e continuação por e-mail e WhatsApp — `postConversion`
+19. Pontuar a conversão da página por eixo e comparar com a mediana do setor (só sugere) — `conversionAudit`
 
 ### Módulos e funções
 
@@ -143,6 +145,7 @@ Skill: `skills/layout-e-navegacao/SKILL.md`. Guias: `orientacoes/layout/`. Recei
 - `src/algoritmos/layout/navegacao.mjs`: `navForm`, `batchSize`, `MEGA_MENU_ATRASO_MS`, `commandScore`, `commandSearch`, `validateUrlState`, `readingMinutes`, `LIMIARES_SCROLL_SPY`, `scrollSpyPick`, `CONCLUSAO_TOUR`, `tourCheck`, `readingMapEnabled`, `RESUMO_ACIMA_DE_PALAVRAS`
 - `src/algoritmos/layout/botoes.mjs`: `buttonElement`, `TAMANHOS_BOTAO`, `PISOS_TOQUE`, `iconForHeight`, `target24Check`, `touchArea`, `HIERARQUIA_BOTAO`, `hierarchyCheck`, `ESTADOS_BOTAO`, `auditButtonMarkup`, `submitMachine`, `labelCheck`, `emailButtonHtml`, `ATRASOS_DICA_MS`
 - `src/algoritmos/layout/conversao.mjs`: `OFERTAS`, `VIEWPORTS`, `CONSCIENCIA`, `landingAnatomy`, `heroSpec`, `ctaPlan`, `TRIGGERS`, `persuasionLayer`, `socialProofPlan`, `formPlan`, `pricingTable`, `exitAndTiming`, `geoReadiness`, `postConversion`, `BENCHMARKS_2026`, `benchmarkSetor`, `conversionAudit`
+- `src/algoritmos/layout/navegabilidade.mjs`: `PERFIS_NAVEGACAO`, `BOTAO_MODERNO`, `MENU_MODERNO`, `ITENS_NAVEGACAO`, `scoreNavigation`, `navigationPlan`
 
 ### Categorias do pipeline
 

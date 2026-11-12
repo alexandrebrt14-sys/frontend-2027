@@ -393,18 +393,31 @@
         "taxa de conversao",
         "oferta",
         "depoimento",
-        "marketing"
+        "marketing",
+        "navegabilidade",
+        "submenu",
+        "botao moderno",
+        "voltar ao topo"
       ],
       "modulos": [
         "layout/bento.mjs",
         "layout/navegacao.mjs",
         "layout/botoes.mjs",
-        "layout/conversao.mjs"
+        "layout/conversao.mjs",
+        "layout/navegabilidade.mjs"
       ],
       "decisoes": [
         {
           "decisao": "Escolher a forma da navegação pelo número de destinos",
           "funcao": "navForm"
+        },
+        {
+          "decisao": "Medir a navegação, os menus e os CTAs e listar o que falta, por peso",
+          "funcao": "scoreNavigation"
+        },
+        {
+          "decisao": "Melhorar a navegação de forma incremental: manter o que existe e acrescentar os próximos itens por peso a cada rodada",
+          "funcao": "navigationPlan"
         },
         {
           "decisao": "Montar a grade: bento de 12 colunas para painel, grade pelo contêiner para cartões",
@@ -489,6 +502,10 @@
         {
           "arquivo": "orientacoes/layout/35-botoes-leadlovers.md",
           "papel": "principal"
+        },
+        {
+          "arquivo": "orientacoes/layout/46-navegabilidade-incremental.md",
+          "papel": "complementar"
         },
         {
           "arquivo": "orientacoes/layout/04-componentes-e-catalogo.md",
