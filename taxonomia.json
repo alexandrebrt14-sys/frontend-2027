@@ -176,7 +176,16 @@
         "escala tipografica",
         "variaveis css",
         "contraste",
-        "modo escuro"
+        "modo escuro",
+        "assinatura",
+        "vanguarda",
+        "letreiro",
+        "marquee",
+        "cursor",
+        "preloader",
+        "scroll-snap",
+        "fonte variavel",
+        "som de interface"
       ],
       "modulos": [
         "fundamentos/cor.mjs",
@@ -185,6 +194,7 @@
         "fundamentos/tokens.mjs",
         "fundamentos/movimento.mjs",
         "fundamentos/rolagem.mjs",
+        "fundamentos/assinatura.mjs",
         "fundamentos/icones.mjs",
         "fundamentos/plataforma.mjs"
       ],
@@ -219,6 +229,11 @@
         {
           "decisao": "Ligar revelação, profundidade e scrub à rolagem",
           "funcao": "parallaxCss"
+        },
+        {
+          "decisao": "Escolher a assinatura de movimento do herói e duas a quatro técnicas de apoio pelas referências de vanguarda, pelo perfil e pela ousadia, cada uma com reserva",
+          "funcao": "signaturePlan",
+          "cli": "assinatura --perfil landing --ousadia 3"
         },
         {
           "decisao": "Escolher entrega e traço dos ícones",
@@ -266,6 +281,10 @@
         },
         {
           "arquivo": "orientacoes/fundamentos/07-movimento-assinatura-e-rolagem.md",
+          "papel": "principal"
+        },
+        {
+          "arquivo": "orientacoes/fundamentos/44-assinatura-pelas-referencias-de-vanguarda.md",
           "papel": "principal"
         },
         {
@@ -997,7 +1016,8 @@
         "referencia de qualidade",
         "composicao",
         "pagina-muro",
-        "fonte de marca"
+        "fonte de marca",
+        "assinatura de movimento"
       ],
       "modulos": [
         "qualidade/exuberancia.mjs",
@@ -1042,8 +1062,12 @@
           "funcao": "scoreComposition"
         },
         {
-          "decisao": "Comparar a página com as faixas das dez referências (título, seções, parágrafo, altura, tabelas, mídia, fonte)",
+          "decisao": "Comparar a página com as faixas das dez referências de produto (título, seções, parágrafo, altura, tabelas, mídia, fonte) e com as técnicas das dez de vanguarda",
           "funcao": "compareWithReferences"
+        },
+        {
+          "decisao": "Medir na tela a assinatura de movimento e as técnicas de vanguarda presentes, apontando as que as referências usam e a página não tem",
+          "funcao": "scoreSignature"
         }
       ],
       "categorias": [],

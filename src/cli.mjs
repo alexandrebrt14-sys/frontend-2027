@@ -17,7 +17,7 @@ import { runEvolution } from './execucao.mjs';
 import { auditRenderedExuberance, combineAudits } from './algoritmos/qualidade/tela.mjs';
 import {
   vividPalette, vividPaletteToCss, ESQUEMAS, tonalScale, paletteToCss, categoricalSeries,
-  fluidScale, displayScale, displayScaleToCss, springEasing, MOLAS,
+  fluidScale, displayScale, displayScaleToCss, springEasing, MOLAS, signaturePlan, techniquesTable,
   bentoLayout, bentoCss, densityScore,
   chartForQuestion, renderTechnique, tableStrategy, graphEngine,
   chooseVisualFormat, buildVisualPrompt, FORMATOS_VISUAIS,
@@ -59,6 +59,8 @@ fundamentos:
   display [--hero 168] [--razao aurea|oitava|sexta-menor] [--vars]
   tipografia [--base 16,18] [--razao terca-menor,terca-maior]
   mola [--tipo suave|firme|elastica|explosiva|pesada]
+  assinatura [--perfil landing|vitrine|portal|painel|aplicativo|leitura] [--ousadia 1..3] [--semente n] [--tecnicas]
+                                         assinatura do herói e técnicas de apoio pelas referências de vanguarda; --tecnicas lista o catálogo
 
 layout:
   painel <itens.json> [--largura 1440]   bento de 12 colunas, CSS e densidade
@@ -101,6 +103,7 @@ const { positionals, values } = parseArgs({
     paginas: { type: 'string' }, agente: { type: 'string' }, build: { type: 'string' }, publicar: { type: 'string' }, executar: { type: 'boolean' }, revisao: { type: 'string' },
     previa: { type: 'string' }, 'producao-por-wave': { type: 'boolean' }, referencias: { type: 'string' }, revisor: { type: 'string' }, git: { type: 'string' }, ousadia: { type: 'string' }, semente: { type: 'string' },
     wave: { type: 'string' }, janela: { type: 'string' }, repo: { type: 'string' }, larguras: { type: 'string' },
+    perfil: { type: 'string' }, tecnicas: { type: 'boolean' },
     brief: { type: 'string' }, simular: { type: 'boolean' }, teto: { type: 'string' }, saida: { type: 'string' },
   },
 });
@@ -161,6 +164,11 @@ async function main() {
       }));
     case 'mola':
       return imprimir(springEasing(MOLAS[values.tipo ?? 'elastica']));
+    case 'assinatura': {
+      if (values.tecnicas) return imprimir(techniquesTable());
+      const p = signaturePlan({ perfil: values.perfil ?? 'landing', ousadia: Number(values.ousadia ?? 2), semente: Number(values.semente ?? 0) });
+      return imprimir(values.json ? p : [`# Assinatura de movimento: perfil ${p.perfil}, ousadia ${p.ousadia}, semente ${p.semente}`, '', ...p.linhas].join('\n'));
+    }
 
     // layout
     case 'painel': {

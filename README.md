@@ -68,7 +68,7 @@ O plano sempre segue a mesma forma:
 | `src/taxonomia.mjs` | O roteador: pedido vira domínios, categoria, skills, decisões, guias e comandos (120 pedidos de avaliação em `avaliacoes/`, acerto de 0,99) |
 | `skills/` | 9 skills: o orquestrador `frontend-exuberante` e uma por domínio |
 | `categorias/` | 15 categorias do pipeline, cada uma com domínio, gatilhos, método, critérios e três prompts |
-| `orientacoes/<dominio>/` | 42 guias de seis cursos, oito guias de design e da pesquisa de plataforma e tendências de 2026, com índice gerado em cada pasta |
+| `orientacoes/<dominio>/` | 44 guias de seis cursos, oito guias de design e da pesquisa de plataforma e tendências de 2026, com índice gerado em cada pasta |
 | `receitas/<dominio>/` | 58 arquivos de código e prompts prontos, com índice gerado em cada pasta |
 | `stacks/exuberante.json` | Stack completa em 11 camadas, com versões |
 | `bibliotecas/` | Catálogo de 159 bibliotecas com nível de uso, e o guia das dez principais |

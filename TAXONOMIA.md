@@ -14,7 +14,7 @@ Ordem dos domínios: `direcao` > `fundamentos` > `layout` > `dados` > `diagramas
 | Domínio | Pergunta | Skill | Categorias | Módulos |
 |---|---|---|---|---|
 | `direcao` | O que esta peça precisa provocar, para quem, e qual ousadia a torna própria da marca? | `direcao-de-arte` | - | `direcao/briefing.mjs`, `direcao/iteracao.mjs`, `direcao/arte.mjs`, `direcao/tendencias.mjs`, `direcao/escrita.mjs` |
-| `fundamentos` | Que cor, tipografia, tokens, movimento e ícones dão potência à peça? | `sistema-visual` | `tokens-tema`, `movimento`, `icones` | `fundamentos/cor.mjs`, `fundamentos/paleta.mjs`, `fundamentos/tipografia.mjs`, `fundamentos/tokens.mjs`, `fundamentos/movimento.mjs`, `fundamentos/rolagem.mjs`, `fundamentos/icones.mjs`, `fundamentos/plataforma.mjs` |
+| `fundamentos` | Que cor, tipografia, tokens, movimento e ícones dão potência à peça? | `sistema-visual` | `tokens-tema`, `movimento`, `icones` | `fundamentos/cor.mjs`, `fundamentos/paleta.mjs`, `fundamentos/tipografia.mjs`, `fundamentos/tokens.mjs`, `fundamentos/movimento.mjs`, `fundamentos/rolagem.mjs`, `fundamentos/assinatura.mjs`, `fundamentos/icones.mjs`, `fundamentos/plataforma.mjs` |
 | `layout` | Como a página se organiza, se navega e se adapta da tela larga ao celular? | `layout-e-navegacao` | `paginas`, `componentes-ui` | `layout/bento.mjs`, `layout/navegacao.mjs`, `layout/botoes.mjs`, `layout/conversao.mjs` |
 | `dados` | Que gráfico responde à pergunta, como desenhar o volume e como mostrar muitos números por tela? | `dados-e-paineis` | `graficos`, `paineis-densos` | `dados/graficos.mjs`, `dados/tabelas.mjs`, `dados/estados.mjs` |
 | `diagramas` | É um diagrama técnico mantido como código, uma peça visual de comunicação ou uma rede de nós? | `diagramas-e-formatos` | `diagramas`, `formatos-visuais`, `grafos-rede` | `diagramas/diagramas.mjs`, `diagramas/formatos.mjs`, `diagramas/quadros.mjs`, `diagramas/grafos.mjs`, `diagramas/svg-legivel.mjs` |
@@ -80,13 +80,14 @@ Skill: `skills/sistema-visual/SKILL.md`. Guias: `orientacoes/fundamentos/`. Rece
 5. Dar a cada movimento a duração do seu papel e uma curva (mola ou bezier em linear()) — `durationFor` — `node src/cli.mjs mola --tipo elastica`
 6. Escalonar entradas pelo perfil (interface ou painel) — `stagger`
 7. Ligar revelação, profundidade e scrub à rolagem — `parallaxCss`
-8. Escolher entrega e traço dos ícones — `iconDelivery`
-9. Derivar da marca os estados, o rótulo legível, o raio e o movimento dos botões — `buttonStateTokens`
-10. Escolher os recursos de plataforma de 2026 que entram e a reserva de cada um, pelo selo Baseline — `platformAdoption`
-11. Emitir o bloco @supports com a reserva de cada recurso novo — `progressiveCss`
-12. Escalonar a entrada de irmãos em CSS puro com sibling-index() — `staggerCss`
-13. Título de pôster que preenche a largura com text-fit — `textFitHero`
-14. Variar posição e rotação de elementos com random() — `randomScatterCss`
+8. Escolher a assinatura de movimento do herói e duas a quatro técnicas de apoio pelas referências de vanguarda, pelo perfil e pela ousadia, cada uma com reserva — `signaturePlan` — `node src/cli.mjs assinatura --perfil landing --ousadia 3`
+9. Escolher entrega e traço dos ícones — `iconDelivery`
+10. Derivar da marca os estados, o rótulo legível, o raio e o movimento dos botões — `buttonStateTokens`
+11. Escolher os recursos de plataforma de 2026 que entram e a reserva de cada um, pelo selo Baseline — `platformAdoption`
+12. Emitir o bloco @supports com a reserva de cada recurso novo — `progressiveCss`
+13. Escalonar a entrada de irmãos em CSS puro com sibling-index() — `staggerCss`
+14. Título de pôster que preenche a largura com text-fit — `textFitHero`
+15. Variar posição e rotação de elementos com random() — `randomScatterCss`
 
 ### Módulos e funções
 
@@ -96,6 +97,7 @@ Skill: `skills/sistema-visual/SKILL.md`. Guias: `orientacoes/fundamentos/`. Rece
 - `src/algoritmos/fundamentos/tokens.mjs`: `resolveDtcg`, `designTokensToTheme`, `cascadeWinner`, `baselinePolicy`, `derivedStatesCost`, `RAIO_POR_TOM`, `RAIO_POR_TAMANHO`, `buttonRadius`, `ESCALA_EXPRESSIVE`, `buttonTokensCss`
 - `src/algoritmos/fundamentos/movimento.mjs`: `CURVAS`, `durationMs`, `transition`, `springSamples`, `springEasing`, `MOLAS`, `ORCAMENTO_MS`, `durationFor`, `choreograph`, `cubicBezier`, `bezierToLinear`, `actionPanelMotion`, `PERFIS_ESCALONAMENTO`, `stagger`, `durationCheck`, `MOVIMENTO_BOTAO`, `buttonMotionCheck`
 - `src/algoritmos/fundamentos/rolagem.mjs`: `scrollRevealCss`, `scrollProgressCss`, `CAMADAS_PROFUNDIDADE`, `parallaxCss`, `PONTOS_CAPTURA_ROLAGEM`, `scrubStep`, `scrubSettleSeconds`, `ATRASOS_SCRUB`, `scrubDelay`, `scrubDelayForRole`
+- `src/algoritmos/fundamentos/assinatura.mjs`: `PERFIS_ASSINATURA`, `TECNICAS`, `tecnicaPorId`, `techniquesOnScreen`, `techniqueUsage`, `eligibleTechniques`, `compareTechniques`, `signaturePlan`, `techniquesTable`
 - `src/algoritmos/fundamentos/icones.mjs`: `strokeForSize`, `iconDelivery`, `spriteGate`, `SVGO_SPRITE`, `symbolsKept`, `iconLabel`, `ARQUIVOS_ICONE_MARCA`, `maskableSafe`, `EMOJI_POR_CANAL`, `emojiCheck`, `twoToneCheck`
 - `src/algoritmos/fundamentos/plataforma.mjs`: `RECURSOS_PLATAFORMA_2026`, `platformFeature`, `platformAdoption`, `progressiveCss`, `staggerCss`, `textFitHero`, `randomScatterCss`
 
@@ -298,12 +300,13 @@ Skill: `skills/frontend-exuberante/SKILL.md`. Guias: `orientacoes/qualidade/`. R
 6. Mapear o repositório alvo antes da wave 1: stack, rotas, componentes, tokens, fontes e scripts — `node src/cli.mjs mapa <pasta>`
 7. Diagnosticar um site pelo link em dez áreas e montar o plano de cinco waves incrementais mais a rodada final — `node src/cli.mjs evoluir <url>`
 8. Medir a composição da tela antes da cor: sobreposição, título com mais de duas linhas, justificado, fonte de sistema, texto cortado, página-muro e mídia na tela — `scoreComposition`
-9. Comparar a página com as faixas das dez referências (título, seções, parágrafo, altura, tabelas, mídia, fonte) — `compareWithReferences`
+9. Comparar a página com as faixas das dez referências de produto (título, seções, parágrafo, altura, tabelas, mídia, fonte) e com as técnicas das dez de vanguarda — `compareWithReferences`
+10. Medir na tela a assinatura de movimento e as técnicas de vanguarda presentes, apontando as que as referências usam e a página não tem — `scoreSignature`
 
 ### Módulos e funções
 
 - `src/algoritmos/qualidade/exuberancia.mjs`: `auditExuberance`
 - `src/algoritmos/qualidade/css.mjs`: `looseColors`, `dynamicClasses`, `auditCss`, `auditButtonCss`
 - `src/algoritmos/qualidade/svg.mjs`: `auditSvg`
-- `src/algoritmos/qualidade/tela.mjs`: `chromaOf`, `pageProfile`, `scoreComposition`, `auditRenderedExuberance`, `scoreStates`, `mergeStatesIntoMetrics`, `combineAudits`
-- `src/algoritmos/qualidade/referencias.mjs`: `REFERENCIAS`, `faixasDeReferencia`, `FAIXAS`, `compareWithReferences`
+- `src/algoritmos/qualidade/tela.mjs`: `chromaOf`, `pageProfile`, `scoreComposition`, `scoreSignature`, `auditRenderedExuberance`, `scoreStates`, `mergeStatesIntoMetrics`, `combineAudits`
+- `src/algoritmos/qualidade/referencias.mjs`: `REFERENCIAS`, `familiaDe`, `faixasDeReferencia`, `FAIXAS`, `compareWithReferences`

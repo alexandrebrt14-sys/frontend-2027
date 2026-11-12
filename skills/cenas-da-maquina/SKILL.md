@@ -30,7 +30,7 @@ Domínio `imersivo`. Módulo: `src/algoritmos/imersivo/cena-3d.mjs`. Grafo de co
 ## Regras de peso
 
 - **Carregamento:** física (1,4 MB de WebAssembly) e VR só depois do botão. Three.js, R3F e GSAP sob demanda.
-- **Assinatura:** uma por página, no herói.
+- **Assinatura:** uma por página, no herói, escolhida por `signaturePlan` (fundamentos, guia 44) entre cena WebGL fixa, Rive, vídeo, narrativa fixa, tema por rolagem e tipografia brutal; a cena 3D desta skill é a execução da primeira, com poster de reserva.
 - **Visual:** cor saturada por pista (`vividPalette`), brilho nos nós centrais, contadores gigantes e malha de gradiente ao fundo.
 - **Medição:** medidor de quadros na própria cena e gravação com `captureStream(30)` e `MediaRecorder`.
 

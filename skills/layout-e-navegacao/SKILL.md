@@ -80,7 +80,7 @@ Landing page: a ordem das seções, os pontos de CTA, a prova, o formulário, o 
 
 ## Contrato da grade
 
-O CSS gerado por `bentoCss` espera `data-id` em cada peça: emita a marcação com `bentoHtml`, nunca `grid-area` à mão. Sobreposição entre irmãos é lacuna de severidade 3 na auditoria da tela. Página de leitura cabe em 5 a 15 seções e até 14 mil px (faixa das referências); acima de 21 mil é página-muro.
+O CSS gerado por `bentoCss` espera `data-id` em cada peça: emita a marcação com `bentoHtml`, nunca `grid-area` à mão. Sobreposição entre irmãos é lacuna de severidade 3 na auditoria da tela. Página de leitura cabe em 5 a 15 seções e até 14 mil px (faixa das referências); acima de 21 mil é página-muro. Transição entre páginas e seções que encaixam (`scroll-snap-type: y proximity`) são apoios do guia 44 de fundamentos, sempre com reserva.
 
 ## Boa escrita
 
