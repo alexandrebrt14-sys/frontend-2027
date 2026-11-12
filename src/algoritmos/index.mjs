@@ -20,3 +20,6 @@ export * from './pecas-derivadas.mjs';
 export * from './navegacao.mjs';
 export * from './diagramas.mjs';
 export * from './graficos-avancados.mjs';
+export * from './react-tecnicas.mjs';
+export * from './tailwind-tokens.mjs';
+export * from './icones.mjs';
