@@ -16,6 +16,7 @@ import {
   vividPalette, vividPaletteToCss, displayScale, displayScaleToCss, springEasing, MOLAS,
   bentoLayout, bentoCss, densityScore, chartForQuestion, renderTechnique, tableStrategy, graphEngine,
   auditExuberance, ESQUEMAS, chooseVisualFormat, buildVisualPrompt, FORMATOS,
+  safeArea, LEGENDA_ACESA, remotionScale, ffmpegExport, frameSampling, storyboard,
 } from './algoritmos/index.mjs';
 
 const AJUDA = `frontend-2027
@@ -38,6 +39,7 @@ Exuberância:
   exuberancia <arquivo>                    pontuação de potência e cara de IA (só sugere)
   stack [--camadas base,movimento,...]     comandos npm da stack exuberante
   formato --intencao <texto> | --id <formato> [--contexto <texto>]   um dos 18 formatos visuais e o prompt em seis blocos
+  video [--formato 9:16|16:9|1:1] [--duracao 60]   área segura, legenda acesa, escala Remotion, storyboard, ffmpeg e amostragem de revisão
 `;
 
 const { positionals, values } = parseArgs({
@@ -48,6 +50,7 @@ const { positionals, values } = parseArgs({
     esquema: { type: 'string' }, fundo: { type: 'string' }, hero: { type: 'string' }, tipo: { type: 'string' },
     largura: { type: 'string' }, pergunta: { type: 'string' }, pontos: { type: 'string' }, linhas: { type: 'string' },
     nos: { type: 'string' }, camadas: { type: 'string' }, vars: { type: 'boolean' }, intencao: { type: 'string' }, id: { type: 'string' }, contexto: { type: 'string' },
+    formato: { type: 'string' }, duracao: { type: 'string' },
     brief: { type: 'string' }, simular: { type: 'boolean' }, teto: { type: 'string' }, saida: { type: 'string' },
   },
 });
@@ -126,6 +129,19 @@ async function main() {
       if (values.id) return imprimir(buildVisualPrompt(values.id, { contexto: values.contexto ?? '' }));
       if (values.intencao) return imprimir(chooseVisualFormat(values.intencao));
       return imprimir(FORMATOS.map((f) => `${f.id.padEnd(16)} ${f.uso}`).join('\n'));
+    }
+    case 'video': {
+      const formato = values.formato ?? '9:16';
+      const duracao = Number(values.duracao ?? 60);
+      const area = safeArea(formato);
+      return imprimir({
+        areaSegura: area,
+        legenda: LEGENDA_ACESA,
+        escalaRemotion: remotionScale(area.largura),
+        storyboard: storyboard(duracao),
+        exportar: ffmpegExport('entrada.mp4', 'saida.mp4', { proporcao: formato, legendaSrt: 'legenda.srt' }),
+        revisao: frameSampling(duracao),
+      });
     }
     case 'stack': {
       const plano = installPlan(loadStack(), values.camadas ? values.camadas.split(',') : []);
