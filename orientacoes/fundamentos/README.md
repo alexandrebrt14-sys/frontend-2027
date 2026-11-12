@@ -16,3 +16,4 @@ Leia o principal primeiro. Os complementares acrescentam números, receitas e ca
 | complementar | [Ícones do leadlovers2026: coleções, grade, sprite, favicon, emoji e estados](34-icones-leadlovers.md) | guia Ícones do leadlovers2026, brasilgeo.ai/leadlovers2026/design/icones/ (2026). |
 | complementar | [Botões do leadlovers2026: cor, tokens, forma, movimento e tendências](36-botoes-visual-e-movimento-leadlovers.md) | guia Botões do leadlovers2026, brasilgeo.ai/leadlovers2026/design/botoes/ (2026). |
 | complementar | [Plataforma web 2026: CSS novo, imagem e 3D com reserva](38-plataforma-web-2026.md) | pesquisa do geo-orchestrator (Perplexity, 12/11/2026), com links para os anúncios oficiais. |
+| principal | [Thumb e favicon em alta definição](47-thumb-e-favicon.md) | guia de ícones do leadlovers2026 e vistoria de 12/11/2026 da página frontend2027. |

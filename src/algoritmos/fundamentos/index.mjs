@@ -1,4 +1,5 @@
 export * from './assinatura.mjs';
+export * from './compartilhamento.mjs';
 export * from './cor.mjs';
 export * from './icones.mjs';
 export * from './movimento.mjs';

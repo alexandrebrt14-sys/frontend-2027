@@ -188,7 +188,11 @@
         "preloader",
         "scroll-snap",
         "fonte variavel",
-        "som de interface"
+        "som de interface",
+        "thumb",
+        "thumbnail",
+        "og:image",
+        "imagem de compartilhamento"
       ],
       "modulos": [
         "fundamentos/cor.mjs",
@@ -200,7 +204,8 @@
         "fundamentos/rolagem.mjs",
         "fundamentos/assinatura.mjs",
         "fundamentos/icones.mjs",
-        "fundamentos/plataforma.mjs"
+        "fundamentos/plataforma.mjs",
+        "fundamentos/compartilhamento.mjs"
       ],
       "decisoes": [
         {
@@ -246,6 +251,11 @@
         {
           "decisao": "Escolher entrega e traço dos ícones",
           "funcao": "iconDelivery"
+        },
+        {
+          "decisao": "Dar à página um thumb de compartilhamento próprio em alta definição (1200 x 630 renderizado em 2x, JPEG 88, até 600 KB) e o favicon completo em vetor",
+          "funcao": "thumbSvg",
+          "cli": "thumb --titulo \"<título>\" --numeros \"93:decisões\" --saida og.jpg"
         },
         {
           "decisao": "Derivar da marca os estados, o rótulo legível, o raio e o movimento dos botões",
@@ -310,6 +320,10 @@
         {
           "arquivo": "orientacoes/fundamentos/38-plataforma-web-2026.md",
           "papel": "complementar"
+        },
+        {
+          "arquivo": "orientacoes/fundamentos/47-thumb-e-favicon.md",
+          "papel": "principal"
         }
       ]
     },
@@ -1093,6 +1107,10 @@
         {
           "decisao": "Medir na tela a cobertura visual: seções com fluxo, gráfico, ícones, painel ou diagrama, ícones e gráficos desenhados",
           "funcao": "scoreVisualCoverage"
+        },
+        {
+          "decisao": "Medir o thumb (presença, pixels reais, genérico ou próprio, texto alternativo) e o conjunto de favicons (vetor, PNG, apple-touch, manifesto)",
+          "funcao": "scoreSharePreview"
         }
       ],
       "categorias": [],
