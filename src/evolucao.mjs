@@ -6,6 +6,7 @@
 import { auditRenderedExuberance } from './algoritmos/qualidade/tela.mjs';
 import { scoreSharePreview } from './algoritmos/fundamentos/compartilhamento.mjs';
 import { signaturePlan } from './algoritmos/fundamentos/assinatura.mjs';
+import { navigationPlan } from './algoritmos/layout/navegabilidade.mjs';
 import { loadTaxonomy, RAIZ, normalizar } from './taxonomia.mjs';
 import { tokensOf } from './waves.mjs';
 import { conversionAudit } from './algoritmos/layout/conversao.mjs';
@@ -129,6 +130,14 @@ export function diagnoseSite(captura) {
   const navLinks = Math.max(0, ...ins.map((i) => i.navLinks?.length ?? 0));
   const viewTransition = qualquer((i) => i.cssModerno.viewTransition);
   notas.fluxos = limitar(60 + (viewTransition ? 15 : 0) + (qualquer((i) => i.estrutura.headerFixo) ? 10 : 0) - (navLinks > 12 ? 15 : 0) + Math.min(15, total((i) => i.estrutura.botoes) / 10));
+  // Measured navigation (layout/navegabilidade.mjs): the desktop capture decides what exists; missing
+  // items and problems become findings of wave 2, and the plan keeps what works.
+  const navMedida = [...desktop, ...telas].map((t) => t.navegacao).find((n) => n?.medido) ?? null;
+  if (navMedida) {
+    notas.fluxos = limitar(notas.fluxos * 0.5 + navMedida.pontos * 50);
+    for (const pr of navMedida.problemas.slice(0, 3)) achados.push(achado('fluxos', 2, pr.split(':')[0], pr.includes(':') ? pr.slice(pr.indexOf(':') + 1).trim() : 'navigationPlan', ['navigationPlan', 'buttonStateTokens'], 1));
+    if (navMedida.faltam.length) achados.push(achado('fluxos', navMedida.pontos < 0.6 ? 3 : 2, `navegação sem ${navMedida.faltam.slice(0, 4).map((f) => f.nome.toLowerCase()).join(', ')}`, 'plano incremental: mantém o que funciona e acrescenta os próximos itens por peso a cada rodada (regra do dono)', ['navigationPlan', 'scrollSpyPick', 'ctaPlan'], 2));
+  }
   if (navLinks > 12) achados.push(achado('fluxos', 2, `${navLinks} destinos na navegação`, 'navegação por forma certa para o volume (mega menu ou paleta de comandos com estado na URL)', ['navForm', 'commandSearch']));
   if (!viewTransition) achados.push(achado('fluxos', 2, 'troca de página sem transição', 'View Transitions entre páginas e entre estados do mesmo fluxo', ['progressiveCss'], 2));
   if (total((i) => i.estrutura.botoes) > 0) achados.push(achado('fluxos', 1, 'botões e chamadas sem hierarquia medida', 'oito níveis de hierarquia, dez estados e rótulo com verbo e objeto', ['buttonElement'], 2));
@@ -211,6 +220,7 @@ export function diagnoseSite(captura) {
     telas: telas.map((t) => ({ url: t.url, largura: t.largura, pontuacao: t.pontuacao, nivel: t.nivel })),
     achados: ordenados,
     lacunas: ordenados,
+    navegacao: navMedida ? { pontos: navMedida.pontos, presentes: navMedida.presentes, faltam: navMedida.faltam } : null,
     sintese,
     proximosPassos: sintese.proximosPassos,
   };
@@ -440,7 +450,7 @@ const OPCOES = {
 
 // The free choices of a wave, drawn by seed and boldness (1 to 3). They vary the work without touching
 // what is fixed: areas, targets and gaps.
-export function freeChoices(wave, { ousadia = 2, semente = 0, perfil = 'landing' } = {}) {
+export function freeChoices(wave, { ousadia = 2, semente = 0, perfil = 'landing', navegacao = null } = {}) {
   const o = Math.min(3, Math.max(1, Math.round(ousadia)));
   const rnd = seededRandom((semente + wave * 7919) >>> 0);
   const sorteio = (lista) => lista[Math.floor(rnd() * lista.length)];
@@ -456,7 +466,9 @@ export function freeChoices(wave, { ousadia = 2, semente = 0, perfil = 'landing'
     ];
   } else if (wave === 2) {
     escolhas = { heroi: de('herois'), cta: de('ctas') };
-    linhas = [`- Forma do herói: ${escolhas.heroi} (\`heroSpec\`)`, `- Posição dos CTAs: ${escolhas.cta} (\`ctaPlan\`)`];
+    const nav = navigationPlan({ perfil: perfil === 'portal' || perfil === 'painel' || perfil === 'aplicativo' ? perfil : 'landing', presentes: navegacao?.presentes ?? [], faltam: navegacao?.faltam, ousadia: o, rodada: 1 });
+    escolhas.navegacao = nav.itens.map((i) => i.id);
+    linhas = [`- Forma do herói: ${escolhas.heroi} (\`heroSpec\`)`, `- Posição dos CTAs: ${escolhas.cta} (\`ctaPlan\`)`, ...nav.linhas];
   } else if (wave === 3) {
     escolhas = { grafico: de('graficos'), formato: de('formatos') };
     linhas = [`- Forma de gráfico alternativa a experimentar: ${escolhas.grafico} (\`chartForQuestion\`)`, `- Formato visual para um conteúdo explicativo: \`${escolhas.formato}\` (\`node src/cli.mjs formato --id ${escolhas.formato}\`)`];
@@ -634,7 +646,7 @@ export function planEvolution(diag, { repo = null, mapa = null, referencias = []
       entrega: base.entrega,
       metas: metasPorArea.map(linhaMeta),
       metasPorArea,
-      escolhas: freeChoices(base.n, { ousadia, semente: seed, perfil: diag.perfil }),
+      escolhas: freeChoices(base.n, { ousadia, semente: seed, perfil: diag.perfil, navegacao: diag.navegacao }),
       foco: achados.reduce((s, a) => s + a.severidade, 0),
     };
     return { ...w, prompt: wavePrompt(w, { url: diag.url, repo, diag, mapa }) };

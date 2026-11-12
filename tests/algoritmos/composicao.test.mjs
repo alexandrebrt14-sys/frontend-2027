@@ -26,6 +26,15 @@ test('faixas saem das sete referências medidas e deixam de fora os rótulos de 
   assert.deepEqual([c.h1Px, c.h2Px, c.pPx, c.alturaPx, c.secoes, c.tabelas, c.midia, c.fonteDeSistema], ['acima', 'acima', 'dentro', 'acima', 'acima', 'acima', 'abaixo', 'acima']);
 });
 
+test('navegação medida entra como eixo e devolve o que falta', () => {
+  const nav = { botoes: 10, botoesPequenos: 3, rotulosGenericos: 2, botoesSemEstado: 4, ctasHeroi: 0, menuFixo: true, sumario: false, scrollSpy: false, progresso: false, voltarTopo: false, breadcrumb: true, buscaOuComandos: true, ancoras: 0, linksQuebrados: 1, transicaoDePagina: false, largura: 1440 };
+  const r = auditRenderedExuberance({ ...base, navegacao: nav });
+  assert.ok(r.eixos.navegacao < 0.6, String(r.eixos.navegacao));
+  assert.equal(r.navegacao.medido, true);
+  assert.ok(r.navegacao.faltam.length >= 3);
+  assert.equal(auditRenderedExuberance(base).navegacao.medido, false);
+});
+
 test('perfil: texto longo ou muitas seções é leitura; peça curta é herói', () => {
   assert.equal(pageProfile({ composicao: limpa }), 'leitura');
   assert.equal(pageProfile({ composicao: { ...limpa, palavras: 400, secoes: 5 } }), 'heroi');
