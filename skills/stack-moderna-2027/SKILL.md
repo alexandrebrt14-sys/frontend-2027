@@ -37,6 +37,9 @@ Domínio `codigo`. Módulo: `src/algoritmos/codigo/react.mjs`. Stack: `stacks/ex
    - o resto é estado local.
 4. **CSS novo** (`baselinePolicy`, do domínio `fundamentos`): Widely entra livre, Newly entra atrás de `@supports` com reserva, e fora do Baseline só sob pedido, sempre com data de revisão.
 5. **Vazamento** (`leakAudit`): recursos criados e desfeitos batem, e 10 montagens deixam 1 ouvinte.
+6. **TypeScript 6 e 7** (`tsconfigFor`, `deprecatedOptions`, `runStrategy`): tsconfig pelo cenário (Vite e React, Next, Node sem build, biblioteca, monorepo, script) com as catorze chaves de rigor; o 6.0 já traz strict, module esnext e target es2025, e o 7.0 (compilador nativo em Go, 08/07/2026) removeu baseUrl, moduleResolution node, target es5 e outFile. `node arquivo.ts` roda direto quando não há enum, namespace com valor nem parameter property (`erasableSyntaxCheck`).
+7. **Tipos a serviço do visual** (`tokensToTypes`, `variantPropsType`, `buttonStateMachine`): tokens do tema em `as const satisfies` com nomes de variável CSS como template literal types; variantes de componente como união discriminada; botão de envio como máquina de estados sem envio duplo.
+8. **Laço com o compilador** (`agentTypeLoop`, `tsErrorFix`, `preDeployChecks`): `tsc --noEmit` depois de cada rodada do agente, correção pela causa do código de erro (TS2322, TS2345, TS2339, TS18048...) e as doze conferências antes de publicar, como sugestão.
 
 ## Regras
 
@@ -44,6 +47,10 @@ Domínio `codigo`. Módulo: `src/algoritmos/codigo/react.mjs`. Stack: `stacks/ex
 - **Movimento em escada:** CSS e nativo primeiro, Motion para mola e gesto, GSAP quando a linha do tempo é o produto.
 - **ECharts:** `dispose` ao sair da tela.
 
+## Boa escrita
+
+Ao pedir texto a um LLM, material em cima e pedido embaixo; descreva o alvo em vez de proibir, dê tamanho em número e poda em etapa separada. Para o agente que escreve texto de interface, ofereça `writingBrief`, `promptForWriter` e `auditCopy`.
+
 ## Profundidade
 
-`orientacoes/codigo/README.md`. O principal é o 02. Receitas: `receitas/codigo/`, com stacks, React com Tailwind, PWA, segurança e ambiente de agentes. Guia das dez bibliotecas: `bibliotecas/guia-dez-bibliotecas-20260922.md`.
+`orientacoes/codigo/README.md`. O principal é o 02; TypeScript no 40. Receitas: `receitas/codigo/`, com stacks, React com Tailwind, TypeScript para interface exuberante, PWA, segurança e ambiente de agentes. Guia das dez bibliotecas: `bibliotecas/guia-dez-bibliotecas-20260922.md`.

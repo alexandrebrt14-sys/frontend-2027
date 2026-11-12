@@ -12,14 +12,22 @@
     "institucional",
     "portfolio",
     "blog",
-    "e-commerce"
+    "e-commerce",
+    "landing page",
+    "conversao",
+    "oferta",
+    "pagina de vendas",
+    "lead magnet",
+    "pricing",
+    "pagina de agradecimento"
   ],
   "titulo": "Páginas",
   "formato": "Página Next.js 16 com Tailwind 4, Motion e GSAP, ou HTML único com CSS moderno",
   "extensao": "html",
   "portoes": [
     "css",
-    "exuberancia"
+    "exuberancia",
+    "texto"
   ],
   "kits": [
     "design tailwind baseline",

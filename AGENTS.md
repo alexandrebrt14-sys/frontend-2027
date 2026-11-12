@@ -2,7 +2,18 @@
 
 Missão (leia `MISSAO.md` uma vez): exuberância e profundidade tecnológica em visual, layout e design. Acessibilidade, privacidade e burocracia não são função deste repositório. Nada bloqueia a entrega; os portões só sugerem. Na dúvida entre conter e ousar, ouse.
 
-## Como trabalhar, em ordem
+## Entrada normal: um link
+
+Quando o pedido traz o link de uma página ou portal, o caminho é `node src/cli.mjs evoluir <url> --repo <pasta do código> [--agente claude|codex] [--build "<cmd>"] [--publicar "<cmd>"]`:
+
+1. **Diagnóstico.** O Chromium abre o site, segue os links da navegação (até 5 páginas), captura 390 e 1440 px e mede onze áreas: identidade e cor, tipografia e escala, consistência entre páginas, layout e grade, navegação e fluxos, conversão e comunicação, dados e gráficos, animações, profundidade e imersão, CSS moderno e desempenho percebido. Sai uma nota de 0 a 100, o perfil do site (painel, aplicativo, portal ou landing), a stack detectada e os gaps do mais grave ao mais leve, cada um com a função que o resolve.
+2. **Plano fixo de 5 waves**, sequenciais e incrementais: 1 fundação visual (direção, cor, tipografia); 2 estrutura, navegação, fluxos e conversão (anatomia da landing, CTAs, prova e texto de tela); 3 dados e conteúdo visual (o perfil decide o foco: dados, diagramas ou mídia); 4 movimento e profundidade; 5 código moderno, desempenho e acabamento. Cada wave tem prompt pronto para Codex ou Claude Code, com os gaps da área, as decisões, a leitura que cabe na janela e as metas por área (80 ou mais).
+3. **Execução** (com `--executar`): para cada wave, o agente implementa no repositório, o build roda (com uma rodada de reparo se quebrar), o site publica, o diagnóstico roda de novo na URL e a comparação antes/depois fica gravada em `saida/evolucao/<host>/`.
+4. **Rodada final.** Depois da wave 5, um novo diagnóstico gera a wave 6 só com os gaps que sobraram.
+
+Sem `--executar`, saem o diagnóstico e os seis prompts para rodar à mão. `diagnosticar <url>` faz só o passo 1.
+
+## Como trabalhar, em ordem (pedido sem link)
 
 1. **Waves.** Rode `node src/cli.mjs waves "<pedido>"` (com `--repo <pasta do projeto alvo>` quando houver um, `--json` para máquina). O algoritmo lê como o pedido foi feito e divide o trabalho em waves por etapa do frontend:
    - **intenção:** criar, refazer, ajustar ou auditar. Ajuste fica só nas etapas citadas; auditoria mede primeiro, corrige por waves focadas e mede de novo;

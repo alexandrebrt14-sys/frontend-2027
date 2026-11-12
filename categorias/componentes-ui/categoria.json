@@ -24,7 +24,8 @@
   "extensao": "tsx",
   "portoes": [
     "css",
-    "exuberancia"
+    "exuberancia",
+    "texto"
   ],
   "kits": [
     "design react revisar",

@@ -10,6 +10,7 @@ Códigos e prompts prontos, copiados das fontes. Use quando a decisão já estiv
 | [componentes-design-systems.txt](componentes-design-systems.txt) | Componentes e design system | 3 KB |
 | [formularios-validacao.txt](formularios-validacao.txt) | Trechos do capítulo "Formulários, validação e busca de dados" | 3 KB |
 | [i18n-localizacao.txt](i18n-localizacao.txt) | Trecho do capítulo "Internacionalização e localização" | 2 KB |
+| [landing-page-exuberante.md](landing-page-exuberante.md) | Receita de landing page exuberante: seções em ordem, CTAs, prova, FAQ com schema e botão fixo no celular | 15 KB |
 | [layout-mobile.txt](layout-mobile.txt) | Trechos do capítulo "Layout no celular: a tela pequena manda" | 11 KB |
 | [navegacao-leadlovers.md](navegacao-leadlovers.md) | Receitas de navegação do leadlovers2026 | 36 KB |
 | [seo-tecnico-geo-spa.txt](seo-tecnico-geo-spa.txt) | Trecho do capítulo "Ser encontrado por buscador e por IA" | 2 KB |

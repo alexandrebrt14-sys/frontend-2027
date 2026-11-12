@@ -58,6 +58,10 @@ Editor de fluxo: `refuseConnection` recusa ciclo, duplicata e par proibido, e `i
 - `formatos-visuais`: peça.
 - `grafos-rede`: rede.
 
+## Boa escrita
+
+O formato nasce da dificuldade do leitor: parágrafo para causa, lista para itens, tabela para comparar, passos para sequência. A legenda do diagrama abre pela conclusão e cada rótulo de nó é substantivo ou verbo concreto.
+
 ## Profundidade
 
 `orientacoes/diagramas/README.md`. Os principais são o 19 (galeria de 18 formatos) e o 30 (diagramas). Receitas: `receitas/diagramas/`, com os 54 prompts da galeria, `formatos.json`, os diagramas do leadlovers e os mapas.

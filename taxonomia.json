@@ -40,13 +40,26 @@
         "design.md",
         "redesenho",
         "logotipo",
-        "logo"
+        "logo",
+        "texto de tela",
+        "headline",
+        "titulo",
+        "rotulo",
+        "legenda",
+        "microcopy",
+        "estado vazio",
+        "mensagem de erro",
+        "copy",
+        "redator",
+        "escrever",
+        "texto"
       ],
       "modulos": [
         "direcao/briefing.mjs",
         "direcao/iteracao.mjs",
         "direcao/arte.mjs",
-        "direcao/tendencias.mjs"
+        "direcao/tendencias.mjs",
+        "direcao/escrita.mjs"
       ],
       "decisoes": [
         {
@@ -72,6 +85,27 @@
         {
           "decisao": "Escolher 2 a 3 tendências visuais de 2026 para o briefing, pela ousadia pedida",
           "funcao": "trendMenu"
+        },
+        {
+          "decisao": "Montar o pedido ao redator com leitor, promessa, conclusão na frente, provas e esqueleto do gênero",
+          "funcao": "writingBrief"
+        },
+        {
+          "decisao": "Gerar de 5 a 8 variantes de headline por fórmula e escolher pela promessa com prova",
+          "funcao": "headlineVariants"
+        },
+        {
+          "decisao": "Escrever botão com verbo e objeto em 2 a 4 palavras",
+          "funcao": "ctaLabel"
+        },
+        {
+          "decisao": "Escrever vazio, erro, carregando e sucesso como \"o que aconteceu + o que fazer\", sem culpa",
+          "funcao": "microcopySet"
+        },
+        {
+          "decisao": "Auditar o texto da tela: frase longa, enchimento, antítese, número sem comparação e vícios de máquina (só sugere)",
+          "funcao": "auditCopy",
+          "cli": "auditar-texto <arquivo>"
         }
       ],
       "categorias": [],
@@ -95,6 +129,10 @@
         },
         {
           "arquivo": "orientacoes/direcao/39-tendencias-visuais-2026.md",
+          "papel": "complementar"
+        },
+        {
+          "arquivo": "orientacoes/direcao/41-escrever-bem-na-tela.md",
           "papel": "complementar"
         }
       ]
@@ -288,12 +326,35 @@
         "card de produto",
         "blog",
         "e-commerce",
-        "loja virtual"
+        "loja virtual",
+        "conversao",
+        "landing page",
+        "heroi",
+        "prova social",
+        "gatilho mental",
+        "gatilhos",
+        "escassez",
+        "urgencia",
+        "preco",
+        "tabela de planos",
+        "pricing",
+        "quiz",
+        "calculadora",
+        "whatsapp",
+        "barra fixa",
+        "popup",
+        "faq",
+        "pagina de agradecimento",
+        "taxa de conversao",
+        "oferta",
+        "depoimento",
+        "marketing"
       ],
       "modulos": [
         "layout/bento.mjs",
         "layout/navegacao.mjs",
-        "layout/botoes.mjs"
+        "layout/botoes.mjs",
+        "layout/conversao.mjs"
       ],
       "decisoes": [
         {
@@ -320,6 +381,46 @@
         {
           "decisao": "Limitar o tour a 3 passos e menos de 30 s",
           "funcao": "tourCheck"
+        },
+        {
+          "decisao": "Montar a sequência de seções da landing pela oferta, pelo nível de consciência e pelo canal",
+          "funcao": "landingAnatomy"
+        },
+        {
+          "decisao": "Compor o herói na ordem headline, subheadline, CTA, prova e mídia, visível em 390 e 1440 px",
+          "funcao": "heroSpec"
+        },
+        {
+          "decisao": "Contar, posicionar e colorir os CTAs, com barra fixa no celular",
+          "funcao": "ctaPlan"
+        },
+        {
+          "decisao": "Escolher 3 a 4 gatilhos mentais com componente, evidência e o que desgasta a marca",
+          "funcao": "persuasionLayer"
+        },
+        {
+          "decisao": "Distribuir a prova social por tipo, posição e densidade",
+          "funcao": "socialProofPlan"
+        },
+        {
+          "decisao": "Dimensionar o formulário: campos, etapas, inline ou modal, WhatsApp, quiz ou calculadora",
+          "funcao": "formPlan"
+        },
+        {
+          "decisao": "Montar a tabela de planos com um destaque, âncora e alternância mensal e anual",
+          "funcao": "pricingTable"
+        },
+        {
+          "decisao": "Preparar a página para ser citada por motores generativos: resposta no topo, FAQ e schema.org",
+          "funcao": "geoReadiness"
+        },
+        {
+          "decisao": "Desenhar o pós-conversão: agradecimento, próximos passos e continuação por e-mail e WhatsApp",
+          "funcao": "postConversion"
+        },
+        {
+          "decisao": "Pontuar a conversão da página por eixo e comparar com a mediana do setor (só sugere)",
+          "funcao": "conversionAudit"
         }
       ],
       "categorias": [
@@ -347,6 +448,10 @@
         {
           "arquivo": "orientacoes/layout/11-formularios-estados-e-comercio.md",
           "papel": "complementar"
+        },
+        {
+          "arquivo": "orientacoes/layout/42-landing-pages-persuasao-e-conversao.md",
+          "papel": "principal"
         }
       ]
     },
@@ -784,10 +889,23 @@
         "npm",
         "framework",
         "nextjs",
-        "next.js"
+        "next.js",
+        "tsconfig",
+        "tsc",
+        "strict",
+        "enum",
+        "satisfies",
+        "as const",
+        "tipar",
+        "tipos",
+        "uniao discriminada",
+        "maquina de estados",
+        "type stripping",
+        "migrar para typescript"
       ],
       "modulos": [
-        "codigo/react.mjs"
+        "codigo/react.mjs",
+        "codigo/typescript.mjs"
       ],
       "decisoes": [
         {
@@ -805,6 +923,40 @@
         {
           "decisao": "Auditar vazamento de efeitos e ouvintes",
           "funcao": "leakAudit"
+        },
+        {
+          "decisao": "Escolher o tsconfig pelo cenário (Vite, Next, Node sem build, biblioteca, monorepo, script) com as catorze chaves de rigor",
+          "funcao": "tsconfigFor",
+          "cli": "tsconfig <cenario>"
+        },
+        {
+          "decisao": "Trocar no tsconfig as opções descontinuadas no TypeScript 6.0 e removidas no 7.0",
+          "funcao": "deprecatedOptions"
+        },
+        {
+          "decisao": "Decidir se o arquivo roda com node arquivo.ts ou precisa de tsx ou bundler, pela sintaxe apagável",
+          "funcao": "runStrategy"
+        },
+        {
+          "decisao": "Tipar os tokens do tema com as const, satisfies e template literal types",
+          "funcao": "tokensToTypes"
+        },
+        {
+          "decisao": "Descrever as variantes de um componente como união discriminada de props",
+          "funcao": "variantPropsType"
+        },
+        {
+          "decisao": "Modelar o botão de envio como máquina de estados sem envio duplo",
+          "funcao": "buttonStateMachine"
+        },
+        {
+          "decisao": "Pôr o tsc --noEmit no laço do agente, com rodadas máximas e correção pelo código de erro",
+          "funcao": "agentTypeLoop",
+          "cli": "ts-erro <TSxxxx>"
+        },
+        {
+          "decisao": "Passar as doze conferências de TypeScript antes de publicar, como sugestão",
+          "funcao": "preDeployChecks"
         }
       ],
       "categorias": [],
@@ -816,6 +968,10 @@
         },
         {
           "arquivo": "orientacoes/codigo/33-react-leadlovers.md",
+          "papel": "complementar"
+        },
+        {
+          "arquivo": "orientacoes/codigo/40-typescript-leadlovers.md",
           "papel": "complementar"
         }
       ]
@@ -859,6 +1015,10 @@
           "decisao": "Medir a tela renderizada em 390 e 1440 px: cor viva, escala, profundidade, movimento e quadros por segundo",
           "funcao": "auditRenderedExuberance",
           "cli": "tela <arquivo.html>"
+        },
+        {
+          "decisao": "Diagnosticar um site pelo link em dez áreas e montar o plano de cinco waves incrementais mais a rodada final",
+          "cli": "evoluir <url>"
         }
       ],
       "categorias": [],

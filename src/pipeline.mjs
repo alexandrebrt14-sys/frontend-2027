@@ -3,6 +3,7 @@
 import { auditSvg } from './algoritmos/qualidade/svg.mjs';
 import { auditCss } from './algoritmos/qualidade/css.mjs';
 import { auditExuberance } from './algoritmos/qualidade/exuberancia.mjs';
+import { auditCopy } from './algoritmos/direcao/escrita.mjs';
 import { fillTemplate } from './categorias.mjs';
 import { providerOf } from './orquestrador.mjs';
 
@@ -11,11 +12,19 @@ em visual, layout e design: cor saturada no limite do gamut, escala tipográfica
 movimento com assinatura, painéis densos, stack completa e moderna (React 19, Next 16, Tailwind 4, Motion, GSAP,
 ECharts 6, Three.js, React Flow, Sigma). Na dúvida entre conter e ousar, ouse. Acessibilidade, privacidade e burocracia
 não fazem parte desta tarefa. Texto visível em português do Brasil com acentuação completa, sem emoji.
+Texto da tela com conclusão na frente, título com a promessa em até 12 palavras, número amarrado a base e comparação,
+botão com verbo e objeto, sem adjetivo vazio (incrível, poderoso, robusto) nem antítese que nega para afirmar.
 Cores por token. Carregue sob demanda o que for pesado, para a cena rodar lisa.`;
 
 export const PORTOES = {
   svg: (artefato) => auditSvg(artefato),
   css: (artefato) => auditCss(artefato),
+  // Visible text only: strips tags and scripts before the writing audit.
+  texto: (artefato) => {
+    const visivel = artefato.replace(/<(script|style)[\s\S]*?<\/>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const r = auditCopy(visivel);
+    return { aprovado: r.pontuacao >= 70, problemas: r.problemas.map((p) => (typeof p === 'string' ? p : p.mensagem ?? p.problema ?? JSON.stringify(p))), pontuacao: r.pontuacao };
+  },
   exuberancia: (artefato) => {
     const r = auditExuberance(artefato);
     return { aprovado: !r.abaixoDoAlvo, problemas: r.sugestoes, pontuacao: r.pontuacao, nivel: r.nivel };

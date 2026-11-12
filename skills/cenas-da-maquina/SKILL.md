@@ -38,6 +38,10 @@ Domínio `imersivo`. Módulo: `src/algoritmos/imersivo/cena-3d.mjs`. Grafo de co
 
 `cenas-imersivas`: `node src/cli.mjs gerar cenas-imersivas --brief ...`.
 
+## Boa escrita
+
+Texto em cena é curto: uma ideia por quadro, resultado na frente, número em destaque. O fecho volta a uma palavra do começo.
+
 ## Profundidade
 
 `orientacoes/imersivo/README.md`. O principal é o 15. Receitas: `receitas/imersivo/`, com os laboratórios completos de orquestrador, paralelismo, robô, raias, gravação e grafo.
