@@ -60,12 +60,12 @@ Glossário de primeira aparição: tipo literal é o tipo que aceita só um valo
 
 | Versão | Data | O que trouxe |
 |---|---|---|
-| 5.4 | sem data no guia | `NoInfer`, narrowing preservado em closures após a última atribuição, `module preserve` |
-| 5.5 | sem data no guia | predicados de tipo inferidos, `isolatedDeclarations`, verificação de sintaxe de regex, `${configDir}`, `@import` em JSDoc |
-| 5.6 | sem data no guia | aviso de condição sempre verdadeira, `noUncheckedSideEffectImports`, `noCheck` |
-| 5.7 | sem data no guia | `rewriteRelativeImportExtensions`, aviso de variável nunca inicializada, `es2024` |
-| 5.8 | sem data no guia | `erasableSyntaxOnly`, `module node18`, checagem por ramo em `return` condicional |
-| 5.9 | sem data no guia | `import defer`, `module node20` |
+| 5.4 | 06/03/2024 | `NoInfer`, narrowing preservado em closures após a última atribuição, `module preserve` |
+| 5.5 | 20/06/2024 | predicados de tipo inferidos, `isolatedDeclarations`, verificação de sintaxe de regex, `${configDir}`, `@import` em JSDoc |
+| 5.6 | 09/09/2024 | aviso de condição sempre verdadeira, `noUncheckedSideEffectImports`, `noCheck` |
+| 5.7 | 22/11/2024 | `rewriteRelativeImportExtensions`, aviso de variável nunca inicializada, `es2024` |
+| 5.8 | 28/02/2025 | `erasableSyntaxOnly`, `module node18`, checagem por ramo em `return` condicional |
+| 5.9 | 31/07/2025 | `import defer`, `module node20` |
 | 6.0 | 23/03/2026 | novos padrões, descontinuações, `es2025`, imports com `#/` |
 | 6.0.3 | 16/04/2026 | última versão do compilador escrito em JavaScript (roda no navegador) |
 | 7.0 | 08/07/2026 | compilador nativo em Go com paralelismo (7.0.2 é o `latest` no npm) |

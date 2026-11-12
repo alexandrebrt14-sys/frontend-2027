@@ -11,12 +11,12 @@ const ident = (s) => {
 
 // Versions (chapter "Do 5.x ao 7.0").
 export const TS_VERSOES = [
-  { versao: '5.4', data: null, trouxe: 'NoInfer, narrowing preservado em closures, module preserve' },
-  { versao: '5.5', data: null, trouxe: 'predicados de tipo inferidos, isolatedDeclarations, verificação de regex, ${configDir}' },
-  { versao: '5.6', data: null, trouxe: 'aviso de condições sempre verdadeiras, noUncheckedSideEffectImports, noCheck' },
-  { versao: '5.7', data: null, trouxe: 'rewriteRelativeImportExtensions, aviso de variável nunca inicializada, es2024' },
-  { versao: '5.8', data: null, trouxe: 'erasableSyntaxOnly, module node18, checagem por ramo em return condicional' },
-  { versao: '5.9', data: null, trouxe: 'import defer, module node20' },
+  { versao: '5.4', data: '2024-03-06', trouxe: 'NoInfer, narrowing preservado em closures, module preserve' },
+  { versao: '5.5', data: '2024-06-20', trouxe: 'predicados de tipo inferidos, isolatedDeclarations, verificação de regex, ${configDir}' },
+  { versao: '5.6', data: '2024-09-09', trouxe: 'aviso de condições sempre verdadeiras, noUncheckedSideEffectImports, noCheck' },
+  { versao: '5.7', data: '2024-11-22', trouxe: 'rewriteRelativeImportExtensions, aviso de variável nunca inicializada, es2024' },
+  { versao: '5.8', data: '2025-02-28', trouxe: 'erasableSyntaxOnly, module node18, checagem por ramo em return condicional' },
+  { versao: '5.9', data: '2025-07-31', trouxe: 'import defer, module node20' },
   { versao: '6.0', data: '23/03/2026', trouxe: 'novos padrões, descontinuações, es2025, imports com #/' },
   { versao: '6.0.3', data: '16/04/2026', trouxe: 'última versão do compilador escrito em JavaScript' },
   { versao: '7.0', data: '08/07/2026', trouxe: 'compilador nativo em Go, com paralelismo (7.0.2 é o latest no npm)' },
