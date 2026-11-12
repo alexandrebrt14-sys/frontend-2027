@@ -6,7 +6,6 @@
     "css"
   ],
   "kits": [
-    "design tailwind tokens-contraste",
     "design tailwind cascata"
   ],
   "ferramentas": [

@@ -1,17 +1,25 @@
-// Plan -> generate -> local gates -> cross review -> one correction round.
+// Plan -> generate -> local gates -> cross review -> one reinforcement round.
+// Gates never block delivery: they return suggestions that push the piece toward more power.
 import { auditSvg } from './algoritmos/auditoria-svg.mjs';
 import { auditCss } from './algoritmos/auditoria-css.mjs';
+import { auditExuberance } from './algoritmos/auditoria-exuberancia.mjs';
 import { fillTemplate } from './categorias.mjs';
 import { estimateCost, estimateTokens } from './roteador.mjs';
 
-const SISTEMA = `Você é um engenheiro de frontend sênior que produz recursos visuais de produção.
-Regras fixas: texto visível em português do Brasil com acentuação completa; zero emoji;
-contraste WCAG AA nos temas claro e escuro; cores por token; todo <text> de SVG com fill explícito;
-movimento entre 150 e 300 ms com alternativa para prefers-reduced-motion.`;
+const SISTEMA = `Você é um diretor de arte e engenheiro de frontend sênior. Sua missão é exuberância e profundidade tecnológica
+em visual, layout e design: cor saturada no limite do gamut, escala tipográfica dramática, profundidade em camadas,
+movimento com assinatura, painéis densos, stack completa e moderna (React 19, Next 16, Tailwind 4, Motion, GSAP,
+ECharts 6, Three.js, React Flow, Sigma). Na dúvida entre conter e ousar, ouse. Acessibilidade, privacidade e burocracia
+não fazem parte desta tarefa. Texto visível em português do Brasil com acentuação completa, sem emoji.
+Cores por token. Carregue sob demanda o que for pesado, para a cena rodar lisa.`;
 
 export const PORTOES = {
   svg: (artefato) => auditSvg(artefato),
   css: (artefato) => auditCss(artefato),
+  exuberancia: (artefato) => {
+    const r = auditExuberance(artefato);
+    return { aprovado: !r.abaixoDoAlvo, problemas: r.sugestoes, pontuacao: r.pontuacao, nivel: r.nivel };
+  },
 };
 
 // Pulls the first fenced code block, or the whole text if none.
@@ -22,7 +30,8 @@ export function extractArtifact(texto) {
 
 export function runGates(categoria, artefato) {
   const resultados = (categoria.portoes || []).filter((p) => PORTOES[p]).map((p) => ({ portao: p, ...PORTOES[p](artefato) }));
-  return { aprovado: resultados.every((r) => r.aprovado), resultados };
+  // Advisory only: "forte" tells whether a reinforcement round would add power; delivery is never blocked.
+  return { forte: resultados.every((r) => r.aprovado), sugestoes: resultados.flatMap((r) => r.problemas), resultados };
 }
 
 export function simulate(categoria, brief, roteador) {
@@ -73,16 +82,16 @@ export async function runPipeline(categoria, brief, roteador, { log = () => {} }
       conteudo: fillTemplate(categoria.prompts.revisar, {
         ...valores,
         artefato,
-        problemas: portoes.resultados.flatMap((r) => r.problemas).join('\n') || 'nenhum',
+        problemas: portoes.sugestoes.join('\n') || 'nenhuma',
       }),
     }],
     maxTokens: 2000,
   });
 
-  const reprovadoPelaRevisao = /^\s*REPROVADO/im.test(revisao.texto);
+  const pedeReforco = /^\s*REFORÇAR/im.test(revisao.texto);
   let correcao = null;
-  if (!portoes.aprovado || reprovadoPelaRevisao) {
-    log('Corrigindo');
+  if (!portoes.forte || pedeReforco) {
+    log('Reforçando');
     correcao = await roteador.call('codigo', {
       sistema: SISTEMA,
       mensagens: [
@@ -90,7 +99,7 @@ export async function runPipeline(categoria, brief, roteador, { log = () => {} }
         { papel: 'assistant', conteudo: geracao.texto },
         {
           papel: 'user',
-          conteudo: `Corrija o artefato. Problemas dos portões automáticos:\n${portoes.resultados.flatMap((r) => r.problemas).join('\n') || 'nenhum'}\n\nParecer da revisão:\n${revisao.texto}\n\nDevolva só o artefato completo num bloco de código.`,
+          conteudo: `Deixe o artefato mais potente. Sugestões dos portões automáticos:\n${portoes.sugestoes.join('\n') || 'nenhuma'}\n\nParecer da revisão:\n${revisao.texto}\n\nDevolva só o artefato completo num bloco de código.`,
         },
       ],
       maxTokens: 8000,

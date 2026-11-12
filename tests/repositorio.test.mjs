@@ -1,0 +1,55 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadStack, installPlan } from '../src/stacks.mjs';
+
+const raiz = fileURLToPath(new URL('../', import.meta.url));
+const ler = (p) => readFileSync(join(raiz, p), 'utf8');
+const listar = (p) => readdirSync(join(raiz, p));
+
+test('skills têm frontmatter com name igual à pasta e description', () => {
+  const skills = listar('skills');
+  assert.ok(skills.length >= 5);
+  for (const nome of skills) {
+    const texto = ler(`skills/${nome}/SKILL.md`);
+    assert.match(texto, new RegExp(`^---\\nname: ${nome}\\ndescription: .{40,}\\n---`), nome);
+    assert.ok(texto.split('\n').length < 500, `${nome}: SKILL.md abaixo de 500 linhas`);
+  }
+});
+
+test('stack exuberante gera comandos por camada e recusa camada desconhecida', () => {
+  const stack = loadStack();
+  const plano = installPlan(stack, ['base', 'componentes']);
+  assert.ok(plano.dependencias.includes('next@16.4.1'));
+  assert.ok(plano.comandos.includes('npx shadcn@latest init'));
+  assert.ok(installPlan(stack).dev.includes('sharp@0.35.4'));
+  assert.throws(() => installPlan(stack, ['inexistente']));
+});
+
+test('catálogo traz os 146 recursos do curso com nível', () => {
+  const { recursos } = JSON.parse(ler('bibliotecas/catalogo.json'));
+  assert.ok(recursos.length >= 146);
+  assert.ok(recursos.every((r) => ['nucleo', 'quando-a-tela-pedir', 'alternativa'].includes(r.nivel)));
+});
+
+test('orientações do curso estão completas', () => {
+  const guias = listar('orientacoes').filter((f) => f.endsWith('.md'));
+  assert.equal(guias.length, 16);
+  for (const g of guias) assert.match(ler(`orientacoes/${g}`), /^# .+\s{1,6}Fonte: curso Frontends com Vibecoding/, g);
+});
+
+// Mission guard (MISSAO.md): no prompt, category, skill or pipeline rule may require accessibility
+// or privacy compliance, and the review never answers with a blocking verdict.
+test('missão: nenhum prompt, categoria, skill ou pipeline exige acessibilidade, LGPD ou bloqueio', () => {
+  const proibido = /wcag|contraste aa|prefers-reduced-motion|leitor de tela|lgpd|\bREPROVADO\b|axe-core/i;
+  const arquivos = ['src/pipeline.mjs'];
+  for (const c of listar('categorias')) {
+    arquivos.push(`categorias/${c}/categoria.json`, `categorias/${c}/README.md`);
+    for (const p of ['planejar', 'gerar', 'revisar']) arquivos.push(`categorias/${c}/prompts/${p}.md`);
+  }
+  for (const s of listar('skills')) arquivos.push(`skills/${s}/SKILL.md`);
+  for (const a of arquivos.filter((f) => existsSync(join(raiz, f)))) assert.doesNotMatch(ler(a), proibido, a);
+  assert.match(ler('MISSAO.md'), /exuberância e profundidade tecnológica/);
+});

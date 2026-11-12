@@ -1,0 +1,1441 @@
+{
+ "observacao": "146 recursos do curso Frontends com Vibecoding (pesquisa de 21/09/2026) mais 13 do guia das dez bibliotecas e do bônus de 25/09/2026. Versões conferidas no npm em 22/09/2026 e 25/09/2026; reconferir com npm view antes de fixar.",
+ "niveis": {
+  "nucleo": "entra em todo projeto da stack exuberante",
+  "quando-a-tela-pedir": "entra quando a peça pede (painel pesado, mapa, cena, editor, offline)",
+  "alternativa": "equivalente de outra família; escolha de projeto"
+ },
+ "recursos": [
+  {
+   "id": "html",
+   "nome": "HTML semântico",
+   "categoria": "Base nativa",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/HTML",
+   "pacote": null,
+   "versao": null,
+   "nivel": "nucleo"
+  },
+  {
+   "id": "css",
+   "nome": "CSS nativo",
+   "categoria": "Base nativa",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/CSS",
+   "pacote": null,
+   "versao": null,
+   "nivel": "nucleo"
+  },
+  {
+   "id": "javascript",
+   "nome": "JavaScript e módulos ES",
+   "categoria": "Base nativa",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules",
+   "pacote": null,
+   "versao": null,
+   "nivel": "nucleo"
+  },
+  {
+   "id": "astro",
+   "nome": "Astro",
+   "categoria": "Geração de sites",
+   "url": "https://docs.astro.build/en/guides/deploy/",
+   "pacote": "astro",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "eleventy",
+   "nome": "Eleventy",
+   "categoria": "Geração de sites",
+   "url": "https://www.11ty.dev/",
+   "pacote": "@11ty/eleventy",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "vite",
+   "nome": "Vite",
+   "categoria": "Empacotamento",
+   "url": "https://vite.dev/guide/build",
+   "pacote": "vite",
+   "versao": null,
+   "nivel": "nucleo"
+  },
+  {
+   "id": "react",
+   "nome": "React",
+   "categoria": "Framework de interface",
+   "url": "https://react.dev/",
+   "pacote": "react",
+   "versao": "19.3",
+   "nivel": "nucleo"
+  },
+  {
+   "id": "nextjs",
+   "nome": "Next.js",
+   "categoria": "Framework de aplicação",
+   "url": "https://nextjs.org/docs/app/guides/static-exports",
+   "pacote": "next",
+   "versao": "16.4.1",
+   "nivel": "nucleo"
+  },
+  {
+   "id": "vue",
+   "nome": "Vue",
+   "categoria": "Framework de interface",
+   "url": "https://vuejs.org/guide/introduction.html",
+   "pacote": "vue",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "nuxt",
+   "nome": "Nuxt",
+   "categoria": "Framework de aplicação",
+   "url": "https://nuxt.com/docs/3.x/getting-started/deployment",
+   "pacote": "nuxt",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "svelte",
+   "nome": "Svelte",
+   "categoria": "Framework de interface",
+   "url": "https://svelte.dev/docs/svelte/overview",
+   "pacote": "svelte",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "sveltekit",
+   "nome": "SvelteKit",
+   "categoria": "Framework de aplicação",
+   "url": "https://svelte.dev/docs/kit/adapter-static",
+   "pacote": "@sveltejs/kit",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "angular",
+   "nome": "Angular",
+   "categoria": "Framework de aplicação",
+   "url": "https://angular.dev/overview",
+   "pacote": "@angular/core",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "solid",
+   "nome": "Solid",
+   "categoria": "Framework de interface",
+   "url": "https://docs.solidjs.com/",
+   "pacote": "solid-js",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "qwik",
+   "nome": "Qwik",
+   "categoria": "Framework de aplicação",
+   "url": "https://qwik.dev/docs/concepts/resumable/",
+   "pacote": "@builder.io/qwik",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "lit",
+   "nome": "Lit",
+   "categoria": "Componentes independentes",
+   "url": "https://lit.dev/docs/",
+   "pacote": "lit",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "web-components",
+   "nome": "Web Components",
+   "categoria": "Base nativa",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_components",
+   "pacote": null,
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "alpine",
+   "nome": "Alpine.js",
+   "categoria": "Interatividade progressiva",
+   "url": "https://alpinejs.dev/",
+   "pacote": "alpinejs",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "htmx",
+   "nome": "htmx",
+   "categoria": "Interatividade orientada ao servidor",
+   "url": "https://htmx.org/docs/",
+   "pacote": "htmx.org",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "typescript",
+   "nome": "TypeScript",
+   "categoria": "Linguagem e contratos",
+   "url": "https://www.typescriptlang.org/docs/",
+   "pacote": "typescript",
+   "versao": null,
+   "nivel": "nucleo"
+  },
+  {
+   "id": "zustand",
+   "nome": "Zustand",
+   "categoria": "Estado de interface",
+   "url": "https://github.com/pmndrs/zustand",
+   "pacote": "zustand",
+   "versao": null,
+   "nivel": "nucleo"
+  },
+  {
+   "id": "pinia",
+   "nome": "Pinia",
+   "categoria": "Estado de interface",
+   "url": "https://pinia.vuejs.org/introduction.html",
+   "pacote": "pinia",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "redux-toolkit",
+   "nome": "Redux Toolkit",
+   "categoria": "Estado de interface",
+   "url": "https://redux-toolkit.js.org/introduction/getting-started",
+   "pacote": "@reduxjs/toolkit",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "tanstack-query",
+   "nome": "TanStack Query",
+   "categoria": "Dados assíncronos",
+   "url": "https://tanstack.com/query/latest/docs/framework/react/overview",
+   "pacote": "@tanstack/react-query",
+   "versao": null,
+   "nivel": "nucleo"
+  },
+  {
+   "id": "react-hook-form",
+   "nome": "React Hook Form",
+   "categoria": "Formulários",
+   "url": "https://github.com/react-hook-form/react-hook-form",
+   "pacote": "react-hook-form",
+   "versao": null,
+   "nivel": "nucleo"
+  },
+  {
+   "id": "zod",
+   "nome": "Zod",
+   "categoria": "Validação de dados",
+   "url": "https://zod.dev/",
+   "pacote": "zod",
+   "versao": null,
+   "nivel": "nucleo"
+  },
+  {
+   "id": "valibot",
+   "nome": "Valibot",
+   "categoria": "Validação de dados",
+   "url": "https://valibot.dev/",
+   "pacote": "valibot",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "fuse",
+   "nome": "Fuse.js",
+   "categoria": "Busca local",
+   "url": "https://www.fusejs.io/",
+   "pacote": "fuse.js",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "minisearch",
+   "nome": "MiniSearch",
+   "categoria": "Busca local",
+   "url": "https://lucaong.github.io/minisearch/",
+   "pacote": "minisearch",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "pagefind",
+   "nome": "Pagefind",
+   "categoria": "Busca em site estático",
+   "url": "https://pagefind.app/docs/",
+   "pacote": "pagefind",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "indexeddb",
+   "nome": "IndexedDB",
+   "categoria": "Persistência local",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API",
+   "pacote": null,
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "dexie",
+   "nome": "Dexie.js",
+   "categoria": "Persistência local",
+   "url": "https://dexie.org/",
+   "pacote": "dexie",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "esbuild",
+   "nome": "esbuild",
+   "categoria": "Empacotamento",
+   "url": "https://esbuild.github.io/api/#format",
+   "pacote": "esbuild",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "rollup",
+   "nome": "Rollup",
+   "categoria": "Empacotamento",
+   "url": "https://rollupjs.org/configuration-options/#output-format",
+   "pacote": "rollup",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "localstorage",
+   "nome": "localStorage",
+   "categoria": "Persistência leve",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "radix-ui",
+   "nome": "Radix Primitives",
+   "categoria": "Componentes sem estilo",
+   "url": "https://www.radix-ui.com/primitives/docs/overview/introduction",
+   "pacote": "radix-ui",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "react-aria",
+   "nome": "React Aria",
+   "categoria": "Componentes sem estilo",
+   "url": "https://react-aria.adobe.com/",
+   "pacote": "react-aria-components",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "headless-ui",
+   "nome": "Headless UI",
+   "categoria": "Componentes sem estilo",
+   "url": "https://headlessui.com/",
+   "pacote": "@headlessui/react",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "shadcn-ui",
+   "nome": "shadcn/ui",
+   "categoria": "Componentes e catálogo",
+   "url": "https://ui.shadcn.com/docs",
+   "pacote": "shadcn",
+   "versao": "4.21.0",
+   "nivel": "nucleo"
+  },
+  {
+   "id": "base-ui",
+   "nome": "Base UI",
+   "categoria": "Componentes sem estilo",
+   "url": "https://base-ui.com/react/overview/quick-start",
+   "pacote": "@base-ui/react",
+   "versao": "1.8.0",
+   "nivel": "nucleo"
+  },
+  {
+   "id": "mantine",
+   "nome": "Mantine",
+   "categoria": "Bibliotecas UI completas",
+   "url": "https://mantine.dev/",
+   "pacote": "@mantine/core",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "material-ui",
+   "nome": "Material UI",
+   "categoria": "Bibliotecas UI completas",
+   "url": "https://mui.com/material-ui/getting-started/",
+   "pacote": "@mui/material",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "ark-ui",
+   "nome": "Ark UI",
+   "categoria": "Componentes sem estilo",
+   "url": "https://ark-ui.com/",
+   "pacote": "@ark-ui/react",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "panda-css",
+   "nome": "Panda CSS",
+   "categoria": "CSS e tokens",
+   "url": "https://panda-css.com/",
+   "pacote": "@pandacss/dev",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "bootstrap",
+   "nome": "Bootstrap",
+   "categoria": "Bibliotecas UI completas",
+   "url": "https://getbootstrap.com/docs/5.3/getting-started/introduction/",
+   "pacote": "bootstrap",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "open-props",
+   "nome": "Open Props",
+   "categoria": "CSS e tokens",
+   "url": "https://open-props.style/",
+   "pacote": "open-props",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "tailwind-css",
+   "nome": "Tailwind CSS",
+   "categoria": "CSS e tokens",
+   "url": "https://tailwindcss.com/docs/installation/using-vite",
+   "pacote": "tailwindcss",
+   "versao": "4.3.3",
+   "nivel": "nucleo"
+  },
+  {
+   "id": "utopia",
+   "nome": "Utopia",
+   "categoria": "Layout e tipografia",
+   "url": "https://utopia.fyi/",
+   "pacote": null,
+   "versao": null,
+   "nivel": "nucleo"
+  },
+  {
+   "id": "dtcg",
+   "nome": "Design Tokens Community Group",
+   "categoria": "Padrões e governança",
+   "url": "https://www.designtokens.org/tr/2025.10/",
+   "pacote": null,
+   "versao": null,
+   "nivel": "nucleo"
+  },
+  {
+   "id": "style-dictionary",
+   "nome": "Style Dictionary",
+   "categoria": "CSS e tokens",
+   "url": "https://styledictionary.com/",
+   "pacote": "style-dictionary",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "tokens-studio",
+   "nome": "Tokens Studio",
+   "categoria": "Design e prototipação",
+   "url": "https://docs.tokens.studio/",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "fontsource",
+   "nome": "Fontsource",
+   "categoria": "Layout e tipografia",
+   "url": "https://fontsource.org/docs/getting-started/introduction",
+   "pacote": "@fontsource-variable/inter",
+   "versao": null,
+   "nivel": "nucleo"
+  },
+  {
+   "id": "govuk",
+   "nome": "GOV.UK Design System",
+   "categoria": "Design systems de referência",
+   "url": "https://design-system.service.gov.uk/",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "uswds",
+   "nome": "USWDS",
+   "categoria": "Design systems de referência",
+   "url": "https://designsystem.digital.gov/",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "carbon",
+   "nome": "IBM Carbon",
+   "categoria": "Design systems de referência",
+   "url": "https://carbondesignsystem.com/",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "wcag22",
+   "nome": "WCAG 2.2",
+   "categoria": "Acessibilidade",
+   "url": "https://www.w3.org/TR/WCAG22/",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "wai-apg",
+   "nome": "WAI-ARIA Authoring Practices Guide",
+   "categoria": "Acessibilidade",
+   "url": "https://www.w3.org/WAI/ARIA/apg/",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "axe-core",
+   "nome": "axe-core",
+   "categoria": "Qualidade e testes",
+   "url": "https://github.com/dequelabs/axe-core",
+   "pacote": "@axe-core/playwright",
+   "versao": "4.11",
+   "nivel": "alternativa"
+  },
+  {
+   "id": "lighthouse",
+   "nome": "Lighthouse",
+   "categoria": "Qualidade e testes",
+   "url": "https://developer.chrome.com/docs/lighthouse/overview/",
+   "pacote": "lighthouse",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "storybook",
+   "nome": "Storybook",
+   "categoria": "Qualidade e testes",
+   "url": "https://storybook.js.org/docs",
+   "pacote": "storybook",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "playwright",
+   "nome": "Playwright",
+   "categoria": "Qualidade e testes",
+   "url": "https://playwright.dev/docs/intro",
+   "pacote": "@playwright/test",
+   "versao": "1.61",
+   "nivel": "nucleo"
+  },
+  {
+   "id": "testing-library",
+   "nome": "Testing Library",
+   "categoria": "Qualidade e testes",
+   "url": "https://testing-library.com/docs/",
+   "pacote": "@testing-library/react",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "vitest",
+   "nome": "Vitest",
+   "categoria": "Qualidade e testes",
+   "url": "https://vitest.dev/guide/",
+   "pacote": "vitest",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "penpot",
+   "nome": "Penpot",
+   "categoria": "Design e prototipação",
+   "url": "https://penpot.app/",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "fluent2",
+   "nome": "Microsoft Fluent 2",
+   "categoria": "Design systems de referência",
+   "url": "https://fluent2.microsoft.design/",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "ant-design",
+   "nome": "Ant Design",
+   "categoria": "Bibliotecas UI completas",
+   "url": "https://ant.design/docs/react/introduce/",
+   "pacote": "antd",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "primer",
+   "nome": "GitHub Primer",
+   "categoria": "Design systems de referência",
+   "url": "https://primer.style/",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "floating-ui",
+   "nome": "Floating UI",
+   "categoria": "Interação e posicionamento",
+   "url": "https://floating-ui.com/docs/getting-started",
+   "pacote": "@floating-ui/react",
+   "versao": null,
+   "nivel": "nucleo"
+  },
+  {
+   "id": "container-queries",
+   "nome": "CSS Container Queries",
+   "categoria": "Layout e tipografia",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Containment/Container_queries",
+   "pacote": null,
+   "versao": null,
+   "nivel": "nucleo"
+  },
+  {
+   "id": "wai-tutorials",
+   "nome": "WAI Tutorials",
+   "categoria": "Acessibilidade",
+   "url": "https://www.w3.org/WAI/tutorials/",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "echarts",
+   "nome": "Apache ECharts",
+   "categoria": "Gráficos",
+   "url": "https://echarts.apache.org/en/index.html",
+   "pacote": "echarts",
+   "versao": "6.1.0",
+   "nivel": "nucleo"
+  },
+  {
+   "id": "d3",
+   "nome": "D3",
+   "categoria": "Gráficos",
+   "url": "https://d3js.org/",
+   "pacote": "d3",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "vega-lite",
+   "nome": "Vega-Lite",
+   "categoria": "Gráficos",
+   "url": "https://vega.github.io/vega-lite/",
+   "pacote": "vega-lite",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "observable-plot",
+   "nome": "Observable Plot",
+   "categoria": "Gráficos",
+   "url": "https://observablehq.github.io/plot/",
+   "pacote": "@observablehq/plot",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "chartjs",
+   "nome": "Chart.js",
+   "categoria": "Gráficos",
+   "url": "https://www.chartjs.org/docs/latest/",
+   "pacote": "chart.js",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "recharts",
+   "nome": "Recharts",
+   "categoria": "Gráficos",
+   "url": "https://github.com/recharts/recharts",
+   "pacote": "recharts",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "visx",
+   "nome": "visx",
+   "categoria": "Gráficos",
+   "url": "https://github.com/airbnb/visx",
+   "pacote": "@visx/visx",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "uplot",
+   "nome": "uPlot",
+   "categoria": "Gráficos",
+   "url": "https://github.com/leeoniya/uPlot",
+   "pacote": "uplot",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "plotly",
+   "nome": "Plotly.js",
+   "categoria": "Gráficos",
+   "url": "https://plotly.com/javascript/",
+   "pacote": "plotly.js",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "highcharts",
+   "nome": "Highcharts",
+   "categoria": "Gráficos",
+   "url": "https://www.highcharts.com/products/highcharts/",
+   "pacote": "highcharts",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "nivo",
+   "nome": "Nivo",
+   "categoria": "Gráficos",
+   "url": "https://github.com/plouc/nivo",
+   "pacote": "@nivo/core",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "mermaid",
+   "nome": "Mermaid",
+   "categoria": "Diagramas e grafos",
+   "url": "https://mermaid.js.org/",
+   "pacote": "mermaid",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "d2",
+   "nome": "D2",
+   "categoria": "Diagramas e grafos",
+   "url": "https://d2lang.com/",
+   "pacote": null,
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "graphviz",
+   "nome": "Graphviz",
+   "categoria": "Diagramas e grafos",
+   "url": "https://graphviz.org/",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "react-flow",
+   "nome": "React Flow",
+   "categoria": "Diagramas e grafos",
+   "url": "https://reactflow.dev/",
+   "pacote": "@xyflow/react",
+   "versao": "12.11",
+   "nivel": "nucleo"
+  },
+  {
+   "id": "cytoscape",
+   "nome": "Cytoscape.js",
+   "categoria": "Diagramas e grafos",
+   "url": "https://js.cytoscape.org/",
+   "pacote": "cytoscape",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "sigma",
+   "nome": "Sigma.js + Graphology",
+   "categoria": "Diagramas e grafos",
+   "url": "https://www.sigmajs.org/docs/",
+   "pacote": "sigma",
+   "versao": "3.0.3",
+   "nivel": "nucleo"
+  },
+  {
+   "id": "excalidraw",
+   "nome": "Excalidraw",
+   "categoria": "Diagramas e grafos",
+   "url": "https://github.com/excalidraw/excalidraw",
+   "pacote": "@excalidraw/excalidraw",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "leaflet",
+   "nome": "Leaflet",
+   "categoria": "Mapas e 3D",
+   "url": "https://leafletjs.com/",
+   "pacote": "leaflet",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "maplibre",
+   "nome": "MapLibre GL JS",
+   "categoria": "Mapas e 3D",
+   "url": "https://maplibre.org/maplibre-gl-js/docs/",
+   "pacote": "maplibre-gl",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "deckgl",
+   "nome": "deck.gl",
+   "categoria": "Mapas e 3D",
+   "url": "https://deck.gl/docs",
+   "pacote": "deck.gl",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "openlayers",
+   "nome": "OpenLayers",
+   "categoria": "Mapas e 3D",
+   "url": "https://openlayers.org/",
+   "pacote": "ol",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "threejs",
+   "nome": "Three.js",
+   "categoria": "Mapas e 3D",
+   "url": "https://github.com/mrdoob/three.js",
+   "pacote": "three",
+   "versao": "0.184",
+   "nivel": "nucleo"
+  },
+  {
+   "id": "motion",
+   "nome": "Motion",
+   "categoria": "Animação",
+   "url": "https://motion.dev/docs",
+   "pacote": "motion",
+   "versao": "13.4.1",
+   "nivel": "nucleo"
+  },
+  {
+   "id": "gsap",
+   "nome": "GSAP",
+   "categoria": "Animação",
+   "url": "https://gsap.com/docs/v3/",
+   "pacote": "gsap",
+   "versao": "3.15.0",
+   "nivel": "nucleo"
+  },
+  {
+   "id": "animejs",
+   "nome": "Anime.js",
+   "categoria": "Animação",
+   "url": "https://animejs.com/documentation/",
+   "pacote": "animejs",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "rive",
+   "nome": "Rive",
+   "categoria": "Animação",
+   "url": "https://rive.app/docs/runtimes/web/web-js",
+   "pacote": "@rive-app/react-canvas",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "lottie",
+   "nome": "Lottie Web",
+   "categoria": "Animação",
+   "url": "https://github.com/airbnb/lottie-web",
+   "pacote": "lottie-web",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "lucide",
+   "nome": "Lucide",
+   "categoria": "Ícones",
+   "url": "https://lucide.dev/",
+   "pacote": "lucide-react",
+   "versao": "1.47.0",
+   "nivel": "nucleo"
+  },
+  {
+   "id": "phosphor",
+   "nome": "Phosphor Icons",
+   "categoria": "Ícones",
+   "url": "https://github.com/phosphor-icons/core",
+   "pacote": "@phosphor-icons/react",
+   "versao": null,
+   "nivel": "nucleo"
+  },
+  {
+   "id": "tabler",
+   "nome": "Tabler Icons",
+   "categoria": "Ícones",
+   "url": "https://tabler.io/icons",
+   "pacote": "@tabler/icons-react",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "iconify",
+   "nome": "Iconify",
+   "categoria": "Ícones",
+   "url": "https://github.com/iconify/iconify",
+   "pacote": "@iconify/react",
+   "versao": "6.0.2",
+   "nivel": "nucleo"
+  },
+  {
+   "id": "simple-icons",
+   "nome": "Simple Icons",
+   "categoria": "Ícones",
+   "url": "https://github.com/simple-icons/simple-icons",
+   "pacote": "simple-icons",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "undraw",
+   "nome": "unDraw",
+   "categoria": "Ilustração e clipart",
+   "url": "https://undraw.co/license",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "open-peeps",
+   "nome": "Open Peeps",
+   "categoria": "Ilustração e clipart",
+   "url": "https://www.openpeeps.com/",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "humaaans",
+   "nome": "Humaaans",
+   "categoria": "Ilustração e clipart",
+   "url": "https://www.humaaans.com/",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "storyset",
+   "nome": "Storyset",
+   "categoria": "Ilustração e clipart",
+   "url": "https://storyset.com/faqs",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "dicebear",
+   "nome": "DiceBear",
+   "categoria": "Ilustração e clipart",
+   "url": "https://www.dicebear.com/licenses/",
+   "pacote": "@dicebear/core",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "svg-repo",
+   "nome": "SVG Repo",
+   "categoria": "Ilustração e clipart",
+   "url": "https://www.svgrepo.com/page/licensing/",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "openmoji",
+   "nome": "OpenMoji",
+   "categoria": "Ilustração e clipart",
+   "url": "https://github.com/hfg-gmuend/openmoji",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "subgrid",
+   "nome": "CSS Subgrid",
+   "categoria": "CSS moderno",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Grid_layout/Subgrid",
+   "pacote": null,
+   "versao": null,
+   "nivel": "nucleo"
+  },
+  {
+   "id": "dialog",
+   "nome": "Dialog nativo",
+   "categoria": "Componentes nativos",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog",
+   "pacote": null,
+   "versao": null,
+   "nivel": "nucleo"
+  },
+  {
+   "id": "view-transitions",
+   "nome": "View Transitions API",
+   "categoria": "Movimento nativo",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API",
+   "pacote": null,
+   "versao": null,
+   "nivel": "nucleo"
+  },
+  {
+   "id": "responsive-images",
+   "nome": "picture, srcset e sizes",
+   "categoria": "Imagens e mídia",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Responsive_images",
+   "pacote": null,
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "reduced-motion",
+   "nome": "prefers-reduced-motion",
+   "categoria": "Movimento nativo",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-reduced-motion",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "svgo",
+   "nome": "SVGO",
+   "categoria": "Preparação de mídia",
+   "url": "https://svgo.dev/docs/introduction/",
+   "pacote": "svgo",
+   "versao": "4.1.0",
+   "nivel": "nucleo"
+  },
+  {
+   "id": "sharp",
+   "nome": "Sharp",
+   "categoria": "Preparação de mídia",
+   "url": "https://sharp.pixelplumbing.com/",
+   "pacote": "sharp",
+   "versao": "0.35.4",
+   "nivel": "nucleo"
+  },
+  {
+   "id": "squoosh",
+   "nome": "Squoosh",
+   "categoria": "Preparação de mídia",
+   "url": "https://squoosh.app/",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "katex",
+   "nome": "KaTeX",
+   "categoria": "Conteúdo técnico",
+   "url": "https://katex.org/docs/api",
+   "pacote": "katex",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "shiki",
+   "nome": "Shiki",
+   "categoria": "Conteúdo técnico",
+   "url": "https://shiki.style/guide/",
+   "pacote": "shiki",
+   "versao": null,
+   "nivel": "nucleo"
+  },
+  {
+   "id": "i18next",
+   "nome": "i18next",
+   "categoria": "Idioma e conteúdo",
+   "url": "https://www.i18next.com/",
+   "pacote": "i18next",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "print-css",
+   "nome": "CSS de impressão",
+   "categoria": "Impressão e PDF",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Media_queries/Printing",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "pagedjs",
+   "nome": "Paged.js",
+   "categoria": "Impressão e PDF",
+   "url": "https://pagedjs.org/en/documentation/",
+   "pacote": "pagedjs",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "service-workers",
+   "nome": "Service workers / PWA",
+   "categoria": "Entrega offline",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers",
+   "pacote": null,
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "web-animations",
+   "nome": "Web Animations API",
+   "categoria": "Animação",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Animations_API",
+   "pacote": null,
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "css-keyframes",
+   "nome": "CSS keyframes e transições",
+   "categoria": "Animação",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@keyframes",
+   "pacote": null,
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "svg",
+   "nome": "SVG nativo",
+   "categoria": "Diagramas e grafos",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/SVG",
+   "pacote": null,
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "intersection-observer",
+   "nome": "IntersectionObserver",
+   "categoria": "Interatividade progressiva",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API",
+   "pacote": null,
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "resize-observer",
+   "nome": "ResizeObserver",
+   "categoria": "Interatividade progressiva",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/API/Resize_Observer_API",
+   "pacote": null,
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "tanstack-table",
+   "nome": "TanStack Table",
+   "categoria": "Gráficos",
+   "url": "https://tanstack.com/table/v8/docs/introduction",
+   "pacote": "@tanstack/react-table",
+   "versao": null,
+   "nivel": "nucleo"
+  },
+  {
+   "id": "ag-grid",
+   "nome": "AG Grid",
+   "categoria": "Gráficos",
+   "url": "https://www.ag-grid.com/javascript-data-grid/getting-started/",
+   "pacote": "ag-grid-react",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "figma",
+   "nome": "Figma Design",
+   "categoria": "Design e prototipação",
+   "url": "https://help.figma.com/hc/en-us/categories/360002042553-Figma-Design",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "colorbrewer",
+   "nome": "ColorBrewer",
+   "categoria": "Gráficos",
+   "url": "https://colorbrewer2.org/",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "dompurify",
+   "nome": "DOMPurify",
+   "categoria": "Conteúdo e segurança",
+   "url": "https://github.com/cure53/DOMPurify",
+   "pacote": "dompurify",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "tiptap",
+   "nome": "Tiptap",
+   "categoria": "Edição de conteúdo",
+   "url": "https://tiptap.dev/docs/editor/getting-started/overview",
+   "pacote": "@tiptap/react",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "yjs",
+   "nome": "Yjs",
+   "categoria": "Colaboração e sincronização",
+   "url": "https://docs.yjs.dev/",
+   "pacote": "yjs",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "terrazzo",
+   "nome": "Terrazzo",
+   "categoria": "CSS e tokens",
+   "url": "https://terrazzo.app/",
+   "pacote": "@terrazzo/cli",
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "colour-contrast-analyser",
+   "nome": "Colour Contrast Analyser",
+   "categoria": "Acessibilidade",
+   "url": "https://vispero.com/lp/color-contrast-checker/",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "open-doodles",
+   "nome": "Open Doodles",
+   "categoria": "Ilustração e clipart",
+   "url": "https://www.opendoodles.com/",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "manypixels",
+   "nome": "ManyPixels Gallery",
+   "categoria": "Ilustração e clipart",
+   "url": "https://www.manypixels.co/gallery",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "drawkit",
+   "nome": "DrawKit",
+   "categoria": "Ilustração e clipart",
+   "url": "https://www.drawkit.com/license",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "blush",
+   "nome": "Blush",
+   "categoria": "Ilustração e clipart",
+   "url": "https://docs.blush.design/",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "haikei",
+   "nome": "Haikei",
+   "categoria": "Ilustração e clipart",
+   "url": "https://haikei.app/pricing/",
+   "pacote": null,
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "openclipart",
+   "nome": "Openclipart",
+   "categoria": "Ilustração e clipart",
+   "url": "https://openclipart.org/faq",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "wikimedia-commons",
+   "nome": "Wikimedia Commons",
+   "categoria": "Ilustração e clipart",
+   "url": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "pixabay",
+   "nome": "Pixabay",
+   "categoria": "Ilustração e clipart",
+   "url": "https://pixabay.com/service/license-summary/",
+   "pacote": null,
+   "versao": null,
+   "nivel": "alternativa"
+  },
+  {
+   "id": "cmdk",
+   "nome": "cmdk",
+   "categoria": "Paleta de comandos",
+   "url": "https://cmdk.paco.me/",
+   "pacote": "cmdk",
+   "versao": "1.1.1",
+   "nivel": "nucleo"
+  },
+  {
+   "id": "number-flow",
+   "nome": "@number-flow/react",
+   "categoria": "Gráficos",
+   "url": "https://number-flow.barvian.me/",
+   "pacote": "@number-flow/react",
+   "versao": "0.6.2",
+   "nivel": "nucleo"
+  },
+  {
+   "id": "vidstack",
+   "nome": "@vidstack/react",
+   "categoria": "Imagens e mídia",
+   "url": "https://vidstack.io/",
+   "pacote": "@vidstack/react",
+   "versao": "1.15.6",
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "r3f",
+   "nome": "@react-three/fiber",
+   "categoria": "Mapas e 3D",
+   "url": "https://r3f.docs.pmnd.rs/",
+   "pacote": "@react-three/fiber",
+   "versao": "9.6",
+   "nivel": "nucleo"
+  },
+  {
+   "id": "drei",
+   "nome": "@react-three/drei",
+   "categoria": "Mapas e 3D",
+   "url": "https://drei.docs.pmnd.rs/",
+   "pacote": "@react-three/drei",
+   "versao": "10.7",
+   "nivel": "nucleo"
+  },
+  {
+   "id": "rapier",
+   "nome": "@react-three/rapier",
+   "categoria": "Mapas e 3D",
+   "url": "https://github.com/pmndrs/react-three-rapier",
+   "pacote": "@react-three/rapier",
+   "versao": "2.2",
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "r3f-xr",
+   "nome": "@react-three/xr",
+   "categoria": "Mapas e 3D",
+   "url": "https://github.com/pmndrs/xr",
+   "pacote": "@react-three/xr",
+   "versao": "6.6",
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "graphology",
+   "nome": "graphology",
+   "categoria": "Diagramas e grafos",
+   "url": "https://graphology.github.io/",
+   "pacote": "graphology",
+   "versao": "0.26.0",
+   "nivel": "nucleo"
+  },
+  {
+   "id": "forceatlas2",
+   "nome": "graphology-layout-forceatlas2",
+   "categoria": "Diagramas e grafos",
+   "url": "https://graphology.github.io/standard-library/layout-forceatlas2.html",
+   "pacote": "graphology-layout-forceatlas2",
+   "versao": "0.10.1",
+   "nivel": "nucleo"
+  },
+  {
+   "id": "cosmos",
+   "nome": "@cosmos.gl/graph",
+   "categoria": "Diagramas e grafos",
+   "url": "https://cosmos.gl/",
+   "pacote": "@cosmos.gl/graph",
+   "versao": "3.4.2",
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "driver",
+   "nome": "driver.js",
+   "categoria": "Interação e posicionamento",
+   "url": "https://driverjs.com/",
+   "pacote": "driver.js",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "embla",
+   "nome": "embla-carousel-react",
+   "categoria": "Animação",
+   "url": "https://www.embla-carousel.com/",
+   "pacote": "embla-carousel-react",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "confetti",
+   "nome": "canvas-confetti",
+   "categoria": "Animação",
+   "url": "https://github.com/catdad/canvas-confetti",
+   "pacote": "canvas-confetti",
+   "versao": null,
+   "nivel": "quando-a-tela-pedir"
+  }
+ ]
+}

@@ -1,4 +1,4 @@
-// Static SVG gate: viewBox, accessible name, explicit fill on every <text>, effective font size at 390 px.
+// Static SVG gate (advisory): viewBox, explicit fill on every <text>, effective font size at 390 px.
 // Regex-based on purpose (no dependencies); good enough for generated SVG, not a full XML parser.
 
 const attr = (tag, nome) => {
@@ -26,12 +26,6 @@ export function auditSvg(svg, { larguraTela = 390, letraMinimaPx = 12 } = {}) {
     const largura = Number(viewBox.trim().split(/[\s,]+/)[2]);
     if (largura > 0) escala = Math.min(1, larguraTela / largura);
   }
-
-  const temTitulo = /<title\b[^>]*>[^<]+<\/title>/i.test(svg);
-  const rotulo = attr(raiz, 'aria-label') || attr(raiz, 'aria-labelledby');
-  const decorativo = attr(raiz, 'aria-hidden') === 'true';
-  if (!decorativo && !temTitulo && !rotulo) problemas.push('Falta <title> ou aria-label na raiz');
-  if (!decorativo && attr(raiz, 'role') !== 'img') problemas.push('Raiz sem role="img"');
 
   // CSS rules inside <style> that set fill for text count as explicit.
   const css = [...svg.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('\n');

@@ -1,0 +1,34 @@
+Frontends com Vibecoding
+Capítulo: Comparativo Gemini e Grok
+Trechos: 1 pedido pronto para colar
+
+Leia o LEIA-ME.txt desta pasta antes de usar. A página do capítulo explica a
+decisão; este trecho só executa o que a página já decidiu.
+
+
+### O que faz: encomenda ao assistente a tabela de custo por tarefa concluída, com fonte e data em cada valor
+### Onde entra: em qualquer assistente de IA, na hora de comparar modelos para um uso real
+### Cuidado: preencha os usos com volume mensal verdadeiro; sem volume, todo modelo parece barato
+
+Monte uma tabela comparativa de custo por TAREFA CONCLUÍDA para os usos abaixo.
+
+Usos:
+1. [descreva a tarefa, o volume mensal e se você espera na tela]
+2. [idem]
+
+Modelos candidatos: [liste 2 ou 3].
+
+Regras que você deve seguir:
+- Para cada modelo, use os preços da TABELA OFICIAL e cite a URL e a data de
+  consulta ao lado de cada valor. Nunca use preço de memória.
+- Separe em colunas distintas: tokens de entrada, tokens de saída, envio em lote
+  quando existir, chamadas de ferramenta cobradas por chamada, e geração de
+  imagem quando houver.
+- Registre qualquer data de virada de preço publicada e crie uma segunda tabela
+  com os valores que passam a valer depois dessa data.
+- Registre qualquer gatilho que reprecifique o pedido inteiro, com o limite
+  exato em tokens.
+- Onde faltar dado público, escreva 'sem valor publicado'. Não estime.
+
+Entregue: as duas tabelas, a lista de lacunas e um parágrafo dizendo qual uso
+muda de modelo e qual fica onde está.

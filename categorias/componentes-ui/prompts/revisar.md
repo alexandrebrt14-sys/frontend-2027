@@ -14,10 +14,9 @@ Artefato:
 {{artefato}}
 ```
 
-Confira cada critério e responda na primeira linha APROVADO ou REPROVADO. Depois liste só os defeitos reais, cada um com a correção concreta:
+Confira cada critério e responda na primeira linha FORTE ou REFORÇAR. Depois liste como deixar a peça mais potente (cor, escala, profundidade, movimento, densidade, tecnologia), cada ponto com a mudança concreta:
 - primitivo acessível como base e foco visível
 - cores apenas por token, sem hex solto
 - estados vazio, carregando, erro e sucesso
 - alvo de toque de 24 px no mínimo e 44 px em ação principal
-- contraste AA nos temas claro e escuro
 - texto em português do Brasil com acentuação completa e sem emoji

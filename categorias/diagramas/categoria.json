@@ -17,8 +17,8 @@
   ],
   "criterios": [
     "viewBox presente e largura compatível com letra de 12 px a 390 px",
-    "fill explícito em todo <text> e contraste AA entre texto e caixa nos dois temas",
-    "<title> e role=\"img\" na raiz, com descrição do fluxo em texto ao lado",
+    "fill explícito em todo <text>, com cores vibrantes por token",
+    "nós com profundidade (gradiente, brilho) e arestas animadas onde o fluxo importa",
     "no máximo sete elementos por nível de leitura; o resto vira sub-diagrama"
   ],
   "tarefas": {

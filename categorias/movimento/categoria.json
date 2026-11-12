@@ -3,7 +3,8 @@
   "formato": "CSS de transição e animação, ou componente com motion",
   "extensao": "css",
   "portoes": [
-    "css"
+    "css",
+    "exuberancia"
   ],
   "kits": [
     "design navegacao curva",
@@ -18,7 +19,7 @@
     "cada animação ligada a uma mudança de estado",
     "duração dentro dos limites e saída mais curta que entrada",
     "apenas transform e opacity em animação contínua",
-    "alternativa para prefers-reduced-motion"
+    "uma assinatura de movimento por página, com mola ou linha do tempo"
   ],
   "tarefas": {
     "planejar": "planejamento",

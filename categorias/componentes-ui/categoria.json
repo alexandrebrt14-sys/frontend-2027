@@ -3,7 +3,8 @@
   "formato": "componente React 19 com Tailwind 4 e Base UI",
   "extensao": "tsx",
   "portoes": [
-    "css"
+    "css",
+    "exuberancia"
   ],
   "kits": [
     "design react revisar",

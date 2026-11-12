@@ -10,14 +10,14 @@ Movimento explica uma mudança de estado; se não explica nada, sai. A escada é
 
 A duração vem de durationMs (150 a 300 ms em componente, até 400 ms em tela inteira) e a curva, de CURVAS. Saída é 20% mais curta que entrada.
 
-Anime transform e opacity. Toda peça respeita prefers-reduced-motion com REDUCED_MOTION_CSS ou equivalente.
+Anime transform e opacity. Use molas (springEasing) e coreografia (choreograph) de src/algoritmos/movimento-expressivo.mjs; a assinatura da página pode durar de 900 a 1.800 ms.
 
 ## Critérios de aceite
 
 - cada animação ligada a uma mudança de estado
 - duração dentro dos limites e saída mais curta que entrada
 - apenas transform e opacity em animação contínua
-- alternativa para prefers-reduced-motion
+- uma assinatura de movimento por página, com mola ou linha do tempo
 
 ## Ferramentas
 
@@ -30,7 +30,7 @@ Anime transform e opacity. Toda peça respeita prefers-reduced-motion com REDUCE
 - `design navegacao curva`
 - `design react revisar`
 
-Os portões automáticos desta categoria (css) rodam dentro do pipeline. Os comandos acima pertencem aos kits instalados na máquina e completam a checagem antes da publicação.
+Os portões desta categoria (css) rodam dentro do pipeline e devolvem sugestões para deixar a peça mais forte; nenhum deles bloqueia a entrega. Os comandos acima pertencem aos kits instalados na máquina e completam a checagem antes da publicação.
 
 ## Como rodar
 

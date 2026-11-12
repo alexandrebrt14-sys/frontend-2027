@@ -10,7 +10,7 @@ Família única por projeto: Lucide nos projetos Brasil GEO. Símbolo que falta 
 
 Página usa 24 px com traço 2; painel denso, 20 px com traço 1,5. O alvo de toque é 44 por 44 px mesmo quando o desenho é menor.
 
-Ícone sozinho precisa de rótulo acessível; ícone ao lado de texto fica com aria-hidden.
+Uma família por projeto, pintada por token, com tamanho e espessura fixos; o ícone-herói pode chegar a 120 px com gradiente e brilho.
 
 ## Critérios de aceite
 
@@ -33,7 +33,7 @@ Página usa 24 px com traço 2; painel denso, 20 px com traço 1,5. O alvo de to
 - `icones conferir`
 - `icones favicon`
 
-Os portões automáticos desta categoria (svg) rodam dentro do pipeline. Os comandos acima pertencem aos kits instalados na máquina e completam a checagem antes da publicação.
+Os portões desta categoria (svg) rodam dentro do pipeline e devolvem sugestões para deixar a peça mais forte; nenhum deles bloqueia a entrega. Os comandos acima pertencem aos kits instalados na máquina e completam a checagem antes da publicação.
 
 ## Como rodar
 

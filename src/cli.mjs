@@ -11,6 +11,12 @@ import { listCategories, loadCategory } from './categorias.mjs';
 import { Roteador } from './roteador.mjs';
 import { runPipeline, simulate } from './pipeline.mjs';
 import { loadEnv } from './env.mjs';
+import { loadStack, installPlan } from './stacks.mjs';
+import {
+  vividPalette, vividPaletteToCss, displayScale, displayScaleToCss, springEasing, MOLAS,
+  bentoLayout, bentoCss, densityScore, chartForQuestion, renderTechnique, tableStrategy, graphEngine,
+  auditExuberance, ESQUEMAS,
+} from './algoritmos/index.mjs';
 
 const AJUDA = `frontend-2027
 
@@ -22,6 +28,15 @@ Comandos:
   auditar-svg <arquivo.svg>
   auditar-css <arquivo>
   gerar <categoria> --brief <texto|arquivo> [--simular] [--teto 1.00] [--saida pasta]
+
+Exuberância:
+  vibrante --matiz <graus> [--esquema triade|neon|complementar|...] [--fundo escuro|claro] [--vars]
+  display [--hero 168] [--razao aurea|oitava|sexta-menor] [--vars]
+  mola [--tipo suave|firme|elastica|explosiva|pesada]
+  painel <itens.json> [--largura 1440]     bento de 12 colunas, CSS e densidade
+  decidir --pergunta <texto> | --pontos <n> | --linhas <n> | --nos <n>
+  exuberancia <arquivo>                    pontuação de potência e cara de IA (só sugere)
+  stack [--camadas base,movimento,...]     comandos npm da stack exuberante
 `;
 
 const { positionals, values } = parseArgs({
@@ -29,6 +44,9 @@ const { positionals, values } = parseArgs({
   options: {
     matiz: { type: 'string' }, croma: { type: 'string' }, series: { type: 'string' }, css: { type: 'string' },
     base: { type: 'string' }, razao: { type: 'string' },
+    esquema: { type: 'string' }, fundo: { type: 'string' }, hero: { type: 'string' }, tipo: { type: 'string' },
+    largura: { type: 'string' }, pergunta: { type: 'string' }, pontos: { type: 'string' }, linhas: { type: 'string' },
+    nos: { type: 'string' }, camadas: { type: 'string' }, vars: { type: 'boolean' },
     brief: { type: 'string' }, simular: { type: 'boolean' }, teto: { type: 'string' }, saida: { type: 'string' },
   },
 });
@@ -63,7 +81,7 @@ async function main() {
     case 'auditar-css': {
       const r = (comando === 'auditar-svg' ? auditSvg : auditCss)(readFileSync(args[0], 'utf8'));
       imprimir(r);
-      process.exitCode = r.aprovado ? 0 : 1;
+      process.exitCode = 0;
       return;
     }
     case 'gerar': {
@@ -77,11 +95,39 @@ async function main() {
       mkdirSync(pasta, { recursive: true });
       writeFileSync(join(pasta, `artefato.${categoria.extensao || 'txt'}`), r.artefato);
       writeFileSync(join(pasta, 'relatorio.json'), JSON.stringify({ ...r, artefato: undefined }, null, 2));
-      imprimir({ pasta, aprovado: r.portoes.aprovado, corrigido: r.corrigido, custoTotal: r.custoTotal });
+      imprimir({ pasta, forte: r.portoes.forte, sugestoes: r.portoes.sugestoes, corrigido: r.corrigido, custoTotal: r.custoTotal });
       return;
+    }
+    case 'vibrante': {
+      const p = vividPalette({ matiz: Number(values.matiz ?? 285), esquema: values.esquema ?? 'triade', fundo: values.fundo ?? 'escuro' });
+      return imprimir(values.vars ? vividPaletteToCss(p) : p);
+    }
+    case 'display': {
+      const e = displayScale({ heroMaxPx: Number(values.hero ?? 168), razao: values.razao ?? 'aurea' });
+      return imprimir(values.vars ? displayScaleToCss(e) : e);
+    }
+    case 'mola':
+      return imprimir(springEasing(MOLAS[values.tipo ?? 'elastica']));
+    case 'painel': {
+      const layout = bentoLayout(JSON.parse(readFileSync(args[0], 'utf8')), { larguraTela: Number(values.largura ?? 1440) });
+      return imprimir({ ...layout, densidade: densityScore(layout), css: bentoCss(layout) });
+    }
+    case 'decidir':
+      return imprimir({
+        ...(values.pergunta && { grafico: chartForQuestion(values.pergunta) }),
+        ...(values.pontos && { desenho: renderTechnique(Number(values.pontos)) }),
+        ...(values.linhas && { tabela: tableStrategy({ linhas: Number(values.linhas) }) }),
+        ...(values.nos && { grafo: graphEngine(Number(values.nos)) }),
+      });
+    case 'exuberancia':
+      return imprimir(auditExuberance(readFileSync(args[0], 'utf8')));
+    case 'stack': {
+      const plano = installPlan(loadStack(), values.camadas ? values.camadas.split(',') : []);
+      return imprimir(plano);
     }
     default:
       console.log(AJUDA);
+      console.log(`Esquemas de cor: ${Object.keys(ESQUEMAS).join(', ')}`);
   }
 }
 

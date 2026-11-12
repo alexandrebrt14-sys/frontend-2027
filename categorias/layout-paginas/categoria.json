@@ -3,7 +3,8 @@
   "formato": "HTML semântico com CSS em camadas, ou página Next.js 16",
   "extensao": "html",
   "portoes": [
-    "css"
+    "css",
+    "exuberancia"
   ],
   "kits": [
     "design navegacao auditar",
@@ -14,12 +15,12 @@
     "Next.js 16",
     "Tailwind 4",
     "container queries",
-    "Playwright e axe"
+    "Playwright"
   ],
   "criterios": [
     "HTML semântico com um h1 e headings em ordem",
     "sem rolagem horizontal de 390 px a 1440 px",
-    "tema claro e escuro por token, com contraste AA medido",
+    "herói em escala display e paleta vibrante por token",
     "LCP abaixo de 2,5 s e imagens com dimensões declaradas"
   ],
   "tarefas": {

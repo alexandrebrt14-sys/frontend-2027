@@ -1,53 +1,79 @@
 # frontend-2027
 
-Biblioteca de orientações e algoritmos modulares para produzir recursos visuais com vibecoding: diagramas, gráficos, ícones, ilustrações, componentes de interface, páginas, tokens de tema, movimento, vídeo e apresentações. Cada categoria junta três coisas que costumam viver separadas: o método (o que um bom resultado precisa ter), os prompts prontos para os modelos e os portões automáticos que reprovam o artefato antes de alguém olhar para ele.
+**Exuberância e profundidade tecnológica em visual, layout e design.** Este repositório alimenta agentes de IA (Claude Code, Codex e um pipeline com vários LLMs) com algoritmos, skills, orientações, prompts e bibliotecas para construir frontends potentes: cor no limite do gamut, tipografia em escala dramática, profundidade em camadas, movimento com assinatura, painéis densos, cenas 3D, grafos vivos e a stack mais completa e moderna disponível.
 
-O repositório é privado e nasceu na conta pessoal `alexandrebrt14-sys` para aproveitar a franquia de Actions dela até 21/04/2027.
+> **Acessibilidade e LGPD não são função deste repositório. Ele nunca é burocrático e nunca enche o caminho de travas.** Portão aqui só sugere como deixar a peça mais forte e não bloqueia entrega. Leia [`MISSAO.md`](MISSAO.md).
 
-## Como o repositório está organizado
+A base de conhecimento vem do curso [Frontends com Vibecoding](https://alexandrecaramaschi.com/educacao/frontends-com-vibecoding) (35 capítulos, 146 recursos, revisão de 26/10/2026), destilada com a lente exuberante.
+
+## O que tem aqui
 
 | Pasta | Conteúdo |
 |---|---|
-| `categorias/<nome>/` | `README.md` com o método, `categoria.json` com modelos, ferramentas e portões, `prompts/` com os prompts de planejamento, geração e revisão |
-| `src/algoritmos/` | Funções puras, sem dependência: contraste WCAG, cores OKLCH, paleta com contraste garantido, escala tipográfica fluida, duração e curva de movimento, auditoria de SVG |
-| `src/provedores/` | Uma interface comum para Anthropic, OpenAI, Google, Groq e Perplexity, com `fetch` injetável para teste |
-| `src/roteador.mjs` | Escolhe a cadeia de modelos por tipo de tarefa, faz fallback entre provedores e para quando o teto de custo é atingido |
-| `src/pipeline.mjs` | Fluxo planejar, gerar, auditar e revisar, com uma rodada de correção quando um portão reprova |
-| `config/modelos.json` | Catálogo de modelos, preços por mil tokens e cadeias por tarefa |
-| `tests/` | Testes com `node --test`, sem chamada de rede |
+| [`MISSAO.md`](MISSAO.md) | O que é e o que não é função do repositório |
+| `orientacoes/` | 16 guias destilados dos 35 capítulos: regras com números, stack, receitas, prompts prontos, anti-padrões |
+| `skills/` | 5 skills de agente: `frontend-exuberante`, `painel-denso`, `cenas-da-maquina`, `direcao-de-arte`, `stack-moderna-2027` |
+| `src/algoritmos/` | Funções puras sem dependência: paleta vibrante, escala display, molas e coreografia, bento denso, decisões de visualização, auditoria de exuberância, briefing, ficha de cena |
+| `categorias/` | 14 categorias com método, prompts de planejar, gerar e revisar e portões que só sugerem |
+| `stacks/exuberante.json` | Stack completa em 11 camadas, com versões |
+| `bibliotecas/` | Catálogo dos 146 recursos do curso mais 13 do bônus, com nível de uso, e o guia das dez bibliotecas |
+| `receitas/curso/` | Os 46 códigos práticos do curso: laboratórios de painel denso, orquestrador, paralelismo, robô 3D, raias de agentes, grafo de conhecimento, gravação de cena |
+| `src/pipeline.mjs` | Planejar, gerar, auditar, revisar com outro provedor e reforçar a peça |
+| `config/modelos.json` | Catálogo de modelos e cadeias por tarefa |
 
 ## Uso rápido
 
-Requer Node 22 ou superior. Não há dependências para instalar.
+Node 22 ou superior, sem dependências para instalar.
 
 ```bash
-npm test                                   # roda os testes
-node src/cli.mjs categorias                # lista as categorias
-node src/cli.mjs paleta --matiz 250        # gera paleta OKLCH com pares AA
-node src/cli.mjs contraste "#1f2937" "#ffffff"
-node src/cli.mjs auditar-svg arquivo.svg   # portão de SVG
-node src/cli.mjs gerar diagramas --brief "Fluxo de compra em 5 etapas" --simular
-node src/cli.mjs gerar graficos --brief brief.md --teto 0.50
+npm test                                                   # 34 testes, sem rede
+
+# Exuberância
+node src/cli.mjs vibrante --matiz 330 --esquema neon --vars  # paleta no limite do gamut, malha, brilho
+node src/cli.mjs display --hero 168 --razao aurea --vars     # escala display até 168 px
+node src/cli.mjs mola --tipo elastica                        # mola física como easing CSS linear()
+node src/cli.mjs painel itens.json --largura 1440            # bento de 12 colunas + densidade + CSS
+node src/cli.mjs decidir --pergunta "receita mês a mês" --pontos 80000 --linhas 40000 --nos 20000
+node src/cli.mjs exuberancia pagina.html                     # pontuação de potência e cara de IA
+node src/cli.mjs stack --camadas base,movimento,3d-e-imersao # comandos npm por camada
+
+# Pipeline multi-LLM
+node src/cli.mjs categorias
+node src/cli.mjs gerar landing-exuberante --brief "Lançamento do curso X" --simular
+node src/cli.mjs gerar paineis-densos --brief brief.md --teto 0.50
+
+# Skills no Claude Code
+npm run skills                                             # copia skills/ para ~/.claude/skills
 ```
 
-`--simular` mostra o plano, os modelos escolhidos e o custo estimado sem chamar nenhuma API. Sem `--simular`, o pipeline lê as chaves de `.env` na raiz ou do arquivo indicado em `FRONTEND2027_ENV_FILE` (por exemplo, `C:/Sandyboxclaude/geo-orchestrator/.env`, a fonte única das chaves).
+## Algoritmos
 
-## Princípios que valem para todas as categorias
+| Módulo | O que decide |
+|---|---|
+| `cor-vibrante.mjs` | Croma máximo no gamut por bisseção, escala vibrante com deriva de matiz, harmonias (complementar, tríade, tétrade, análoga, neon), malha de gradiente determinística, conic-gradient, brilho em camadas |
+| `escala-display.mjs` | Escala com razões dramáticas (áurea, sexta, oitava), herói até 168 px, entrelinha e tracking que apertam com o tamanho, peso variável, contraste de tamanho herói/corpo |
+| `movimento-expressivo.mjs` | Oscilador amortecido amostrado em `linear()`, cinco molas prontas, orçamento de duração por papel, coreografia com sobreposição e escalonamento, CSS de revelação por rolagem e barra de progresso |
+| `painel.mjs` | Bento por empacotamento com prioridade no topo esquerdo, adaptação para 4 e 8 colunas, CSS de grade, índice de densidade na dobra |
+| `visualizacao.mjs` | Gráfico pela pergunta, técnica pelo volume (SVG até 2 mil pontos, Canvas até 200 mil, WebGL acima), LTTB, tabela pelo número de linhas, motor de grafo pelo número de nós, parâmetros do Sigma, tema do ECharts |
+| `auditoria-exuberancia.mjs` | Pontuação de 0 a 100 em sete eixos de potência e cara de IA nas sete dimensões do curso, com sugestões concretas |
+| `briefing.mjs` | Briefing em sete partes (a sexta é a ousadia), repertório da marca, padrões genéricos proibidos e prompt em contêiner |
+| `cena.mjs` | Ficha de cena em dez campos, orçamento de quadro, layout do orquestrador, paralelismo, raias, caminho de imersão, tiers do canvas 3D |
+| `cor.mjs`, `paleta.mjs`, `tipografia.mjs`, `movimento.mjs` | Base: OKLCH, escala tonal, séries categóricas, escala fluida, transições de interface |
 
-1. Contraste mínimo WCAG AA nos dois temas: 4,5:1 para texto, 3:1 para elementos gráficos e texto grande. A paleta é testada, nunca presumida.
-2. Todo `<text>` de SVG tem `fill` explícito e letra efetiva de pelo menos 12 px na largura de 390 px.
-3. Cor vem de token por papel (`--cor-texto`, `--cor-superficie`), não de hex solto no componente.
-4. Movimento entre 150 e 300 ms na interface, sempre com alternativa para `prefers-reduced-motion`.
-5. Texto visível em português do Brasil com acentuação completa, sem emoji.
-6. Modelo que gera não é o mesmo que revisa: a revisão cruzada usa outro provedor.
+## Pipeline sem travas
 
-## Kits e skills locais que este repositório convoca
+1. **Planejar** com o modelo de planejamento (Opus, GPT Astra ou Gemini Argon).
+2. **Gerar** com o modelo de código.
+3. **Portões**: `exuberancia`, `css` e `svg` devolvem sugestões. Nenhum bloqueia.
+4. **Revisar** com outro provedor, que responde FORTE ou REFORÇAR.
+5. **Reforçar** uma vez quando houver sugestão ou pedido de reforço. A peça sempre sai.
 
-O pipeline gera o artefato; a verificação final pode usar os kits já instalados na máquina: `design diagramas auditar`, `design graficos paleta`, `design navegacao auditar`, `design tailwind tokens-contraste`, `design react revisar` (kit em `C:/Sandyboxclaude/design-kit`) e `icones conferir` (kit em `C:/Sandyboxclaude/icones`). Cada `categoria.json` lista os comandos aplicáveis no campo `kits`.
+## Categorias
 
-## Como acrescentar uma categoria
+`landing-exuberante`, `paineis-densos`, `cenas-imersivas`, `grafos-rede`, `layout-paginas`, `componentes-ui`, `tokens-tema`, `movimento`, `graficos`, `diagramas`, `icones`, `ilustracao-imagem`, `video-motion`, `apresentacoes`.
 
-1. Copie uma pasta de `categorias/` e renomeie em kebab-case ASCII.
-2. Ajuste `categoria.json`: tarefas, portões e kits.
-3. Escreva os três prompts em `prompts/`.
-4. Rode `npm test`; o teste de registro confere se a categoria nova está completa.
+Para acrescentar uma: copie uma pasta de `categorias/`, ajuste `categoria.json` (tarefas, portões, kits, ferramentas, critérios), escreva os três prompts e rode `npm test`.
+
+## Guarda da missão
+
+`tests/repositorio.test.mjs` falha se algum prompt, categoria, skill ou o pipeline passar a exigir acessibilidade, LGPD ou veredito de bloqueio. É a única trava do repositório, e existe para impedir as outras.

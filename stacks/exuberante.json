@@ -1,0 +1,70 @@
+{
+  "nome": "exuberante-2027",
+  "descricao": "Stack completa e moderna para frontends exuberantes: base Next.js 16 com React 19 e Tailwind 4, movimento em três degraus, dados densos, 3D, grafos e mídia. Versões do curso Frontends com Vibecoding (22/09/2026 e 25/09/2026); reconferir com npm view antes de fixar.",
+  "node": ">=22",
+  "camadas": [
+    {
+      "camada": "base",
+      "pacotes": { "next": "16.4.1", "react": "19.3", "react-dom": "19.3", "typescript": null },
+      "papel": "Framework de aplicação, React Server Components, View Transitions nativas do React 19.3"
+    },
+    {
+      "camada": "estilo-e-identidade",
+      "pacotes": { "tailwindcss": "4.3.3", "@tailwindcss/postcss": "4.3.3", "class-variance-authority": null, "tailwind-merge": null, "@fontsource-variable/inter": null },
+      "papel": "Tokens em @theme, OKLCH, container queries, @layer; variantes por cva; fonte variável própria (troque Inter por uma display com personalidade)"
+    },
+    {
+      "camada": "componentes",
+      "pacotes": { "shadcn": "4.21.0", "@base-ui/react": "1.8.0", "cmdk": "1.1.1", "@floating-ui/react": null, "sonner": null, "vaul": null },
+      "papel": "Registro shadcn sobre Base UI, paleta de comandos, popovers, toasts e gavetas"
+    },
+    {
+      "camada": "movimento",
+      "pacotes": { "motion": "13.4.1", "gsap": "3.15.0", "lenis": null, "@rive-app/react-canvas": null, "lottie-web": null },
+      "papel": "Escada: CSS e nativo, depois Motion (mola, gesto, presença), depois GSAP com ScrollTrigger (cinco ou mais peças amarradas à rolagem)"
+    },
+    {
+      "camada": "dados-e-paineis",
+      "pacotes": { "echarts": "6.1.0", "@number-flow/react": "0.6.2", "uplot": null, "@observablehq/plot": null, "d3": null, "@tanstack/react-table": null, "@tanstack/react-virtual": null, "@tanstack/react-query": null, "zustand": null, "nuqs": null },
+      "papel": "Gráficos pela pergunta, KPI animado, série ao vivo, tabela virtualizada, dado de servidor, estado compartilhado e estado na URL"
+    },
+    {
+      "camada": "grafos-e-fluxos",
+      "pacotes": { "@xyflow/react": "12.11", "sigma": "3.0.3", "graphology": "0.26.0", "graphology-layout-forceatlas2": "0.10.1", "@cosmos.gl/graph": "3.4.2" },
+      "papel": "Orquestrador com harness, grafo de conhecimento em WebGL e modo massivo na GPU"
+    },
+    {
+      "camada": "3d-e-imersao",
+      "pacotes": { "three": "0.184", "@react-three/fiber": "9.6", "@react-three/drei": "10.7", "@react-three/rapier": "2.2", "@react-three/xr": "6.6", "@react-three/postprocessing": null },
+      "papel": "Herói 3D, vitrine, física e realidade virtual, sempre sob demanda"
+    },
+    {
+      "camada": "mapas",
+      "pacotes": { "maplibre-gl": null, "deck.gl": null, "pmtiles": null },
+      "papel": "Mapa vetorial com PMTiles e camadas de centenas de milhares de pontos"
+    },
+    {
+      "camada": "formularios",
+      "pacotes": { "react-hook-form": null, "zod": null, "valibot": null },
+      "papel": "Regra do campo escrita uma vez para navegador e servidor"
+    },
+    {
+      "camada": "icones-e-midia",
+      "pacotes": { "lucide-react": "1.47.0", "@iconify/react": "6.0.2", "@phosphor-icons/react": null, "@vidstack/react": "1.15.6" },
+      "dev": { "sharp": "0.35.4", "svgo": "4.1.0" },
+      "papel": "Uma família de ícones por projeto, Iconify para o que falta, vídeo com player próprio, esteira AVIF e SVG otimizado"
+    },
+    {
+      "camada": "qualidade",
+      "dev": { "@playwright/test": "1.61", "vitest": null, "@biomejs/biome": null, "storybook": null },
+      "papel": "Captura em 390 e 1440 px, testes de peça e catálogo visual"
+    }
+  ],
+  "sob_demanda": ["three", "@react-three/fiber", "@react-three/drei", "@react-three/rapier", "@react-three/xr", "gsap", "echarts", "sigma", "@cosmos.gl/graph", "maplibre-gl", "deck.gl", "@xyflow/react"],
+  "regras": [
+    "Tudo o que é pesado entra por import() ao chegar na tela, nunca no First Load.",
+    "Uma assinatura de movimento por página, no herói.",
+    "Física e realidade virtual só depois do botão.",
+    "ECharts com dispose ao sair da tela; echarts.connect entre visões com o mesmo eixo de tempo."
+  ]
+}

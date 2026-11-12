@@ -16,6 +16,6 @@ Layout fluido de 390 px a 1440 px sem rolagem horizontal, com gutter de 16 px no
 
 A tipografia sai de src/algoritmos/tipografia.mjs (fluidScale) e a paleta, de paleta.mjs. O LCP fica abaixo de 2,5 s e o INP, abaixo de 200 ms.
 
-Ferramentas preferidas: Next.js 16, Tailwind 4, container queries, Playwright e axe.
+Ferramentas preferidas: Next.js 16, Tailwind 4, container queries, Playwright.
 
 Não explique o código fora do bloco. Texto visível em português do Brasil com acentuação completa e sem emoji.

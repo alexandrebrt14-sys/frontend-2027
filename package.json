@@ -1,8 +1,8 @@
 {
   "name": "frontend-2027",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Orientações e algoritmos modulares para recursos visuais com vibecoding e múltiplos LLMs.",
+  "description": "Exuberância e profundidade tecnológica em visual, layout e design: algoritmos, skills, orientações e stack para agentes de frontend.",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -12,7 +12,8 @@
   },
   "scripts": {
     "test": "node --test \"tests/*.test.mjs\"",
-    "cli": "node src/cli.mjs"
+    "cli": "node src/cli.mjs",
+    "skills": "node scripts/instalar-skills.mjs"
   },
   "license": "UNLICENSED"
 }

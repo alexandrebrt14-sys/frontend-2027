@@ -1,0 +1,29 @@
+Trechos de código do curso Frontends com Vibecoding
+alexandrecaramaschi.com/educacao/frontends-com-vibecoding
+
+O que é esta pasta
+------------------
+O curso é escrito para quem aprova, contrata e decide sobre interface. Por isso
+a página não mostra código: mostra o que a técnica resolve, quando usar e o que
+observar na tela. Quem quiser o trecho pronto para colar no projeto baixa daqui.
+
+Um arquivo por capítulo. O nome do arquivo é o identificador do capítulo na URL.
+Dentro, cada trecho vem precedido de uma linha dizendo para que ele serve e de
+uma linha em branco, nesta forma:
+
+    ### O que faz: cabeçalho que muda de aparência ao grudar no topo
+    ### Onde entra: folha de estilo global do projeto
+    ### Cuidado: o recurso ainda não está em todo navegador, mantenha o plano B
+
+    .header { ... }
+
+Como usar
+---------
+Copie o trecho para o seu projeto e leia o parágrafo do capítulo que explica o
+que ele faz. O código sozinho não ensina a decisão; o capítulo sim.
+
+Aviso de validade
+-----------------
+Trecho de código envelhece. Antes de adotar qualquer recurso marcado como
+recente ou fora do padrão amplo, confira a compatibilidade atual no painel do
+seu navegador. O capítulo diz quais são esses casos.
