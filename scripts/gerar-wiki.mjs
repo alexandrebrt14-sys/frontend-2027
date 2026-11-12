@@ -73,6 +73,7 @@ Em qualquer porta, o agente segue o [Protocolo do agente](Protocolo-do-Agente) e
 - **Domínios (a taxonomia):** ${t.ordem.map((id) => `[${t.dominios[id].titulo}](${PAGINA[id]})`).join(', ')}.
 - **Referência:** [Taxonomia](Taxonomia), [Comandos](Comandos), [Categorias e portões](Categorias-e-Pipeline), [Skills](Skills), [Stack e bibliotecas](Stack-e-Bibliotecas), [Boa escrita](Boa-Escrita), [Orquestrador de LLMs](Orquestrador).
 - **Manter:** [Fontes](Fontes), [Contribuir](Contribuir).
+- **Página pública:** o repositório explicado em 24 capítulos, com exemplos gerados pelas próprias funções, é o décimo material do hub de design do leadlovers2026: [brasilgeo.ai/leadlovers2026/design/frontend2027](https://brasilgeo.ai/leadlovers2026/design/frontend2027/).
 
 Gerada do repositório em ${semana}.`);
 
@@ -219,6 +220,10 @@ Onze áreas recebem nota de 0 a 100, cada uma ligada a um domínio e a uma wave:
 | Desempenho percebido | qualidade | 5 | LCP, CLS, JavaScript, imagens modernas, quadros por segundo |
 
 O perfil do site (painel, aplicativo, portal ou landing) sai dos sinais de tabela, formulário, seções e botões. Os gaps vêm do mais grave (!!!) ao mais leve (!), cada um com a recomendação e a função que o resolve.
+
+### Rolagem até o fim e estados interativos
+
+Antes de medir, o Chromium rola a página uma tela por vez até o fim (\`scrollToEnd\`: 300 ms por passo, teto de 4 s) e volta ao topo, para que imagens carregadas sob demanda e animações guiadas pela rolagem entrem na conta. Depois mede seis estados além do repouso (\`captureStates\`, teto de 6 s por página): ponteiro sobre o primeiro botão primário e sobre o primeiro cartão, menu aberto em 390 px, foco no primeiro campo, tema escuro e modal quando há gatilho óbvio. \`scoreStates\` compara cada estado com o repouso (cor viva que apareceu, escala, sombra e 3D, transição em curso) e \`mergeStatesIntoMetrics\` leva o resultado aos eixos de movimento e profundidade. Na fumaça real, a nota renderizada de uma tela subiu de 36 para 50 só por medir o hover. Opções \`rolar: false\` e \`estados: false\` mantêm a captura antiga.
 
 ## 2. Plano fixo de 5 waves
 
@@ -410,7 +415,7 @@ ${ajuda.trim()}
 | [Waves por pedido](Fluxo-Waves-por-Pedido) | \`waves\`, \`plano\`, \`taxonomia\`, \`dominio\` |
 | [Gerar pelo pipeline](Fluxo-Gerar-pelo-Pipeline) | \`categorias\`, \`gerar\` |
 | Decisões de domínio | \`vibrante\`, \`paleta\`, \`display\`, \`tipografia\`, \`mola\`, \`painel\`, \`decidir\`, \`formato\`, \`video\`, \`stack\`, \`tsconfig\`, \`ts-erro\`, \`headlines\` |
-| Qualidade (só sugere) | \`exuberancia\`, \`auditar-css\`, \`auditar-svg\`, \`auditar-texto\`, \`tela\` |
+| Qualidade (só sugere) | \`exuberancia\`, \`auditar-css\`, \`auditar-svg\`, \`auditar-texto\`, \`tela\` (com rolagem até o fim e seis estados interativos) |
 
 Scripts npm: \`npm test\`, \`npm run indices\` (regenera TAXONOMIA.md e os índices de guias e receitas), \`npm run skills\` (instala as skills).`);
 
@@ -582,6 +587,10 @@ ${Object.entries(fontesAgrupadas).sort((a, b) => b[1].length - a[1].length).map(
 ## Pesquisas do geo-orchestrator
 
 Perplexity, 12/11/2026: plataforma web e tendências de 2026 (guias 37 a 39) e landing pages, persuasão, CTAs e marketing digital (guia 42). Detalhes em [Orquestrador](Orquestrador).
+
+## Página pública
+
+O décimo material do hub de design do leadlovers2026, [frontend-2027](https://brasilgeo.ai/leadlovers2026/design/frontend2027/), descreve o repositório em 24 capítulos na ordem de execução, com paleta, escala, molas e exemplos gerados pelas funções que ele explica. Foi publicado em 12/11/2026 e é gerado do repositório por um montador fora dele.
 
 ## Como um guia novo entra
 
