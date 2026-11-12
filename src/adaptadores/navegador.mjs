@@ -206,14 +206,18 @@ export const MEDIR = async ({ semFps = false } = {}) => {
     }).filter(([, v]) => v).map(([k]) => k),
   };
   // Navigation, menus and buttons (layout/navegabilidade.mjs reads this block).
-  const navClicaveis = [...document.querySelectorAll('main a, main button, header a, header button, [role="button"]')].filter(visivel);
+  const raizNav = document.querySelector('main') ?? document.body;
+  const doSite = (el) => { const h = el.closest('header, nav, footer, [role="banner"], [role="navigation"]'); return !!h && !h.closest('main'); };
+  const navClicaveis = [...raizNav.querySelectorAll('a, button, [role="button"]')].filter((el) => visivel(el) && !doSite(el));
   const pareceBotao = (el) => { const s = getComputedStyle(el); return el.tagName === 'BUTTON' || el.getAttribute('role') === 'button' || (s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== 'transparent' && parseFloat(s.paddingLeft) >= 8) || /btn|botao|button|cta/i.test(String(el.className)); };
   const navBotoes = navClicaveis.filter(pareceBotao);
   const GENERICOS = /^(saiba mais|clique aqui|ver mais|leia mais|aqui|mais|veja mais|confira|acesse)$/i;
   const navFolhas = [];
   for (const f of document.styleSheets) { try { for (const r of f.cssRules) navFolhas.push(r.cssText); } catch { /* folha de outra origem */ } }
   const navCss = navFolhas.join('\n');
-  const comEstado = (el) => { const cls = String(el.className).split(/\s+/).filter(Boolean).map((c) => `.${c}`); return cls.some((c) => navCss.includes(`${c}:hover`) || navCss.includes(`${c}:active`)) || /button:hover|a:hover|button:active/.test(navCss) && el.tagName === 'BUTTON'; };
+  const seletoresDeEstado = [];
+  for (const f of document.styleSheets) { try { const andar = (lista) => { for (const r of lista) { if (r.cssRules && !r.selectorText) andar(r.cssRules); else if (r.selectorText && /:(hover|active|focus-visible)/.test(r.selectorText)) for (const sel of r.selectorText.split(',')) if (/:(hover|active|focus-visible)/.test(sel)) seletoresDeEstado.push(sel.replace(/:(hover|active|focus-visible|focus)(\([^)]*\))?/g, '').trim() || '*'); } }; andar(f.cssRules); } catch { /* folha de outra origem */ } }
+  const comEstado = (el) => seletoresDeEstado.some((sel) => { try { return el.matches(sel) || !!el.closest(sel); } catch { return false; } });
   const cabecalho = document.querySelector('header');
   const posCab = cabecalho ? getComputedStyle(cabecalho).position : '';
   const ancorasInternas = [...document.querySelectorAll('a[href^="#"]')].filter((a) => a.getAttribute('href').length > 1);
@@ -224,12 +228,12 @@ export const MEDIR = async ({ semFps = false } = {}) => {
     botoesPequenos: navBotoes.filter((b) => { const r = b.getBoundingClientRect(); return r.height < 40 || r.width < 40; }).length,
     rotulosGenericos: navClicaveis.filter((a) => GENERICOS.test(a.textContent.trim())).length,
     botoesSemEstado: navBotoes.filter((b) => !comEstado(b)).length,
-    ctasHeroi: navBotoes.filter((b) => { const r = b.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight && !b.closest('header, nav'); }).length,
-    menuFixo: !!cabecalho && /fixed|sticky/.test(posCab),
+    ctasHeroi: navBotoes.filter((b) => { const r = b.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight && !b.closest('nav'); }).length,
+    menuFixo: (!!cabecalho && /fixed|sticky/.test(posCab)) || (() => { for (let e = document.elementFromPoint(innerWidth / 2, 8); e && e !== document.body; e = e.parentElement) { const s = getComputedStyle(e); if (/fixed|sticky/.test(s.position) && e.getBoundingClientRect().height >= 32) return true; } return false; })(),
     menuCelular: larguraTela < 600 ? [...document.querySelectorAll('header button, [aria-controls], [popovertarget], .menu-toggle, .hamburger')].some(visivel) : null,
     sumario: listasDeAncoras.length > 0,
     scrollSpy: listasDeAncoras.some((n) => n.querySelector('[aria-current], .ativo, .is-active, .active, [data-ativo]')),
-    progresso: [...document.querySelectorAll('[class*="progress" i], [class*="progresso" i], progress')].some((p) => { const s = getComputedStyle(p); return (s.position === 'fixed' || s.position === 'sticky') && p.getBoundingClientRect().height <= 8; }),
+    progresso: [...document.querySelectorAll('[class*="progress" i], [class*="progresso" i], [class*="leitura" i], [class*="reading" i], progress, body > div, header > div')].some((p) => { const s = getComputedStyle(p); const r = p.getBoundingClientRect(); return (s.position === 'fixed' || s.position === 'sticky') && r.height > 0 && r.height <= 8 && (r.top <= 2 || r.bottom >= innerHeight - 2); }),
     voltarTopo: [...document.querySelectorAll('a[href="#"], a[href="#topo"], a[href="#top"], button')].some((b) => /topo|top|voltar ao in/i.test(`${b.className} ${b.getAttribute('aria-label') ?? ''} ${b.textContent}`) && getComputedStyle(b).position === 'fixed') || [...document.querySelectorAll('[class*="topo" i], [class*="to-top" i], [class*="back-to-top" i]')].some(visivel),
     breadcrumb: !!document.querySelector('[aria-label*="breadcrumb" i], [aria-label*="trilha" i], [class*="breadcrumb" i], [class*="migalha" i]'),
     buscaOuComandos: !!document.querySelector('input[type="search"], [role="search"], [class*="search" i], [class*="busca" i], kbd'),
