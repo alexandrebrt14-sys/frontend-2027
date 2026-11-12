@@ -15,13 +15,16 @@ export async function loadPlaywright(env = process.env) {
 }
 
 // Runs inside the page: collects computed colors with painted area, font sizes, depth and motion
-// signals, canvas and WebGL, visible numbers, horizontal overflow and frame rate over 1 s.
-export const MEDIR = async () => {
+// signals, canvas and WebGL, visible numbers, horizontal overflow, loaded images, page height and
+// frame rate over 1 s. `semFps` skips the 1 s frame-rate sample (used by the per-state captures,
+// which run several times on the same page and have their own time budget).
+export const MEDIR = async ({ semFps = false } = {}) => {
   const vistos = new Map();
   const fontes = new Set();
   let sombras = 0;
   let vidros = 0;
   let transform3d = 0;
+  let transformados = 0;
   let textoMenorPx = Infinity;
   const larguraTela = innerWidth;
   for (const el of document.querySelectorAll('body *')) {
@@ -42,6 +45,7 @@ export const MEDIR = async () => {
     }
     if (s.boxShadow !== 'none' || s.filter.includes('drop-shadow')) sombras++;
     if (s.backdropFilter && s.backdropFilter !== 'none') vidros++;
+    if (s.transform !== 'none') transformados++;
     if (s.transform.includes('matrix3d') || s.perspective !== 'none' || s.transformStyle === 'preserve-3d') transform3d++;
   }
   const canvas = [...document.querySelectorAll('canvas')];
@@ -51,7 +55,10 @@ export const MEDIR = async () => {
   const scrollTimeline = animacoes.some((a) => a.timeline && a.timeline.constructor && /Scroll|View/.test(a.timeline.constructor.name));
   const texto = document.body.innerText;
   const numerosVisiveis = (texto.match(/\d[\d.,]*\s*(%|k|mi|bi|ms|s)?/g) ?? []).length;
-  const fps = await new Promise((ok) => {
+  const imagens = [...document.images];
+  const imagensCarregadas = imagens.filter((i) => i.complete && i.naturalWidth > 0).length;
+  const alturaPagina = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight, innerHeight);
+  const fps = semFps ? null : await new Promise((ok) => {
     let n = 0;
     const t0 = performance.now();
     const passo = (t) => { n++; if (t - t0 < 1000) requestAnimationFrame(passo); else ok((n * 1000) / (t - t0)); };
@@ -61,16 +68,19 @@ export const MEDIR = async () => {
     largura: larguraTela,
     cores: [...vistos].map(([cor, area]) => ({ cor, area })),
     fontesPx: [...fontes],
-    sombras, vidros, transform3d,
+    sombras, vidros, transform3d, transformados,
     animacoes: animacoes.length,
     scrollTimeline,
     viewTransition: 'startViewTransition' in document && !!document.querySelector('[style*="view-transition-name"], [class*="vt-"]'),
     canvas: canvas.length,
     webgl,
     numerosVisiveis,
+    imagens: imagens.length,
+    imagensCarregadas,
+    alturaPagina,
     overflowHorizontal: document.documentElement.scrollWidth > larguraTela + 1,
     textoMenorPx: Number.isFinite(textoMenorPx) ? textoMenorPx : null,
-    fps: Math.round(fps),
+    fps: fps === null ? null : Math.round(fps),
   };
 };
 

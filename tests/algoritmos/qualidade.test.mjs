@@ -6,7 +6,7 @@ import {
   auditSvg,
   transition,
 } from '../../src/algoritmos/index.mjs';
-import { auditButtonCss } from '../../src/algoritmos/index.mjs';
+import { auditButtonCss, auditRenderedExuberance, mergeStatesIntoMetrics, scoreStates } from '../../src/algoritmos/index.mjs';
 test('auditoria de SVG aponta texto sem fill e letra pequena, sem cobrar title ou role', () => {
   const bom = '<svg viewBox="0 0 390 200"><text x="0" y="20" fill="#111" font-size="14">Início</text></svg>';
   assert.equal(auditSvg(bom).aprovado, true);
@@ -53,4 +53,82 @@ test('botão: varredura de CSS só sugere', () => {
   assert.equal(r.ok, false);
   assert.equal(r.sugestoes.length, 6);
   assert.equal(auditButtonCss('.s{animation:girar .8s linear infinite}').ok, true);
+});
+
+// Interactive states: simulated MEDIR output in rest and after each action.
+const REPOUSO = {
+  largura: 1440,
+  cores: [{ cor: 'rgb(255, 255, 255)', area: 1000000 }, { cor: 'rgb(37, 99, 235)', area: 6000 }, { cor: 'rgb(17, 24, 39)', area: 90000 }],
+  fontesPx: [16, 48],
+  sombras: 1, vidros: 0, transform3d: 0, transformados: 0,
+  animacoes: 0, scrollTimeline: false, viewTransition: false, canvas: 0, webgl: 0, numerosVisiveis: 4,
+};
+const estado = (nome, extra, detalhes = {}) => ({ estado: nome, alvo: `alvo-${nome}`, metricas: { ...REPOUSO, ...extra }, capturaPath: `${nome}.png`, detalhes });
+
+test('scoreStates separa estado que reage do que fica parado e resume menu, tema e sugestões', () => {
+  const estados = [
+    estado('hover-botao', { cores: [...REPOUSO.cores, { cor: 'rgb(217, 70, 239)', area: 6000 }], sombras: 2, transformados: 1, animacoesEmCurso: 1 }),
+    estado('hover-cartao', { animacoesEmCurso: 0 }),
+    estado('menu', { cores: [...REPOUSO.cores, { cor: 'rgb(250, 250, 250)', area: 300000 }], fontesPx: [16, 48, 56], animacoesEmCurso: 2 }, { aberto: true }),
+    estado('foco', { animacoesEmCurso: 0 }),
+    estado('tema-escuro', { cores: [{ cor: 'rgb(10, 10, 20)', area: 1000000 }, { cor: 'rgb(240, 240, 255)', area: 90000 }], animacoesEmCurso: 0 }, { mudou: true }),
+    { estado: 'modal', alvo: null, metricas: null, capturaPath: null, detalhes: {} },
+  ];
+  const r = scoreStates(estados, REPOUSO);
+  assert.deepEqual(r.resumo.medidos, ['hover-botao', 'hover-cartao', 'menu', 'foco', 'tema-escuro']);
+  const botao = r.estados.find((e) => e.estado === 'hover-botao');
+  assert.equal(botao.reage, true);
+  assert.equal(botao.animou, true);
+  assert.ok(botao.deltaCor > 0.2, `croma novo ${botao.deltaCor}`);
+  assert.equal(botao.deltaProfundidade, 1);
+  assert.equal(botao.deltaEscala, 0);
+  const cartao = r.estados.find((e) => e.estado === 'hover-cartao');
+  assert.deepEqual([cartao.reage, cartao.animou, cartao.deltaCor, cartao.deltaProfundidade], [false, false, 0, 0]);
+  const menu = r.estados.find((e) => e.estado === 'menu');
+  assert.equal(menu.deltaEscala, 8);
+  assert.equal(menu.reage, true);
+  assert.equal(r.resumo.reagemAoPonteiro, 1);
+  assert.equal(r.resumo.menuAbre, true);
+  assert.equal(r.resumo.temaEscuro, true);
+  assert.equal(r.resumo.modalAbre, false);
+  assert.equal(r.resumo.focoVisivel, false);
+  assert.ok(r.resumo.sugestoes.some((s) => s.startsWith('o cartão não reage ao ponteiro')));
+  assert.ok(r.resumo.sugestoes.some((s) => s.startsWith('o foco não muda nada')));
+  assert.ok(!r.resumo.sugestoes.some((s) => s.includes('tema escuro') || s.includes('modal') || s.includes('menu não abre')));
+  // The resting metrics can also travel inside the captureStates result.
+  assert.deepEqual(scoreStates({ repouso: REPOUSO, estados }).resumo, r.resumo);
+  assert.deepEqual(scoreStates([], REPOUSO), { estados: [], resumo: { medidos: [], reagemAoPonteiro: 0, menuAbre: false, temaEscuro: false, modalAbre: false, focoVisivel: false, sugestoes: [] } });
+});
+
+test('scoreStates sugere cor viva e transição quando o hover só muda cinza ou muda sem animar', () => {
+  const cinza = scoreStates([estado('hover-botao', { cores: [...REPOUSO.cores, { cor: 'rgb(243, 244, 246)', area: 6000 }], animacoesEmCurso: 1 })], REPOUSO);
+  assert.equal(cinza.estados[0].reage, true);
+  assert.ok(cinza.resumo.sugestoes.some((s) => s.includes('só em cinza')));
+  const seco = scoreStates([estado('hover-cartao', { sombras: 3, animacoesEmCurso: 0 })], REPOUSO);
+  assert.equal(seco.estados[0].deltaProfundidade, 2);
+  assert.ok(seco.resumo.sugestoes.some((s) => s.includes('sem transição')));
+  const semTema = scoreStates([estado('tema-escuro', {}, { mudou: false })], REPOUSO);
+  assert.equal(semTema.resumo.temaEscuro, false);
+  assert.ok(semTema.resumo.sugestoes.some((s) => s.includes('ignora o tema escuro')));
+});
+
+test('mergeStatesIntoMetrics soma hover que reage ao movimento e sombra nova à profundidade, sem mutar a entrada', () => {
+  const pontuados = scoreStates([
+    estado('hover-botao', { cores: [...REPOUSO.cores, { cor: 'rgb(217, 70, 239)', area: 6000 }], sombras: 2, animacoesEmCurso: 1 }),
+    estado('hover-cartao', { sombras: 2, vidros: 1, animacoesEmCurso: 0 }),
+    estado('menu', { animacoesEmCurso: 1 }, { aberto: true }),
+  ], REPOUSO);
+  const antes = JSON.stringify(REPOUSO);
+  const m = mergeStatesIntoMetrics(REPOUSO, pontuados);
+  assert.equal(JSON.stringify(REPOUSO), antes);
+  assert.equal(m.animacoes, 2 + 2);
+  assert.equal(m.sombras, 1 + 1 + 3);
+  assert.deepEqual(m.estados, { medidos: 3, reagemAoPonteiro: 2, animados: 2, profundidadeExtra: 4 });
+  const a0 = auditRenderedExuberance(REPOUSO);
+  const a1 = auditRenderedExuberance(m);
+  assert.ok(a1.eixos.movimento > a0.eixos.movimento, `${a1.eixos.movimento} > ${a0.eixos.movimento}`);
+  assert.ok(a1.eixos.profundidade > a0.eixos.profundidade);
+  assert.ok(a1.pontuacao > a0.pontuacao);
+  assert.deepEqual(mergeStatesIntoMetrics(REPOUSO, []).estados, { medidos: 0, reagemAoPonteiro: 0, animados: 0, profundidadeExtra: 0 });
+  assert.equal(mergeStatesIntoMetrics(REPOUSO, pontuados.estados).animacoes, 4);
 });

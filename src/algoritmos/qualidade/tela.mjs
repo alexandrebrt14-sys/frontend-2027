@@ -65,6 +65,82 @@ export function auditRenderedExuberance(m, { alvo = 60 } = {}) {
   return { largura: m.largura, pontuacao, nivel, eixos: Object.fromEntries(Object.entries(eixos).map(([k, v]) => [k, Number(v.toFixed(2))])), problemas, sugestoes };
 }
 
+// Interactive states (src/adaptadores/site.mjs, captureStates): each entry is
+// { estado, alvo, metricas, detalhes } measured with MEDIR after the action. Scores every state
+// against the resting metrics: new vivid color (max chroma among colors that appeared), scale
+// (largest font), depth (shadows, glass, 3D) and whether a transition or transform was running.
+const profundidadeDe = (m) => (m.sombras ?? 0) + 2 * (m.vidros ?? 0) + 2 * (m.transform3d ?? 0);
+const maiorFonte = (m) => Math.max(0, ...(m.fontesPx ?? []).filter((x) => x > 0));
+const PONTEIRO = /^hover/;
+
+export function scoreStates(estados, repouso) {
+  const lista = Array.isArray(estados) ? estados : estados?.estados ?? [];
+  const base = repouso ?? (Array.isArray(estados) ? null : estados?.repouso) ?? {};
+  const coresBase = new Set((base.cores ?? []).map((c) => c.cor));
+  const pontuados = [];
+  for (const e of lista) {
+    const m = e?.metricas;
+    if (!m) continue;
+    const novas = (m.cores ?? []).filter((c) => !coresBase.has(c.cor));
+    const deltaCor = Number(Math.max(0, ...novas.map((c) => chromaOf(c.cor) ?? 0)).toFixed(3));
+    const deltaEscala = Number((maiorFonte(m) - maiorFonte(base)).toFixed(1));
+    const deltaProfundidade = profundidadeDe(m) - profundidadeDe(base);
+    const deltaTransform = (m.transformados ?? 0) - (base.transformados ?? 0);
+    const animou = (m.animacoesEmCurso ?? 0) > (base.animacoes ?? 0) || deltaTransform > 0;
+    const reage = novas.length > 0 || deltaEscala > 0 || deltaProfundidade > 0 || animou;
+    pontuados.push({ estado: e.estado, alvo: e.alvo ?? null, deltaCor, deltaEscala, deltaProfundidade, deltaTransform, coresNovas: novas.length, animou, reage, detalhes: e.detalhes ?? {} });
+  }
+  const porNome = (nome) => pontuados.find((p) => p.estado === nome);
+  const ponteiro = pontuados.filter((p) => PONTEIRO.test(p.estado));
+  const menu = porNome('menu');
+  const tema = porNome('tema-escuro');
+  const modal = porNome('modal');
+  const foco = porNome('foco');
+
+  const sugestoes = [];
+  for (const p of ponteiro) {
+    const nome = p.estado === 'hover-botao' ? 'o botão' : 'o cartão';
+    if (!p.reage) sugestoes.push(p.estado === 'hover-botao' ? 'o botão não reage ao ponteiro: mola em transform e sombra colorida no hover' : 'o cartão não reage ao ponteiro: elevação com sombra colorida, leve escala e borda que acende no hover');
+    else if (!p.animou) sugestoes.push(`${nome} muda no hover sem transição: transition em transform, box-shadow e background com mola de 200 a 300 ms`);
+    else if (p.deltaCor < 0.05 && p.deltaProfundidade <= 0) sugestoes.push(`${nome} reage ao ponteiro só em cinza: cor viva da paleta e sombra colorida no hover`);
+  }
+  if (menu && !(menu.detalhes.aberto ?? menu.reage)) sugestoes.push('o menu não abre em 390 px: gaveta com mola, fundo em vidro e itens em escala grande');
+  if (menu && (menu.detalhes.aberto ?? menu.reage) && !menu.animou) sugestoes.push('o menu abre sem movimento: entrada com mola em transform e desfoque do fundo');
+  if (foco && !foco.reage) sugestoes.push('o foco não muda nada na tela: anel de foco na cor de acento com brilho, nunca o azul padrão do navegador');
+  if (tema && !(tema.detalhes.mudou ?? tema.reage)) sugestoes.push('a tela ignora o tema escuro: superfícies e texto reatribuídos em [data-theme=dark] e prefers-color-scheme, tokens em OKLCH');
+  if (modal && !(modal.detalhes.aberto ?? modal.reage)) sugestoes.push('o gatilho de modal não abre nada: dialog com fundo desfocado (backdrop-filter), entrada com mola e sombra profunda');
+  if (modal && (modal.detalhes.aberto ?? modal.reage) && modal.deltaProfundidade <= 0) sugestoes.push('o modal abre chapado: backdrop com desfoque, sombra colorida profunda e escala de entrada');
+
+  const resumo = {
+    medidos: pontuados.map((p) => p.estado),
+    reagemAoPonteiro: ponteiro.filter((p) => p.reage).length,
+    menuAbre: !!(menu && (menu.detalhes.aberto ?? menu.reage)),
+    temaEscuro: !!(tema && (tema.detalhes.mudou ?? tema.reage)),
+    modalAbre: !!(modal && (modal.detalhes.aberto ?? modal.reage)),
+    focoVisivel: !!(foco && foco.reage),
+    sugestoes,
+  };
+  return { estados: pontuados, resumo };
+}
+
+// Folds what the states showed into the resting metrics, so auditRenderedExuberance (unchanged)
+// sees it in the movimento and profundidade axes: every pointer state that reacts adds one running
+// animation, every state with a transition in flight adds another, and depth that appeared (shadow,
+// glass or 3D) is added to sombras. Returns a new object; the input is not mutated.
+export function mergeStatesIntoMetrics(metricasRepouso, estadosPontuados) {
+  const lista = Array.isArray(estadosPontuados) ? estadosPontuados : estadosPontuados?.estados ?? [];
+  const m = metricasRepouso ?? {};
+  const reagemAoPonteiro = lista.filter((e) => PONTEIRO.test(e.estado) && e.reage).length;
+  const animados = lista.filter((e) => e.animou).length;
+  const profundidadeExtra = lista.reduce((s, e) => s + Math.max(0, e.deltaProfundidade ?? 0), 0);
+  return {
+    ...m,
+    animacoes: (m.animacoes ?? 0) + reagemAoPonteiro + animados,
+    sombras: (m.sombras ?? 0) + profundidadeExtra,
+    estados: { medidos: lista.length, reagemAoPonteiro, animados, profundidadeExtra },
+  };
+}
+
 // Combines the source audit (auditExuberance) and the rendered audit per width into one verdict.
 export function combineAudits(codigo, telas) {
   const media = telas.length ? Math.round(telas.reduce((s, t) => s + t.pontuacao, 0) / telas.length) : null;

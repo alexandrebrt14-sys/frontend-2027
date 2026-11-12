@@ -81,6 +81,22 @@ O projeto final sai em três pedidos: plano de tokens sem código, revisão do p
 46. Cor conferida na página renderizada, depois da cascata (a soma das regras de estilo aplicadas), nos dois temas: texto cinza que some no escuro é defeito visual e se corrige no token. Gere e depois verifique, nessa ordem.
 47. Vocabulário de componentes executivos para o agente reconhecer: `kpi-card`, `variance-table`, `risk-matrix`, `waterfall-bridge`, `decision-card`, `confidence-badge`, `methodology-note`.
 
+### Estados que a tela precisa mostrar
+
+Uma captura em repouso perde metade da exuberância: a tela só mostra o que tem quando a pessoa passa o ponteiro, abre o menu, foca um campo, troca o tema ou abre um modal. No diagnóstico, `captureStates` (adaptador do site) provoca cada estado na página já aberta, mede com o mesmo `MEDIR` do repouso e tira uma captura só do viewport; `scoreStates` compara cada estado com o repouso e `mergeStatesIntoMetrics` soma o que apareceu aos eixos `movimento` e `profundidade` antes de `auditRenderedExuberance`. Estado ausente (página sem cartão, sem gatilho de modal) não é defeito e não gera sugestão. Teto de 6 s por página, com `duracaoMs` e os estados pulados no registro.
+
+| Estado | Como a captura provoca | O que deve mudar na tela | Como `scoreStates` mede |
+|---|---|---|---|
+| Hover no botão primário e no cartão | ponteiro parado 400 ms sobre o primeiro visível | cor viva nova, sombra colorida, leve escala ou translate, com transição de 200 a 300 ms | `deltaCor` (croma OKLab da cor que apareceu), `deltaProfundidade` (sombra, vidro ou 3D a mais), `animou` (transição em curso ou transform novo) |
+| Menu aberto em 390 px | clique em `button[aria-expanded]`, `.menu-toggle`, hambúrguer ou `summary` | gaveta entra com mola, fundo em vidro, itens em escala grande | `detalhes.aberto` (mais links visíveis ou `aria-expanded`), `deltaEscala` (maior fonte), `animou` |
+| Foco no primeiro campo ou botão | `focus()` | anel na cor de acento com brilho, nunca o azul padrão do navegador | `coresNovas` e `deltaProfundidade` |
+| Tema escuro | `prefers-color-scheme: dark` e `data-theme="dark"` quando o atributo existir | superfície, texto e acento reatribuídos em tokens OKLCH | `detalhes.mudou` (fundo do `body` antes e depois) |
+| Modal | clique em `[data-modal]` ou `[aria-haspopup=dialog]` | `dialog` com fundo desfocado, entrada com mola e sombra profunda | `detalhes.aberto`, `deltaProfundidade`, `animou` |
+
+O resumo traz `reagemAoPonteiro` (0 a 2), `menuAbre`, `temaEscuro`, `modalAbre`, `focoVisivel` e `sugestoes[]` no tom do repositório ("o botão não reage ao ponteiro: mola em transform e sombra colorida no hover"; "o cartão reage ao ponteiro só em cinza: cor viva da paleta e sombra colorida no hover"). Na soma dos eixos, cada hover que reage vale uma animação a mais no `movimento`, cada estado com transição em curso vale outra, e sombra, vidro ou 3D que aparecem entram na `profundidade` com o mesmo peso do repouso (1, 2 e 2).
+
+Antes de qualquer medida, `scrollToEnd` rola a página inteira em passos de uma tela (300 ms por passo, teto de 4 s) e volta ao topo, para que imagens `loading="lazy"` e animações guiadas por rolagem (`animation-timeline: view()`) já existam quando `MEDIR` conta `imagensCarregadas` e `alturaPagina`. O registro da página guarda `rolagem: { passos, alturaFinal, duracaoMs, completa }`.
+
 ### Checklist de defeito com antídoto nomeado
 
 48. Marque a linha pelo sintoma; o antídoto é o pedido ao agente (tabela completa na seção Receitas). Famílias: código, painel e métrica, gráfico, marketing report, texto e tabela, tema, estilo, tempo real e documento, navegação.
