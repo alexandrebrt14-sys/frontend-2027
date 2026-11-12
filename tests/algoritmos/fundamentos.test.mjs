@@ -70,6 +70,10 @@ import {
   vividPaletteToCss,
   vividScale,
 } from '../../src/algoritmos/index.mjs';
+import {
+  mixHex, buttonStateTokens, readableLabel, brandForLabel, buttonRadius, ESCALA_EXPRESSIVE, buttonTokensCss,
+  MOVIMENTO_BOTAO, buttonMotionCheck, contrastRatio as razaoBotao,
+} from '../../src/algoritmos/index.mjs';
 test('contraste WCAG: preto sobre branco é 21:1', () => {
   assert.equal(Number(contrastRatio('#000', '#fff').toFixed(1)), 21);
   assert.equal(Number(contrastRatio('#777777', '#ffffff').toFixed(2)), 4.48);
@@ -261,4 +265,29 @@ test('ícones: rótulo, arquivos de marca, maskable, emoji e duas tonalidades', 
   assert.equal(emojiCheck('Inscrições abertas até sexta 🎉').ok, true);
   assert.ok(emojiCheck('🎉 Inscrições abertas 🎉').problemas.includes('emoji repetido'));
   assert.deepEqual(twoToneCheck(30, 100), { fracao: 0.3, ok: true });
+});
+
+test('botão visual: estados derivados, rótulo legível e marca ajustada', () => {
+  assert.equal(mixHex('#ffffff', '#000000', 0.5), '#808080');
+  const e = buttonStateTokens('#6B2BD9');
+  assert.equal(e.hover, '#5c25bb');
+  assert.match(e.css.pressionado, /74%, black/);
+  assert.match(buttonStateTokens('#6B2BD9', { tema: 'escuro' }).css.hover, /white/);
+  assert.equal(readableLabel('#FFD400').cor, '#16202c');
+  assert.equal(readableLabel('#6B2BD9').cor, '#ffffff');
+  const ajuste = brandForLabel('#FF3D7F');
+  assert.equal(ajuste.destacado, true);
+  assert.ok(razaoBotao(ajuste.cor, '#ffffff') >= 4.5);
+});
+
+test('botão visual: raio, escala Expressive, tokens e movimento', () => {
+  assert.equal(buttonRadius({ tom: 'amigavel' }).px, 999);
+  assert.equal(buttonRadius({ tamanho: 'g' }).px, 12);
+  assert.match(buttonRadius({ squircle: true }).squircle, /corner-shape: squircle/);
+  assert.equal(ESCALA_EXPRESSIVE.XL.altura, 136);
+  assert.match(buttonTokensCss(), /@supports \(color: contrast-color\(red\)\)/);
+  assert.equal(MOVIMENTO_BOTAO.tetoMs, 500);
+  assert.equal(buttonMotionCheck('pressao', 100), 'ok');
+  assert.equal(buttonMotionCheck('hover', 600), 'acima-do-teto');
+  assert.throws(() => buttonMotionCheck('voo', 100));
 });

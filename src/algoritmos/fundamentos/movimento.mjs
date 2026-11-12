@@ -157,3 +157,23 @@ export function durationCheck(ms) {
   if (ms > 900) return 'lenta-demais';
   return 'ok';
 }
+
+// Button motion budget (buttons guide, "Tempos de movimento"): press 80 to 120 ms with scale(.97),
+// hover 150 ms, menu 160 to 200 ms, success 300 ms, ceiling 500 ms; transform and opacity only.
+export const MOVIMENTO_BOTAO = {
+  pressao: { ms: [80, 120], transform: 'scale(.97)' },
+  hover: { ms: [150, 150] },
+  menu: { ms: [160, 200] },
+  sucesso: { ms: [300, 300] },
+  tetoMs: 500,
+  propriedades: ['transform', 'opacity'],
+};
+
+export function buttonMotionCheck(papel, ms) {
+  const faixa = MOVIMENTO_BOTAO[papel]?.ms;
+  if (!faixa) throw new Error(`Papel de movimento de botão desconhecido: ${papel}`);
+  if (ms > MOVIMENTO_BOTAO.tetoMs) return 'acima-do-teto';
+  if (ms < faixa[0]) return 'rapido-demais';
+  if (ms > faixa[1]) return 'lento-demais';
+  return 'ok';
+}

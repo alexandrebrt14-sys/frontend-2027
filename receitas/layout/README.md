@@ -6,6 +6,7 @@ Códigos e prompts prontos, copiados das fontes. Use quando a decisão já estiv
 
 | Arquivo | Conteúdo | Tamanho |
 |---|---|---|
+| [botoes-leadlovers.md](botoes-leadlovers.md) | Receitas de botão do leadlovers2026 | 29 KB |
 | [componentes-design-systems.txt](componentes-design-systems.txt) | Componentes e design system | 3 KB |
 | [formularios-validacao.txt](formularios-validacao.txt) | Trechos do capítulo "Formulários, validação e busca de dados" | 3 KB |
 | [i18n-localizacao.txt](i18n-localizacao.txt) | Trecho do capítulo "Internacionalização e localização" | 2 KB |

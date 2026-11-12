@@ -6,6 +6,7 @@ import {
   auditSvg,
   transition,
 } from '../../src/algoritmos/index.mjs';
+import { auditButtonCss } from '../../src/algoritmos/index.mjs';
 test('auditoria de SVG aponta texto sem fill e letra pequena, sem cobrar title ou role', () => {
   const bom = '<svg viewBox="0 0 390 200"><text x="0" y="20" fill="#111" font-size="14">Início</text></svg>';
   assert.equal(auditSvg(bom).aprovado, true);
@@ -45,4 +46,11 @@ test('auditoria de exuberância separa peça potente de peça morna e aponta car
   const r2 = auditExuberance(potente);
   assert.ok(r2.pontuacao >= 80, `pontuação ${r2.pontuacao} ${JSON.stringify(r2.dimensoes)}`);
   assert.equal(r2.nivel, 'exuberante');
+});
+
+test('botão: varredura de CSS só sugere', () => {
+  const r = auditButtonCss('.b:hover{background:#333}.b{transition:height .2s}.b:disabled{opacity:.5}.g{backdrop-filter:blur(8px)}.c{color:contrast-color(var(--x))}.i{animation:brilho 1.6s infinite}');
+  assert.equal(r.ok, false);
+  assert.equal(r.sugestoes.length, 6);
+  assert.equal(auditButtonCss('.s{animation:girar .8s linear infinite}').ok, true);
 });

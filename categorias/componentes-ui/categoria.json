@@ -1,8 +1,9 @@
 {
   "dominio": "layout",
   "gatilhos": [
-    "componente",
     "botao",
+    "cta",
+    "componente",
     "formulario",
     "modal",
     "card de interface",

@@ -154,6 +154,10 @@
         {
           "decisao": "Escolher entrega e traço dos ícones",
           "funcao": "iconDelivery"
+        },
+        {
+          "decisao": "Derivar da marca os estados, o rótulo legível, o raio e o movimento dos botões",
+          "funcao": "buttonStateTokens"
         }
       ],
       "categorias": [
@@ -182,6 +186,10 @@
         {
           "arquivo": "orientacoes/fundamentos/34-icones-leadlovers.md",
           "papel": "complementar"
+        },
+        {
+          "arquivo": "orientacoes/fundamentos/36-botoes-visual-e-movimento-leadlovers.md",
+          "papel": "complementar"
         }
       ]
     },
@@ -207,11 +215,16 @@
         "mobile",
         "cabecalho",
         "rodape",
-        "paleta de comandos"
+        "paleta de comandos",
+        "botao",
+        "cta",
+        "chamada para acao",
+        "call to action"
       ],
       "modulos": [
         "layout/bento.mjs",
-        "layout/navegacao.mjs"
+        "layout/navegacao.mjs",
+        "layout/botoes.mjs"
       ],
       "decisoes": [
         {
@@ -222,6 +235,10 @@
           "decisao": "Montar a grade: bento de 12 colunas para painel, grade pelo contêiner para cartões",
           "funcao": "bentoLayout",
           "cli": "painel itens.json"
+        },
+        {
+          "decisao": "Definir cada botão: elemento (botão ou link), nível na hierarquia, tamanho, dez estados e rótulo com verbo e objeto",
+          "funcao": "buttonElement"
         },
         {
           "decisao": "Dar paleta de comandos e estado na URL quando houver muitos destinos ou filtros",
@@ -249,6 +266,10 @@
         {
           "arquivo": "orientacoes/layout/29-navegacao-leadlovers.md",
           "papel": "complementar"
+        },
+        {
+          "arquivo": "orientacoes/layout/35-botoes-leadlovers.md",
+          "papel": "principal"
         },
         {
           "arquivo": "orientacoes/layout/04-componentes-e-catalogo.md",
@@ -662,6 +683,10 @@
         {
           "decisao": "Limpar cor solta e classe dinâmica",
           "funcao": "auditCss"
+        },
+        {
+          "decisao": "Varrer CSS e HTML dos botões: hex cru no hover, disabled no envio, animação de layout, vidro sem reserva",
+          "funcao": "auditButtonCss"
         },
         {
           "decisao": "Conferir SVG: viewBox, fill e letra efetiva",

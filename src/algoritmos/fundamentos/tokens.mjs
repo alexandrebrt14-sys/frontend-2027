@@ -81,3 +81,49 @@ export function baselinePolicy({ selo, pedidoExplicito = false, dataRevisao }) {
 export function derivedStatesCost(matizes, estados) {
   return { aMao: matizes * estados, comFuncao: matizes, exemplo: 'color-mix(in oklch, var(--marca) 88%, white)' };
 }
+
+// Corner radius by tone and size (buttons guide, "Forma e movimento"): serious 2 px, neutral 8 to
+// 12 px, friendly 999 px; neutral scale xs 8, m 10, g 12; squircle 28 px under @supports.
+export const RAIO_POR_TOM = { serio: 2, neutro: [8, 12], amigavel: 999 };
+export const RAIO_POR_TAMANHO = { xs: 8, m: 10, g: 12 };
+
+export function buttonRadius({ tom = 'neutro', tamanho = 'm', squircle = false } = {}) {
+  const px = tom === 'neutro' ? RAIO_POR_TAMANHO[tamanho] ?? 10 : RAIO_POR_TOM[tom];
+  return {
+    px,
+    css: `border-radius: ${px}px;`,
+    squircle: squircle ? '@supports (corner-shape: squircle) { border-radius: 28px; corner-shape: squircle; }' : null,
+  };
+}
+
+// Material 3 Expressive button sizes (dp) with the square-shape radius; L and XL only for the main action.
+export const ESCALA_EXPRESSIVE = {
+  XS: { altura: 32, raio: 12 },
+  S: { altura: 40, raio: 12 },
+  M: { altura: 56, raio: 16 },
+  L: { altura: 96, raio: 28 },
+  XL: { altura: 136, raio: 28 },
+};
+
+// Component-layer button tokens over the semantic layer (primitive, semantic, component), with a
+// fixed label color as fallback where contrast-color() is not supported.
+export function buttonTokensCss({ marca = 'var(--cor-acao)', perigo = 'var(--cor-perigo)', raio = 10 } = {}) {
+  return [
+    '@layer tokens {',
+    '  :root {',
+    `    --botao-fundo: ${marca};`,
+    '    --botao-texto: #ffffff;',
+    '    --botao-fundo-hover: color-mix(in srgb, var(--botao-fundo) 86%, black);',
+    '    --botao-fundo-pressionado: color-mix(in srgb, var(--botao-fundo) 74%, black);',
+    '    --botao-borda: color-mix(in srgb, var(--botao-fundo) 60%, transparent);',
+    '    --botao-foco: color-mix(in srgb, var(--botao-fundo) 70%, white);',
+    `    --botao-raio: ${raio}px;`,
+    `    --botao-perigo: ${perigo};`,
+    '  }',
+    '  @supports (color: contrast-color(red)) {',
+    '    :root { --botao-texto: contrast-color(var(--botao-fundo)); }',
+    '  }',
+    '}',
+    '',
+  ].join('\n');
+}
