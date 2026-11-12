@@ -34,7 +34,7 @@ Todo componente entrega os estados vazio, carregando, erro e sucesso, além de f
 - `design react lint`
 - `design tailwind cascata`
 
-Os portões automáticos desta categoria (css) rodam dentro do pipeline. Os comandos acima pertencem aos kits instalados na máquina e completam a checagem antes da publicação.
+Os portões desta categoria (css) rodam dentro do pipeline e devolvem sugestões para deixar a peça mais forte; nenhum deles bloqueia a entrega. Os comandos acima pertencem aos kits instalados na máquina e completam a checagem antes da publicação.
 
 ## Como rodar
 

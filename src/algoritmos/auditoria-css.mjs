@@ -1,10 +1,10 @@
-// CSS/HTML gate for generated pages and components: loose hex outside tokens, dark theme presence,
-// reduced-motion fallback, transition duration ceiling and emoji in visible text.
+// CSS/HTML hygiene gate (advisory): loose hex outside tokens and emoji in visible text.
+// Theme, motion duration and accessibility are outside this repository's mission (see MISSAO.md).
 import { contrastRatio } from './cor.mjs';
 
 const EMOJI = /\p{Extended_Pictographic}/u;
 
-export function auditCss(codigo, { duracaoMaxMs = 400 } = {}) {
+export function auditCss(codigo) {
   const problemas = [];
   const semComentarios = codigo.replace(/\/\*[\s\S]*?\*\//g, '');
 
@@ -16,19 +16,6 @@ export function auditCss(codigo, { duracaoMaxMs = 400 } = {}) {
       problemas.push(`Linha ${i + 1}: cor hexadecimal fora de token`);
     }
   });
-
-  const usaCor = /color\s*:|background/i.test(semComentarios);
-  const temaEscuro = /prefers-color-scheme\s*:\s*dark|\[data-theme=["']?dark/i.test(semComentarios);
-  if (usaCor && !temaEscuro) problemas.push('Sem regra de tema escuro (prefers-color-scheme ou data-theme)');
-
-  const temMovimento = /transition|animation/i.test(semComentarios);
-  if (temMovimento && !/prefers-reduced-motion/i.test(semComentarios)) {
-    problemas.push('Há movimento sem alternativa para prefers-reduced-motion');
-  }
-  for (const m of semComentarios.matchAll(/(?:transition|animation)[^;{}]*?(\d+(?:\.\d+)?)(ms|s)\b/gi)) {
-    const ms = m[2].toLowerCase() === 's' ? Number(m[1]) * 1000 : Number(m[1]);
-    if (ms > duracaoMaxMs) problemas.push(`Duração de ${ms} ms acima do teto de ${duracaoMaxMs} ms`);
-  }
 
   if (EMOJI.test(codigo.replace(/<[^>]*>/g, ''))) problemas.push('Emoji em texto visível');
 

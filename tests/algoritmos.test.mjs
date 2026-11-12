@@ -60,29 +60,24 @@ test('movimento fica entre 150 e 300 ms e saída é mais curta', () => {
   assert.ok(staggerDelays(50).at(-1) <= 400);
 });
 
-test('auditoria de SVG aprova peça correta e reprova texto sem fill e letra pequena', () => {
-  const bom = '<svg viewBox="0 0 390 200" role="img"><title>Fluxo</title><text x="0" y="20" fill="#111" font-size="14">Início</text></svg>';
+test('auditoria de SVG aponta texto sem fill e letra pequena, sem cobrar title ou role', () => {
+  const bom = '<svg viewBox="0 0 390 200"><text x="0" y="20" fill="#111" font-size="14">Início</text></svg>';
   assert.equal(auditSvg(bom).aprovado, true);
   const ruim = '<svg viewBox="0 0 1200 600"><text font-size="16">A</text></svg>';
   const r = auditSvg(ruim);
   assert.equal(r.aprovado, false);
   assert.ok(r.problemas.some((p) => p.includes('sem fill')));
   assert.ok(r.problemas.some((p) => p.includes('letra efetiva')));
-  assert.ok(r.problemas.some((p) => p.includes('<title>')));
-  const viaCss = '<svg viewBox="0 0 390 100" role="img" aria-label="x"><style>text { fill: var(--t); }</style><text>B</text></svg>';
+  assert.ok(!r.problemas.some((p) => p.includes('<title>') || p.includes('role')));
+  const viaCss = '<svg viewBox="0 0 390 100"><style>text { fill: var(--t); }</style><text>B</text></svg>';
   assert.equal(auditSvg(viaCss).aprovado, true);
 });
 
-test('auditoria de CSS pega hex solto, falta de tema escuro e de reduced-motion', () => {
-  const ruim = '.a { color: #333; transition: opacity 600ms; }';
-  const r = auditCss(ruim);
-  assert.equal(r.aprovado, false);
-  assert.equal(r.problemas.length, 4);
-  const bom = `:root { --t: #111; }
-@media (prefers-color-scheme: dark) { :root { --t: #eee; } }
-.a { color: var(--t); transition: opacity 200ms; }
-@media (prefers-reduced-motion: reduce) { .a { transition: none; } }`;
-  assert.deepEqual(auditCss(bom).problemas, []);
+test('auditoria de CSS só aponta hex solto e emoji; tema, duração e movimento reduzido ficam livres', () => {
+  const r = auditCss('.a { color: #333; transition: opacity 1600ms; }');
+  assert.equal(r.problemas.length, 1);
+  assert.match(r.problemas[0], /hexadecimal fora de token/);
+  assert.deepEqual(auditCss(':root { --t: oklch(0.7 0.25 330); } .a { color: var(--t); animation: girar 2400ms; }').problemas, []);
   assert.equal(auditCss('<p>Olá 🚀</p>').aprovado, false);
 });
 

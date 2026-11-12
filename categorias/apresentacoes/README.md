@@ -17,7 +17,7 @@ Figuras vêm das categorias diagramas e graficos, com os mesmos portões. O corp
 - título de slide como conclusão
 - uma ideia por slide e número com fonte e data
 - corpo de texto de 24 px ou mais a 1920 px
-- contraste AA e exportação em PDF sem corte
+- título display de 96 a 160 px, cor de impacto e exportação em PDF sem corte
 
 ## Ferramentas
 
@@ -29,7 +29,7 @@ Figuras vêm das categorias diagramas e graficos, com os mesmos portões. O corp
 
 - `diagramas e graficos deste repositório para as figuras`
 
-Os portões automáticos desta categoria (css) rodam dentro do pipeline. Os comandos acima pertencem aos kits instalados na máquina e completam a checagem antes da publicação.
+Os portões desta categoria (css) rodam dentro do pipeline e devolvem sugestões para deixar a peça mais forte; nenhum deles bloqueia a entrega. Os comandos acima pertencem aos kits instalados na máquina e completam a checagem antes da publicação.
 
 ## Como rodar
 

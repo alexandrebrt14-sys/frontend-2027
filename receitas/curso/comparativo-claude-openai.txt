@@ -1,0 +1,52 @@
+Frontends com Vibecoding
+Capítulo: Comparativo Claude e OpenAI
+Trechos: 1 plano compacto de tokens pronto para colar, no formato da skill frontend-design
+
+Leia o LEIA-ME.txt desta pasta antes de usar. A página do capítulo explica a
+decisão; este trecho só executa o que a página já decidiu.
+
+
+### O que faz: fixa o plano de tokens antes de qualquer pedido de tela, para o resultado ter cara própria e ser revisado contra o briefing
+### Onde entra: colado no início da conversa com o agente, com a skill frontend-design instalada, antes do primeiro pedido de interface
+### Cuidado: troque tudo que está entre colchetes; sem isso o plano vira decoração, e nenhum campo pode ser preenchido com um dos cinco defaults da skill
+
+Cole este bloco ANTES de qualquer pedido de tela, trocando o que está entre colchetes.
+
+Plano compacto de tokens deste projeto, válido para tudo que você gerar:
+
+Cor (quatro a seis hex nomeados, com a origem de cada um):
+- [nome, por exemplo papel]: [#hex], origem: [de onde veio, por exemplo o papel do cardápio impresso]
+- [nome, por exemplo tinta]: [#hex], origem: [de onde veio]
+- [nome, por exemplo acento]: [#hex], usado só em [ação principal e destaque de estado]
+- [nome, por exemplo apoio]: [#hex], origem: [de onde veio]
+
+Tipo (as famílias e o papel de cada uma):
+- [família 1], papel: [títulos e manchete]; [família 2, se houver, claramente distinta], papel: [corpo]
+- Escala: [por exemplo 14, 16, 20, 28 e 40 px]; linha abaixo de 80 caracteres; [serifa com entrelinha maior]
+
+Layout (uma frase, um wireframe em texto e o alinhamento):
+- [uma frase, por exemplo: uma coluna estreita à esquerda com a foto sangrando à direita]
+- Wireframe:
+  [ manchete          | foto      ]
+  [ apoio             | foto      ]
+  [ ação principal    |           ]
+- Alinhamento: [à esquerda, centralizado ou justificado, e por quê]
+
+Princípios (o que torna esta tela diferente de qualquer outra do mesmo tipo):
+- [princípio 1, derivado do assunto do negócio]
+- [princípio 2]
+
+Proibições:
+- [o que a marca proíbe, por exemplo sombra em cartão, borda arredondada acima de 12 px, ícone de emoji]
+- Nenhum eixo livre gasto nos cinco defaults da skill: creme com serifa de display e
+  terracota; quase-preto com verde-ácido ou vermelhão; broadsheet de fios capilares;
+  kit de cartões SaaS com um raio e uma sombra para tudo; template chrome de eyebrow
+  em caixa alta, ponto médio, seta no botão e monoespaçada em rótulo.
+
+Revisão, antes do código: um briefing parecido daria o mesmo resultado? Para cada
+item do plano que pareceria default, diga o que mudou e por quê.
+
+Agora construa: [descreva a tela].
+Depois de construir, abra a tela, tire um print, tire um acessório que não sirva ao
+briefing e me devolva a lista das escolhas que fez, com o motivo de cada uma e qual
+regra do plano foi a mais difícil de cumprir.

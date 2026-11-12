@@ -14,10 +14,9 @@ Artefato:
 {{artefato}}
 ```
 
-Confira cada critério e responda na primeira linha APROVADO ou REPROVADO. Depois liste só os defeitos reais, cada um com a correção concreta:
+Confira cada critério e responda na primeira linha FORTE ou REFORÇAR. Depois liste como deixar a peça mais potente (cor, escala, profundidade, movimento, densidade, tecnologia), cada ponto com a mudança concreta:
 - cada animação ligada a uma mudança de estado
 - duração dentro dos limites e saída mais curta que entrada
 - apenas transform e opacity em animação contínua
-- alternativa para prefers-reduced-motion
-- contraste AA nos temas claro e escuro
+- uma assinatura de movimento por página, com mola ou linha do tempo
 - texto em português do Brasil com acentuação completa e sem emoji

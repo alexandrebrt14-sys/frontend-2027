@@ -14,10 +14,9 @@ Artefato:
 {{artefato}}
 ```
 
-Confira cada critério e responda na primeira linha APROVADO ou REPROVADO. Depois liste só os defeitos reais, cada um com a correção concreta:
+Confira cada critério e responda na primeira linha FORTE ou REFORÇAR. Depois liste como deixar a peça mais potente (cor, escala, profundidade, movimento, densidade, tecnologia), cada ponto com a mudança concreta:
 - título de slide como conclusão
 - uma ideia por slide e número com fonte e data
 - corpo de texto de 24 px ou mais a 1920 px
-- contraste AA e exportação em PDF sem corte
-- contraste AA nos temas claro e escuro
+- título display de 96 a 160 px, cor de impacto e exportação em PDF sem corte
 - texto em português do Brasil com acentuação completa e sem emoji

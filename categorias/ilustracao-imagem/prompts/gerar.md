@@ -12,7 +12,7 @@ Produza o artefato completo no formato prompt de imagem estruturado e SVG vetori
 
 O prompt de imagem descreve assunto, composição, luz, paleta em OKLCH aproximado, estilo e o que não pode aparecer. Prompt sem restrição negativa costuma trazer texto ilegível dentro da imagem.
 
-Texto nunca fica dentro da imagem gerada: vai em HTML por cima, com contraste medido sobre a área mais clara e a mais escura da figura.
+Texto nunca fica dentro da imagem gerada: vai em HTML por cima, legível sobre a área mais clara e a mais escura da figura.
 
 A imagem final passa por sharp em AVIF e WebP, com teto de 150 KB por imagem e dimensões declaradas para evitar deslocamento de layout.
 

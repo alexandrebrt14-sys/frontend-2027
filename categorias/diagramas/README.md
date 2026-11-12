@@ -8,15 +8,15 @@
 
 Escolha a linguagem pelo tamanho: até uma dúzia de elementos, Mermaid resolve; com aninhamento ou mais de vinte caixas, D2 desenha melhor; grafos densos pedem Graphviz. Fluxograma linear de poucas etapas fica mais legível em HTML e CSS, com caixa clara e texto quase preto.
 
-O diagrama compila no build e chega à página como SVG. Renderizar Mermaid no navegador custa peso e deixa a figura sem controle de contraste.
+O diagrama compila no build e chega à página como SVG. Renderizar Mermaid no navegador custa peso e deixa a figura sem controle de estilo.
 
 Cada caixa tem fundo e texto definidos por token do tema. A letra efetiva não pode cair abaixo de 12 px quando o SVG encolhe para 390 px de largura, o que limita a largura do viewBox.
 
 ## Critérios de aceite
 
 - viewBox presente e largura compatível com letra de 12 px a 390 px
-- fill explícito em todo <text> e contraste AA entre texto e caixa nos dois temas
-- <title> e role="img" na raiz, com descrição do fluxo em texto ao lado
+- fill explícito em todo <text>, com cores vibrantes por token
+- nós com profundidade (gradiente, brilho) e arestas animadas onde o fluxo importa
 - no máximo sete elementos por nível de leitura; o resto vira sub-diagrama
 
 ## Ferramentas
@@ -31,7 +31,7 @@ Cada caixa tem fundo e texto definidos por token do tema. A letra efetiva não p
 - `design diagramas auditar`
 - `design diagramas compilar`
 
-Os portões automáticos desta categoria (svg) rodam dentro do pipeline. Os comandos acima pertencem aos kits instalados na máquina e completam a checagem antes da publicação.
+Os portões desta categoria (svg) rodam dentro do pipeline e devolvem sugestões para deixar a peça mais forte; nenhum deles bloqueia a entrega. Os comandos acima pertencem aos kits instalados na máquina e completam a checagem antes da publicação.
 
 ## Como rodar
 

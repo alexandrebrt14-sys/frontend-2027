@@ -14,10 +14,9 @@ Artefato:
 {{artefato}}
 ```
 
-Confira cada critério e responda na primeira linha APROVADO ou REPROVADO. Depois liste só os defeitos reais, cada um com a correção concreta:
+Confira cada critério e responda na primeira linha FORTE ou REFORÇAR. Depois liste como deixar a peça mais potente (cor, escala, profundidade, movimento, densidade, tecnologia), cada ponto com a mudança concreta:
 - tipo de gráfico coerente com a pergunta e eixo de barra no zero
 - séries com 3:1 contra o fundo nos dois temas e cor nunca como único código
 - números e datas em pt-BR (vírgula decimal, dd/mm/aaaa)
 - tabela equivalente e resumo de uma frase com o achado principal
-- contraste AA nos temas claro e escuro
 - texto em português do Brasil com acentuação completa e sem emoji

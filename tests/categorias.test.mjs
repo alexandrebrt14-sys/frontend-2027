@@ -33,7 +33,7 @@ test('simulação lista cadeias e marca modelos sem chave', () => {
   assert.deepEqual(plano.at(-1).portoes, ['svg']);
 });
 
-test('pipeline completo com fetch simulado corrige artefato reprovado', async () => {
+test('pipeline completo com fetch simulado reforça artefato fraco e nunca bloqueia entrega', async () => {
   const diagramas = categorias.find((c) => c.nome === 'diagramas');
   const respostas = [
     'plano',
@@ -50,7 +50,8 @@ test('pipeline completo com fetch simulado corrige artefato reprovado', async ()
   };
   const r = await runPipeline(diagramas, 'Fluxo', new Roteador({ env: { ANTHROPIC_API_KEY: 'a', OPENAI_API_KEY: 'o' }, fetchImpl }));
   assert.equal(r.corrigido, true);
-  assert.equal(r.portoes.aprovado, true);
+  assert.equal(r.portoes.forte, true);
+  assert.ok(r.artefato.startsWith('<svg'));
   assert.equal(r.chamadas.length, 4);
   assert.equal(r.chamadas[2].provedor, 'openai', 'revisão usa provedor diferente do gerador');
 });

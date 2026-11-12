@@ -14,7 +14,7 @@ Família única por projeto: Lucide nos projetos Brasil GEO. Símbolo que falta 
 
 Página usa 24 px com traço 2; painel denso, 20 px com traço 1,5. O alvo de toque é 44 por 44 px mesmo quando o desenho é menor.
 
-Ícone sozinho precisa de rótulo acessível; ícone ao lado de texto fica com aria-hidden.
+Uma família por projeto, pintada por token, com tamanho e espessura fixos; o ícone-herói pode chegar a 120 px com gradiente e brilho.
 
 Ferramentas preferidas: Lucide, Iconify offline, SVGO 4, sharp e resvg.
 

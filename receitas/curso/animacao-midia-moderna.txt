@@ -1,0 +1,189 @@
+Trechos do capítulo "Animações e vídeo: as bibliotecas de 2026"
+Curso Frontends com Vibecoding
+alexandrecaramaschi.com/educacao/frontends-com-vibecoding#animacao-midia-moderna
+
+Sete trechos, na ordem da escada do movimento: primeiro o que o navegador já
+faz sozinho, depois a biblioteca, e por fim o ícone e o vídeo. A marcação de
+imagem mudou de endereço e agora vive em imagens-formato-peso.txt.
+Leia antes o LEIA-ME.txt desta pasta.
+
+================================================================================
+
+### O que faz: entrada de bloco e reação ao cursor em CSS puro, sem nenhuma biblioteca
+### Onde entra: folha de estilo do cartão, do botão e de qualquer bloco que aparece ao entrar na tela
+### Cuidado: o opacity zero vive dentro do @keyframes; na classe, uma falha de script apaga o conteúdo
+
+/* Degrau 1: o hover e a entrada de bloco, em CSS puro. */
+
+.cartao {
+  /* Estado base VISÍVEL. Se o script falhar, o conteúdo continua na tela. */
+  opacity: 1;
+  transform: none;
+  transition: transform 200ms ease-out, opacity 200ms ease-out;
+}
+
+.cartao:hover,
+.cartao:focus-visible {
+  transform: translateY(-4px);
+}
+
+/* A entrada só existe para quem não pediu menos movimento. */
+@media (prefers-reduced-motion: no-preference) {
+  .cartao.entrando {
+    animation: subir 240ms ease-out both;
+  }
+}
+
+@keyframes subir {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+
+================================================================================
+
+### O que faz: a foto da vitrine continua na página de detalhe, em vez de a tela piscar em branco
+### Onde entra: a função que troca de tela na sua aplicação, mais duas regras de CSS
+### Cuidado: a troca dentro da mesma página é Baseline newly available desde outubro de 2025; a troca entre páginas diferentes ainda não é Baseline segundo a MDN
+
+// Degrau 2: transição entre telas, com desligamento automático.
+// Sem suporte, a tela troca na hora e nada quebra.
+function irParaDetalhe(atualizar: () => void) {
+  if (!document.startViewTransition) {
+    atualizar();
+    return;
+  }
+  document.startViewTransition(() => atualizar());
+}
+
+// No CSS, o elemento contínuo recebe o mesmo nome nas duas telas:
+//   .foto-produto { view-transition-name: foto-produto; }
+//
+// E a preferência do sistema encurta a transição a quase nada:
+//   @media (prefers-reduced-motion: reduce) {
+//     ::view-transition-group(*) { animation-duration: 0.01ms; }
+//   }
+
+================================================================================
+
+### O que faz: primeiro efeito com a biblioteca Motion, já respeitando a preferência por menos movimento
+### Onde entra: componente de cliente em React, depois de npm i motion
+### Cuidado: usar motion.div em tudo, inclusive no que nunca anima, deixa painéis longos lentos ao rolar
+
+// Degrau 3: Motion, primeiro efeito. npm i motion
+"use client";
+import { motion, useReducedMotion } from "motion/react";
+
+export function CartaoPlano({ titulo }: { titulo: string }) {
+  const menosMovimento = useReducedMotion();
+
+  return (
+    <motion.article
+      initial={menosMovimento ? false : { opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.24, ease: "easeOut" }}
+      whileHover={menosMovimento ? undefined : { y: -4 }}
+      className="rounded-xl border p-6"
+    >
+      <h3>{titulo}</h3>
+    </motion.article>
+  );
+}
+
+================================================================================
+
+### O que faz: cena de várias peças entrando em ordem, com o progresso amarrado à rolagem
+### Onde entra: seção de apresentação com cinco ou mais peças coordenadas, depois de npm i gsap
+### Cuidado: sem a verificação de preferência, quem pediu menos movimento recebe a cena inteira
+
+// Degrau 4: GSAP, linha do tempo amarrada à rolagem. npm i gsap
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+gsap.registerPlugin(ScrollTrigger);
+
+const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+if (!mediaQuery.matches) {
+  const linha = gsap.timeline({
+    scrollTrigger: {
+      trigger: ".secao-cena",
+      start: "top 80%",
+      end: "bottom 40%",
+      scrub: true, // o progresso da cena segue o dedo na rolagem
+    },
+  });
+
+  linha
+    .to(".cena-titulo", { y: -20, opacity: 1, duration: 0.4 })
+    .to(".cena-produto", { scale: 1.05, duration: 0.6 }, "<0.1")
+    .to(".cena-legenda", { opacity: 1, duration: 0.4 });
+}
+// Sem o if, quem pediu menos movimento recebe a cena inteira mesmo assim.
+
+================================================================================
+
+### O que faz: importa cada ícone pelo nome, para o empacotador deixar de fora o que a tela não usa
+### Onde entra: qualquer componente em React que use a coleção Lucide
+### Cuidado: o rótulo mora no botão; o desenho é decorativo e fica oculto para o leitor de tela
+
+// Certo: cada ícone pedido pelo nome.
+import { Play, Pause, Volume2 } from "lucide-react";
+
+// Errado: arrasta a coleção inteira para a conta.
+// import * as Icones from "lucide-react";
+
+export function ControlesVideo({ tocando }: { tocando: boolean }) {
+  return (
+    <button aria-label={tocando ? "Pausar o vídeo" : "Tocar o vídeo"}>
+      {tocando ? <Pause aria-hidden size={20} /> : <Play aria-hidden size={20} />}
+    </button>
+  );
+}
+// O rótulo vive no botão. O desenho é decorativo e fica oculto para o leitor de tela.
+
+================================================================================
+
+### O que faz: vídeo que não baixa nada antes de alguém apertar o play, com legenda e sem tela cheia forçada
+### Onde entra: peça curta de demonstração na página, de até um ou dois minutos
+### Cuidado: acima disso, a plataforma de streaming entrega qualidade adaptada à rede de cada pessoa
+
+<video
+  poster="/demo-poster.avif"
+  preload="none"
+  playsinline
+  controls
+  width="1280"
+  height="720">
+  <source src="/demo.webm" type="video/webm">
+  <source src="/demo.mp4" type="video/mp4">
+  <track kind="captions" src="/demo-pt.vtt" srclang="pt-BR" label="Português" default>
+  O seu navegador não reproduz vídeo. <a href="/demo.mp4">Baixe o arquivo</a>.
+</video>
+
+<!-- Vídeo de fundo decorativo: sem som, sem controles e sem movimento
+     para quem pediu menos movimento. Nesse caso, mostre só o poster. -->
+
+================================================================================
+
+### O que faz: pede movimento e mídia ao agente com o orçamento declarado antes da primeira linha
+### Onde entra: a caixa de conversa do agente, com a seção de destaque aberta
+### Cuidado: o pedido exige justificativa de uma frase por escolha; sem isso, a biblioteca entra por hábito
+
+Anime a seção de destaque desta página e prepare a mídia dela, respeitando o
+orçamento abaixo. Justifique cada escolha em uma frase.
+
+Movimento:
+- Comece em CSS puro: transition no hover e no foco, @keyframes na entrada.
+- Só proponha Motion (pacote motion, import de motion/react) se a tela precisar
+  herdar velocidade de gesto; só proponha GSAP se houver linha do tempo com
+  cinco ou mais peças amarradas à rolagem. Se propuser, diga em uma frase por quê.
+- Anime apenas transform e opacity. Nada de width, height, top ou margin.
+- Estado base visível: o opacity: 0 vive dentro do @keyframes, nunca na classe.
+- Tudo sob @media (prefers-reduced-motion: no-preference); sob reduce, o
+  conteúdo aparece pronto e legível.
+
+Mídia:
+- Ícones importados pelo nome (import { X } from "lucide-react"), nunca em bloco.
+- Vídeo com poster, preload="none", playsinline, controls e legenda .vtt.
+
+No fim, liste o que devo conferir na aba de rede do navegador e diga qual é o
+peso total que a página baixa na primeira visita.

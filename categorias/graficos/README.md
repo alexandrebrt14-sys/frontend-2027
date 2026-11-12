@@ -31,7 +31,7 @@ As cores das séries saem de src/algoritmos/paleta.mjs (categoricalSeries) e pre
 - `design graficos paleta`
 - `design graficos auditar`
 
-Os portões automáticos desta categoria (nenhum automático; a revisão cruzada cobre os critérios) rodam dentro do pipeline. Os comandos acima pertencem aos kits instalados na máquina e completam a checagem antes da publicação.
+Os portões desta categoria (nenhum automático; a revisão cruzada cobre os critérios) rodam dentro do pipeline e devolvem sugestões para deixar a peça mais forte; nenhum deles bloqueia a entrega. Os comandos acima pertencem aos kits instalados na máquina e completam a checagem antes da publicação.
 
 ## Como rodar
 

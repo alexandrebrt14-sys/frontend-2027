@@ -1,0 +1,33 @@
+{
+  "titulo": "Painéis densos de dados",
+  "formato": "Página Next.js 16 ou HTML único com ECharts 6, grade bento de 12 colunas e KPIs animados",
+  "extensao": "html",
+  "portoes": [
+    "css",
+    "exuberancia"
+  ],
+  "kits": [
+    "design graficos paleta",
+    "design graficos auditar"
+  ],
+  "ferramentas": [
+    "ECharts 6.1 (import sob demanda, echarts.connect)",
+    "@number-flow/react 0.6",
+    "uPlot para série ao vivo",
+    "@tanstack/react-table com @tanstack/react-virtual",
+    "cmdk para mais de 12 destinos",
+    "Motion 13"
+  ],
+  "criterios": [
+    "bento de 12 colunas com prioridade no topo esquerdo e densidade \"denso\" ou acima",
+    "KPI-herói gigante com denominador e duas comparações, número animado",
+    "gráfico escolhido pela pergunta e técnica de desenho pelo volume de pontos",
+    "paleta vibrante por token aplicada igual em gráfico, tabela e legenda",
+    "ECharts carregado sob demanda e descartado com dispose ao sair da tela"
+  ],
+  "tarefas": {
+    "planejar": "planejamento",
+    "gerar": "codigo",
+    "revisar": "revisao"
+  }
+}

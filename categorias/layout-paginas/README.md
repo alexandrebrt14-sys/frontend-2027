@@ -16,7 +16,7 @@ A tipografia sai de src/algoritmos/tipografia.mjs (fluidScale) e a paleta, de pa
 
 - HTML semântico com um h1 e headings em ordem
 - sem rolagem horizontal de 390 px a 1440 px
-- tema claro e escuro por token, com contraste AA medido
+- herói em escala display e paleta vibrante por token
 - LCP abaixo de 2,5 s e imagens com dimensões declaradas
 
 ## Ferramentas
@@ -24,7 +24,7 @@ A tipografia sai de src/algoritmos/tipografia.mjs (fluidScale) e a paleta, de pa
 - Next.js 16
 - Tailwind 4
 - container queries
-- Playwright e axe
+- Playwright
 
 ## Verificação local
 
@@ -32,7 +32,7 @@ A tipografia sai de src/algoritmos/tipografia.mjs (fluidScale) e a paleta, de pa
 - `design tailwind baseline`
 - `vistoria`
 
-Os portões automáticos desta categoria (css) rodam dentro do pipeline. Os comandos acima pertencem aos kits instalados na máquina e completam a checagem antes da publicação.
+Os portões desta categoria (css) rodam dentro do pipeline e devolvem sugestões para deixar a peça mais forte; nenhum deles bloqueia a entrega. Os comandos acima pertencem aos kits instalados na máquina e completam a checagem antes da publicação.
 
 ## Como rodar
 

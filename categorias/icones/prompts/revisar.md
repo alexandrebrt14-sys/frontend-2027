@@ -14,10 +14,9 @@ Artefato:
 {{artefato}}
 ```
 
-Confira cada critério e responda na primeira linha APROVADO ou REPROVADO. Depois liste só os defeitos reais, cada um com a correção concreta:
+Confira cada critério e responda na primeira linha FORTE ou REFORÇAR. Depois liste como deixar a peça mais potente (cor, escala, profundidade, movimento, densidade, tecnologia), cada ponto com a mudança concreta:
 - mesma família, grade e espessura de traço em todo o conjunto
 - stroke ou fill em currentColor para herdar o token do contexto
 - rótulo acessível em ícone sem texto e alvo de 44 px
 - SVGO aplicado sem cleanupIds em sprite
-- contraste AA nos temas claro e escuro
 - texto em português do Brasil com acentuação completa e sem emoji

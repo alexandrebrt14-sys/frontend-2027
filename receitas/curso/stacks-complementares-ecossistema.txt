@@ -1,0 +1,24 @@
+Trecho do capítulo "Stacks complementares do ecossistema"
+alexandrecaramaschi.com/educacao/frontends-com-vibecoding
+
+Um pedido pronto para colar no agente: escolher a biblioteca comparando o que
+cada opção cobra, e não pela mais citada. A página explica os critérios; aqui
+está o material bruto.
+
+================================================================================
+
+### O que faz: manda o agente comparar de duas a quatro bibliotecas reais e recomendar uma, justificando a troca
+### Onde entra: qualquer decisão de instalar biblioteca nova de gráficos, animação, interface ou CSS
+### Cuidado: a última regra é a que fecha a porta do pacote inventado; existe ataque que registra justamente os nomes que os modelos costumam inventar
+
+Preciso escolher a biblioteca de [GRÁFICOS / ANIMAÇÃO / UI / CSS] para este caso:
+[descreva o cenário: quantos dados, se reage à interação, restrição de bundle,
+ se é landing ou app interno, experiência da equipe].
+
+Compare de 2 a 4 opções reais em uma tabela com: quando usar, prós, contras,
+tamanho aproximado de bundle, acessibilidade e licença. Em seguida RECOMENDE
+uma única opção e justifique o trade-off em duas frases.
+
+Regras: só cite bibliotecas que existem hoje no npm (confirme a versão atual);
+não invente pacotes; se a opção nativa do navegador ou do framework já resolver,
+diga isso em vez de sugerir uma dependência nova.

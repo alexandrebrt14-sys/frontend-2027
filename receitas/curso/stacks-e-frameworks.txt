@@ -1,0 +1,43 @@
+Frameworks: HTML puro, Astro, Next.js ou Svelte
+Trechos do capítulo. A explicação em português está na página.
+alexandrecaramaschi.com/educacao/frontends-com-vibecoding
+
+### O que faz: cria um projeto Astro do zero e sobe o servidor de desenvolvimento
+### Onde entra: terminal, na pasta onde você guarda projetos
+### Cuidado: o comando de build gera a pasta dist/, e é ela que sobe para a hospedagem
+
+npm create astro@latest meu-site
+cd meu-site
+npm run dev       # sobe em http://localhost:4321
+npm run build     # gera a pasta dist/
+npm run preview   # serve a dist/ para você conferir antes de publicar
+
+
+### O que faz: declara estado, valor derivado e efeito colateral no Svelte 5
+### Onde entra: um arquivo .svelte de componente
+### Cuidado: não existe Svelte 6; a linha corrente é a 5, com SvelteKit na 2
+
+<script lang="ts">
+  let { inicial = 0 }: { inicial?: number } = $props();
+  let conta = $state(inicial);            // estado local reativo
+  let dobro = $derived(conta * 2);        // computado memoizado (prefira a $effect)
+
+  $effect(() => {                          // só para efeitos colaterais reais
+    document.title = `Conta: ${conta}`;
+    return () => { /* limpeza */ };
+  });
+</script>
+
+<button onclick={() => conta++}>Incrementar</button>
+<p>Conta: {conta} - Dobro: {dobro}</p>
+
+
+### O que faz: busca os dados no servidor antes de a rota renderizar, no SvelteKit
+### Onde entra: o arquivo +page.ts ao lado do +page.svelte da rota
+### Cuidado: o que a função devolve chega ao componente na propriedade data
+
+// src/routes/produtos/+page.ts
+export async function load({ fetch }) {
+  const produtos = await fetch('/api/produtos').then((r) => r.json());
+  return { produtos };   // vira a prop 'data' no +page.svelte
+}

@@ -12,7 +12,7 @@ Produza o artefato completo no formato SVG inline compilado a partir de Mermaid,
 
 Escolha a linguagem pelo tamanho: até uma dúzia de elementos, Mermaid resolve; com aninhamento ou mais de vinte caixas, D2 desenha melhor; grafos densos pedem Graphviz. Fluxograma linear de poucas etapas fica mais legível em HTML e CSS, com caixa clara e texto quase preto.
 
-O diagrama compila no build e chega à página como SVG. Renderizar Mermaid no navegador custa peso e deixa a figura sem controle de contraste.
+O diagrama compila no build e chega à página como SVG. Renderizar Mermaid no navegador custa peso e deixa a figura sem controle de estilo.
 
 Cada caixa tem fundo e texto definidos por token do tema. A letra efetiva não pode cair abaixo de 12 px quando o SVG encolhe para 390 px de largura, o que limita a largura do viewBox.
 

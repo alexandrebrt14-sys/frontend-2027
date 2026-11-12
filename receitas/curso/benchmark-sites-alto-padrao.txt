@@ -1,0 +1,38 @@
+Frontends com Vibecoding
+Capítulo: O que faz um site parecer caro
+Trechos: 2 pedidos prontos para colar no seu agente
+
+Leia o LEIA-ME.txt desta pasta antes de usar. A página do capítulo explica a
+decisão; estes trechos só executam o que a página já decidiu.
+
+
+### O que faz: pede o laudo técnico de um site, separando o que foi visto do que foi deduzido
+### Onde entra: antes de qualquer afirmação sobre a tecnologia de um site de terceiro
+### Cuidado: confira com os próprios olhos ao menos três dos sinais; o agente também deduz
+
+Audite a stack de frontend deste site e me devolva um laudo com NÍVEL DE CONFIANÇA por campo, separando o que é evidência direta do que é inferência. URL: <cole a URL>.
+
+Colete e cruze estes sinais (não invente o que não viu):
+- Cabeçalhos HTTP da resposta principal (Server, Via, x-wf-region, CF-Ray, X-Amz-Cf-Pop) e de alguns arquivos.
+- Caminhos de arquivo: procure /_next/, cdn.prod.website-files.com, framerusercontent.com, images.ctfassets.net, cdn.sanity.io, a.storyblok.com, /wp-content/, /cdn-cgi/image/, imagedelivery.net.
+- Atributos no HTML entregue: __NEXT_DATA__, data-wf-page/site, data-framer-*, meta generator.
+- Cookies (ex.: grav-site) e parâmetro de URL de arquivo (ex.: ?dpl_ da Vercel).
+- Entrega de fonte (woff2 no próprio domínio contra Google Fonts) e biblioteca de animação (procure gsap, lottie, rive, framer-motion no HTML e no JS).
+
+Classifique cada campo (framework, CSS, fontes, movimento, hospedagem, conteúdo) como EVIDÊNCIA (cite o sinal exato) ou INFERÊNCIA (diga em que se apoia). Ao final, diga a qual das três famílias (construtor, Next.js composável ou artesanal) o site pertence, e por quê.
+
+
+### O que faz: pede a sua página no padrão técnico observado nos sites de melhor acabamento
+### Onde entra: no início do projeto da página, depois de escolher a família de arranjo
+### Cuidado: sem o nome exato da sua fonte no pedido, o agente aplica a família comercial que a documentação do site de referência anuncia
+
+Construa a landing do meu produto no padrão técnico das referências de alto padrão, arranjo de código próprio, sem clonar nenhum site específico. Aplique os cinco denominadores:
+
+- Renderização: pré-render estático servido por borda de rede; nada de montagem integral no navegador. O conteúdo precisa estar visível com o JavaScript desligado.
+- Tipografia: fontes servidas pelo próprio domínio, com font-display: swap, subconjunto de caracteres e preload apenas do peso do título. Um par de display e corpo; se eu não fixar a família, sugira duas com licença aberta e me diga a licença de cada.
+- Cor: paleta em OKLCH como custom properties em :root; derive hover e bordas com color-mix(in oklch, ...). Um único acento de marca, neutro quente no fundo e texto em quase-preto.
+- Tokens: nenhum valor de cor, espaçamento ou raio solto nos componentes; tudo por token nomeado.
+- Movimento: contido, só hover com transform/opacity e revelação discreta ao entrar na viewport, tudo sob prefers-reduced-motion.
+- Conteúdo: se ele for mudar toda semana, proponha um repositório desacoplado e explique em uma frase quando ele compensa contra manter o texto em arquivos Markdown no próprio repositório.
+
+Metas: tempo até o conteúdo principal abaixo de 2,5 s, deslocamento de layout perto de zero, contraste no nível AA. Justifique cada decisão em uma frase.

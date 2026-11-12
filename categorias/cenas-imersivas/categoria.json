@@ -1,0 +1,32 @@
+{
+  "titulo": "Cenas imersivas 3D e WebGL",
+  "formato": "Componente React com @react-three/fiber, drei e, quando pedido, rapier e xr; ou cena Three.js pura em módulo ES",
+  "extensao": "tsx",
+  "portoes": [
+    "exuberancia"
+  ],
+  "kits": [
+    "design react revisar"
+  ],
+  "ferramentas": [
+    "three 0.184",
+    "@react-three/fiber 9.6",
+    "@react-three/drei 10.7",
+    "@react-three/rapier 2.2 (física sob demanda)",
+    "@react-three/xr 6.6",
+    "GSAP 3.15",
+    "Web Workers e OffscreenCanvas"
+  ],
+  "criterios": [
+    "ficha de dez campos preenchida antes do código",
+    "cena com profundidade, luz e material de vitrine, sem cara de demo",
+    "tier base e tier vitrine, escolhidos pelo medidor de quadros",
+    "física, VR e assets pesados carregados só depois do gesto",
+    "quadro dentro do orçamento enquanto a cena roda"
+  ],
+  "tarefas": {
+    "planejar": "planejamento",
+    "gerar": "codigo",
+    "revisar": "revisao"
+  }
+}

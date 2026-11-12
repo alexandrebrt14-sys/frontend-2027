@@ -1,0 +1,31 @@
+{
+  "titulo": "Grafos, redes e fluxos vivos",
+  "formato": "Componente React com @xyflow/react, sigma com graphology ou @cosmos.gl/graph, conforme o número de nós",
+  "extensao": "tsx",
+  "portoes": [
+    "exuberancia"
+  ],
+  "kits": [
+    "design diagramas auditar"
+  ],
+  "ferramentas": [
+    "@xyflow/react 12.11",
+    "sigma 3.0.3",
+    "graphology 0.26",
+    "graphology-layout-forceatlas2 0.10.1 em Web Worker",
+    "@cosmos.gl/graph 3.4.2",
+    "d3-force",
+    "GSAP 3.15"
+  ],
+  "criterios": [
+    "motor escolhido pelo número de nós e layout em Web Worker",
+    "cor por comunidade, brilho nos nós centrais e destaque de vizinhos",
+    "busca que encontra e centraliza a entidade",
+    "acima de 30 fps com o layout rodando"
+  ],
+  "tarefas": {
+    "planejar": "planejamento",
+    "gerar": "codigo",
+    "revisar": "revisao"
+  }
+}

@@ -1,0 +1,123 @@
+Frontends com Vibecoding
+Capítulo: LATAM: a interface de uma companhia aérea, da borda da rede ao programa de fidelidade
+Trechos: 6 pedidos prontos para colar no seu agente
+
+Leia o LEIA-ME.txt desta pasta antes de usar. A página do capítulo explica a
+decisão; estes trechos só executam o que a página já decidiu.
+
+No Brasil, dois destes pedidos tocam a lei de defesa do consumidor: o aviso de
+assentos restantes e a matriz de tarifas. Leia o capítulo antes de publicar
+qualquer um dos dois.
+
+
+### O que faz: pede a busca de voos com sugestão de aeroporto e anúncio acessível
+### Onde entra: acima da dobra, quando buscar é a ação principal da tela
+### Cuidado: texto solto no código vaza em outro idioma; toda frase vem do dicionário do idioma ativo
+
+Crie um componente React chamado FlightSearchBox para uma busca de voos estilo LATAM, com disciplina de acessibilidade e i18n.
+
+Layout:
+- Caixa de busca em destaque (acima da dobra) com: campo De, campo Para, toggle Ida e volta / Somente ida, datas, passageiros e botão Buscar.
+- Os campos De/Para têm autocomplete que desambigua por aeroporto e cidade: digitar "São Paulo" sugere CGH, GRU e VCP, além da opção "todos os aeroportos".
+
+Acessibilidade do autocomplete:
+- Combobox acessível (role=combobox, aria-expanded, aria-activedescendant), navegável por setas e Enter.
+- Uma região aria-live="polite" anuncia a contagem de opções, ex.: "12 opções disponíveis. Use as setas para navegar.".
+- O botão Buscar tem rótulo descritivo e foco visível.
+
+Disciplina de i18n (regra crítica):
+- TODAS as strings, inclusive as de aria-live, vêm de um dicionário do locale ativo (ex.: t('autocomplete.opcoes', { n })). NUNCA hardcode texto, e jamais deixe uma string de outro idioma vazar (o bug real da LATAM foi uma string em espanhol anunciada numa página em PT-BR).
+- Inclua um comentário exigindo um teste que valide que nenhuma string renderizada está fora do locale ativo.
+
+Use tokens para todas as cores; contraste AA; nada de hex cru no JSX.
+
+
+### O que faz: pede o calendário que mostra a tarifa de cada dia do mês
+### Onde entra: logo depois da busca, quando a data é flexível
+### Cuidado: o destaque de menor tarifa precisa aparecer também como texto, não só como cor
+
+Crie um componente PriceCalendar que mostre a tarifa estimada por dia, estilo LATAM.
+
+Comportamento:
+- Grade mensal; cada dia disponível é um <button>; o dia mais barato do mês recebe destaque "Menor tarifa"; dias sem voo são <button disabled> com texto "Sem voo".
+- Legenda com cor E texto: "Menor tarifa", "Preço regular", "Sem voo" (WCAG 1.4.1: cor nunca é o único sinal).
+- Rodapé verdadeiro: "Tarifa estimada por adulto, atualizada a cada 24 horas".
+
+Acessibilidade obrigatória:
+- Cada dia tem aria-label completo: "sábado, 24 de junho. 624,87 reais. Menor tarifa." (use vírgula decimal pt-BR e Intl.NumberFormat).
+- Navegação por teclado entre os dias (setas) e foco visível.
+- O destaque "Menor tarifa" aparece como texto dentro/junto ao botão, não só pela cor.
+
+Regra de franqueza: os preços vêm sempre de uma prop, alimentada por dados reais ou por um mock da API. Se um dia não tem preço, o botão mostra "Sem voo" e fica desabilitado.
+
+Use tokens de cor (var(--menor-tarifa), var(--card), var(--text)); contraste AA; sem hex cru.
+
+
+### O que faz: pede a tabela que compara as famílias de tarifa e revela o que a mais barata não inclui
+### Onde entra: na tela de escolha da tarifa, antes do pagamento
+### Cuidado: esconder a restrição da tarifa barata para revelá-la no checkout é justamente a prática que gera reclamação
+
+Crie um componente FareMatrix que compare quatro famílias tarifárias (Basic, Light, Plus, Top) numa tabela acessível, estilo LATAM.
+
+Estrutura:
+- Uma <table> semântica real: <thead> com as quatro tarifas como <th scope="col">; cada benefício é uma linha com <th scope="row"> (Item pessoal, Mala de mão 10kg, Bagagem despachada, Escolha de assento, Mudança de voo).
+- Cada célula declara o status: incluído (checkmark + texto "Incluído" para leitor de tela), pago ("Pago à parte") ou ausente ("Não incluído"). NUNCA use só o ícone; o texto acompanha (aria-label ou sr-only).
+- A coluna Top pode ter destaque visual ("Mais flexível"), mas o destaque é estético, não esconde informação das outras colunas.
+
+Franqueza obrigatória:
+- A matriz mostra explicitamente o que o Basic NÃO inclui. Nada de omitir a restrição da tarifa barata para revelar só no checkout.
+- Um comentário no topo deixa claro: comparar é direito do usuário; a tabela existe para revelar, não para esconder.
+
+Use tokens; contraste AA nos dois temas; o sinal de incluído tem contraste AA e vem com texto.
+
+
+### O que faz: monta os tokens de marca com o gradiente que passa em contraste
+### Onde entra: no arquivo de estilo global, antes de qualquer componente
+### Cuidado: texto branco sobre a ponta clara do gradiente reprova em contraste, e conferir a olho não resolve
+
+Configure os tokens de marca de uma identidade estilo LATAM em CSS puro, com a disciplina de contraste do gradiente.
+
+1) Tokens em :root: --brand-indigo (institucional), --brand-coral (acento), --brand-gradient (linear-gradient índigo->coral), além de surface, text, text-muted e o token de destaque "menor tarifa" (verde com AA). Defina também [data-theme="dark"] reatribuindo os tokens com contraste AA.
+- Cada token de marca leva um comentário com seu SIGNIFICADO (índigo = interseção LAN+TAM) e a ressalva de que o hex é aproximação a validar no manual oficial.
+
+2) Separe fonte de MARCA (display, peso forte, só em títulos) de fonte de PRODUTO (system fonts legíveis para corpo). Use font-family isolada (nunca o shorthand font:).
+
+3) Texto sobre o gradiente: como o coral é claro, texto branco quebra o AA. Entregue uma solução: um overlay sólido semitransparente atrás do texto (ou fixar o contraste sobre o ponto mais claro). Comente por que conferir a olho não resolve aqui.
+
+Entregue o bloco :root, o [data-theme="dark"], a regra de tipografia e o padrão de texto sobre gradiente.
+
+
+### O que faz: pede a barra que mostra o quanto falta para a próxima categoria do programa
+### Onde entra: na área logada, no painel do programa de fidelidade
+### Cuidado: qualquer ajuste no número para parecer mais perto da meta é fraude, não incentivo
+
+Crie um componente LoyaltyProgress que mostre o avanço do usuário rumo à próxima categoria do programa, estilo LATAM Pass (tiers de exemplo, valores do regulamento 2025: Gold 12.000, Platinum 35.000, Black 100.000, Black Signature 200.000 pontos qualificáveis; confira o regulamento vigente. Em produção, os limiares vêm da API/regulamento, nunca hardcoded).
+
+Comportamento:
+- Recebe por prop o saldo REAL de pontos qualificáveis e a meta do próximo tier. Calcula a porcentagem e renderiza a barra.
+- Mostra texto claro: "6.000 de 12.000 pontos qualificáveis para Gold" (números formatados pt-BR).
+- A barra tem role="progressbar" com aria-valuenow/min/max e um rótulo textual associado.
+
+Regra inviolável (anti dark pattern):
+- O valor NUNCA é inflado, decorativo ou hardcoded. Vem sempre do backend. Inclua um comentário proibindo qualquer multiplicador "para parecer mais perto da meta".
+- Se o saldo já atinge a meta, mostre o estado de conquista, não uma barra travada em 99%.
+- Exponha a origem do número (campo da API) de forma rastreável para auditoria.
+
+Use tokens de cor; contraste AA; a cor da barra vem acompanhada do texto (nunca só cor).
+
+
+### O que faz: pede o aviso de últimos assentos que só existe quando o inventário confirma
+### Onde entra: na tela de escolha de tarifa, e em nenhum outro lugar
+### Cuidado: no Brasil, escassez fabricada é infração ao Código de Defesa do Consumidor, não questão de estilo
+
+Crie um componente SeatScarcity para a tela de seleção de tarifa de uma aérea. É o caso ético crítico no Brasil: o aviso só pode existir quando o inventário real comprovar, sob risco de infração ao CDC.
+
+Regras inegociáveis:
+- O aviso "Últimos N assentos nesta tarifa" SÓ renderiza quando assentosRestantes vier da API real e for menor ou igual a um limiar (ex.: 4). Caso contrário, renderiza null.
+- O número nunca é hardcoded, decorativo nem um valor de exemplo esquecido. Vem sempre do inventário.
+- Nada de contador regressivo que reinicia no reload; nada de "3 pessoas comprando agora" fabricado.
+- O texto concorda em número: "Resta 1 assento nesta tarifa" (singular) / "Restam 3 assentos nesta tarifa" (plural).
+- Comentário no topo: no Brasil, escassez fabricada e bait pricing violam o CDC (Lei 8.078/90) e já renderam multa do Senacon. Se o dado não confirma, não renderize.
+- Exponha a origem do número (campo da API) para auditoria.
+
+Use token de alerta (var(--alerta)) com contraste AA; é informativo (não é <button>); markup semântico adequado.

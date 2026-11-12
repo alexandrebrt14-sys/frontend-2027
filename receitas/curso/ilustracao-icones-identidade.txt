@@ -1,0 +1,48 @@
+Ícones, ilustrações e identidade visual
+Trechos do capítulo · alexandrecaramaschi.com/educacao/frontends-com-vibecoding
+
+Leia o LEIA-ME.txt desta pasta antes de usar qualquer trecho.
+
+### O que faz: pede ao agente a rota que gera a imagem de compartilhamento do site
+### Onde entra: conversa com o agente, num projeto Next.js com App Router
+### Cuidado: o pedido termina com uma tarefa de otimização de ícones, que é assunto separado; corte essa linha se você só quer a imagem de compartilhamento
+
+Crie uma rota de OG image DINÂMICA no Next.js (App Router) usando @vercel/og.
+Caminho: src/app/og/route.tsx, rodando no edge runtime.
+
+Requisitos:
+- Tamanho 1200x630 (padrão Open Graph).
+- Receba ?title=... da query string e imprima esse título na imagem.
+- Trate o caso sem title (texto padrão) e limite o tamanho do texto.
+- Layout em flexbox (Satori só entende flex), fundo com a cor da marca,
+  título grande, e um rodapé com o domínio do site.
+- Use uma fonte custom carregada via fetch de arquivo .ttf (woff não serve no Satori).
+- Adicione um script que rode o SVGO em múltiplas passadas, com precisão de duas
+  casas e viewBox preservado, lendo de src/assets/icons e gravando em public/icons.
+Depois mostre como apontar a metatag og:image para essa rota em generateMetadata.
+
+### O que faz: pede animação de entrada e realce sem piorar o tempo de resposta ao toque
+### Onde entra: conversa com o agente, sobre um componente de cartão já existente
+### Cuidado: o último item é o que importa na revisão; sem ele o agente entrega o movimento e não diz como conferir o efeito colateral
+
+Quero animar a entrada de um card e o realce ao passar o mouse SEM piorar o INP da página.
+
+Requisitos de performance:
+- Anime APENAS transform e opacity (rodam no compositor da GPU, não recalculam layout). Não anime width, height, top, left ou margin.
+- Não orquestre o movimento com JavaScript por frame; prefira CSS nativo ou, se precisar de mola/orquestração, Motion com transform/opacity.
+- Use will-change apenas no elemento que vai animar e remova depois; não aplique a muitos elementos.
+- Respeite prefers-reduced-motion: reduce desligando o movimento; o conteúdo continua funcional.
+- O estado base do card é visível; o opacity:0 vive só dentro do keyframe com fill-mode:both.
+- Ao final, descreva como eu verifico o impacto no INP (painel Performance e dados de campo).
+
+### O que faz: aplica movimento na ordem de gasto, do CSS puro à biblioteca, com a transição de rota incluída
+### Onde entra: conversa com o agente, ao definir o movimento de uma tela ou do site inteiro
+### Cuidado: a última linha existe porque o nome antigo da biblioteca ainda circula e leva o agente ao produto errado
+
+Aplique movimento no padrão de contenção das referências de alto padrão:
+- Camada base em CSS puro: reação ao hover só com transform/opacity, revelação ao entrar na viewport por IntersectionObserver (estado base visível), sanfona nativa.
+- Para o caráter (entrada de cards, hero), prefira curva de mola via linear() no CSS, sem biblioteca; só suba para a lib Motion (motion/react) se precisar herdar velocidade de gesto (arrastar e soltar).
+- NÃO instale GSAP nem WebGL a menos que animação seja a tese do produto; se propuser, justifique em uma frase.
+- Adicione transição de rota pela opção de View Transitions do framework, com view-transition-name nos elementos contínuos, e trate a transição entre páginas como melhoria progressiva.
+- Tudo sob prefers-reduced-motion: reduce; anime só transform e opacity; não piore a medida de resposta à interação.
+Se eu escrever 'Framer Motion', leia 'a lib Motion (motion/react)', nunca o builder Framer.
