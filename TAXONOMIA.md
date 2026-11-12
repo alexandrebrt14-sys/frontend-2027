@@ -16,7 +16,7 @@ Ordem dos domínios: `direcao` > `fundamentos` > `layout` > `dados` > `diagramas
 | `direcao` | O que esta peça precisa provocar, para quem, e qual ousadia a torna própria da marca? | `direcao-de-arte` | - | `direcao/briefing.mjs`, `direcao/iteracao.mjs`, `direcao/arte.mjs`, `direcao/tendencias.mjs`, `direcao/escrita.mjs` |
 | `fundamentos` | Que cor, tipografia, tokens, movimento e ícones dão potência à peça? | `sistema-visual` | `tokens-tema`, `movimento`, `icones` | `fundamentos/cor.mjs`, `fundamentos/paleta.mjs`, `fundamentos/superficies.mjs`, `fundamentos/tipografia.mjs`, `fundamentos/tokens.mjs`, `fundamentos/movimento.mjs`, `fundamentos/rolagem.mjs`, `fundamentos/assinatura.mjs`, `fundamentos/icones.mjs`, `fundamentos/plataforma.mjs` |
 | `layout` | Como a página se organiza, se navega e se adapta da tela larga ao celular? | `layout-e-navegacao` | `paginas`, `componentes-ui` | `layout/bento.mjs`, `layout/navegacao.mjs`, `layout/botoes.mjs`, `layout/conversao.mjs` |
-| `dados` | Que gráfico responde à pergunta, como desenhar o volume e como mostrar muitos números por tela? | `dados-e-paineis` | `graficos`, `paineis-densos` | `dados/graficos.mjs`, `dados/tabelas.mjs`, `dados/estados.mjs` |
+| `dados` | Que gráfico responde à pergunta, como desenhar o volume e como mostrar muitos números por tela? | `dados-e-paineis` | `graficos`, `paineis-densos` | `dados/visuais.mjs`, `dados/graficos.mjs`, `dados/tabelas.mjs`, `dados/estados.mjs` |
 | `diagramas` | É um diagrama técnico mantido como código, uma peça visual de comunicação ou uma rede de nós? | `diagramas-e-formatos` | `diagramas`, `formatos-visuais`, `grafos-rede` | `diagramas/diagramas.mjs`, `diagramas/formatos.mjs`, `diagramas/quadros.mjs`, `diagramas/grafos.mjs`, `diagramas/svg-legivel.mjs` |
 | `imersivo` | Que cena 3D ou simulação mostra a máquina trabalhando e roda lisa? | `cenas-da-maquina` | `cenas-imersivas` | `imersivo/cena-3d.mjs`, `imersivo/renderizacao.mjs`, `imersivo/assets-3d.mjs` |
 | `midia` | Em que tamanho, ritmo e série a peça de mídia sai, e o que se deriva dela? | `video-e-pecas` | `video`, `pecas-sociais`, `apresentacoes`, `ilustracao-imagem` | `midia/tamanhos.mjs`, `midia/video.mjs`, `midia/legenda.mjs`, `midia/pecas.mjs` |
@@ -155,15 +155,17 @@ Skill: `skills/dados-e-paineis/SKILL.md`. Guias: `orientacoes/dados/`. Receitas:
 
 ### Decisões em ordem
 
-1. Escolher o gráfico pela pergunta de quem lê — `chartForQuestion` — `node src/cli.mjs decidir --pergunta <texto>`
-2. Escolher a técnica pelo volume e reduzir séries longas — `renderTechnique` — `node src/cli.mjs decidir --pontos <n>`
-3. Conferir marcas por pixel, orçamento de séries e pilha ou matriz — `formBudgetCheck`
-4. Escolher a estratégia da tabela pelo número de linhas — `tableStrategy` — `node src/cli.mjs decidir --linhas <n>`
-5. Tratar ausência, zero, base zero e espera — `rate`
-6. Aplicar o tema do ECharts a partir da paleta vibrante — `echartsTheme`
+1. Dar a cada seção um elemento visual pelo conteúdo dela (fluxo, gráfico, grade de ícones, painel denso, diagrama, linha do tempo ou comparação), sem repetir o tipo em seções vizinhas — `visualPlan`
+2. Escolher o gráfico pela pergunta de quem lê — `chartForQuestion` — `node src/cli.mjs decidir --pergunta <texto>`
+3. Escolher a técnica pelo volume e reduzir séries longas — `renderTechnique` — `node src/cli.mjs decidir --pontos <n>`
+4. Conferir marcas por pixel, orçamento de séries e pilha ou matriz — `formBudgetCheck`
+5. Escolher a estratégia da tabela pelo número de linhas — `tableStrategy` — `node src/cli.mjs decidir --linhas <n>`
+6. Tratar ausência, zero, base zero e espera — `rate`
+7. Aplicar o tema do ECharts a partir da paleta vibrante — `echartsTheme`
 
 ### Módulos e funções
 
+- `src/algoritmos/dados/visuais.mjs`: `TIPOS_VISUAIS`, `visualForSection`, `visualPlan`, `scoreVisualCoverage`
 - `src/algoritmos/dados/graficos.mjs`: `chartForQuestion`, `LIMITES_DESENHO`, `renderTechnique`, `lttb`, `minMaxAggregate`, `marksPerPixel`, `ORCAMENTO_FORMA`, `formBudgetCheck`, `stackOrMatrix`, `axisCheck`, `echartsTheme`
 - `src/algoritmos/dados/tabelas.mjs`: `tableStrategy`, `CSV_SEPARADOR`, `ABAS`, `conditionalScale`, `dataBar`, `FILTRO_TABELA_MS`
 - `src/algoritmos/dados/estados.mjs`: `chartState`, `skeletonPolicy`, `rate`
@@ -304,6 +306,7 @@ Skill: `skills/frontend-exuberante/SKILL.md`. Guias: `orientacoes/qualidade/`. R
 8. Medir a composição da tela antes da cor: sobreposição, título com mais de duas linhas, parágrafo sem justificar, fonte de sistema, texto cortado, página-muro e mídia na tela — `scoreComposition`
 9. Comparar a página com as faixas das dez referências de produto (título, seções, parágrafo, altura, tabelas, mídia, fonte) e com as técnicas das dez de vanguarda — `compareWithReferences`
 10. Medir na tela a assinatura de movimento e as técnicas de vanguarda presentes, apontando as que as referências usam e a página não tem — `scoreSignature`
+11. Medir na tela a cobertura visual: seções com fluxo, gráfico, ícones, painel ou diagrama, ícones e gráficos desenhados — `scoreVisualCoverage`
 
 ### Módulos e funções
 

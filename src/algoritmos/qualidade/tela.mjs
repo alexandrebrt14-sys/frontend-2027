@@ -3,6 +3,7 @@
 // code. Input comes from src/adaptadores/navegador.mjs; the function is pure and never blocks.
 import { hexToOklab } from '../fundamentos/cor.mjs';
 import { FAIXAS } from './referencias.mjs';
+import { scoreVisualCoverage } from '../dados/visuais.mjs';
 import { techniquesOnScreen, compareTechniques } from '../fundamentos/assinatura.mjs';
 
 const rgbParaHex = (rgb) => {
@@ -48,11 +49,17 @@ export function scoreComposition(m, { perfil = pageProfile(m), faixas = FAIXAS }
   if (c.textoCortado > 0) pena(Math.min(0.1, c.textoCortado * 0.03), `${c.textoCortado} bloco(s) de texto cortados por overflow`);
   if (c.blocosRolando > 3) pena(0.05, `${c.blocosRolando} blocos rolando na horizontal: código e tabelas largos demais para a coluna`);
   const altura = m.alturaPagina ?? 0;
-  if (perfil === 'leitura' ? altura > faixas.alturaPx[1] * 1.5 : altura > faixas.alturaPx[1]) pena(Math.min(0.2, 0.05 + altura / 100000), `página de ${Math.round(altura / 1000)} mil px: as referências ficam entre ${Math.round(faixas.alturaPx[0] / 1000)} e ${Math.round(faixas.alturaPx[1] / 1000)} mil px; corte seções e tabelas, uma ideia por tela`);
+  // The same content is about 1.6 times taller in a 390 px column; the wall threshold follows the width.
+  const fatorLargura = (m.largura ?? 1440) < 600 ? 1.6 : 1;
+  if (altura > faixas.alturaPx[1] * (perfil === 'leitura' ? 1.5 : 1) * fatorLargura) pena(Math.min(0.2, 0.05 + altura / 100000), `página de ${Math.round(altura / 1000)} mil px: as referências ficam entre ${Math.round(faixas.alturaPx[0] / 1000)} e ${Math.round(faixas.alturaPx[1] / 1000)} mil px; corte seções e tabelas, uma ideia por tela`);
   if (c.secoes > faixas.secoes[1] * 1.3) pena(0.08, `${c.secoes} seções: as referências têm de ${faixas.secoes[0]} a ${faixas.secoes[1]}`);
   if (c.paragrafoPx && (c.paragrafoPx < faixas.pPx[0] || c.paragrafoPx > faixas.pPx[1] + 2)) pena(0.05, `parágrafo de ${Math.round(c.paragrafoPx)} px: faixa das referências de ${faixas.pPx[0]} a ${faixas.pPx[1]} px`);
   if (c.medidaMedianaPx && c.medidaMedianaPx > faixas.pMedidaPx[1] + 60) pena(0.05, `medida de linha de ${c.medidaMedianaPx} px: acima de ${faixas.pMedidaPx[1]} px cansa a leitura`);
-  if ((c.midiaVisivel ?? 0) < 1 && (c.palavras ?? 0) > 600) pena(0.1, 'nenhuma imagem, vídeo, canvas ou SVG grande na tela: só texto; as referências mostram produto, foto ou cena');
+  // Owner's rule (12/11/2026): a visual element in every section (dados/visuais.mjs). When the capture
+  // measured the coverage, it replaces the old "no media at all" check.
+  const visual = scoreVisualCoverage(c);
+  if (visual.medido) { for (const pr of visual.problemas) pena(pr.includes('seções sem elemento visual') ? 0.12 : 0.04, pr); }
+  else if ((c.midiaVisivel ?? 0) < 1 && (c.palavras ?? 0) > 600) pena(0.1, 'nenhuma imagem, vídeo, canvas ou SVG grande na tela: só texto; as referências mostram produto, foto ou cena');
   if ((c.contrasteBaixo ?? 0) > 5) pena(0.08, `${c.contrasteBaixo} textos quase da cor do fundo: ilegíveis como design, não como norma`);
   return { pontos: Number(Math.max(0, 1 - perda).toFixed(2)), problemas, medido: true, perfil };
 }
@@ -79,7 +86,9 @@ export function scoreSignature(m, { perfil = pageProfile(m) } = {}) {
 export function auditRenderedExuberance(m, { alvo = 60, perfil = pageProfile(m), faixas = FAIXAS } = {}) {
   const cores = (m.cores ?? []).map((c) => ({ ...c, croma: chromaOf(c.cor) })).filter((c) => c.croma !== null);
   const area = cores.reduce((s, c) => s + (c.area ?? 1), 0) || 1;
-  const vivas = cores.filter((c) => c.croma >= 0.12);
+  // Reading pages carry color on tinted surfaces (chroma 0.08 to 0.12 over large areas); hero pieces
+  // keep the vivid bar at 0.12.
+  const vivas = cores.filter((c) => c.croma >= (perfil === 'leitura' ? 0.08 : 0.12));
   const areaViva = vivas.reduce((s, c) => s + (c.area ?? 1), 0) / area;
   const matizesVivos = new Set(vivas.map((c) => {
     const hex = String(c.cor).startsWith('#') ? c.cor : rgbParaHex(c.cor);

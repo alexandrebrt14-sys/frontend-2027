@@ -25,16 +25,16 @@ test('superfícies: limites por ousadia (1 só base e tingida; 2 inverte a cada 
   for (const semente of [0, 1, 7, 42, 2026]) {
     const o1 = sectionSurfaces({ paleta, secoes: 12, ousadia: 1, semente });
     assert.ok(tipos(o1).every((t) => t === 'base' || t === 'tingida'), `ousadia 1, semente ${semente}: ${tipos(o1)}`);
-    assert.match(o1.plano.find((p) => p.superficie === 'tingida').fundo, /^color-mix\(in oklch, oklch\([^)]+\) 6%, oklch\(/);
+    assert.match(o1.plano.find((p) => p.superficie === 'tingida').fundo, /^color-mix\(in oklch, oklch\([^)]+\) 8%, oklch\(/);
     const o2 = sectionSurfaces({ paleta, secoes: 12, ousadia: 2, semente });
     assert.ok(contar(o2, 'invertida') >= 2 && contar(o2, 'invertida') <= 3, `ousadia 2, semente ${semente}: ${contar(o2, 'invertida')} invertidas`);
     assert.equal(contar(o2, 'malha'), 0);
-    assert.match(o2.plano.find((p) => p.superficie === 'tingida').fundo, / 9%, /);
+    assert.match(o2.plano.find((p) => p.superficie === 'tingida').fundo, / 16%, /);
     const o3 = sectionSurfaces({ paleta, secoes: 12, ousadia: 3, semente });
     assert.ok(contar(o3, 'invertida') >= 3 && contar(o3, 'invertida') <= 4, `ousadia 3, semente ${semente}: ${contar(o3, 'invertida')} invertidas`);
     assert.equal(tipos(o3)[0], 'malha');
     assert.equal(contar(o3, 'malha'), 1);
-    assert.match(o3.plano.find((p) => p.superficie === 'tingida').fundo, / 12%, /);
+    assert.match(o3.plano.find((p) => p.superficie === 'tingida').fundo, / 24%, /);
     assert.deepEqual(o3.contagem, { base: contar(o3, 'base'), tingida: contar(o3, 'tingida'), invertida: contar(o3, 'invertida'), malha: 1 });
   }
   assert.equal(sectionSurfaces({ paleta, secoes: 6, ousadia: 9 }).ousadia, 3);
@@ -78,7 +78,7 @@ test('superfícies: CSS com os quatro tokens por superfície, transição só em
   assert.doesNotMatch(JSON.stringify(r.plano), HEX);
   assert.ok(r.plano.every((p) => /^(oklch\(|color-mix\(in oklch, |radial-gradient\()/.test(p.fundo) && /^oklch\(/.test(p.tinta)));
   const inv = r.plano.find((p) => p.superficie === 'invertida');
-  assert.equal(inv.fundo, paleta.neutros[950].css, 'invertida no tema claro é o quase-preto tingido');
+  assert.ok(inv.fundo.startsWith('color-mix(in oklch, ') && inv.fundo.endsWith(`, ${paleta.neutros[950].css})`), 'invertida no tema claro é o quase-preto tingido pela marca');
   assert.equal(inv.tinta, paleta.neutros[50].css);
   const so2 = sectionSurfacesCss(sectionSurfaces({ paleta, secoes: 4, ousadia: 1 }).plano, { seletor: '[data-fundo]' });
   assert.match(so2, /\[data-fundo="tingida"\] \{/);
@@ -92,7 +92,7 @@ test('superfícies: forma curta da paleta, tema escuro, seções nomeadas e erro
   assert.deepEqual(r.plano.map((p) => p.secao), ['heroi', 'a', 'b', 'c', 'd', 'e', 'f', 'rodape']);
   assert.equal(r.tema, 'escuro');
   const inv = r.plano.find((p) => p.superficie === 'invertida');
-  assert.match(inv.fundo, /^oklch\(0\.97 0\.012 285\)$/, 'invertida no tema escuro é quase-branca');
+  assert.match(inv.fundo, /^color-mix\(in oklch, oklch\(0\.6 0\.25 285\) 32%, oklch\(0\.97 0\.012 285\)\)$/, 'invertida no tema escuro é quase-branca tingida pela marca');
   assert.match(inv.tinta, /^oklch\(0\.23 0\.012 285\)$/);
   assert.match(inv.motivo, /clara sobre página escura/);
   assert.match(r.plano.find((p) => p.superficie === 'base').fundo, /^oklch\(0\.23 /);

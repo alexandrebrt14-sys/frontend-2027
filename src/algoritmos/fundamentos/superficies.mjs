@@ -12,9 +12,11 @@ export const SUPERFICIES = ['base', 'tingida', 'invertida', 'malha'];
 // Rhythm per boldness: how often an inverted section appears (0 = never), how much brand goes into
 // the tinted background (6 to 12%) and whether the hero gets the mesh.
 export const RITMO_SUPERFICIES = {
-  1: { periodoInvertida: 0, tingidaPct: 6, malha: false },
-  2: { periodoInvertida: 4, tingidaPct: 9, malha: false },
-  3: { periodoInvertida: 3, tingidaPct: 12, malha: true },
+  // Tints measured on the published page of 12/11/2026: 9% of a neon accent over white reads as
+  // pale and stays under the audit's vivid threshold; 16% reads as color and still carries text.
+  1: { periodoInvertida: 0, tingidaPct: 8, malha: false, invertidaMarcaPct: 0 },
+  2: { periodoInvertida: 4, tingidaPct: 16, malha: false, invertidaMarcaPct: 32 },
+  3: { periodoInvertida: 3, tingidaPct: 24, malha: true, invertidaMarcaPct: 44 },
 };
 
 const TOKENS_SUPERFICIE = ['fundo', 'tinta', 'acento', 'borda'];
@@ -63,7 +65,7 @@ function superficies(cores, { ritmo, semente, tema }) {
   return {
     base: { fundo: pagina, tinta, acento: marca, borda: `color-mix(in oklch, ${marca} 22%, transparent)`, motivo: 'fundo da página: descanso entre as seções coloridas' },
     tingida: { fundo: `color-mix(in oklch, ${marca} ${ritmo.tingidaPct}%, ${pagina})`, tinta, acento: marca, borda: `color-mix(in oklch, ${marca} 22%, transparent)`, motivo: `fundo com ${ritmo.tingidaPct}% da marca misturada ao fundo da página: cor sem perder a leitura` },
-    invertida: { fundo: tinta, tinta: pagina, acento: `color-mix(in oklch, ${marca} 82%, ${pagina})`, borda: `color-mix(in oklch, ${pagina} 16%, transparent)`, motivo: `seção invertida (${claro ? 'escura sobre página clara' : 'clara sobre página escura'}) a cada ${ritmo.periodoInvertida} seções, quebra de ritmo como Linear e Supabase` },
+    invertida: { fundo: ritmo.invertidaMarcaPct ? `color-mix(in oklch, ${marca} ${ritmo.invertidaMarcaPct}%, ${tinta})` : tinta, tinta: pagina, acento: `color-mix(in oklch, ${marca} 82%, ${pagina})`, borda: `color-mix(in oklch, ${pagina} 16%, transparent)`, motivo: `seção invertida (${claro ? 'escura sobre página clara' : 'clara sobre página escura'}) a cada ${ritmo.periodoInvertida} seções, quebra de ritmo como Linear e Supabase` },
     malha: { fundo: malha, tinta, acento: marca, borda: `color-mix(in oklch, ${marca} 30%, transparent)`, motivo: 'herói com malha de gradiente dos acentos sobre o fundo da página, uma vez por página (ousadia 3)' },
   };
 }

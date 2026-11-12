@@ -46,6 +46,12 @@ As fronteiras ficam em `TAXONOMIA.md`. As mais comuns:
 - **Página ou componente:** `paginas` para a página inteira, `componentes-ui` para a peça reutilizável.
 - **Peça social ou deck:** `pecas-sociais` para carrossel, card e capa, `apresentacoes` para slides.
 
+## Sempre presente
+
+- **Elemento visual em toda seção** (`visualPlan`, guia 45 de dados): fluxo, gráfico, grade de ícones, painel denso, diagrama, linha do tempo ou comparação, pelo conteúdo da seção; ícone em todo título, cartão e item de lista. Seção só com texto é lacuna de severidade 3.
+- **Navegação, menus e botões melhorados a cada rodada** (`scoreNavigation`, `navigationPlan`, guia 46 de layout): o que existe fica e entram os próximos itens por peso (CTA no herói, sumário com scroll-spy, progresso, voltar ao topo, breadcrumb, busca ou paleta de comandos, menu fixo que encolhe, menu do celular em popover, botão com estados, rótulo com verbo e objeto).
+- **Parágrafos justificados** com `hyphens: auto` e `lang` no html.
+
 ## Proibido por padrão
 
 - **Cor:** azul-violeta de fábrica (`#3b82f6`, `from-indigo-500 to-purple-500`), creme com terracota e quase-preto com verde-ácido.

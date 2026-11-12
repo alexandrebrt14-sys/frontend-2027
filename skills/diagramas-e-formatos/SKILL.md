@@ -9,6 +9,7 @@ Domínio `diagramas`. Módulos em `src/algoritmos/diagramas/`: `diagramas`, `for
 
 ## Sequência
 
+0. **Toda seção ganha um visual** (`visualPlan` do domínio dados, guia 45): quando o plano pede fluxo, diagrama ou linha do tempo, esta skill desenha, em SVG inline com o tema da paleta e empilhado no celular.
 1. **Separar a peça.** Há três caminhos:
    - diagrama técnico mantido como código: `diagramTool`. Se alguém salva ou volta a editar, vai para um editor; até uma dúzia de elementos, Mermaid; acima disso, D2 ou Graphviz;
    - peça de comunicação: `chooseVisualFormat`;

@@ -117,7 +117,16 @@ export const MEDIR = async ({ semFps = false } = {}) => {
     else if ((ov === 'hidden' || ov === 'clip') && el.textContent.trim()) textoCortado++;
   }
   // Content sections: the ones that carry a heading, so portal chrome, menus and widgets never count.
-  const secoes = [...document.querySelectorAll('section, article')].filter((s) => visivel(s) && s.querySelector('h1, h2, h3')).length;
+  const listaSecoes = [...document.querySelectorAll('section, article')].filter((s) => visivel(s) && s.querySelector('h1, h2, h3') && !s.parentElement?.closest('section, article'));
+  const secoes = listaSecoes.length;
+  // Visual coverage (owner's rule, 12/11/2026: a visual element in every section). A section counts when
+  // it holds a chart, diagram, scene or image of at least 160 x 100 px, or a group of three or more icons.
+  const grande = (el) => { const r = el.getBoundingClientRect(); return r.width >= 160 && r.height >= 100; };
+  const ehIcone = (el) => { const r = el.getBoundingClientRect(); return r.width >= 12 && r.width <= 48 && r.height >= 12 && r.height <= 48; };
+  const todosSvg = [...document.querySelectorAll('svg')].filter(visivel);
+  const icones = todosSvg.filter(ehIcone).length;
+  const graficos = [...document.querySelectorAll('svg, canvas')].filter((g) => visivel(g) && grande(g) && (g.tagName === 'CANVAS' || g.querySelectorAll('rect, path, circle, line, polyline, polygon').length >= 5)).length;
+  const secoesComVisual = listaSecoes.filter((s) => [...s.querySelectorAll('svg, canvas, img, video, picture, figure')].some((v) => visivel(v) && grande(v)) || [...s.querySelectorAll('svg')].filter((v) => visivel(v) && ehIcone(v)).length >= 3).length;
   const palavras = (texto.trim().match(/\S+/g) ?? []).length;
   const midiaVisivel = [...document.querySelectorAll('img, video, canvas, svg, picture')].filter((m) => { const r = m.getBoundingClientRect(); return r.width >= 120 && r.height >= 80; }).length;
   const lum = (cor) => { const m = String(cor).match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/); if (!m) return null; const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(+m[1]) + 0.7152 * f(+m[2]) + 0.0722 * f(+m[3]); };
@@ -135,7 +144,7 @@ export const MEDIR = async ({ semFps = false } = {}) => {
     const razao = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
     if (razao < 2.5) contrasteBaixo++;
   }
-  const composicao = { sobrepostos, titulos: titulos.length, titulosLongos, paragrafos: paragrafos.length, justificados, hifenizados, medidaMedianaPx, paragrafoPx, fonteDeSistema, familiaTitulo, familiaTexto, textoCortado, blocosRolando, secoes, palavras, midiaVisivel, contrasteBaixo, textosMedidos };
+  const composicao = { sobrepostos, titulos: titulos.length, titulosLongos, paragrafos: paragrafos.length, justificados, hifenizados, medidaMedianaPx, paragrafoPx, fonteDeSistema, familiaTitulo, familiaTexto, textoCortado, blocosRolando, secoes, secoesComVisual, icones, graficos, palavras, midiaVisivel, contrasteBaixo, textosMedidos };
   // Vanguard techniques on screen (guide 44, fundamentos/assinatura.mjs): fixed WebGL scene, Rive,
   // video, pinned narrative, virtual scroll, scroll theme, variable type, split text, transitions,
   // snap, custom cursor, preloader, marquee, masks, sound and keyboard hints.
@@ -194,6 +203,38 @@ export const MEDIR = async ({ semFps = false } = {}) => {
       lenis: !!(window.lenis || window.Lenis) || /lenis/i.test(vgCodigo),
     }).filter(([, v]) => v).map(([k]) => k),
   };
+  // Navigation, menus and buttons (layout/navegabilidade.mjs reads this block).
+  const navClicaveis = [...document.querySelectorAll('main a, main button, header a, header button, [role="button"]')].filter(visivel);
+  const pareceBotao = (el) => { const s = getComputedStyle(el); return el.tagName === 'BUTTON' || el.getAttribute('role') === 'button' || (s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== 'transparent' && parseFloat(s.paddingLeft) >= 8) || /btn|botao|button|cta/i.test(String(el.className)); };
+  const navBotoes = navClicaveis.filter(pareceBotao);
+  const GENERICOS = /^(saiba mais|clique aqui|ver mais|leia mais|aqui|mais|veja mais|confira|acesse)$/i;
+  const navFolhas = [];
+  for (const f of document.styleSheets) { try { for (const r of f.cssRules) navFolhas.push(r.cssText); } catch { /* folha de outra origem */ } }
+  const navCss = navFolhas.join('\n');
+  const comEstado = (el) => { const cls = String(el.className).split(/\s+/).filter(Boolean).map((c) => `.${c}`); return cls.some((c) => navCss.includes(`${c}:hover`) || navCss.includes(`${c}:active`)) || /button:hover|a:hover|button:active/.test(navCss) && el.tagName === 'BUTTON'; };
+  const cabecalho = document.querySelector('header');
+  const posCab = cabecalho ? getComputedStyle(cabecalho).position : '';
+  const ancorasInternas = [...document.querySelectorAll('a[href^="#"]')].filter((a) => a.getAttribute('href').length > 1);
+  const listasDeAncoras = [...document.querySelectorAll('nav, ol, ul, aside')].filter((n) => n.querySelectorAll('a[href^="#"]').length >= 4);
+  const navegacao = {
+    largura: larguraTela,
+    botoes: navBotoes.length,
+    botoesPequenos: navBotoes.filter((b) => { const r = b.getBoundingClientRect(); return r.height < 40 || r.width < 40; }).length,
+    rotulosGenericos: navClicaveis.filter((a) => GENERICOS.test(a.textContent.trim())).length,
+    botoesSemEstado: navBotoes.filter((b) => !comEstado(b)).length,
+    ctasHeroi: navBotoes.filter((b) => { const r = b.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight && !b.closest('header, nav'); }).length,
+    menuFixo: !!cabecalho && /fixed|sticky/.test(posCab),
+    menuCelular: larguraTela < 600 ? [...document.querySelectorAll('header button, [aria-controls], [popovertarget], .menu-toggle, .hamburger')].some(visivel) : null,
+    sumario: listasDeAncoras.length > 0,
+    scrollSpy: listasDeAncoras.some((n) => n.querySelector('[aria-current], .ativo, .is-active, .active, [data-ativo]')),
+    progresso: [...document.querySelectorAll('[class*="progress" i], [class*="progresso" i], progress')].some((p) => { const s = getComputedStyle(p); return (s.position === 'fixed' || s.position === 'sticky') && p.getBoundingClientRect().height <= 8; }),
+    voltarTopo: [...document.querySelectorAll('a[href="#"], a[href="#topo"], a[href="#top"], button')].some((b) => /topo|top|voltar ao in/i.test(`${b.className} ${b.getAttribute('aria-label') ?? ''} ${b.textContent}`) && getComputedStyle(b).position === 'fixed') || [...document.querySelectorAll('[class*="topo" i], [class*="to-top" i], [class*="back-to-top" i]')].some(visivel),
+    breadcrumb: !!document.querySelector('[aria-label*="breadcrumb" i], [aria-label*="trilha" i], [class*="breadcrumb" i], [class*="migalha" i]'),
+    buscaOuComandos: !!document.querySelector('input[type="search"], [role="search"], [class*="search" i], [class*="busca" i], kbd'),
+    ancoras: ancorasInternas.length,
+    linksQuebrados: [...document.querySelectorAll('a')].filter((a) => { const h = a.getAttribute('href'); return h === null || h === '' || h === '#'; }).filter(visivel).length,
+    transicaoDePagina: /view-transition|startViewTransition/.test(navCss),
+  };
   const fps = semFps ? null : await new Promise((ok) => {
     let n = 0;
     const t0 = performance.now();
@@ -216,6 +257,7 @@ export const MEDIR = async ({ semFps = false } = {}) => {
     alturaPagina,
     composicao,
     tecnicas,
+    navegacao,
     overflowHorizontal: document.documentElement.scrollWidth > larguraTela + 1,
     textoMenorPx: Number.isFinite(textoMenorPx) ? textoMenorPx : null,
     textoMenorPxFora: Number.isFinite(textoMenorPxFora) ? textoMenorPxFora : null,

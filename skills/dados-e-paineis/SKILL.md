@@ -9,6 +9,7 @@ Domínio `dados`. Módulos: `src/algoritmos/dados/graficos.mjs`, `tabelas.mjs` e
 
 ## Sequência
 
+0. **Elemento visual em toda seção** (`visualPlan`, guia 45; regra do dono, 12/11/2026). Antes de escolher a forma de cada gráfico, dê a cada seção um elemento pelo conteúdo dela: seis números ou mais viram painel denso, três a cinco viram gráfico, passos viram fluxo, camadas viram diagrama, datas viram linha do tempo, antes e depois viram comparação, listas viram grade de ícones. Vizinhas não repetem o tipo; portal, leitura, painel e aplicativo levam ao menos um painel denso; ícone em todo título, cartão e item de lista. A tela mede a cobertura (`scoreVisualCoverage`): seção só com texto é lacuna de severidade 3.
 1. **Gráfico pela pergunta** (`chartForQuestion`; `node src/cli.mjs decidir --pergunta "..."`). Cada tipo de pergunta pede uma forma:
 
    | Pergunta | Gráfico |
