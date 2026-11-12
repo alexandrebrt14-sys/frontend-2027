@@ -54,3 +54,4 @@ Sem `--executar`, saem o diagnóstico e os seis prompts para rodar à mão. `dia
 - **Geração por API:** `gerar` chama o motor do geo-orchestrator (`scripts/orquestrador/motor.py`, pasta em `GEO_ORCHESTRATOR_DIR`), com os aliases de `config/orquestrador.json` e revisão em outro provedor.
 - **Segredos:** chave de API nunca entra no repositório.
 - **CI:** leve, só `npm test`.
+- **Wiki:** gerada do repositório por `npm run wiki -- <clone da wiki>` depois de cada merge; nenhuma página da Wiki é editada à mão.

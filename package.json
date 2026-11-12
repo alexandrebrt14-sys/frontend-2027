@@ -15,7 +15,8 @@
     "cli": "node src/cli.mjs",
     "skills": "node scripts/instalar-skills.mjs",
     "indices": "node scripts/gerar-indices.mjs",
-    "plano": "node src/cli.mjs plano"
+    "plano": "node src/cli.mjs plano",
+    "wiki": "node scripts/gerar-wiki.mjs"
   },
   "license": "UNLICENSED"
 }
