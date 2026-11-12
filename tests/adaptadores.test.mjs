@@ -8,8 +8,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { captureSite, captureStates, scrollToEnd, INSPECIONAR } from '../src/adaptadores/site.mjs';
-import { MEDIR, loadPlaywright } from '../src/adaptadores/navegador.mjs';
-import { scoreStates, mergeStatesIntoMetrics, auditRenderedExuberance } from '../src/algoritmos/index.mjs';
+import { MEDIR, loadPlaywright, captureAndMeasure } from '../src/adaptadores/navegador.mjs';
+import { scoreStates, mergeStatesIntoMetrics, auditRenderedExuberance, techniquesOnScreen } from '../src/algoritmos/index.mjs';
 
 const temPlaywrightLocal = async () => { try { await import('playwright'); return true; } catch { return false; } };
 
@@ -183,6 +183,114 @@ test('fumaça: estados e rolagem num HTML local com hover, menu, foco, tema escu
       pontuacao: { antes: antes.pontuacao, depois: depois.pontuacao },
       sugestoes: p1440.resumo.sugestoes,
     }, null, 1));
+  } finally {
+    rmSync(raiz, { recursive: true, force: true });
+  }
+});
+
+// A page served inside a portal, as brasilgeo.ai/leadlovers2026/design/frontend2027/ on 12/11/2026:
+// sticky header and sticky table of contents outside <main>, tiny text in the header, the words
+// "ticker" and "marquee" in the host's stylesheet and a hidden element named ticker, a `cursor: none`
+// rule nobody applies, and one real pinned narrative (sticky visual of 100vh) inside <main>.
+const HTML_HOST = `<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portal com cabeçalho fixo</title>
+<style>
+  .ticker-do-portal { display: none; }
+  .marquee-antigo { animation: none; }
+  .cursor-antigo { cursor: none; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #ffffff; color: #111827; }
+  header.portal { position: sticky; top: 0; z-index: 2; height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 16px; background: #0b0b14; color: #ffffff; }
+  header.portal small { font-size: 9.6px; }
+  header.portal nav a { color: #ffffff; font-size: 10.92px; margin-right: 8px; }
+  .layout { display: grid; grid-template-columns: 220px 1fr; gap: 24px; padding: 24px; }
+  aside.sumario { position: sticky; top: 72px; align-self: start; max-height: calc(100vh - 96px); overflow: auto; font-size: 13px; }
+  main h1 { font-size: 40px; margin: 0 0 16px; }
+  main p { font-size: 17px; line-height: 1.6; text-align: justify; max-width: 640px; }
+  .pista { height: 300vh; position: relative; margin: 32px 0; }
+  .pista .visual { position: sticky; top: 0; height: 100vh; border-radius: 24px; background: linear-gradient(135deg, oklch(0.72 0.27 330), oklch(0.55 0.2 260)); }
+  footer.portal { padding: 24px; font-size: 11px; color: #555555; }
+</style>
+</head>
+<body>
+<header class="portal"><strong>Portal</strong><small>v2.1</small><nav aria-label="portal"><a href="#a">Início</a><a href="#b">Design</a></nav></header>
+<div class="ticker-do-portal">Cotação do dia</div>
+<div class="layout">
+  <aside class="sumario"><ul><li><a href="#s1">Página medida</a></li><li><a href="#s2">Narrativa</a></li><li><a href="#s3">Fecho</a></li></ul></aside>
+  <main>
+    <h1 id="s1">Página medida</h1>
+    <p>O texto da página fica dentro de main e tem dezessete pixels, acima do piso de doze. O cabeçalho do portal, fora de main, usa textos de 9,6 e 10,92 pixels que a página não controla.</p>
+    <section class="pista" id="s2"><div class="visual"></div></section>
+    <p id="s3">Depois da pista, o texto continua com o mesmo corpo e a mesma medida de linha.</p>
+  </main>
+</div>
+<footer class="portal">Rodapé do host com texto de 11 px.</footer>
+</body>
+</html>`;
+
+// A page with a real marquee (no class names it: the animation moves X in a loop) and a custom cursor
+// (body hides the system cursor; a small fixed element follows the pointer). The 24 px fixed element
+// inside <main> is far below 40% of the viewport, so it is not a pinned narrative.
+const HTML_LETREIRO = `<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Letreiro e cursor</title>
+<style>
+  body { margin: 0; cursor: none; font-family: system-ui, sans-serif; background: #0b0b14; color: #f4f4ff; }
+  main { padding: 32px; }
+  h1 { font-size: 64px; margin: 0 0 24px; }
+  .faixa-logos { overflow: hidden; width: 100%; }
+  .faixa-logos ul { display: flex; gap: 48px; width: max-content; margin: 0; padding: 16px 0; list-style: none; font-size: 24px; animation: correr 20s linear infinite; }
+  @keyframes correr { to { transform: translateX(-50%); } }
+  .ponteiro-proprio { position: fixed; top: 10px; left: 10px; width: 24px; height: 24px; border-radius: 50%; background: oklch(0.72 0.27 330); pointer-events: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Letreiro</h1>
+  <div class="faixa-logos"><ul><li>Linear</li><li>Stripe</li><li>Vercel</li><li>Mercury</li><li>Linear</li><li>Stripe</li><li>Vercel</li><li>Mercury</li></ul></div>
+  <div class="ponteiro-proprio"></div>
+</main>
+</body>
+</html>`;
+
+test('medição real: sticky de cabeçalho e sumário não contam, sticky alto no main conta, "ticker" no CSS não é letreiro e texto pequeno do host vira aviso', { skip: !REAL && 'defina FRONTEND2027_NAVEGADOR_REAL=1 e PLAYWRIGHT_MODULE', timeout: 120000 }, async () => {
+  const raiz = join(tmpdir(), `fe2027-host-${process.pid}-${Date.now()}`);
+  mkdirSync(raiz, { recursive: true });
+  try {
+    const host = join(raiz, 'host.html');
+    const letreiro = join(raiz, 'letreiro.html');
+    writeFileSync(host, HTML_HOST);
+    writeFileSync(letreiro, HTML_LETREIRO);
+
+    const [{ metricas: m }] = await captureAndMeasure(host, { larguras: [1440], pasta: join(raiz, 'saida') });
+    // (a) only the 100vh sticky visual inside <main> is a pinned block: the header and the sidebar are chrome.
+    assert.equal(m.tecnicas.fixos, 1, JSON.stringify(m.tecnicas));
+    assert.ok(techniquesOnScreen(m.tecnicas, { perfil: 'leitura' }).includes('narrativa-fixa'));
+    // (b) the words in the stylesheet and the hidden element named ticker are not a marquee.
+    assert.equal(m.tecnicas.letreiro, false);
+    // (d) `cursor: none` in an unused rule is not a custom cursor.
+    assert.equal(m.tecnicas.cursor, false);
+    // (c) smallest text inside <main> is the paragraph; the header's 9.6 px goes to the outside field.
+    assert.equal(m.textoMenorPx, 17);
+    assert.equal(m.textoMenorPxFora, 9.6);
+    const auditoria = auditRenderedExuberance(m);
+    assert.deepEqual(auditoria.avisos, ['cabeçalho ou rodapé do host com texto de 9.6 px: fora do alcance da página']);
+    assert.ok(!auditoria.problemas.some((p) => p.includes('texto de')), auditoria.problemas.join(' | '));
+
+    const [{ metricas: l }] = await captureAndMeasure(letreiro, { larguras: [1440], pasta: join(raiz, 'saida') });
+    // The real marquee is seen by its running animation, not by its class; the body's cursor counts.
+    assert.equal(l.tecnicas.letreiro, true, JSON.stringify(l.tecnicas));
+    assert.equal(l.tecnicas.cursor, true);
+    assert.equal(l.tecnicas.fixos, 0, 'o ponteiro fixo de 24 px não é narrativa');
+    assert.equal(l.textoMenorPxFora, null, 'sem texto fora de main');
+    const presentes = techniquesOnScreen(l.tecnicas, { perfil: 'landing' });
+    assert.ok(presentes.includes('letreiro') && presentes.includes('cursor-reativo') && !presentes.includes('narrativa-fixa'), presentes.join(','));
   } finally {
     rmSync(raiz, { recursive: true, force: true });
   }

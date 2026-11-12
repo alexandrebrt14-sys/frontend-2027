@@ -70,6 +70,16 @@ test('na tela: os sinais de MEDIR viram técnicas e a comparação lista o que f
   assert.ok(!techniquesOnScreen({}, { maiorFontePx: 90, perfil: 'leitura' }).includes('tipografia-brutal'), 'em leitura, título grande não é técnica');
 });
 
+test('narrativa fixa: um bloco preso da contagem estrita basta; zero (cabeçalho e sumário do portal não contam) não é assinatura', () => {
+  assert.ok(techniquesOnScreen({ fixos: 1 }, { perfil: 'leitura' }).includes('narrativa-fixa'));
+  assert.ok(!techniquesOnScreen({ fixos: 0 }, { perfil: 'leitura' }).includes('narrativa-fixa'));
+  assert.ok(!techniquesOnScreen({ letreiro: false, cursor: false }, { perfil: 'landing' }).some((id) => ['narrativa-fixa', 'letreiro', 'cursor-reativo'].includes(id)));
+  const portal = compareTechniques(techniquesOnScreen({ fixos: 0, letreiro: false, fontesVariaveis: 0 }, { perfil: 'leitura' }), { perfil: 'leitura', ousadia: 3 });
+  assert.equal(portal.temAssinatura, false, 'o portal de 12/11 (dois sticky de cabeçalho e sumário) não ganha assinatura de graça');
+  const narrativa = compareTechniques(techniquesOnScreen({ fixos: 1 }, { perfil: 'leitura' }), { perfil: 'leitura', ousadia: 3 });
+  assert.ok(narrativa.temAssinatura && narrativa.assinaturas.includes('narrativa-fixa'));
+});
+
 test('a auditoria da tela ganha o eixo assinatura só quando a captura mediu técnicas; sem o bloco, a nota não muda', () => {
   const sem = auditRenderedExuberance(base);
   assert.equal(sem.eixos.assinatura, undefined);

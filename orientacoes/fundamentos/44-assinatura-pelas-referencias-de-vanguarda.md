@@ -64,7 +64,7 @@ As dezoito técnicas, com o uso contado nas dezenove referências medidas (tabel
 | Som de interface | apoio | 3 | vitrine, landing | 0 a 2 | basement, Dropbox | silêncio |
 | Atalhos de teclado visíveis | apoio | 1 | aplicativo, painel | 1 | Linear | menu |
 
-O eixo `assinatura` da tela: 0,5 quando há uma técnica de assinatura; mais 0,125 por apoio, até quatro. Entra na nota com peso 12 em peça de herói e 6 em página de leitura, só quando a captura mediu o bloco `tecnicas`; sem o bloco, a nota é a de antes.
+O eixo `assinatura` da tela: 0,5 quando há uma técnica de assinatura; mais 0,125 por apoio, até quatro. Entra na nota com peso 12 em peça de herói e 6 em página de leitura, só quando a captura mediu o bloco `tecnicas`; sem o bloco, a nota é a de antes. A narrativa fixa conta só blocos `sticky` ou `fixed` dentro de `main`, fora de cabeçalho, menu e sumário, com altura de pelo menos 40% da tela (um basta); o letreiro só vale com animação em curso que desloca o eixo X de um elemento visível, ou com classe de letreiro visível.
 
 ## Receitas
 
