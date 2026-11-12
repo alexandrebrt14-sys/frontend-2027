@@ -16,3 +16,4 @@ Códigos e prompts prontos, copiados das fontes. Use quando a decisão já estiv
 | [seguranca-autenticacao.txt](seguranca-autenticacao.txt) | Trecho do capítulo "Segurança e autenticação" | 2 KB |
 | [stacks-complementares-ecossistema.txt](stacks-complementares-ecossistema.txt) | Trecho do capítulo "Stacks complementares do ecossistema" | 1 KB |
 | [stacks-e-frameworks.txt](stacks-e-frameworks.txt) | Frameworks: HTML puro, Astro, Next.js ou Svelte | 2 KB |
+| [typescript-interface-exuberante.md](typescript-interface-exuberante.md) | Receita: TypeScript para interface exuberante (tokens, botão, KPI e tsconfig) | 11 KB |

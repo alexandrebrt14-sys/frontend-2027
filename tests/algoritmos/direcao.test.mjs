@@ -87,3 +87,118 @@ test('trendMenu sugere 2 a 3 tendências do domínio, perto da ousadia pedida', 
   assert.ok(['paineis-contexto-operacional', 'interfaces-calmas-densas'].includes(calma[0].id));
   assert.equal(trendMenu({ dominio: 'inexistente' }).length, 2);
 });
+
+// Screen writing (imported from the module file until the index is wired).
+import {
+  ENCHIMENTO,
+  FORMULAS_HEADLINE,
+  GENEROS,
+  LIMITE_FRASE,
+  PASSADAS,
+  PEDIR_AO_LLM,
+  REGRA_BOTAO,
+  RUBRICA_ESCRITA,
+  VICIOS_DE_MAQUINA,
+  auditCopy,
+  ctaLabel,
+  headlineVariants,
+  microcopySet,
+  promptForWriter,
+  revisionPasses,
+  writingBrief,
+} from '../../src/algoritmos/direcao/escrita.mjs';
+
+test('escrita: 12 gêneros com esqueleto e listas do curso', () => {
+  assert.equal(Object.keys(GENEROS).length, 12);
+  for (const g of Object.values(GENEROS)) assert.ok(g.nome && g.esqueleto.length >= 3 && g.palavras[0] < g.palavras[1]);
+  assert.ok(ENCHIMENTO.length >= 20 && VICIOS_DE_MAQUINA.length >= 6 && RUBRICA_ESCRITA.length === 8);
+  assert.equal(LIMITE_FRASE, 28);
+  assert.equal(PASSADAS.length, 3);
+  assert.ok(PEDIR_AO_LLM.length >= 5 && FORMULAS_HEADLINE.length >= 5);
+});
+
+test('writingBrief monta o pedido com provas, esqueleto e princípios; recusa gênero desconhecido', () => {
+  const b = writingBrief({ genero: 'heroi', leitor: 'dona de clínica', promessa: 'Repor estoque por consumo', conclusao: 'Reponha por consumo, não por calendário', provas: ['18 de 20 pedidos no prazo em abril'] });
+  assert.match(b, /^## Papel e objetivo/);
+  assert.match(b, /headline de herói/);
+  assert.match(b, /18 de 20 pedidos/);
+  assert.match(b, /Conclusão na frente/);
+  assert.match(b, /3 a 12 palavras/);
+  assert.throws(() => writingBrief({ genero: 'xyz', leitor: 'a', promessa: 'b' }));
+  const p = promptForWriter({ genero: 'email', leitor: 'diretoria', promessa: 'Aprovar o piloto', exemplos: ['Exemplo A'] });
+  assert.match(p, /^<material>/);
+  assert.match(p, /liste em cinco linhas/);
+  assert.match(p, /Autocrítica/);
+});
+
+test('auditCopy acha enchimento, antítese, número solto, preâmbulo e vícios de máquina', () => {
+  const ruim = 'Em um mundo cada vez mais digital, oferecemos soluções incríveis e robustas. Não é só uma ferramenta, é uma revolução. Vale lembrar que 40% dos clientes aprovam. Em resumo, garantimos resultados.';
+  const r = auditCopy(ruim, { genero: 'secao' });
+  const ids = new Set(r.problemas.map((p) => p.id));
+  for (const id of ['enchimento', 'antitese', 'numero-solto', 'conclusao-atrasada', 'vale-lembrar', 'fecho-resumo']) assert.ok(ids.has(id), id);
+  assert.ok(auditCopy('Garantimos resultados.').problemas.some((p) => p.id === 'promessa-sem-prova'));
+  assert.ok(!auditCopy('Garantimos 18 de 20 pedidos no prazo em abril.').problemas.some((p) => p.id === 'promessa-sem-prova'));
+  assert.ok(r.pontuacao < 50);
+  const bom = auditCopy('Reponha por consumo. Na clínica piloto, 18 de 20 pedidos chegaram no prazo em abril, contra 11 de 20 em março.', { genero: 'subtitulo' });
+  assert.ok(bom.pontuacao >= 85, JSON.stringify(bom.problemas));
+});
+
+test('auditCopy: frase acima de 28 palavras é alerta com divisão só sem condição; locução vira reescrita', () => {
+  const longa = 'A equipe confere o estoque todos os dias úteis pela manhã com a lista atualizada pelo sistema da loja e envia o resumo para a gerência regional antes do almoço de cada unidade da rede.';
+  const r = auditCopy(longa);
+  assert.equal(r.problemas.find((p) => p.id === 'frase-longa').nivel, 'alerta');
+  assert.ok(r.reescritas.some((x) => x.para.includes('. ')));
+  const cond = 'O despacho na sexta depende da confirmação do pagamento, da disponibilidade de todos os produtos e da conclusão da conferência até quinta, e o cliente recebe o rastreamento se o despacho ocorrer.';
+  assert.equal(auditCopy(cond).reescritas.filter((x) => x.motivo.includes('longa')).length, 0);
+  assert.ok(auditCopy('Devido ao fato de que houve atraso, avisamos.').reescritas.some((x) => x.para === 'Porque'));
+});
+
+test('auditCopy: botão passivo, vago ou com substantivo; aberturas repetidas; tamanho por gênero', () => {
+  assert.ok(auditCopy('Sua solicitação será enviada', { genero: 'botao' }).problemas.some((p) => p.id === 'voz-passiva'));
+  assert.ok(auditCopy('Saiba mais', { genero: 'botao' }).problemas.some((p) => p.id === 'rotulo-vago'));
+  assert.ok(auditCopy('Solicitação de orçamento', { genero: 'botao' }).problemas.some((p) => p.id === 'substantivo-no-lugar-do-verbo'));
+  assert.equal(auditCopy('Reservar aula', { genero: 'botao' }).pontuacao, 100);
+  const rep = auditCopy('Nosso time confere o estoque. Nosso time envia o aviso. Nosso time fecha o pedido.');
+  assert.ok(rep.problemas.some((p) => p.id === 'abertura-repetida'));
+  assert.ok(auditCopy('Reservar a aula experimental agora mesmo', { genero: 'botao' }).problemas.some((p) => p.id === 'tamanho'));
+  assert.throws(() => auditCopy(''));
+});
+
+test('headlineVariants devolve 5 a 8 variantes rotuladas por fórmula', () => {
+  const v = headlineVariants({ promessa: 'reservar a aula em 3 toques', prova: '18 de 20 famílias reservaram em abril', leitor: 'pais de crianças de 6 a 12 anos' });
+  assert.ok(v.length >= 5 && v.length <= 8);
+  const ids = FORMULAS_HEADLINE.map((f) => f.id);
+  assert.ok(v.every((x) => ids.includes(x.formula) && x.rotulo && x.texto && typeof x.pontuacao === 'number'));
+  for (const f of ['conclusao-na-frente', 'numero-amarrado', 'pergunta-com-tensao', 'promessa-e-prova', 'callback']) assert.ok(v.some((x) => x.formula === f), f);
+  assert.ok(v.find((x) => x.formula === 'callback').fecho);
+  assert.ok(headlineVariants({ promessa: 'comparar planos' }).length >= 5);
+});
+
+test('ctaLabel: verbo + objeto, variantes e regra de 2 a 4 palavras', () => {
+  const c = ctaLabel({ acao: 'Reservar', objeto: 'aula', beneficio: 'sem custo algum hoje' });
+  assert.equal(c.principal, 'Reservar aula');
+  assert.deepEqual(REGRA_BOTAO.palavras, [2, 4]);
+  assert.ok(c.variantes.some((x) => x.tipo === 'primeira-pessoa' && x.texto === 'Quero reservar aula'));
+  assert.ok(c.variantes.find((x) => x.tipo === 'objeto-e-beneficio' && !x.ok).nota);
+  assert.ok(ctaLabel({ acao: 'reservar' }).notas.length);
+  assert.ok(ctaLabel({ acao: 'conversão' }).notas.some((n) => n.includes('infinitivo')));
+});
+
+test('microcopySet: vazio, erro, carregando e sucesso com o que aconteceu + o que fazer, sem culpa', () => {
+  const m = microcopySet({ objeto: 'pedido', plural: 'pedidos', acao: 'crie o primeiro pedido' });
+  assert.deepEqual(Object.keys(m), ['vazio', 'erro', 'carregando', 'sucesso']);
+  assert.equal(m.vazio.titulo, 'Nenhum pedido ainda');
+  assert.match(m.erro.texto, /Tente de novo/);
+  assert.doesNotMatch(JSON.stringify(m), /você (errou|não)|erro seu|culpa/i);
+  assert.equal(microcopySet({ objeto: 'reserva', genero: 'f' }).sucesso.titulo, 'Reserva criada');
+  assert.ok(Object.values(m).every((x) => x.pontuacao >= 80));
+});
+
+test('revisionPasses: substância, estrutura e frase, nessa ordem, com achados', () => {
+  const p = revisionPasses('Em resumo, entregamos em 10 dias com frete grátis. Vale lembrar que 40% aprovam.\n\nNosso time confere. Nosso time envia.');
+  assert.deepEqual(p.map((x) => x.id), ['substancia', 'estrutura', 'frase']);
+  assert.ok(p.every((x) => x.checklist.length >= 5));
+  assert.ok(p[0].achados.inventario.length >= 2);
+  assert.equal(p[1].achados.mapa.length, 2);
+  assert.ok(p[2].achados.problemas.length >= 1);
+});

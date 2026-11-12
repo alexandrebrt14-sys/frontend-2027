@@ -8,8 +8,12 @@ import { Orquestrador } from './orquestrador.mjs';
 import { runPipeline, simulate } from './pipeline.mjs';
 import { loadEnv } from './env.mjs';
 import { loadStack, installPlan } from './stacks.mjs';
+import { tsconfigFor, tsErrorFix } from './algoritmos/codigo/typescript.mjs';
+import { auditCopy, headlineVariants } from './algoritmos/direcao/escrita.mjs';
 import { loadTaxonomy, plan, planToMarkdown } from './taxonomia.mjs';
 import { planWaves, wavesToMarkdown } from './waves.mjs';
+import { diagnoseSite, planEvolution, diagnosisToMarkdown, evolutionToMarkdown } from './evolucao.mjs';
+import { runEvolution } from './execucao.mjs';
 import { auditRenderedExuberance, combineAudits } from './algoritmos/qualidade/tela.mjs';
 import {
   vividPalette, vividPaletteToCss, ESQUEMAS, tonalScale, paletteToCss, categoricalSeries,
@@ -23,6 +27,14 @@ import {
 
 const AJUDA = `frontend-2027: exuberância e profundidade tecnológica em visual, layout e design.
 
+Entrada normal: um link
+  diagnosticar <url> [--paginas 5] [--json]  abre a página ou portal no Chromium, segue os links e
+                                         diagnostica dez áreas (cor, tipografia, layout, fluxos, dados,
+                                         movimento, profundidade, CSS moderno, desempenho, consistência)
+  evoluir <url> [--repo pasta] [--agente claude|codex] [--build cmd] [--publicar cmd] [--executar]
+                                         diagnóstico + plano fixo de 5 waves incrementais + rodada final;
+                                         com --executar roda o agente no repo, builda, publica e revisa
+
 Entrada para agentes:
   waves "<pedido>" [--wave n] [--janela 24000] [--repo pasta] [--json]
                                          lê intenção, escopo e stack do pedido e divide o trabalho em
@@ -31,7 +43,9 @@ Entrada para agentes:
   taxonomia                              os 9 domínios com pergunta, skill e categorias
   dominio <id>                           decisões, módulos, guias e receitas de um domínio
 
-direcao (briefing, arte, iteração): use as funções de src/algoritmos/direcao/
+direcao (briefing, arte, iteração, escrita):
+  auditar-texto <arquivo> [--genero heroi|botao|kpi|...]   texto de tela: frase longa, enchimento, vícios de máquina
+  headlines --promessa <texto> [--prova <texto>] [--leitor <texto>]
 
 fundamentos:
   vibrante --matiz <graus> [--esquema neon|triade|...] [--fundo escuro|claro] [--vars]
@@ -52,6 +66,8 @@ midia:
 
 codigo:
   stack [--camadas base,movimento,...]
+  tsconfig <vite-react|next|node|biblioteca|monorepo|script>
+  ts-erro <TSxxxx>
 
 qualidade (só sugere, nunca bloqueia):
   exuberancia <arquivo>
@@ -75,6 +91,8 @@ const { positionals, values } = parseArgs({
     largura: { type: 'string' }, pergunta: { type: 'string' }, pontos: { type: 'string' }, linhas: { type: 'string' }, nos: { type: 'string' },
     intencao: { type: 'string' }, id: { type: 'string' }, contexto: { type: 'string' },
     formato: { type: 'string' }, duracao: { type: 'string' }, camadas: { type: 'string' },
+    genero: { type: 'string' }, promessa: { type: 'string' }, prova: { type: 'string' }, leitor: { type: 'string' },
+    paginas: { type: 'string' }, agente: { type: 'string' }, build: { type: 'string' }, publicar: { type: 'string' }, executar: { type: 'boolean' }, revisao: { type: 'string' },
     wave: { type: 'string' }, janela: { type: 'string' }, repo: { type: 'string' }, larguras: { type: 'string' },
     brief: { type: 'string' }, simular: { type: 'boolean' }, teto: { type: 'string' }, saida: { type: 'string' },
   },
@@ -101,6 +119,10 @@ async function main() {
       if (values.json) return imprimir(so ? r.waves.find((w) => w.wave === so) : r);
       return imprimir(wavesToMarkdown(r, { so }));
     }
+    case 'auditar-texto':
+      return imprimir(auditCopy(readFileSync(args[0], 'utf8'), { genero: values.genero }));
+    case 'headlines':
+      return imprimir(headlineVariants({ promessa: values.promessa, prova: values.prova, leitor: values.leitor }));
     case 'taxonomia': {
       const t = loadTaxonomy();
       return imprimir(t.ordem.map((id) => `${id.padEnd(12)} ${t.dominios[id].skill.padEnd(22)} ${t.dominios[id].categorias.join(', ') || '-'}\n             ${t.dominios[id].pergunta}`).join('\n'));
@@ -171,6 +193,10 @@ async function main() {
     // codigo
     case 'stack':
       return imprimir(installPlan(loadStack(), values.camadas ? values.camadas.split(',') : []));
+    case 'tsconfig':
+      return imprimir(tsconfigFor(args[0] ?? 'vite-react'));
+    case 'ts-erro':
+      return imprimir(tsErrorFix(args[0] ?? ''));
 
     // qualidade
     case 'exuberancia':
@@ -180,6 +206,22 @@ async function main() {
     case 'auditar-svg':
       return imprimir(auditSvg(readFileSync(args[0], 'utf8')));
 
+    case 'diagnosticar': {
+      const { captureSite } = await import('./adaptadores/site.mjs');
+      const d = diagnoseSite(await captureSite(args[0], { maxPaginas: Number(values.paginas ?? 5) }));
+      return imprimir(values.json ? d : diagnosisToMarkdown(d));
+    }
+    case 'evoluir': {
+      const { captureSite } = await import('./adaptadores/site.mjs');
+      const capturar = (alvo, pasta) => captureSite(alvo, { maxPaginas: Number(values.paginas ?? 5), pasta });
+      if (!values.executar) {
+        const d = diagnoseSite(await capturar(args[0], join('saida', 'evolucao', new URL(args[0]).hostname, 'inicial')));
+        const p = planEvolution(d, { repo: values.repo ?? null });
+        return imprimir(values.json ? { diagnostico: d, plano: p } : diagnosisToMarkdown(d) + '\n' + evolutionToMarkdown(p));
+      }
+      const r = await runEvolution({ url: args[0], urlRevisao: values.revisao ?? args[0], repo: values.repo ?? null, agente: values.agente ?? 'claude', build: values.build ?? null, publicar: values.publicar ?? null, executar: true, capturar, log: (m) => console.error(`> ${m}`) });
+      return imprimir({ inicial: r.inicial, final: r.final, gapsRestantes: r.gapsRestantes, pasta: r.pasta });
+    }
     case 'tela': {
       const { captureAndMeasure } = await import('./adaptadores/navegador.mjs');
       const larguras = (values.larguras ?? '390,1440').split(',').map(Number);

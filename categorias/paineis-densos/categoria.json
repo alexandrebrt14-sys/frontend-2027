@@ -18,7 +18,8 @@
   "extensao": "html",
   "portoes": [
     "css",
-    "exuberancia"
+    "exuberancia",
+    "texto"
   ],
   "kits": [
     "design graficos paleta",

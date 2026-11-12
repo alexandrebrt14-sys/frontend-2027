@@ -50,6 +50,14 @@ A medição fica no domínio `qualidade`: `auditExuberance`.
 
 As oito seções vêm nesta ordem: Visão geral, Cores, Tipografia, Layout, Elevação e profundidade, Formas, Componentes, Faça e não faça. O agente lê o DESIGN.md antes de desenhar, e `designTokensToTheme` (domínio `fundamentos`) o converte em `@theme`.
 
+## Conversão
+
+Toda peça de conversão escolhe o nível de consciência do leitor (cinco, de Schwartz) antes do texto e o gatilho por tela com dado real; a receita `receitas/layout/landing-page-exuberante.md` traz o prompt completo.
+
+## Boa escrita
+
+O briefing nomeia a promessa, a conclusão que abre o texto e a lista de provas; peça o texto ao redator com `writingBrief` ou `promptForWriter`, nunca com "bonito e moderno". Adjetivo vazio (incrível, poderoso, robusto) é o equivalente textual do visual genérico: troque pelo fato. Guia 41.
+
 ## Profundidade
 
 `orientacoes/direcao/README.md` (o principal é o 01). Receitas: `receitas/direcao/`, com os casos de Stripe e Apple e os prompts de frontend e de contêiner.

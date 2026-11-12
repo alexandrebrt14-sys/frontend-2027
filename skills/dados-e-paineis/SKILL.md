@@ -56,6 +56,10 @@ Domínio `dados`. Módulos: `src/algoritmos/dados/graficos.mjs`, `tabelas.mjs` e
 - `graficos`: um gráfico isolado.
 - `paineis-densos`: a tela inteira.
 
+## Boa escrita
+
+O título do gráfico é a conclusão ("pedidos no prazo subiram de 11 para 18"). Todo número vem amarrado: contagem ao lado da porcentagem, período e termo de comparação, fonte em nota curta. KPI tem rótulo concreto, número e comparação colados.
+
 ## Profundidade
 
 `orientacoes/dados/README.md`. O principal é o 09, com o guia do painel grande em nove passos. Receitas: `receitas/dados/`, com o laboratório de painel denso, as tabelas e os gráficos do leadlovers.

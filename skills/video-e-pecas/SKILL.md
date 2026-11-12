@@ -51,6 +51,10 @@ Vídeo programático: o Remotion usa `remotionScale`, `durationInFrames` e `stag
 - `apresentacoes`: deck.
 - `ilustracao-imagem`: imagem isolada.
 
+## Boa escrita
+
+Legenda e roteiro abrem com o resultado nos 3 primeiros segundos (3 a 12 palavras por quadro), com um número em destaque. Post e e-mail: conclusão na frente, prova com base, fecho com ação e volta ao gancho.
+
 ## Profundidade
 
 `orientacoes/midia/README.md`. Os principais são o 20 e o 21 (vídeo) e o 27 (carrossel e cards). Receitas: `receitas/midia/`, com os códigos de vídeo, de peças e de imagens.

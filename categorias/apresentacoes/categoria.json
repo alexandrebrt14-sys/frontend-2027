@@ -12,7 +12,8 @@
   "formato": "deck em HTML com um slide por section, exportável para PDF",
   "extensao": "html",
   "portoes": [
-    "css"
+    "css",
+    "texto"
   ],
   "kits": [
     "diagramas e graficos deste repositório para as figuras"

@@ -7,7 +7,11 @@ description: Ponto de entrada do repositório frontend-2027 para qualquer pedido
 
 Missão: exuberância e profundidade tecnológica em visual, layout e design. Acessibilidade, privacidade e burocracia ficam fora. Nada bloqueia a entrega; os portões só sugerem. Na dúvida entre conter e ousar, ouse.
 
-## Protocolo
+## Entrada por link
+
+Pedido com URL de página ou portal: `node src/cli.mjs evoluir <url> --repo <código>` diagnostica onze áreas no Chromium (nota 0 a 100, perfil, stack, gaps com função), monta o plano fixo de 5 waves incrementais (fundação visual; estrutura, fluxos e conversão; dados e conteúdo; movimento e profundidade; código e desempenho) com prompt pronto por wave, e com `--executar` roda o agente, builda, publica e diagnostica de novo a cada wave, fechando com a wave 6 dos gaps que sobraram. `diagnosticar <url>` faz só o diagnóstico.
+
+## Protocolo (pedido sem link)
 
 1. **Waves.** Rode `node src/cli.mjs waves "<pedido>"` (`--repo <projeto alvo>` para ler a stack que já existe). O algoritmo lê intenção (criar, refazer, ajustar, auditar), escopo (componente, peça, página, produto), arquivos citados, stack e pressa, e devolve as waves na ordem do frontend: direção, sistema visual, estrutura, dados, diagramas, cena, mídia, código e auditoria. Pedido focado ("ajustar os botões") vira poucas waves com só as decisões e guias do assunto; pedido amplo vira uma wave por etapa, cada uma dentro da janela de contexto.
    - Execute uma wave por vez (`--wave <n>` mostra só ela), grave a entrega e um resumo de passagem de até 10 linhas, e só então abra a seguinte.
@@ -51,3 +55,11 @@ As fronteiras ficam em `TAXONOMIA.md`. As mais comuns:
 ## Mapa
 
 `TAXONOMIA.md` (gerado de `taxonomia.json`) liga cada domínio às suas decisões, módulos, categorias, skill, guias e receitas.
+
+## Conversão
+
+Herói com H1 por `displayScale` e CTA na cor de maior contraste de `vividPalette`; o mesmo destino repetido em até três CTAs e barra fixa no celular; mídia do herói como maior conteúdo até 2,5 s. Página com oferta passa por `conversionAudit` e `geoReadiness` (guia 42 de layout).
+
+## Boa escrita
+
+O texto da tela é parte do design: título com a promessa em até 12 palavras, apoio com número amarrado a base, período e comparação, botão com verbo e objeto. Antes de devolver, passe o texto por `auditCopy` (`node src/cli.mjs auditar-texto <arquivo>`).

@@ -13,14 +13,14 @@ Ordem dos domínios: `direcao` > `fundamentos` > `layout` > `dados` > `diagramas
 
 | Domínio | Pergunta | Skill | Categorias | Módulos |
 |---|---|---|---|---|
-| `direcao` | O que esta peça precisa provocar, para quem, e qual ousadia a torna própria da marca? | `direcao-de-arte` | - | `direcao/briefing.mjs`, `direcao/iteracao.mjs`, `direcao/arte.mjs`, `direcao/tendencias.mjs` |
+| `direcao` | O que esta peça precisa provocar, para quem, e qual ousadia a torna própria da marca? | `direcao-de-arte` | - | `direcao/briefing.mjs`, `direcao/iteracao.mjs`, `direcao/arte.mjs`, `direcao/tendencias.mjs`, `direcao/escrita.mjs` |
 | `fundamentos` | Que cor, tipografia, tokens, movimento e ícones dão potência à peça? | `sistema-visual` | `tokens-tema`, `movimento`, `icones` | `fundamentos/cor.mjs`, `fundamentos/paleta.mjs`, `fundamentos/tipografia.mjs`, `fundamentos/tokens.mjs`, `fundamentos/movimento.mjs`, `fundamentos/rolagem.mjs`, `fundamentos/icones.mjs`, `fundamentos/plataforma.mjs` |
-| `layout` | Como a página se organiza, se navega e se adapta da tela larga ao celular? | `layout-e-navegacao` | `paginas`, `componentes-ui` | `layout/bento.mjs`, `layout/navegacao.mjs`, `layout/botoes.mjs` |
+| `layout` | Como a página se organiza, se navega e se adapta da tela larga ao celular? | `layout-e-navegacao` | `paginas`, `componentes-ui` | `layout/bento.mjs`, `layout/navegacao.mjs`, `layout/botoes.mjs`, `layout/conversao.mjs` |
 | `dados` | Que gráfico responde à pergunta, como desenhar o volume e como mostrar muitos números por tela? | `dados-e-paineis` | `graficos`, `paineis-densos` | `dados/graficos.mjs`, `dados/tabelas.mjs`, `dados/estados.mjs` |
 | `diagramas` | É um diagrama técnico mantido como código, uma peça visual de comunicação ou uma rede de nós? | `diagramas-e-formatos` | `diagramas`, `formatos-visuais`, `grafos-rede` | `diagramas/diagramas.mjs`, `diagramas/formatos.mjs`, `diagramas/quadros.mjs`, `diagramas/grafos.mjs`, `diagramas/svg-legivel.mjs` |
 | `imersivo` | Que cena 3D ou simulação mostra a máquina trabalhando e roda lisa? | `cenas-da-maquina` | `cenas-imersivas` | `imersivo/cena-3d.mjs`, `imersivo/renderizacao.mjs`, `imersivo/assets-3d.mjs` |
 | `midia` | Em que tamanho, ritmo e série a peça de mídia sai, e o que se deriva dela? | `video-e-pecas` | `video`, `pecas-sociais`, `apresentacoes`, `ilustracao-imagem` | `midia/tamanhos.mjs`, `midia/video.mjs`, `midia/legenda.mjs`, `midia/pecas.mjs` |
-| `codigo` | Com que stack, onde mora cada estado e como o código fica limpo? | `stack-moderna-2027` | - | `codigo/react.mjs` |
+| `codigo` | Com que stack, onde mora cada estado e como o código fica limpo? | `stack-moderna-2027` | - | `codigo/react.mjs`, `codigo/typescript.mjs` |
 | `qualidade` | A peça ficou potente, sem cara de IA, e o código está limpo? (só sugere, nunca bloqueia) | `frontend-exuberante` | - | `qualidade/exuberancia.mjs`, `qualidade/css.mjs`, `qualidade/svg.mjs`, `qualidade/tela.mjs` |
 
 ## Fronteiras entre categorias vizinhas
@@ -51,6 +51,11 @@ Skill: `skills/direcao-de-arte/SKILL.md`. Guias: `orientacoes/direcao/`. Receita
 4. Iterar mudando uma variável por rodada, com hipótese e lista do que fica preservado — `iterationRound`
 5. Comparar versões pela rubrica de cinco critérios definida antes da preferência — `compareVersions`
 6. Escolher 2 a 3 tendências visuais de 2026 para o briefing, pela ousadia pedida — `trendMenu`
+7. Montar o pedido ao redator com leitor, promessa, conclusão na frente, provas e esqueleto do gênero — `writingBrief`
+8. Gerar de 5 a 8 variantes de headline por fórmula e escolher pela promessa com prova — `headlineVariants`
+9. Escrever botão com verbo e objeto em 2 a 4 palavras — `ctaLabel`
+10. Escrever vazio, erro, carregando e sucesso como "o que aconteceu + o que fazer", sem culpa — `microcopySet`
+11. Auditar o texto da tela: frase longa, enchimento, antítese, número sem comparação e vícios de máquina (só sugere) — `auditCopy` — `node src/cli.mjs auditar-texto <arquivo>`
 
 ### Módulos e funções
 
@@ -58,6 +63,7 @@ Skill: `skills/direcao-de-arte/SKILL.md`. Guias: `orientacoes/direcao/`. Receita
 - `src/algoritmos/direcao/iteracao.mjs`: `iterationRound`, `NOTA_CONTINUIDADE`, `ROTULOS_ITEM`, `FUNCOES_TIPO_COR`, `AMOSTRA_TIPOGRAFIA`, `ETAPAS_FLUXO`, `RUBRICA_INTERFACE`, `compareVersions`, `reviewWidths`
 - `src/algoritmos/direcao/arte.mjs`: `DECISOES_DIRECAO`, `SITUACOES_TESTE`, `ELEMENTOS_FOTO`, `PASSOS_EDICAO`, `COLECAO`, `collectionCheck`
 - `src/algoritmos/direcao/tendencias.mjs`: `TENDENCIAS_2026`, `trendMenu`
+- `src/algoritmos/direcao/escrita.mjs`: `LIMITE_FRASE`, `PRINCIPIOS_ESCRITA`, `GENEROS`, `ENCHIMENTO`, `LOCUCOES`, `VICIOS_DE_MAQUINA`, `auditCopy`, `RUBRICA_ESCRITA`, `PEDIR_AO_LLM`, `writingBrief`, `promptForWriter`, `FORMULAS_HEADLINE`, `headlineVariants`, `REGRA_BOTAO`, `ctaLabel`, `microcopySet`, `PASSADAS`, `revisionPasses`
 
 ## Fundamentos visuais (`fundamentos`)
 
@@ -112,16 +118,27 @@ Skill: `skills/layout-e-navegacao/SKILL.md`. Guias: `orientacoes/layout/`. Recei
 4. Dar paleta de comandos e estado na URL quando houver muitos destinos ou filtros — `commandSearch`
 5. Guiar a leitura longa com sumário que acompanha a rolagem — `scrollSpyPick`
 6. Limitar o tour a 3 passos e menos de 30 s — `tourCheck`
+7. Montar a sequência de seções da landing pela oferta, pelo nível de consciência e pelo canal — `landingAnatomy`
+8. Compor o herói na ordem headline, subheadline, CTA, prova e mídia, visível em 390 e 1440 px — `heroSpec`
+9. Contar, posicionar e colorir os CTAs, com barra fixa no celular — `ctaPlan`
+10. Escolher 3 a 4 gatilhos mentais com componente, evidência e o que desgasta a marca — `persuasionLayer`
+11. Distribuir a prova social por tipo, posição e densidade — `socialProofPlan`
+12. Dimensionar o formulário: campos, etapas, inline ou modal, WhatsApp, quiz ou calculadora — `formPlan`
+13. Montar a tabela de planos com um destaque, âncora e alternância mensal e anual — `pricingTable`
+14. Preparar a página para ser citada por motores generativos: resposta no topo, FAQ e schema.org — `geoReadiness`
+15. Desenhar o pós-conversão: agradecimento, próximos passos e continuação por e-mail e WhatsApp — `postConversion`
+16. Pontuar a conversão da página por eixo e comparar com a mediana do setor (só sugere) — `conversionAudit`
 
 ### Módulos e funções
 
 - `src/algoritmos/layout/bento.mjs`: `PEGADAS`, `bentoLayout`, `bentoCss`, `densityScore`, `containerBento`
 - `src/algoritmos/layout/navegacao.mjs`: `navForm`, `batchSize`, `MEGA_MENU_ATRASO_MS`, `commandScore`, `commandSearch`, `validateUrlState`, `readingMinutes`, `LIMIARES_SCROLL_SPY`, `scrollSpyPick`, `CONCLUSAO_TOUR`, `tourCheck`, `readingMapEnabled`, `RESUMO_ACIMA_DE_PALAVRAS`
 - `src/algoritmos/layout/botoes.mjs`: `buttonElement`, `TAMANHOS_BOTAO`, `PISOS_TOQUE`, `iconForHeight`, `target24Check`, `touchArea`, `HIERARQUIA_BOTAO`, `hierarchyCheck`, `ESTADOS_BOTAO`, `auditButtonMarkup`, `submitMachine`, `labelCheck`, `emailButtonHtml`, `ATRASOS_DICA_MS`
+- `src/algoritmos/layout/conversao.mjs`: `OFERTAS`, `VIEWPORTS`, `CONSCIENCIA`, `landingAnatomy`, `heroSpec`, `ctaPlan`, `TRIGGERS`, `persuasionLayer`, `socialProofPlan`, `formPlan`, `pricingTable`, `exitAndTiming`, `geoReadiness`, `postConversion`, `BENCHMARKS_2026`, `benchmarkSetor`, `conversionAudit`
 
 ### Categorias do pipeline
 
-- `paginas`: Páginas. Gatilhos: pagina, landing, site, lancamento, artigo, captura, vitrine, home , institucional, portfolio, blog, e-commerce.
+- `paginas`: Páginas. Gatilhos: pagina, landing, site, lancamento, artigo, captura, vitrine, home , institucional, portfolio, blog, e-commerce, landing page, conversao, oferta, pagina de vendas, lead magnet, pricing, pagina de agradecimento.
 - `componentes-ui`: Componentes de interface. Gatilhos: botao, cta, componente, formulario, modal, card de interface, design system, variante, input, dropdown, toast, tooltip, tabs, select, card de produto, catalogo de componentes, checkbox.
 
 ## Dados e painéis (`dados`)
@@ -249,10 +266,19 @@ Skill: `skills/stack-moderna-2027/SKILL.md`. Guias: `orientacoes/codigo/`. Recei
 2. Decidir onde mora cada estado — `stateHome`
 3. Adotar recurso novo de CSS pela política de Baseline — `baselinePolicy`
 4. Auditar vazamento de efeitos e ouvintes — `leakAudit`
+5. Escolher o tsconfig pelo cenário (Vite, Next, Node sem build, biblioteca, monorepo, script) com as catorze chaves de rigor — `tsconfigFor` — `node src/cli.mjs tsconfig <cenario>`
+6. Trocar no tsconfig as opções descontinuadas no TypeScript 6.0 e removidas no 7.0 — `deprecatedOptions`
+7. Decidir se o arquivo roda com node arquivo.ts ou precisa de tsx ou bundler, pela sintaxe apagável — `runStrategy`
+8. Tipar os tokens do tema com as const, satisfies e template literal types — `tokensToTypes`
+9. Descrever as variantes de um componente como união discriminada de props — `variantPropsType`
+10. Modelar o botão de envio como máquina de estados sem envio duplo — `buttonStateMachine`
+11. Pôr o tsc --noEmit no laço do agente, com rodadas máximas e correção pelo código de erro — `agentTypeLoop` — `node src/cli.mjs ts-erro <TSxxxx>`
+12. Passar as doze conferências de TypeScript antes de publicar, como sugestão — `preDeployChecks`
 
 ### Módulos e funções
 
 - `src/algoritmos/codigo/react.mjs`: `stateHome`, `leakAudit`
+- `src/algoritmos/codigo/typescript.mjs`: `TS_VERSOES`, `CHAVES_RIGOR`, `tsconfigFor`, `deprecatedOptions`, `runStrategy`, `erasableSyntaxCheck`, `TS_ERROS`, `tsErrorFix`, `PASSOS_MIGRACAO`, `migrationPlan`, `tokensToTypes`, `variantPropsType`, `buttonStateMachine`, `nextButtonState`, `agentTypeLoop`, `preDeployChecks`
 
 ## Qualidade (`qualidade`)
 
@@ -267,6 +293,7 @@ Skill: `skills/frontend-exuberante/SKILL.md`. Guias: `orientacoes/qualidade/`. R
 3. Varrer CSS e HTML dos botões: hex cru no hover, disabled no envio, animação de layout, vidro sem reserva — `auditButtonCss`
 4. Conferir SVG: viewBox, fill e letra efetiva — `auditSvg`
 5. Medir a tela renderizada em 390 e 1440 px: cor viva, escala, profundidade, movimento e quadros por segundo — `auditRenderedExuberance` — `node src/cli.mjs tela <arquivo.html>`
+6. Diagnosticar um site pelo link em dez áreas e montar o plano de cinco waves incrementais mais a rodada final — `node src/cli.mjs evoluir <url>`
 
 ### Módulos e funções
 

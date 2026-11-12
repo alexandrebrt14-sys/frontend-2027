@@ -16,7 +16,7 @@ export async function loadPlaywright(env = process.env) {
 
 // Runs inside the page: collects computed colors with painted area, font sizes, depth and motion
 // signals, canvas and WebGL, visible numbers, horizontal overflow and frame rate over 1 s.
-const MEDIR = async () => {
+export const MEDIR = async () => {
   const vistos = new Map();
   const fontes = new Set();
   let sombras = 0;

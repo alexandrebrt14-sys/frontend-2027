@@ -13,10 +13,20 @@ Com isso, o agente constrói telas e peças potentes: cor no limite do gamut, ti
 
 > Acessibilidade e privacidade não são função deste repositório. Ele nunca é burocrático e nunca enche o caminho de travas: os portões só sugerem como deixar a peça mais forte. Leia [`MISSAO.md`](MISSAO.md).
 
+## Entrada normal: um link
+
+```bash
+node src/cli.mjs diagnosticar https://seusite.com          # onze áreas, nota, perfil, stack e gaps
+node src/cli.mjs evoluir https://seusite.com --repo ../site # + plano de 5 waves com prompt por wave
+node src/cli.mjs evoluir https://seusite.com --repo ../site --agente codex --build "npm run build" --publicar "npm run deploy" --executar
+```
+
+O ciclo de cada wave: o agente implementa, o build roda, o site publica, o diagnóstico mede de novo e a comparação fica gravada. A wave 6 cobre o que sobrou.
+
 ## Começar em três comandos
 
 ```bash
-npm test                                                     # 100 testes, sem rede
+npm test                                                     # 132 testes, sem rede
 node src/cli.mjs waves "Landing do curso com herói 3D"       # o trabalho em waves por etapa, cada uma na janela
 npm run skills                                               # instala as 9 skills em ~/.claude/skills
 ```
@@ -52,13 +62,13 @@ O plano sempre segue a mesma forma:
 | `AGENTS.md` | Protocolo para qualquer agente e regras do repositório; `CLAUDE.md` importa este arquivo |
 | `MISSAO.md` | O que é e o que não é função do repositório |
 | `taxonomia.json` e `TAXONOMIA.md` | O mapa: domínios, decisões com função, módulos, categorias, skills, guias, receitas e fronteiras entre categorias |
-| `src/algoritmos/<dominio>/` | 35 módulos e 283 funções puras, sem dependência, exportadas por `src/algoritmos/index.mjs` |
+| `src/algoritmos/<dominio>/` | 38 módulos e 334 funções puras, sem dependência, exportadas por `src/algoritmos/index.mjs` |
 | `src/waves.mjs` | O planejador de waves: lê intenção, escopo, arquivos, stack e pressa, e fatia o trabalho por etapa dentro da janela de contexto |
 | `src/taxonomia.mjs` | O roteador: pedido vira domínios, categoria, skills, decisões, guias e comandos (120 pedidos de avaliação em `avaliacoes/`, acerto de 0,99) |
 | `skills/` | 9 skills: o orquestrador `frontend-exuberante` e uma por domínio |
 | `categorias/` | 15 categorias do pipeline, cada uma com domínio, gatilhos, método, critérios e três prompts |
-| `orientacoes/<dominio>/` | 39 guias de cinco cursos, sete guias de design e da pesquisa de plataforma e tendências de 2026, com índice gerado em cada pasta |
-| `receitas/<dominio>/` | 56 arquivos de código e prompts prontos, com índice gerado em cada pasta |
+| `orientacoes/<dominio>/` | 42 guias de seis cursos, oito guias de design e da pesquisa de plataforma e tendências de 2026, com índice gerado em cada pasta |
+| `receitas/<dominio>/` | 58 arquivos de código e prompts prontos, com índice gerado em cada pasta |
 | `stacks/exuberante.json` | Stack completa em 11 camadas, com versões |
 | `bibliotecas/` | Catálogo de 159 bibliotecas com nível de uso, e o guia das dez principais |
 | `tests/` | Testes por domínio em `tests/algoritmos/`, mais taxonomia, categorias, roteador e missão |
@@ -67,6 +77,7 @@ O plano sempre segue a mesma forma:
 
 | Comando | Para quê |
 |---|---|
+| `diagnosticar <url>` e `evoluir <url> [--executar]` | Entrada por link: diagnóstico em onze áreas, plano de 5 waves, execução com publicação e revisão |
 | `waves "<pedido>" [--wave n] [--repo pasta]` | Lê intenção, escopo e stack e divide o trabalho em waves que cabem na janela |
 | `plano "<pedido>" [--json]` | Plano completo de uma vez |
 | `taxonomia` e `dominio <id>` | Os 9 domínios; as decisões, módulos, guias e receitas de um domínio |
@@ -77,12 +88,13 @@ O plano sempre segue a mesma forma:
 | `video --formato --duracao` | Área segura, legenda, storyboard, exportação e revisão |
 | `stack --camadas` | Comandos npm da stack |
 | `exuberancia`, `auditar-css`, `auditar-svg` | Qualidade do código, que só sugere |
+| `tsconfig <cenario>` e `ts-erro <TSxxxx>` | TypeScript 6 e 7: tsconfig por cenário e correção por código de erro |
 | `tela <arquivo.html\|url>` | Qualidade da tela renderizada em 390 e 1440 px (Playwright opcional) |
 | `categorias` e `gerar <categoria> --brief` | Pipeline pelo geo-orchestrator, com revisão em outro provedor e rodada de reforço |
 
 ## Fontes
 
-O conhecimento foi destilado com a lente exuberante de cinco cursos e de sete guias de design.
+O conhecimento foi destilado com a lente exuberante de seis cursos, oito guias de design e duas pesquisas do geo-orchestrator (plataforma e tendências de 2026; landing pages, persuasão, CTAs e marketing digital).
 
 Cursos:
 - [Frontends com Vibecoding](https://alexandrecaramaschi.com/educacao/frontends-com-vibecoding)
@@ -90,6 +102,7 @@ Cursos:
 - [Vídeo com IA](https://alexandrecaramaschi.com/educacao/video-com-ia-claude-code-codex-elevenlabs)
 - [Astra Profundo](https://alexandrecaramaschi.com/educacao/astra-profundo)
 - [NotebookLM: criar conteúdo](https://alexandrecaramaschi.com/educacao/notebooklm-criar-conteudo)
+- [Escrever Bem com IA](https://alexandrecaramaschi.com/educacao/escrever-bem-com-ia), que atravessa as nove skills como "Boa escrita"
 
 Guias de design do [leadlovers2026](https://brasilgeo.ai/leadlovers2026/design/):
 - navegação;
@@ -98,7 +111,8 @@ Guias de design do [leadlovers2026](https://brasilgeo.ai/leadlovers2026/design/)
 - Tailwind;
 - React;
 - ícones;
-- botões.
+- botões;
+- TypeScript.
 
 Três guias de 2026 (plataforma web, tendências visuais, WebGPU e assets 3D) vêm da pesquisa feita pelo geo-orchestrator em 12/11/2026, com os links oficiais no fim de cada um.
 

@@ -1,0 +1,144 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  CHAVES_RIGOR, PASSOS_MIGRACAO, TS_ERROS, TS_VERSOES, agentTypeLoop, buttonStateMachine, deprecatedOptions, erasableSyntaxCheck,
+  migrationPlan, nextButtonState, preDeployChecks, runStrategy, tokensToTypes, tsErrorFix, tsconfigFor, variantPropsType,
+} from '../../src/algoritmos/codigo/typescript.mjs';
+import { vividPalette } from '../../src/algoritmos/fundamentos/paleta.mjs';
+
+test('TypeScript: versões do guia', () => {
+  assert.equal(TS_VERSOES.find((v) => v.versao === '6.0.3').data, '16/04/2026');
+  assert.equal(TS_VERSOES.find((v) => v.versao === '7.0').data, '08/07/2026');
+  assert.equal(TS_VERSOES.find((v) => v.versao === '7.1 beta').data, '20/10/2026');
+});
+
+test('tsconfigFor: seis cenários sem opção removida e com catorze chaves', () => {
+  for (const c of ['vite-react', 'next', 'node', 'biblioteca', 'monorepo', 'script']) {
+    const r = tsconfigFor(c);
+    assert.ok(deprecatedOptions(r.tsconfig).achados.length === 0, c);
+    assert.equal(r.rigor.length, 14);
+    assert.equal(r.compilerOptions.strict, true);
+  }
+  const node = tsconfigFor('node');
+  assert.equal(node.compilerOptions.erasableSyntaxOnly, true);
+  assert.equal(node.compilerOptions.moduleResolution, 'nodenext');
+  assert.equal(tsconfigFor('vite-react').compilerOptions.moduleResolution, 'bundler');
+  assert.equal(tsconfigFor('monorepo').tsconfig.references.length, 2);
+  assert.equal(CHAVES_RIGOR.length, 14);
+  const js = tsconfigFor('next', { temJs: true, rigor: ['noImplicitOverride'] });
+  assert.equal(js.compilerOptions.allowJs, true);
+  assert.equal(js.compilerOptions.checkJs, false);
+  assert.equal(js.compilerOptions.noImplicitOverride, true);
+  assert.throws(() => tsconfigFor('cobol'));
+});
+
+test('deprecatedOptions: aponta o que o 7.0 removeu', () => {
+  const r = deprecatedOptions({ compilerOptions: { target: 'es5', module: 'amd', moduleResolution: 'node', baseUrl: '.', outFile: 'dist/a.js', downlevelIteration: true } });
+  assert.deepEqual(r.achados.map((a) => a.opcao).sort(), ['baseUrl', 'downlevelIteration', 'module', 'moduleResolution', 'outFile', 'target']);
+  assert.ok(r.achados.every((a) => a.troca && a.removida === '7.0'));
+  assert.equal(deprecatedOptions('{"compilerOptions":{"module":"esnext","moduleResolution":"bundler"}}').ok, true);
+});
+
+test('runStrategy e erasableSyntaxCheck: node arquivo.ts só com sintaxe apagável', () => {
+  assert.equal(runStrategy({ alvo: 'node' }).comando, 'node app.ts');
+  const r = runStrategy({ alvo: 'node', usaEnum: true });
+  assert.equal(r.executor, 'tsx');
+  assert.ok(r.trocas[0].includes('as const'));
+  assert.equal(runStrategy({ alvo: 'node', versaoNode: 20 }).executor, 'tsx');
+  assert.equal(runStrategy({ alvo: 'deno' }).checagem, 'deno check app.ts');
+  const fonte = [
+    'enum Etapa { Novo, Qualificado }',
+    'class A { constructor(public orcamento: number) {} }',
+    'namespace N { export const x = 1; }',
+    'namespace T { export type Y = string; }',
+    'import fs = require("fs");',
+    '@Injetavel()',
+    'class B {}',
+    '// enum Comentado {}',
+    'import { a } from "./lead";',
+  ].join('\n');
+  const c = erasableSyntaxCheck(fonte);
+  assert.deepEqual(c.achados.map((a) => a.tipo), ['enum', 'parameter-property', 'namespace', 'import-equals', 'decorator']);
+  assert.equal(c.achados[0].linha, 1);
+  assert.equal(c.atencao.length, 1);
+  const limpo = erasableSyntaxCheck('const E = { A: "a" } as const;\nclass C { x: number; constructor(x: number) { this.x = x; } }\nimport { q } from "./q.ts";');
+  assert.equal(limpo.ok, true);
+  assert.equal(limpo.atencao.length, 0);
+});
+
+test('tsErrorFix: códigos do guia', () => {
+  for (const c of ['TS2322', 'TS2345', 'TS2339', 'TS18048', 'TS7006', 'TS2532', 'TS2741']) assert.ok(TS_ERROS[c].correcao, c);
+  assert.equal(tsErrorFix('2322').codigo, 'TS2322');
+  assert.equal(tsErrorFix('a.ts(3,7): error TS18048: x is possibly undefined').codigo, 'TS18048');
+  assert.equal(tsErrorFix('TS9999').conhecido, false);
+});
+
+test('migrationPlan: sete passos, devolve os que faltam', () => {
+  assert.equal(PASSOS_MIGRACAO.length, 7);
+  const r = migrationPlan({ tsconfigAceitaJs: true, tscNoCi: true });
+  assert.deepEqual(r.concluidos, [1, 2]);
+  assert.equal(r.proximo.passo, 3);
+  assert.equal(r.faltam.length, 5);
+  assert.equal(migrationPlan({ concluidos: [1, 2, 3, 4, 5, 6, 7] }).completo, true);
+});
+
+test('tokensToTypes: as const, satisfies e template literal types', () => {
+  const dts = tokensToTypes({ colors: { brandPrimary: 'oklch(0.7 0.2 285)', surface: '#101018' }, rounded: { card: '16px' } });
+  assert.ok(dts.includes('as const satisfies TokenTree'));
+  assert.ok(dts.includes('export type ColorName = "brand-primary" | "surface";'));
+  assert.ok(dts.includes('export type ColorVar = `--color-${ColorName}`;'));
+  assert.ok(dts.includes('RadiusVar'));
+  const doTema = tokensToTypes({ colors: { x: '#fff' }, typography: { display: { fontSize: '4rem', fontWeight: 800 } } });
+  assert.ok(doTema.includes('TextVar'));
+  const viva = tokensToTypes(vividPalette({ matiz: 285 }));
+  assert.ok(viva.includes('"primaria-500"'));
+  assert.ok(viva.includes('"neutro-950"'));
+  assert.equal(tokensToTypes({}).startsWith('//'), true);
+});
+
+test('variantPropsType: união discriminada de props', () => {
+  const t = variantPropsType();
+  assert.ok(t.includes('export type BotaoVariante = "primario"'));
+  assert.ok(t.includes('{ status: "enviado"; protocolo: string }'));
+  assert.ok(t.includes('{ as: "a"; href: string }'));
+  const card = variantPropsType({ nome: 'Card', variantes: { tom: ['neutro', 'vivo'] }, estados: {}, polimorfico: false });
+  assert.ok(card.includes('export type CardProps'));
+  assert.throws(() => variantPropsType({ nome: 'Bad Name' }));
+});
+
+test('buttonStateMachine: quatro estados e evento fora de hora ignorado', () => {
+  assert.deepEqual(Object.keys(buttonStateMachine().transicoes), ['ocioso', 'enviando', 'enviado', 'erro']);
+  assert.equal(nextButtonState('ocioso', 'ENVIAR').estado, 'enviando');
+  const duplo = nextButtonState('enviando', 'ENVIAR');
+  assert.equal(duplo.estado, 'enviando');
+  assert.equal(duplo.ignorado, true);
+  assert.deepEqual(nextButtonState('enviando', 'SUCESSO').exige, ['protocolo']);
+  assert.deepEqual(nextButtonState('enviando', 'FALHA').exige, ['motivo']);
+  assert.throws(() => nextButtonState('voando', 'ENVIAR'));
+});
+
+test('agentTypeLoop: plano com limite de rodadas, sem executar', () => {
+  const p = agentTypeLoop({ maxRodadas: 3 });
+  assert.equal(p.comandos.checar, 'npx tsc --noEmit');
+  assert.equal(p.executa, false);
+  assert.equal(agentTypeLoop({ versao: 6 }).comandos.checar.includes('typescript-6'), true);
+  const erro = 'a.ts(1,1): error TS2322: x\nb.ts(2,2): error TS18048: y';
+  const r = agentTypeLoop({ rodada: 1, saidaTsc: erro });
+  assert.equal(r.decisao, 'corrigir');
+  assert.deepEqual(r.codigos, ['TS2322', 'TS18048']);
+  assert.equal(agentTypeLoop({ rodada: 3, maxRodadas: 3, saidaTsc: erro }).decisao, 'escalar-para-pessoa');
+  assert.equal(agentTypeLoop({ rodada: 2, saidaTsc: erro, errosAnteriores: 2 }).decisao, 'mudar-de-abordagem');
+  assert.equal(agentTypeLoop({ saidaTsc: '' }).decisao, 'concluido');
+});
+
+test('preDeployChecks: doze conferências, só sugestão', () => {
+  const vazio = preDeployChecks({ cenario: 'node' });
+  assert.equal(vazio.total, 12);
+  assert.equal(vazio.bloqueia, false);
+  assert.equal(vazio.aplicaveis, 11);
+  assert.equal(preDeployChecks({ cenario: 'vite' }).aplicaveis, 9);
+  const lib = preDeployChecks({ cenario: 'biblioteca', tscNoCi: true, attw: false });
+  assert.ok(lib.faltam.some((i) => i.id === 'attw'));
+  assert.equal(lib.itens.find((i) => i.id === 'tsc-no-ci').estado, 'ok');
+  assert.ok(lib.scriptCi.includes('npx attw --pack .'));
+});
