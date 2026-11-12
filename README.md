@@ -4,20 +4,24 @@
 
 > **Acessibilidade e LGPD não são função deste repositório. Ele nunca é burocrático e nunca enche o caminho de travas.** Portão aqui só sugere como deixar a peça mais forte e não bloqueia entrega. Leia [`MISSAO.md`](MISSAO.md).
 
-A base de conhecimento vem do curso [Frontends com Vibecoding](https://alexandrecaramaschi.com/educacao/frontends-com-vibecoding) (35 capítulos, 146 recursos, revisão de 26/10/2026), destilada com a lente exuberante.
+A base de conhecimento vem de dois cursos, destilados com a lente exuberante:
+
+- [Frontends com Vibecoding](https://alexandrecaramaschi.com/educacao/frontends-com-vibecoding): 35 capítulos e 146 recursos, revisão de 26/10/2026.
+- [Claude Sheets, Whiteboards e Data](https://alexandrecaramaschi.com/educacao/claude-sheets-whiteboards-data): 12 capítulos e a galeria de 18 formatos visuais com 54 prompts, de 11/11/2026.
 
 ## O que tem aqui
 
 | Pasta | Conteúdo |
 |---|---|
 | [`MISSAO.md`](MISSAO.md) | O que é e o que não é função do repositório |
-| `orientacoes/` | 16 guias destilados dos 35 capítulos: regras com números, stack, receitas, prompts prontos, anti-padrões |
-| `skills/` | 5 skills de agente: `frontend-exuberante`, `painel-denso`, `cenas-da-maquina`, `direcao-de-arte`, `stack-moderna-2027` |
+| `orientacoes/` | 19 guias: 16 do curso de frontends e 3 do curso de Sheets, Whiteboards e Data (planilhas visuais, quadros, galeria de 18 formatos) |
+| `skills/` | 6 skills de agente: `frontend-exuberante`, `painel-denso`, `cenas-da-maquina`, `direcao-de-arte`, `stack-moderna-2027`, `formatos-visuais` |
 | `src/algoritmos/` | Funções puras sem dependência: paleta vibrante, escala display, molas e coreografia, bento denso, decisões de visualização, auditoria de exuberância, briefing, ficha de cena |
-| `categorias/` | 14 categorias com método, prompts de planejar, gerar e revisar e portões que só sugerem |
+| `categorias/` | 15 categorias com método, prompts de planejar, gerar e revisar e portões que só sugerem |
 | `stacks/exuberante.json` | Stack completa em 11 camadas, com versões |
 | `bibliotecas/` | Catálogo dos 146 recursos do curso mais 13 do bônus, com nível de uso, e o guia das dez bibliotecas |
-| `receitas/curso/` | Os 46 códigos práticos do curso: laboratórios de painel denso, orquestrador, paralelismo, robô 3D, raias de agentes, grafo de conhecimento, gravação de cena |
+| `receitas/curso/` | Os 46 códigos práticos do curso de frontends: laboratórios de painel denso, orquestrador, paralelismo, robô 3D, raias de agentes, grafo de conhecimento, gravação de cena |
+| `receitas/formatos-visuais/` | Os 54 prompts da galeria de 18 formatos e o catálogo `formatos.json` |
 | `src/pipeline.mjs` | Planejar, gerar, auditar, revisar com outro provedor e reforçar a peça |
 | `config/modelos.json` | Catálogo de modelos e cadeias por tarefa |
 
@@ -26,7 +30,7 @@ A base de conhecimento vem do curso [Frontends com Vibecoding](https://alexandre
 Node 22 ou superior, sem dependências para instalar.
 
 ```bash
-npm test                                                   # 34 testes, sem rede
+npm test                                                   # 41 testes, sem rede
 
 # Exuberância
 node src/cli.mjs vibrante --matiz 330 --esquema neon --vars  # paleta no limite do gamut, malha, brilho
@@ -36,6 +40,8 @@ node src/cli.mjs painel itens.json --largura 1440            # bento de 12 colun
 node src/cli.mjs decidir --pergunta "receita mês a mês" --pontos 80000 --linhas 40000 --nos 20000
 node src/cli.mjs exuberancia pagina.html                     # pontuação de potência e cara de IA
 node src/cli.mjs stack --camadas base,movimento,3d-e-imersao # comandos npm por camada
+node src/cli.mjs formato --intencao "por que o cliente cancela"   # um dos 18 formatos visuais
+node src/cli.mjs formato --id funil --contexto "Teste grátis ao pagante"  # prompt visual em seis blocos
 
 # Pipeline multi-LLM
 node src/cli.mjs categorias
@@ -57,6 +63,8 @@ npm run skills                                             # copia skills/ para 
 | `visualizacao.mjs` | Gráfico pela pergunta, técnica pelo volume (SVG até 2 mil pontos, Canvas até 200 mil, WebGL acima), LTTB, tabela pelo número de linhas, motor de grafo pelo número de nós, parâmetros do Sigma, tema do ECharts |
 | `auditoria-exuberancia.mjs` | Pontuação de 0 a 100 em sete eixos de potência e cara de IA nas sete dimensões do curso, com sugestões concretas |
 | `briefing.mjs` | Briefing em sete partes (a sexta é a ousadia), repertório da marca, padrões genéricos proibidos e prompt em contêiner |
+| `formatos-visuais.mjs` | Os 18 formatos da galeria (blueprint, roadmap, handwritten, matriz de decisão, fluxograma, infográfico, canvas, camadas, ciclo, diagrama, sketchnote, iceberg, vista explodida, árvore, linha do tempo, funil, mapa mental, raias), escolha pela intenção, paleta e escala da galeria, prompt visual em seis blocos |
+| `planilha-quadro.mjs` | Abas por tipo de planilha, quatro estados de cor vibrantes, escala condicional de três pontos em OKLCH, barra de dado, layout de quadros (raias, grade, colunas), campos do cartão, matriz 2x2 e matriz com pesos, linha do tempo de 5 a 9 etapas |
 | `cena.mjs` | Ficha de cena em dez campos, orçamento de quadro, layout do orquestrador, paralelismo, raias, caminho de imersão, tiers do canvas 3D |
 | `cor.mjs`, `paleta.mjs`, `tipografia.mjs`, `movimento.mjs` | Base: OKLCH, escala tonal, séries categóricas, escala fluida, transições de interface |
 
@@ -70,7 +78,7 @@ npm run skills                                             # copia skills/ para 
 
 ## Categorias
 
-`landing-exuberante`, `paineis-densos`, `cenas-imersivas`, `grafos-rede`, `layout-paginas`, `componentes-ui`, `tokens-tema`, `movimento`, `graficos`, `diagramas`, `icones`, `ilustracao-imagem`, `video-motion`, `apresentacoes`.
+`landing-exuberante`, `paineis-densos`, `cenas-imersivas`, `grafos-rede`, `formatos-visuais`, `layout-paginas`, `componentes-ui`, `tokens-tema`, `movimento`, `graficos`, `diagramas`, `icones`, `ilustracao-imagem`, `video-motion`, `apresentacoes`.
 
 Para acrescentar uma: copie uma pasta de `categorias/`, ajuste `categoria.json` (tarefas, portões, kits, ferramentas, critérios), escreva os três prompts e rode `npm test`.
 

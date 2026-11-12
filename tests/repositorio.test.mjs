@@ -13,7 +13,7 @@ test('skills têm frontmatter com name igual à pasta e description', () => {
   const skills = listar('skills');
   assert.ok(skills.length >= 5);
   for (const nome of skills) {
-    const texto = ler(`skills/${nome}/SKILL.md`);
+    const texto = ler(`skills/${nome}/SKILL.md`).replace(/\r\n/g, '\n');
     assert.match(texto, new RegExp(`^---\\nname: ${nome}\\ndescription: .{40,}\\n---`), nome);
     assert.ok(texto.split('\n').length < 500, `${nome}: SKILL.md abaixo de 500 linhas`);
   }
@@ -34,10 +34,10 @@ test('catálogo traz os 146 recursos do curso com nível', () => {
   assert.ok(recursos.every((r) => ['nucleo', 'quando-a-tela-pedir', 'alternativa'].includes(r.nivel)));
 });
 
-test('orientações do curso estão completas', () => {
+test('orientações dos cursos estão completas', () => {
   const guias = listar('orientacoes').filter((f) => f.endsWith('.md'));
-  assert.equal(guias.length, 16);
-  for (const g of guias) assert.match(ler(`orientacoes/${g}`), /^# .+\s{1,6}Fonte: curso Frontends com Vibecoding/, g);
+  assert.ok(guias.length >= 19);
+  for (const g of guias) assert.match(ler(`orientacoes/${g}`), /^# .+\s{1,6}Fonte: curso (Frontends com Vibecoding|Claude Sheets, Whiteboards e Data)/, g);
 });
 
 // Mission guard (MISSAO.md): no prompt, category, skill or pipeline rule may require accessibility

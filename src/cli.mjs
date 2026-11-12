@@ -15,7 +15,7 @@ import { loadStack, installPlan } from './stacks.mjs';
 import {
   vividPalette, vividPaletteToCss, displayScale, displayScaleToCss, springEasing, MOLAS,
   bentoLayout, bentoCss, densityScore, chartForQuestion, renderTechnique, tableStrategy, graphEngine,
-  auditExuberance, ESQUEMAS,
+  auditExuberance, ESQUEMAS, chooseVisualFormat, buildVisualPrompt, FORMATOS,
 } from './algoritmos/index.mjs';
 
 const AJUDA = `frontend-2027
@@ -37,6 +37,7 @@ Exuberância:
   decidir --pergunta <texto> | --pontos <n> | --linhas <n> | --nos <n>
   exuberancia <arquivo>                    pontuação de potência e cara de IA (só sugere)
   stack [--camadas base,movimento,...]     comandos npm da stack exuberante
+  formato --intencao <texto> | --id <formato> [--contexto <texto>]   um dos 18 formatos visuais e o prompt em seis blocos
 `;
 
 const { positionals, values } = parseArgs({
@@ -46,7 +47,7 @@ const { positionals, values } = parseArgs({
     base: { type: 'string' }, razao: { type: 'string' },
     esquema: { type: 'string' }, fundo: { type: 'string' }, hero: { type: 'string' }, tipo: { type: 'string' },
     largura: { type: 'string' }, pergunta: { type: 'string' }, pontos: { type: 'string' }, linhas: { type: 'string' },
-    nos: { type: 'string' }, camadas: { type: 'string' }, vars: { type: 'boolean' },
+    nos: { type: 'string' }, camadas: { type: 'string' }, vars: { type: 'boolean' }, intencao: { type: 'string' }, id: { type: 'string' }, contexto: { type: 'string' },
     brief: { type: 'string' }, simular: { type: 'boolean' }, teto: { type: 'string' }, saida: { type: 'string' },
   },
 });
@@ -121,6 +122,11 @@ async function main() {
       });
     case 'exuberancia':
       return imprimir(auditExuberance(readFileSync(args[0], 'utf8')));
+    case 'formato': {
+      if (values.id) return imprimir(buildVisualPrompt(values.id, { contexto: values.contexto ?? '' }));
+      if (values.intencao) return imprimir(chooseVisualFormat(values.intencao));
+      return imprimir(FORMATOS.map((f) => `${f.id.padEnd(16)} ${f.uso}`).join('\n'));
+    }
     case 'stack': {
       const plano = installPlan(loadStack(), values.camadas ? values.camadas.split(',') : []);
       return imprimir(plano);
