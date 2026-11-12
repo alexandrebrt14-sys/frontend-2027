@@ -66,7 +66,9 @@ export const MEDIR = async ({ semFps = false } = {}) => {
   const visivel = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const familia = (el) => getComputedStyle(el).fontFamily.split(',')[0].replace(/["']/g, '').trim();
   const titulos = [...document.querySelectorAll('h1, h2, h3')].filter(visivel);
-  const titulosLongos = titulos.filter((h) => { const s = getComputedStyle(h); const lh = parseFloat(s.lineHeight) || parseFloat(s.fontSize) * 1.2; return Math.round(h.getBoundingClientRect().height / lh) > 2; }).length;
+  // A heading made of block children (a mark and a subtitle) is measured by its first block, not by the stack.
+  const linhasDe = (h) => { const alvo = [...h.children].find((c) => getComputedStyle(c).display === 'block') ?? h; const s = getComputedStyle(alvo); const lh = parseFloat(s.lineHeight) || parseFloat(s.fontSize) * 1.2; return Math.round(alvo.getBoundingClientRect().height / lh); };
+  const titulosLongos = titulos.filter((h) => linhasDe(h) > 2).length;
   const paragrafos = [...document.querySelectorAll('p')].filter((p) => visivel(p) && p.textContent.trim().length > 40);
   const justificados = paragrafos.filter((p) => getComputedStyle(p).textAlign === 'justify').length;
   const hifenizados = paragrafos.filter((p) => getComputedStyle(p).hyphens === 'auto').length;
@@ -80,9 +82,11 @@ export const MEDIR = async ({ semFps = false } = {}) => {
   let sobrepostos = 0;
   let pais = 0;
   for (const pai of document.querySelectorAll('body *')) {
-    if (pai.children.length < 2 || pais > 1500) continue;
+    // SVG internals overlap by design (bars over tracks, lines over areas) and never count.
+    if (pai.children.length < 2 || pais > 1500 || pai.closest('svg')) continue;
     pais++;
-    const filhos = [...pai.children].filter((c) => visivel(c) && !/absolute|fixed|sticky/.test(getComputedStyle(c).position)).slice(0, 40);
+    // Inline siblings (code, a, span in a line of text) wrap across lines and their boxes cross by nature.
+    const filhos = [...pai.children].filter((c) => { if (!visivel(c)) return false; const s = getComputedStyle(c); return !/absolute|fixed|sticky/.test(s.position) && s.display !== 'inline' && s.display !== 'contents'; }).slice(0, 40);
     for (let i = 0; i < filhos.length && sobrepostos < 50; i++) {
       const a = filhos[i].getBoundingClientRect();
       for (let j = i + 1; j < filhos.length; j++) {
@@ -99,7 +103,8 @@ export const MEDIR = async ({ semFps = false } = {}) => {
     if (ov === 'auto' || ov === 'scroll') blocosRolando++;
     else if ((ov === 'hidden' || ov === 'clip') && el.textContent.trim()) textoCortado++;
   }
-  const secoes = document.querySelectorAll('main section, main article, body > section, body > article').length || document.querySelectorAll('section, article').length;
+  // Content sections: the ones that carry a heading, so portal chrome, menus and widgets never count.
+  const secoes = [...document.querySelectorAll('section, article')].filter((s) => visivel(s) && s.querySelector('h1, h2, h3')).length;
   const palavras = (texto.trim().match(/\S+/g) ?? []).length;
   const midiaVisivel = [...document.querySelectorAll('img, video, canvas, svg, picture')].filter((m) => { const r = m.getBoundingClientRect(); return r.width >= 120 && r.height >= 80; }).length;
   const lum = (cor) => { const m = String(cor).match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/); if (!m) return null; const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(+m[1]) + 0.7152 * f(+m[2]) + 0.0722 * f(+m[3]); };
