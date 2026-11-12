@@ -235,6 +235,28 @@ export const MEDIR = async ({ semFps = false } = {}) => {
     linksQuebrados: [...document.querySelectorAll('a')].filter((a) => { const h = a.getAttribute('href'); return h === null || h === '' || h === '#'; }).filter(visivel).length,
     transicaoDePagina: /view-transition|startViewTransition/.test(navCss),
   };
+  // Share thumbnail and favicon set (fundamentos/compartilhamento.mjs). Measured once, on the desktop
+  // capture: the og:image is loaded for its real pixels and the SVG favicon is read to catch a PNG wrapped
+  // in SVG.
+  let compartilhamento = null;
+  if (larguraTela >= 1000) {
+    const meta = (sel) => document.querySelector(sel)?.getAttribute('content') ?? null;
+    const ogImage = meta('meta[property="og:image"]');
+    const dims = ogImage ? await new Promise((ok) => { const im = new Image(); const t = setTimeout(() => ok([null, null]), 4000); im.onload = () => { clearTimeout(t); ok([im.naturalWidth, im.naturalHeight]); }; im.onerror = () => { clearTimeout(t); ok([null, null]); }; im.src = ogImage; }) : [null, null];
+    const icones = [...document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]')];
+    const svgLink = icones.find((l) => /\.svg(\?|$)/.test(l.getAttribute('href') ?? '') || l.getAttribute('type') === 'image/svg+xml');
+    let faviconSvgRaster = false;
+    if (svgLink) { try { const r = await fetch(svgLink.href); const txt = await r.text(); faviconSvgRaster = /<image[\s>]|data:image\/(png|jpe?g|webp)/i.test(txt) && !/<path[\s>]/i.test(txt); } catch { /* sem leitura */ } }
+    compartilhamento = {
+      ogImage, ogLargura: dims[0], ogAltura: dims[1], ogAlt: meta('meta[property="og:image:alt"]'), ogTipo: meta('meta[property="og:image:type"]'),
+      twitterCard: meta('meta[name="twitter:card"]'),
+      ogGenerico: !!ogImage && /\/(og-image|og-default|default-og|share)\.(jpe?g|png|webp)(\?|$)/i.test(ogImage),
+      faviconSvg: !!svgLink, faviconSvgRaster,
+      faviconPng: icones.some((l) => /\.png(\?|$)/.test(l.getAttribute('href') ?? '') && /icon/.test(l.rel)),
+      appleTouch: icones.some((l) => l.rel === 'apple-touch-icon'),
+      manifesto: icones.some((l) => l.rel === 'manifest'),
+    };
+  }
   const fps = semFps ? null : await new Promise((ok) => {
     let n = 0;
     const t0 = performance.now();
@@ -258,6 +280,7 @@ export const MEDIR = async ({ semFps = false } = {}) => {
     composicao,
     tecnicas,
     navegacao,
+    compartilhamento,
     overflowHorizontal: document.documentElement.scrollWidth > larguraTela + 1,
     textoMenorPx: Number.isFinite(textoMenorPx) ? textoMenorPx : null,
     textoMenorPxFora: Number.isFinite(textoMenorPxFora) ? textoMenorPxFora : null,
@@ -289,4 +312,26 @@ export async function captureAndMeasure(alvo, { larguras = [390, 1440], pasta = 
     await navegador.close();
   }
   return resultado;
+}
+
+// Renders a thumbnail SVG (1200 x 630) to JPEG at the given density (2x by default). `css` carries the
+// @font-face rules the SVG's families need; without Playwright it throws, and the caller keeps the SVG.
+// `fontes` ([{ familia, arquivo, peso }]) are embedded as data URLs: a page set with setContent has no
+// origin, so the browser refuses file:// fonts and the thumbnail would fall back to system faces.
+export async function renderThumb(svg, saida, { densidade = 2, qualidade = 88, css = '', fontes = [], env = process.env } = {}) {
+  const { readFileSync } = await import('node:fs');
+  const faces = fontes.map((f) => `@font-face { font-family: "${f.familia}"; font-weight: ${f.peso ?? '100 900'}; src: url(data:font/woff2;base64,${readFileSync(f.arquivo).toString('base64')}) format("woff2"); }`).join(' ');
+  css = `${faces} ${css}`;
+  const pw = await loadPlaywright(env);
+  if (!pw) throw new Error('Playwright indisponível: defina PLAYWRIGHT_MODULE para renderizar o thumb');
+  const navegador = await pw.chromium.launch();
+  try {
+    const pagina = await navegador.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: densidade });
+    await pagina.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>${css} html,body{margin:0;padding:0;background:#000} svg{display:block}</style></head><body>${svg}</body></html>`, { waitUntil: 'load' });
+    await pagina.evaluate(() => document.fonts.ready);
+    await pagina.screenshot({ path: saida, type: 'jpeg', quality: qualidade, clip: { x: 0, y: 0, width: 1200, height: 630 } });
+  } finally {
+    await navegador.close();
+  }
+  return { saida, largura: 1200 * densidade, altura: 630 * densidade };
 }

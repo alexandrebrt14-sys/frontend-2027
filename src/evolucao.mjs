@@ -4,6 +4,7 @@
 // that covers the gaps left after review. Pure: no browser, no network, no disk writes ("Conselheiro não
 // executa"). Every number here is a target to push the site toward more power, never a gate.
 import { auditRenderedExuberance } from './algoritmos/qualidade/tela.mjs';
+import { scoreSharePreview } from './algoritmos/fundamentos/compartilhamento.mjs';
 import { signaturePlan } from './algoritmos/fundamentos/assinatura.mjs';
 import { loadTaxonomy, RAIZ, normalizar } from './taxonomia.mjs';
 import { tokensOf } from './waves.mjs';
@@ -70,8 +71,14 @@ export function diagnoseSite(captura) {
   const leitura = telas.some((t) => t.perfil === 'leitura');
   notas.identidade = limitar(cor * 80 + (qualquer((i) => i.cssModerno.oklch) ? 10 : 0) + (qualquer((i) => i.cssModerno.colorMix) ? 10 : 0));
   if (cor < 0.5) achados.push(leitura
-    ? achado('identidade', 3, `pouca cor viva na tela (eixo ${cor.toFixed(2)} de 1)`, 'superfícies alternadas por seção com sectionSurfaces (base, tingida pela marca em 6 a 12%, invertida a cada 3 ou 4 seções e uma malha no herói), sobre a paleta no limite do gamut em oklch; acento só em título e chip não sai de 0,30', ['sectionSurfaces', 'vividPalette', 'designTokensToTheme'])
+    ? achado('identidade', 3, `pouca cor viva na tela (eixo ${cor.toFixed(2)} de 1)`, 'superfícies alternadas por seção com sectionSurfaces (base, tingida pela marca em 8 a 24%, invertida a cada 3 ou 4 seções e uma malha no herói), sobre a paleta no limite do gamut em oklch; acento só em título e chip não sai de 0,30', ['sectionSurfaces', 'vividPalette', 'designTokensToTheme'])
     : achado('identidade', 3, `pouca cor viva na tela (eixo ${cor.toFixed(2)} de 1)`, 'paleta no limite do gamut em oklch, acentos em 25% da área visível, gradiente em malha no herói', ['vividPalette', 'designTokensToTheme']));
+  const partilhas = telas.map((t) => t.metricas.compartilhamento).filter(Boolean);
+  if (partilhas.length) {
+    const r = scoreSharePreview(partilhas[0]);
+    notas.identidade = limitar(notas.identidade - Math.round((1 - r.pontos) * 20));
+    if (r.problemas.length) achados.push(achado('identidade', r.pontos < 0.7 ? 3 : 2, `thumb e favicon: ${r.problemas.slice(0, 3).join('; ')}`, 'thumb próprio da página em 1200 x 630 renderizado em 2x (2400 x 1260, JPEG 88, até 600 KB) com título, número e marca, e favicon completo em vetor: SVG com variante escura, PNG de 32, apple-touch-icon de 180, manifesto com 192, 512 e maskable (regra do dono)', ['thumbSvg', 'thumbTags', 'faviconPlan'], 2));
+  }
   if (!qualquer((i) => i.cssModerno.oklch)) achados.push(achado('identidade', 2, 'cores fora de oklch', 'tokens de cor em oklch com display-p3 e color-mix para variações', ['vividPalette', 'designTokensToTheme']));
 
   // 2. Typography. A reading page (long text, many sections) is judged by the references' range
@@ -317,7 +324,7 @@ export function synthesisToMarkdown(s) {
 // ---------- the fixed plan ----------
 
 const WAVES = [
-  { n: 1, titulo: 'Fundação visual: direção, cor e tipografia', dominios: ['direcao', 'fundamentos'], areas: ['identidade', 'tipografia', 'consistencia'], entrega: 'direção de arte em três decisões, tokens em oklch, escala display e fonte de marca aplicados ao site inteiro' },
+  { n: 1, titulo: 'Fundação visual: direção, cor e tipografia', dominios: ['direcao', 'fundamentos'], areas: ['identidade', 'tipografia', 'consistencia'], entrega: 'direção de arte em três decisões, tokens em oklch, escala display e fonte de marca aplicados ao site inteiro, thumb de compartilhamento em 2x e favicon completo em vetor' },
   { n: 2, titulo: 'Estrutura, navegação, fluxos e conversão', dominios: ['layout', 'direcao'], areas: ['layout', 'fluxos', 'conversao'], entrega: 'grade nova, navegação pela forma certa, anatomia de conversão com CTAs, prova e texto de tela reescrito, transições entre páginas' },
   { n: 3, titulo: 'Dados, gráficos e conteúdo visual', dominios: ['dados'], areas: ['dados'], entrega: 'um elemento visual em cada seção (fluxo, gráfico, grade de ícones, painel denso, diagrama, linha do tempo ou comparação) pelo visualPlan, painéis e gráficos densos com o tema da paleta' },
   { n: 4, titulo: 'Movimento e profundidade', dominios: ['fundamentos', 'imersivo'], areas: ['movimento', 'profundidade'], entrega: 'assinatura de movimento, rolagem animada, camadas e uma cena no herói' },

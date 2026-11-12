@@ -51,6 +51,7 @@ As fronteiras ficam em `TAXONOMIA.md`. As mais comuns:
 - **Elemento visual em toda seção** (`visualPlan`, guia 45 de dados): fluxo, gráfico, grade de ícones, painel denso, diagrama, linha do tempo ou comparação, pelo conteúdo da seção; ícone em todo título, cartão e item de lista. Seção só com texto é lacuna de severidade 3.
 - **Navegação, menus e botões melhorados a cada rodada** (`scoreNavigation`, `navigationPlan`, guia 46 de layout): o que existe fica e entram os próximos itens por peso (CTA no herói, sumário com scroll-spy, progresso, voltar ao topo, breadcrumb, busca ou paleta de comandos, menu fixo que encolhe, menu do celular em popover, botão com estados, rótulo com verbo e objeto).
 - **Parágrafos justificados** com `hyphens: auto` e `lang` no html.
+- **Thumb e favicon em alta definição** (`thumbSvg`, `thumbTags`, `faviconPlan`, guia 47 de fundamentos): thumb próprio em 2400 x 1260 e favicon completo em vetor em toda página aprimorada.
 
 ## Proibido por padrão
 

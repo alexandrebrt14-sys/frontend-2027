@@ -17,7 +17,7 @@ import { runEvolution } from './execucao.mjs';
 import { auditRenderedExuberance, combineAudits } from './algoritmos/qualidade/tela.mjs';
 import {
   vividPalette, vividPaletteToCss, ESQUEMAS, tonalScale, paletteToCss, categoricalSeries,
-  fluidScale, displayScale, displayScaleToCss, springEasing, MOLAS, signaturePlan, techniquesTable,
+  fluidScale, displayScale, displayScaleToCss, springEasing, MOLAS, signaturePlan, techniquesTable, thumbSvg, thumbTags, faviconPlan,
   bentoLayout, bentoCss, densityScore,
   chartForQuestion, renderTechnique, tableStrategy, graphEngine,
   chooseVisualFormat, buildVisualPrompt, FORMATOS_VISUAIS,
@@ -59,6 +59,9 @@ fundamentos:
   display [--hero 168] [--razao aurea|oitava|sexta-menor] [--vars]
   tipografia [--base 16,18] [--razao terca-menor,terca-maior]
   mola [--tipo suave|firme|elastica|explosiva|pesada]
+  thumb --titulo <texto> [--subtitulo <texto>] [--rotulo <texto>] [--marca <texto>] [--numeros "93:decisões,356:funções"] [--saida thumb.jpg] [--url <url pública>]
+                                         thumb de compartilhamento 1200 x 630 em 2x (JPEG 88) e as meta tags; sem Playwright, grava o SVG
+  favicon [--base /]                     links do conjunto completo de favicons e os arquivos que ele pede
   assinatura [--perfil landing|vitrine|portal|painel|aplicativo|leitura] [--ousadia 1..3] [--semente n] [--tecnicas]
                                          assinatura do herói e técnicas de apoio pelas referências de vanguarda; --tecnicas lista o catálogo
 
@@ -103,7 +106,7 @@ const { positionals, values } = parseArgs({
     paginas: { type: 'string' }, agente: { type: 'string' }, build: { type: 'string' }, publicar: { type: 'string' }, executar: { type: 'boolean' }, revisao: { type: 'string' },
     previa: { type: 'string' }, 'producao-por-wave': { type: 'boolean' }, referencias: { type: 'string' }, revisor: { type: 'string' }, git: { type: 'string' }, ousadia: { type: 'string' }, semente: { type: 'string' },
     wave: { type: 'string' }, janela: { type: 'string' }, repo: { type: 'string' }, larguras: { type: 'string' },
-    perfil: { type: 'string' }, tecnicas: { type: 'boolean' },
+    perfil: { type: 'string' }, tecnicas: { type: 'boolean' }, titulo: { type: 'string' }, subtitulo: { type: 'string' }, rotulo: { type: 'string' }, marca: { type: 'string' }, numeros: { type: 'string' }, url: { type: 'string' }, base: { type: 'string' },
     brief: { type: 'string' }, simular: { type: 'boolean' }, teto: { type: 'string' }, saida: { type: 'string' },
   },
 });
@@ -164,6 +167,24 @@ async function main() {
       }));
     case 'mola':
       return imprimir(springEasing(MOLAS[values.tipo ?? 'elastica']));
+    case 'thumb': {
+      if (!values.titulo) throw new Error('Informe --titulo');
+      const numeros = (values.numeros ?? '').split(',').filter(Boolean).map((par) => { const [valor, ...r] = par.split(':'); return { valor, rotulo: r.join(':') }; });
+      const svg = thumbSvg({ titulo: values.titulo, subtitulo: values.subtitulo, rotulo: values.rotulo, marca: values.marca, numeros });
+      const saida = values.saida ?? 'saida/thumb.jpg';
+      mkdirSync(join(saida, '..'), { recursive: true });
+      try {
+        const { renderThumb } = await import('./adaptadores/navegador.mjs');
+        const r = await renderThumb(svg, saida);
+        return imprimir([`thumb: ${r.saida} (${r.largura} x ${r.altura} px)`, '', thumbTags({ url: values.url ?? r.saida, alt: values.titulo })].join('\n'));
+      } catch (e) {
+        const svgSaida = saida.replace(/\.jpe?g$/i, '.svg');
+        writeFileSync(svgSaida, svg);
+        return imprimir(`${e.message}. SVG gravado em ${svgSaida}.`);
+      }
+    }
+    case 'favicon':
+      return imprimir(faviconPlan({ base: values.base ?? '/' }).links);
     case 'assinatura': {
       if (values.tecnicas) return imprimir(techniquesTable());
       const p = signaturePlan({ perfil: values.perfil ?? 'landing', ousadia: Number(values.ousadia ?? 2), semente: Number(values.semente ?? 0) });

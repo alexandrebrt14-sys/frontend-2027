@@ -52,6 +52,11 @@ Domínio `fundamentos`. Módulos em `src/algoritmos/fundamentos/`: `cor`, `palet
    - **Movimento** (`MOVIMENTO_BOTAO`, `buttonMotionCheck`): pressão de 80 a 120 ms com `scale(.97)`, hover de 150 ms, menu de 160 a 200 ms e sucesso de 300 ms, com teto de 500 ms.
    - **Tendências 2026** (versão exuberante): vidro com fundo opaco de reserva, gradiente vivo com `@property` e brilho de IA em até 2 passadas de 1,6 s.
 
+## Thumb e favicon
+
+- Toda página aprimorada sai com thumb próprio (`thumbSvg`, `node src/cli.mjs thumb`): 1200 x 630 desenhado, 2400 x 1260 entregue em JPEG 88 até 600 KB, título em até três linhas, até três números e a marca; meta tags completas por `thumbTags`.
+- Favicon completo e vetorial (`faviconPlan`): SVG com paths e variante escura, PNG de 16 e 32, apple-touch-icon de 180, manifesto com 192, 512 e maskable. SVG que embrulha PNG é lacuna. Guia 47.
+
 ## Executar
 
 Use as categorias `tokens-tema`, `movimento` e `icones`: `node src/cli.mjs gerar <categoria> --brief ...`.

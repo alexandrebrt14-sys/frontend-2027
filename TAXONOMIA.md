@@ -14,7 +14,7 @@ Ordem dos domínios: `direcao` > `fundamentos` > `layout` > `dados` > `diagramas
 | Domínio | Pergunta | Skill | Categorias | Módulos |
 |---|---|---|---|---|
 | `direcao` | O que esta peça precisa provocar, para quem, e qual ousadia a torna própria da marca? | `direcao-de-arte` | - | `direcao/briefing.mjs`, `direcao/iteracao.mjs`, `direcao/arte.mjs`, `direcao/tendencias.mjs`, `direcao/escrita.mjs` |
-| `fundamentos` | Que cor, tipografia, tokens, movimento e ícones dão potência à peça? | `sistema-visual` | `tokens-tema`, `movimento`, `icones` | `fundamentos/cor.mjs`, `fundamentos/paleta.mjs`, `fundamentos/superficies.mjs`, `fundamentos/tipografia.mjs`, `fundamentos/tokens.mjs`, `fundamentos/movimento.mjs`, `fundamentos/rolagem.mjs`, `fundamentos/assinatura.mjs`, `fundamentos/icones.mjs`, `fundamentos/plataforma.mjs` |
+| `fundamentos` | Que cor, tipografia, tokens, movimento e ícones dão potência à peça? | `sistema-visual` | `tokens-tema`, `movimento`, `icones` | `fundamentos/cor.mjs`, `fundamentos/paleta.mjs`, `fundamentos/superficies.mjs`, `fundamentos/tipografia.mjs`, `fundamentos/tokens.mjs`, `fundamentos/movimento.mjs`, `fundamentos/rolagem.mjs`, `fundamentos/assinatura.mjs`, `fundamentos/icones.mjs`, `fundamentos/plataforma.mjs`, `fundamentos/compartilhamento.mjs` |
 | `layout` | Como a página se organiza, se navega e se adapta da tela larga ao celular? | `layout-e-navegacao` | `paginas`, `componentes-ui` | `layout/bento.mjs`, `layout/navegacao.mjs`, `layout/botoes.mjs`, `layout/conversao.mjs` |
 | `dados` | Que gráfico responde à pergunta, como desenhar o volume e como mostrar muitos números por tela? | `dados-e-paineis` | `graficos`, `paineis-densos` | `dados/visuais.mjs`, `dados/graficos.mjs`, `dados/tabelas.mjs`, `dados/estados.mjs` |
 | `diagramas` | É um diagrama técnico mantido como código, uma peça visual de comunicação ou uma rede de nós? | `diagramas-e-formatos` | `diagramas`, `formatos-visuais`, `grafos-rede` | `diagramas/diagramas.mjs`, `diagramas/formatos.mjs`, `diagramas/quadros.mjs`, `diagramas/grafos.mjs`, `diagramas/svg-legivel.mjs` |
@@ -83,12 +83,13 @@ Skill: `skills/sistema-visual/SKILL.md`. Guias: `orientacoes/fundamentos/`. Rece
 8. Ligar revelação, profundidade e scrub à rolagem — `parallaxCss`
 9. Escolher a assinatura de movimento do herói e duas a quatro técnicas de apoio pelas referências de vanguarda, pelo perfil e pela ousadia, cada uma com reserva — `signaturePlan` — `node src/cli.mjs assinatura --perfil landing --ousadia 3`
 10. Escolher entrega e traço dos ícones — `iconDelivery`
-11. Derivar da marca os estados, o rótulo legível, o raio e o movimento dos botões — `buttonStateTokens`
-12. Escolher os recursos de plataforma de 2026 que entram e a reserva de cada um, pelo selo Baseline — `platformAdoption`
-13. Emitir o bloco @supports com a reserva de cada recurso novo — `progressiveCss`
-14. Escalonar a entrada de irmãos em CSS puro com sibling-index() — `staggerCss`
-15. Título de pôster que preenche a largura com text-fit — `textFitHero`
-16. Variar posição e rotação de elementos com random() — `randomScatterCss`
+11. Dar à página um thumb de compartilhamento próprio em alta definição (1200 x 630 renderizado em 2x, JPEG 88, até 600 KB) e o favicon completo em vetor — `thumbSvg` — `node src/cli.mjs thumb --titulo "<título>" --numeros "93:decisões" --saida og.jpg`
+12. Derivar da marca os estados, o rótulo legível, o raio e o movimento dos botões — `buttonStateTokens`
+13. Escolher os recursos de plataforma de 2026 que entram e a reserva de cada um, pelo selo Baseline — `platformAdoption`
+14. Emitir o bloco @supports com a reserva de cada recurso novo — `progressiveCss`
+15. Escalonar a entrada de irmãos em CSS puro com sibling-index() — `staggerCss`
+16. Título de pôster que preenche a largura com text-fit — `textFitHero`
+17. Variar posição e rotação de elementos com random() — `randomScatterCss`
 
 ### Módulos e funções
 
@@ -102,6 +103,7 @@ Skill: `skills/sistema-visual/SKILL.md`. Guias: `orientacoes/fundamentos/`. Rece
 - `src/algoritmos/fundamentos/assinatura.mjs`: `PERFIS_ASSINATURA`, `TECNICAS`, `tecnicaPorId`, `techniquesOnScreen`, `techniqueUsage`, `eligibleTechniques`, `compareTechniques`, `signaturePlan`, `techniquesTable`
 - `src/algoritmos/fundamentos/icones.mjs`: `strokeForSize`, `iconDelivery`, `spriteGate`, `SVGO_SPRITE`, `symbolsKept`, `iconLabel`, `ARQUIVOS_ICONE_MARCA`, `maskableSafe`, `EMOJI_POR_CANAL`, `emojiCheck`, `twoToneCheck`
 - `src/algoritmos/fundamentos/plataforma.mjs`: `RECURSOS_PLATAFORMA_2026`, `platformFeature`, `platformAdoption`, `progressiveCss`, `staggerCss`, `textFitHero`, `randomScatterCss`
+- `src/algoritmos/fundamentos/compartilhamento.mjs`: `THUMB`, `quebrarLinhas`, `tituloQueCabe`, `thumbSvg`, `thumbTags`, `faviconPlan`, `scoreSharePreview`
 
 ### Categorias do pipeline
 
@@ -307,6 +309,7 @@ Skill: `skills/frontend-exuberante/SKILL.md`. Guias: `orientacoes/qualidade/`. R
 9. Comparar a página com as faixas das dez referências de produto (título, seções, parágrafo, altura, tabelas, mídia, fonte) e com as técnicas das dez de vanguarda — `compareWithReferences`
 10. Medir na tela a assinatura de movimento e as técnicas de vanguarda presentes, apontando as que as referências usam e a página não tem — `scoreSignature`
 11. Medir na tela a cobertura visual: seções com fluxo, gráfico, ícones, painel ou diagrama, ícones e gráficos desenhados — `scoreVisualCoverage`
+12. Medir o thumb (presença, pixels reais, genérico ou próprio, texto alternativo) e o conjunto de favicons (vetor, PNG, apple-touch, manifesto) — `scoreSharePreview`
 
 ### Módulos e funções
 
