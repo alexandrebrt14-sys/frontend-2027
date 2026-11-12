@@ -95,14 +95,17 @@ const ARQUIVO = /\.(pdf|zip|png|jpe?g|webp|avif|gif|svg|mp4|webm|xml|json|txt)$/
 // Scrolls one viewport at a time until the page stops growing (lazy images, infinite lists and
 // scroll-driven animations get their chance), then returns to the top. Stops at `maxPassos` or when
 // the time budget runs out, and reports what happened: { passos, alturaFinal, duracaoMs, completa }.
-export async function scrollToEnd(pagina, { passoMs = 300, maxPassos = 40, tetoMs = 4000 } = {}) {
+// Steps of 60% of the viewport, so every element crosses the screen and reveal-on-scroll observers
+// (opacity 0 until intersecting) fire for all of them; a full-viewport jump skips elements and the
+// capture shows blank blocks. Back at the top, waits for the reveal animations to settle.
+export async function scrollToEnd(pagina, { passoMs = 150, maxPassos = 60, tetoMs = 4000 } = {}) {
   const t0 = Date.now();
   let passos = 0;
   let completa = false;
   let altura = await pagina.evaluate(() => document.documentElement.scrollHeight).catch(() => 0);
   while (passos < maxPassos && Date.now() - t0 < tetoMs) {
     const r = await pagina.evaluate(() => {
-      window.scrollTo({ top: window.scrollY + window.innerHeight, left: 0, behavior: 'instant' });
+      window.scrollTo({ top: window.scrollY + Math.max(200, Math.round(window.innerHeight * 0.6)), left: 0, behavior: 'instant' });
       return { altura: document.documentElement.scrollHeight, fim: Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight };
     }).catch(() => null);
     if (!r) break;
@@ -114,7 +117,7 @@ export async function scrollToEnd(pagina, { passoMs = 300, maxPassos = 40, tetoM
     if (r.fim && !cresceu) { completa = true; break; }
   }
   await pagina.evaluate(() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' })).catch(() => {});
-  await pagina.waitForTimeout(passoMs);
+  await pagina.waitForTimeout(Math.max(passoMs, 500));
   return { passos, alturaFinal: altura, duracaoMs: Date.now() - t0, completa };
 }
 
@@ -314,7 +317,14 @@ export async function captureSite(url, { maxPaginas = 5, larguras = [390, 1440],
           if (largura === maior) registro.rolagem = tela.rolagem;
         }
         const captura = join(pasta, `${nome}-${largura}.png`);
+        // Scroll-driven reveals (animation-timeline: view()) keep everything below the fold at opacity 0
+        // while the page sits at the top, so a full-page capture would show blank blocks where the cards
+        // are. For the capture only, the scroll timelines are frozen at their end state; the measurement
+        // that follows runs with the style removed, on what the first screens paint.
+        const congelar = largura >= 1000 ? await pagina.addStyleTag({ content: '* { animation-timeline: auto !important; }' }).catch(() => null) : null;
+        if (congelar) await pagina.waitForTimeout(120);
         await pagina.screenshot({ path: captura, fullPage: largura >= 1000 }).catch(() => {});
+        if (congelar) await congelar.evaluate((el) => el.remove()).catch(() => {});
         tela.captura = captura;
         tela.metricas = await pagina.evaluate(MEDIR).catch(() => ({ largura }));
         registro.telas.push(tela);
