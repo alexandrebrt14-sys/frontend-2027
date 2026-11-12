@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { runEvolution, AGENTES, LEITORES, aguardarPublicacao, registrarLicao, lerLicoes, podarCapturas, TIMEOUT_AGENTE_MS, MAX_BUFFER } from '../src/execucao.mjs';
 import { diagnoseSite, planEvolution, wavePrompt } from '../src/evolucao.mjs';
-import { mapRepo } from '../src/adaptadores/repositorio.mjs';
+import { mapRepo, filesChangedSince } from '../src/adaptadores/repositorio.mjs';
 import { capturaFraca, capturaForte } from './apoio/capturas.mjs';
 import { projetoNext } from './apoio/projetos.mjs';
 
@@ -79,6 +79,30 @@ test('execução com produção por wave (escolha explícita): agente, build com
   assert.ok(r.licoes.some((l) => l.tipo === 'biblioteca' && l.texto === 'lenis não roda com o App Router'));
   assert.deepEqual(r.historico[0].resumo, { decisoes: 1, arquivos: 2, naoFuncionou: ['lenis não roda com o App Router'] });
   assert.ok(AGENTES.codex('x').args.includes('exec'));
+});
+
+test('arquivos tocados por mtime: o carimbo do sistema de arquivos atrasado em relação ao relógio (tick do kernel, CI de 12/11) não derruba o arquivo gravado logo depois do início da wave', async () => {
+  const pasta = tmp();
+  const repo = projetoNext();
+  // Fixture files are old: only what the wave writes may count.
+  const antigo = new Date(Date.now() - 60000);
+  for (const f of filesChangedSince(repo, 0)) utimesSync(join(repo, f), antigo, antigo);
+  const runner = runnerFalso({
+    aoAgente: (prompt, r) => {
+      if (!prompt.startsWith('# Wave 1 de 5')) return;
+      writeFileSync(join(r, 'app/page.tsx'), 'export default function Page() { return <main className="hero" />; }\n');
+      writeFileSync(join(r, 'app/globals.css'), '@theme { --color-brand: oklch(70% 0.25 300); }\n');
+      writeFileSync(join(r, 'RESUMO-WAVE-1.md'), '# RESUMO-WAVE-1\n\n## Decisões tomadas\n- paleta tríade em oklch\n\n## Valores escolhidos\n- matiz 300\n\n## Arquivos tocados\n- app/page.tsx\n\n## O que ficou para a próxima\n- nada\n\n## O que não funcionou\n- nada\n\n## Medida\n\n');
+      // A filesystem clock 6 ms behind Date.now(): everything written in this window, the wave prompt
+      // included, carries the lagging stamp, as the kernel's tick clock does on Linux.
+      const atrasado = new Date(Date.now() - 6);
+      for (const f of [join(pasta, 'wave-1.md'), join(r, 'app/page.tsx'), join(r, 'app/globals.css')]) utimesSync(f, atrasado, atrasado);
+    },
+  });
+  const r = await runEvolution({ url: URL_SITE, pasta, repo, executar: true, build: 'build', publicar: 'publicar', producaoPorWave: true, semente: 1, runner, capturar: alternar() });
+  const resumo = readFileSync(join(repo, 'RESUMO-WAVE-1.md'), 'utf8');
+  assert.match(resumo, /## Arquivos tocados\n\n- app\/page\.tsx \(agente\)\n- app\/globals\.css \(mtime\)\n\n## O que ficou/);
+  assert.equal(r.historico[0].resumo.arquivos, 2);
 });
 
 test('as waves nunca rodam em paralelo: a wave N+1 começa só depois da medida da wave N', async () => {
