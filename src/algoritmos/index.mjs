@@ -12,3 +12,5 @@ export * from './visualizacao.mjs';
 export * from './auditoria-exuberancia.mjs';
 export * from './briefing.mjs';
 export * from './cena.mjs';
+export * from './formatos-visuais.mjs';
+export * from './planilha-quadro.mjs';

@@ -1,0 +1,391 @@
+[
+  {
+    "id": "blueprint",
+    "nome": "Blueprint (planta técnica)",
+    "quando_usar": "Mostrar como as peças de um sistema se encaixam, com medidas.",
+    "composicao": "Folha de planta em cianotipo: fundo azul profundo, grade milimetrada de baixa opacidade, módulos numerados ligados por setas de fluxo, cotas de tempo (D+0, D+1) nas bordas, legenda de símbolos à esquerda, carimbo de folha no canto inferior direito, grupos por pilar.",
+    "elementos": [
+      "fundo #0B3D91 e linhas brancas finas",
+      "grade milimetrada #7FB3FF a 25% de opacidade",
+      "peças numeradas com rótulo de até 6 palavras",
+      "setas de dependência e barramentos horizontais",
+      "cotas externas com medidas de tempo",
+      "legenda de símbolos",
+      "carimbo com título, versão, data e responsável por papel",
+      "roxo #6B2BD9 e rosa #FF3D7F só no caminho crítico"
+    ],
+    "proporcao": null,
+    "exemplos": [
+      "Blueprint (planta técnica), Bloco 1 de 3: Máquina de Vendas de um infoprodutor",
+      "Blueprint (planta técnica), Bloco 2 de 3: Onboarding de 14 dias",
+      "Blueprint (planta técnica), Bloco 3 de 3: Programa de agências parceiras com white-label e multiconta"
+    ]
+  },
+  {
+    "id": "roadmap",
+    "nome": "Roadmap",
+    "quando_usar": "Combinar o que cada área entrega em cada mês e o que depende do quê.",
+    "composicao": "Trilhas horizontais por área, colunas por mês, barras coloridas por status, marcos em losango, setas finas de dependência, faixa vertical de agora e legenda de status no topo direito.",
+    "elementos": [
+      "uma trilha por área",
+      "colunas de mês",
+      "barras por iniciativa com cor de status (planejado #6B2BD9, em curso #FF3D7F, entregue #00A86B, em risco #E65100)",
+      "marcos em losango",
+      "setas de dependência",
+      "faixa vertical de agora",
+      "legenda de status",
+      "barras empilhadas com respiro vertical, sem sobreposição"
+    ],
+    "proporcao": "16:9",
+    "exemplos": [
+      "Roadmap, Bloco 1 de 3: Roadmap AI-first do 1º trimestre de 2027",
+      "Roadmap, Bloco 2 de 3: Roadmap de GEO (grafia e fatos da marca)",
+      "Roadmap, Bloco 3 de 3: Roadmap final do canal de agências"
+    ]
+  },
+  {
+    "id": "handwritten",
+    "nome": "Handwritten (escrito à mão)",
+    "quando_usar": "Registrar uma conversa rápida com cara de reunião de verdade.",
+    "composicao": "Quadro branco ou página de caderno com colunas escritas à mão, post-its amarelos para aprendizados, círculos vermelhos para atenção, sublinhados azuis para ações, setas e ícones desenhados, poucos itens por área.",
+    "elementos": [
+      "título grande manuscrito",
+      "no máximo 5 blocos principais",
+      "post-its amarelos #FFF59D",
+      "círculos vermelhos #DC2626 para atenção",
+      "sublinhados e setas azuis #2563EB",
+      "ícones simples desenhados à mão",
+      "bloco separado para ideias futuras",
+      "letra legível em tela cheia"
+    ],
+    "proporcao": null,
+    "exemplos": [
+      "Handwritten (escrito à mão), Bloco 1 de 3: Retrospectiva da Black Friday 2026",
+      "Handwritten (escrito à mão), Bloco 2 de 3: Brainstorm de pautas do blog",
+      "Handwritten (escrito à mão), Bloco 3 de 3: Reunião semanal de churn do CS"
+    ]
+  },
+  {
+    "id": "decision-matrix",
+    "nome": "Decision matrix (matriz de decisão)",
+    "quando_usar": "Escolher entre opções com critérios e pesos à vista.",
+    "composicao": "Tabela de opções nas linhas e critérios nas colunas, peso no cabeçalho, nota de 1 a 5 por célula, total ponderado calculado e linha vencedora destacada; variante 2×2 com esforço no eixo X e impacto no eixo Y e quatro quadrantes nomeados.",
+    "elementos": [
+      "pesos no cabeçalho de cada critério",
+      "nota de 1 a 5 por célula",
+      "total ponderado visível",
+      "linha vencedora destacada com medalha ou troféu",
+      "escala de cor distinta entre nota alta e baixa",
+      "2×2 com eixo X esforço e eixo Y impacto",
+      "quadrantes: ganho rápido, aposta estratégica, melhoria leve ou cuidado operacional, baixa prioridade",
+      "bolhas numeradas e tabela lateral"
+    ],
+    "proporcao": null,
+    "exemplos": [
+      "Decision matrix (matriz de decisão), Bloco 1 de 3: Canal para reativar leads frios",
+      "Decision matrix (matriz de decisão), Bloco 2 de 3: 2×2 esforço × impacto para 8 iniciativas de retenção",
+      "Decision matrix (matriz de decisão), Bloco 3 de 3: Próximo nicho de expansão"
+    ]
+  },
+  {
+    "id": "flowchart",
+    "nome": "Flowchart (fluxograma)",
+    "quando_usar": "Desenhar uma automação passo a passo, com decisões de sim ou não.",
+    "composicao": "Fluxo de cima para baixo (ou da esquerda para a direita) com formas padrão, conectores ortogonais sem cruzamento, setas Sim e Não rotuladas e todo ramo terminando em fim ou encaminhamento; na versão final, raias por área.",
+    "elementos": [
+      "oval para início e fim",
+      "retângulo para ação",
+      "losango para decisão escrita como pergunta, com saídas Sim e Não",
+      "paralelogramo para dado",
+      "ícone de relógio para espera",
+      "conectores ortogonais",
+      "legenda de formas",
+      "notas pequenas de dono por papel"
+    ],
+    "proporcao": null,
+    "exemplos": [
+      "Flowchart (fluxograma), Bloco 1 de 3: Nutrição depois de um webinar",
+      "Flowchart (fluxograma), Bloco 2 de 3: Triagem de ticket de suporte por gravidade",
+      "Flowchart (fluxograma), Bloco 3 de 3: Passagem do lead com pontuação alta para o comercial"
+    ]
+  },
+  {
+    "id": "infographic",
+    "nome": "Infographic (infográfico)",
+    "quando_usar": "Explicar um tema com poucos números grandes e ícones.",
+    "composicao": "Coluna vertical com título forte, 3 a 4 números grandes com rótulo e denominador, seções numeradas em cartões, comparação lado a lado, leitura em Z, chamada final e rodapé com fonte e data.",
+    "elementos": [
+      "título forte",
+      "3 a 4 números grandes com rótulo e denominador",
+      "ícones de linha com metáfora clara",
+      "seções numeradas",
+      "comparação lado a lado",
+      "chamada final",
+      "rodapé com fonte e data"
+    ],
+    "proporcao": null,
+    "exemplos": [
+      "Infographic (infográfico), Bloco 1 de 3: Entregabilidade de e-mail",
+      "Infographic (infográfico), Bloco 2 de 3: Resultado do trimestre do marketing",
+      "Infographic (infográfico), Bloco 3 de 3: Escolha entre Starter e Essential"
+    ]
+  },
+  {
+    "id": "canvas",
+    "nome": "Canvas",
+    "quando_usar": "Pensar um negócio ou programa inteiro em blocos fixos.",
+    "composicao": "Tela em grade fixa de 9 blocos 3×3 (ou círculo do cliente à esquerda e quadrado da oferta à direita no Value Proposition Canvas), cada bloco com título, ícone de linha e 3 a 5 post-its curtos.",
+    "elementos": [
+      "grade 3×3 de 9 blocos fixos",
+      "título e ícone em cada bloco",
+      "3 a 5 post-its curtos por bloco",
+      "faixa superior com título, data e área",
+      "nota lateral de perguntas para validação",
+      "legenda de cores",
+      "sem parágrafos dentro dos blocos"
+    ],
+    "proporcao": null,
+    "exemplos": [
+      "Canvas, Bloco 1 de 3: Lean Canvas do programa de agências",
+      "Canvas, Bloco 2 de 3: Value Proposition Canvas do infoprodutor",
+      "Canvas, Bloco 3 de 3: Canvas da campanha de Natal e virada de ano"
+    ]
+  },
+  {
+    "id": "layers",
+    "nome": "Layers (camadas)",
+    "quando_usar": "Mostrar o que fica por cima e o que sustenta tudo por baixo.",
+    "composicao": "Camadas empilhadas em perspectiva isométrica, experiência do usuário no topo e infraestrutura na base, cada camada com nome, ícone e 2 a 4 componentes, setas laterais indicando o que cada camada entrega à de cima.",
+    "elementos": [
+      "4 a 5 camadas isométricas",
+      "experiência no topo e infraestrutura na base",
+      "nome e ícone por camada",
+      "2 a 4 componentes por camada",
+      "setas laterais de entrega",
+      "sombra suave para profundidade",
+      "legenda de funções (base, operação, inteligência, experiência)",
+      "cartões de SQL anexados à lateral quando houver dados"
+    ],
+    "proporcao": "16:9",
+    "exemplos": [
+      "Layers (camadas), Bloco 1 de 3: A pilha da plataforma leadlovers",
+      "Layers (camadas), Bloco 2 de 3: Camadas da entregabilidade",
+      "Layers (camadas), Bloco 3 de 3: Camadas do painel de dados"
+    ]
+  },
+  {
+    "id": "cycle",
+    "nome": "Cycle (ciclo)",
+    "quando_usar": "Explicar algo que se repete e se realimenta.",
+    "composicao": "Anel circular largo de 5 ou 6 etapas, setas no sentido horário, objetivo no centro, cada etapa com ícone, nome, indicador e dono por papel; a última etapa alimenta a primeira.",
+    "elementos": [
+      "anel largo com 5 a 6 etapas",
+      "setas no sentido horário",
+      "objetivo ou foco no centro",
+      "ícone, nome, indicador e dono por etapa",
+      "número grande em cada etapa na versão final",
+      "retorno da última etapa à primeira",
+      "legenda de risco, ação e indicador"
+    ],
+    "proporcao": "16:9",
+    "exemplos": [
+      "Cycle (ciclo), Bloco 1 de 3: Ciclo de vida do cliente",
+      "Cycle (ciclo), Bloco 2 de 3: Ciclo de conteúdo GEO",
+      "Cycle (ciclo), Bloco 3 de 3: Ciclo semanal de experimentação CRO"
+    ]
+  },
+  {
+    "id": "diagram",
+    "nome": "Diagram (diagrama de relações)",
+    "quando_usar": "Mostrar quem conversa com quem e o que passa entre eles.",
+    "composicao": "Nós com ícone e rótulo ligados por conectores que carregam um verbo, agrupamentos por cor ou cluster, legenda de tipos de nó e espaço amplo entre clusters.",
+    "elementos": [
+      "nós com ícone e rótulo",
+      "conector com verbo (captura, conversa, atrai, mede, cobra, avisa)",
+      "origem e destino em toda linha",
+      "agrupamentos por cor",
+      "legenda de tipos de nó",
+      "bloco lateral de suposições",
+      "linhas sem cruzamento quando possível"
+    ],
+    "proporcao": "16:9",
+    "exemplos": [
+      "Diagram (diagrama de relações), Bloco 1 de 3: Mapa de integrações para marketing de aquisição",
+      "Diagram (diagrama de relações), Bloco 2 de 3: Entidade leadlovers para GEO",
+      "Diagram (diagrama de relações), Bloco 3 de 3: RACI da jornada"
+    ]
+  },
+  {
+    "id": "sketchnote",
+    "nome": "Sketchnotes",
+    "quando_usar": "Resumir uma palestra ou treinamento de forma memorável.",
+    "composicao": "Anotação visual feita à mão: banner de título, 5 containers desenhados, bonecos de palito, setas curvas, ícones simples, frases curtas e poucas cores.",
+    "elementos": [
+      "banner de título",
+      "5 containers desenhados",
+      "bonecos de palito",
+      "setas curvas",
+      "ícones simples",
+      "frases curtas",
+      "poucas cores com destaque frio e quente",
+      "chamada final e caixa de validar"
+    ],
+    "proporcao": "16:9",
+    "exemplos": [
+      "Sketchnotes, Bloco 1 de 3: Webinar WhatsApp que vende sem spam",
+      "Sketchnotes, Bloco 2 de 3: Treinamento interno de CS sobre ativação",
+      "Sketchnotes, Bloco 3 de 3: Kickoff comercial 2027"
+    ]
+  },
+  {
+    "id": "iceberg",
+    "nome": "Iceberg",
+    "quando_usar": "Separar o sintoma que todos veem das causas escondidas.",
+    "composicao": "Linha d'água horizontal; acima, 2 a 3 itens visíveis; abaixo, 5 a 8 causas em profundidade crescente; escala lateral de superfície a raiz e ícones por item.",
+    "elementos": [
+      "linha d'água",
+      "2 a 3 itens acima",
+      "5 a 8 causas abaixo em profundidade crescente",
+      "escala lateral de profundidade",
+      "ícone por item",
+      "água azul e gelo claro",
+      "caixa de suposições",
+      "causas e nunca soluções nos níveis de baixo"
+    ],
+    "proporcao": "16:9",
+    "exemplos": [
+      "Iceberg, Bloco 1 de 3: Por que o cliente cancela",
+      "Iceberg, Bloco 2 de 3: O que o lead vê na landing page e o que roda por trás",
+      "Iceberg, Bloco 3 de 3: Iceberg de GEO"
+    ]
+  },
+  {
+    "id": "exploded-view",
+    "nome": "Exploded view (vista explodida)",
+    "quando_usar": "Mostrar as peças de um objeto separadas e numeradas.",
+    "composicao": "Perspectiva 3/4 com o objeto desmontado em peças ao longo de um eixo diagonal, vertical inclinado ou horizontal, linhas-guia tracejadas até números e legenda numerada ao lado.",
+    "elementos": [
+      "perspectiva 3/4",
+      "peças separadas ao longo de um eixo",
+      "linhas-guia tracejadas",
+      "números nas peças",
+      "legenda numerada ao lado com função, dono e data",
+      "profundidade leve e sombra suave",
+      "respiro entre módulos"
+    ],
+    "proporcao": "16:9",
+    "exemplos": [
+      "Exploded view (vista explodida), Bloco 1 de 3: Anatomia de uma landing page de captação",
+      "Exploded view (vista explodida), Bloco 2 de 3: Anatomia de um e-mail de campanha",
+      "Exploded view (vista explodida), Bloco 3 de 3: Anatomia de uma Máquina de Vendas pronta"
+    ]
+  },
+  {
+    "id": "tree",
+    "nome": "Tree (árvore)",
+    "quando_usar": "Quebrar um resultado em fatores, decisões ou causas.",
+    "composicao": "Raiz grande no topo (ou à esquerda), ramos principais, folhas; cada nó mostra valor e microdescrição; na árvore de decisão cada nó é uma pergunta com Sim e Não e as folhas são cartões de resultado.",
+    "elementos": [
+      "raiz destacada",
+      "ramos com função clara por nível",
+      "valor principal e microdescrição por nó",
+      "cores por papel do nó (novos, expansão, contração)",
+      "espaço em branco entre níveis",
+      "legenda de cores",
+      "caminho recomendado destacado na árvore de decisão",
+      "nenhum ramo sem saída"
+    ],
+    "proporcao": "16:9",
+    "exemplos": [
+      "Tree (árvore), Bloco 1 de 3: Árvore de métricas do MRR",
+      "Tree (árvore), Bloco 2 de 3: Árvore de decisão para recomendar o plano",
+      "Tree (árvore), Bloco 3 de 3: Árvore de causas da queda na taxa de abertura"
+    ]
+  },
+  {
+    "id": "timeline",
+    "nome": "Timeline (linha do tempo)",
+    "quando_usar": "Mostrar marcos em ordem com datas e donos.",
+    "composicao": "Eixo horizontal com marcos datados, cartões alternados acima e abaixo, cor por fase, ícone por marco, faixa vertical Hoje e conectores para datas próximas.",
+    "elementos": [
+      "eixo horizontal",
+      "cartões alternados acima e abaixo",
+      "data, dono por papel e ícone por marco",
+      "cor por fase",
+      "faixa vertical Hoje",
+      "legenda de fases",
+      "separação de passado, presente e próximos passos",
+      "espaçamento editorial em vez de escala rígida"
+    ],
+    "proporcao": "16:9",
+    "exemplos": [
+      "Timeline (linha do tempo), Bloco 1 de 3: Os 14 dias de ativação",
+      "Timeline (linha do tempo), Bloco 2 de 3: Calendário da Black Friday ao Natal de 2026",
+      "Timeline (linha do tempo), Bloco 3 de 3: Marcos públicos da marca"
+    ]
+  },
+  {
+    "id": "funil",
+    "nome": "Funil",
+    "quando_usar": "Achar a etapa em que mais gente fica pelo caminho.",
+    "composicao": "Funil vertical de 7 etapas nomeadas, do topo largo à base estreita, volumes e taxas por estreitamento, maior perda destacada com borda rosa, etiqueta e seta grossa, cartões de ação ao lado.",
+    "elementos": [
+      "7 etapas nomeadas",
+      "volume por etapa e taxa por estreitamento",
+      "maior perda destacada com borda #FF3D7F, etiqueta Maior perda e seta grossa",
+      "cartões de ação ao lado de cada estreitamento",
+      "legenda de cores",
+      "rodapé com data e área",
+      "ordem do topo largo para base estreita"
+    ],
+    "proporcao": "16:9",
+    "exemplos": [
+      "Funil, Bloco 1 de 3: Do teste grátis ao cliente pagante",
+      "Funil, Bloco 2 de 3: Funil do webinar de lançamento",
+      "Funil, Bloco 3 de 3: Funil do canal de agências"
+    ]
+  },
+  {
+    "id": "mapa-mental",
+    "nome": "Mapa mental",
+    "quando_usar": "Abrir um tema em ideias e subtemas antes de escrever.",
+    "composicao": "Tema em círculo central e 7 ramos coloridos em curvas que afinam da raiz para as pontas, sub-ramos curtos em cápsulas, ícone por ramo e no máximo três níveis.",
+    "elementos": [
+      "tema central em círculo",
+      "7 ramos coloridos",
+      "espessura decrescente da raiz para as pontas",
+      "ícone por ramo",
+      "sub-ramos em cápsulas com palavras-chave",
+      "legenda de cores",
+      "área lateral de ideias para revisar",
+      "máximo de tema, ramos e sub-ramos"
+    ],
+    "proporcao": "16:9",
+    "exemplos": [
+      "Mapa mental, Bloco 1 de 3: Pauta do blog sobre WhatsApp",
+      "Mapa mental, Bloco 2 de 3: Objeções de venda e respostas",
+      "Mapa mental, Bloco 3 de 3: Lançamento de recurso da LeadIA"
+    ]
+  },
+  {
+    "id": "swimlane",
+    "nome": "Swimlane (raias)",
+    "quando_usar": "Mostrar passagens de bastão entre áreas e onde demora.",
+    "composicao": "Raias horizontais por área, passos em sequência da esquerda para a direita, setas de passagem entre raias com o prazo (SLA) em cada uma e o gargalo com moldura rosa, relógio e etiqueta.",
+    "elementos": [
+      "3 a 5 raias horizontais nomeadas",
+      "passos em cartões, datas crescentes da esquerda para a direita",
+      "setas com origem e destino e etiqueta de SLA",
+      "gargalo com moldura #FF3D7F, relógio e etiqueta",
+      "raias alternadas em cinza claro",
+      "legenda de cores",
+      "faixa de ações"
+    ],
+    "proporcao": "16:9",
+    "exemplos": [
+      "Swimlane (raias), Bloco 1 de 3: Do lead ao cliente ativo",
+      "Swimlane (raias), Bloco 2 de 3: Resposta a incidente de entregabilidade",
+      "Swimlane (raias), Bloco 3 de 3: Onboarding de agência parceira"
+    ]
+  }
+]
