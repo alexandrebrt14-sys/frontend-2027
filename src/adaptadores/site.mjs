@@ -92,7 +92,190 @@ export const INSPECIONAR = () => {
 
 const ARQUIVO = /\.(pdf|zip|png|jpe?g|webp|avif|gif|svg|mp4|webm|xml|json|txt)$/i;
 
-export async function captureSite(url, { maxPaginas = 5, larguras = [390, 1440], pasta = 'saida/diagnostico', env = process.env } = {}) {
+// Scrolls one viewport at a time until the page stops growing (lazy images, infinite lists and
+// scroll-driven animations get their chance), then returns to the top. Stops at `maxPassos` or when
+// the time budget runs out, and reports what happened: { passos, alturaFinal, duracaoMs, completa }.
+export async function scrollToEnd(pagina, { passoMs = 300, maxPassos = 40, tetoMs = 4000 } = {}) {
+  const t0 = Date.now();
+  let passos = 0;
+  let completa = false;
+  let altura = await pagina.evaluate(() => document.documentElement.scrollHeight).catch(() => 0);
+  while (passos < maxPassos && Date.now() - t0 < tetoMs) {
+    const r = await pagina.evaluate(() => {
+      window.scrollTo({ top: window.scrollY + window.innerHeight, left: 0, behavior: 'instant' });
+      return { altura: document.documentElement.scrollHeight, fim: Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight };
+    }).catch(() => null);
+    if (!r) break;
+    passos++;
+    await pagina.waitForTimeout(passoMs);
+    const nova = await pagina.evaluate(() => document.documentElement.scrollHeight).catch(() => r.altura);
+    const cresceu = nova > altura;
+    altura = Math.max(altura, nova);
+    if (r.fim && !cresceu) { completa = true; break; }
+  }
+  await pagina.evaluate(() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' })).catch(() => {});
+  await pagina.waitForTimeout(passoMs);
+  return { passos, alturaFinal: altura, duracaoMs: Date.now() - t0, completa };
+}
+
+// Runs inside the page: finds the first visible element for a selector, marks it with
+// data-fe-alvo so later steps can reach it, scrolls it into view when needed and returns its
+// centre and a short description. Null when nothing visible matches.
+const ACHAR = ({ seletor, marca, limite = 60 }) => {
+  const visivel = (el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4) return false;
+    const s = getComputedStyle(el);
+    return s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0;
+  };
+  const lista = [...document.querySelectorAll(seletor)].slice(0, limite).filter(visivel);
+  const naTela = (el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; };
+  const el = lista.find(naTela) ?? lista[0];
+  if (!el) return null;
+  let rolou = false;
+  if (!naTela(el)) { el.scrollIntoView({ block: 'center', behavior: 'instant' }); rolou = true; }
+  const r = el.getBoundingClientRect();
+  el.setAttribute('data-fe-alvo', marca);
+  const classe = (el.getAttribute('class') ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 2).join('.');
+  const texto = (el.innerText ?? el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40);
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, rolou, alvo: `${el.tagName.toLowerCase()}${classe ? `.${classe}` : ''}${texto ? ` "${texto}"` : ''}` };
+};
+
+const ANIMACOES_EM_CURSO = () => (document.getAnimations ? document.getAnimations().filter((a) => a.playState === 'running').length : 0);
+const LIMPAR_MARCAS = () => { for (const el of document.querySelectorAll('[data-fe-alvo]')) el.removeAttribute('data-fe-alvo'); };
+const LINKS_VISIVEIS_NO_MENU = () => {
+  const menu = document.querySelector('[data-fe-alvo=menu]');
+  if (!menu) return 0;
+  return [...menu.querySelectorAll('a, button')].filter((a) => { const r = a.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(a).visibility !== 'hidden'; }).length;
+};
+
+const SELETORES = {
+  botao: 'button, [role=button], a[class*=btn], a[class*=button]',
+  cartao: '[class*=card], article',
+  menu: 'nav, [aria-label*=menu]',
+  gatilhoMenu: 'button[aria-expanded], .menu-toggle, [class*=hamburger], [class*=toggle], summary',
+  campo: 'input, select, textarea, button',
+  gatilhoModal: '[data-modal], [aria-haspopup=dialog]',
+  modal: 'dialog[open], [role=dialog]',
+};
+
+// Measures the page in each interactive state after the resting one: pointer over the first primary
+// button and over the first card, menu opened at 390 px, focus on the first field, dark theme and the
+// first dialog when there is an obvious trigger. Each state returns { estado, alvo, metricas,
+// capturaPath, detalhes, duracaoMs } with a viewport-only screenshot; a missing state is skipped,
+// never an error. `tetoMs` caps the whole run; states left out are listed in `pulados`.
+export async function captureStates(pagina, { largura, pasta = 'saida/diagnostico', nome = 'pagina', repouso = null, tetoMs = 6000, esperaMs = 400 } = {}) {
+  const t0 = Date.now();
+  mkdirSync(pasta, { recursive: true });
+  const medir = () => pagina.evaluate(MEDIR, { semFps: true });
+  const base = repouso ?? await medir().catch(() => null);
+  const estados = [];
+  const pulados = [];
+  const restaurar = [];
+
+  const achar = (seletor, marca) => pagina.evaluate(ACHAR, { seletor, marca });
+  const passar = async (ponto) => {
+    await pagina.mouse.move(ponto.x, ponto.y);
+    const emCurso = await pagina.evaluate(ANIMACOES_EM_CURSO).catch(() => 0);
+    await pagina.waitForTimeout(esperaMs);
+    return emCurso;
+  };
+  const clicar = async (ponto) => {
+    await pagina.mouse.click(ponto.x, ponto.y);
+    const emCurso = await pagina.evaluate(ANIMACOES_EM_CURSO).catch(() => 0);
+    await pagina.waitForTimeout(esperaMs);
+    return emCurso;
+  };
+
+  // Each entry prepares the state and returns { alvo, detalhes, animacoesEmCurso } or null when absent.
+  const ROTEIRO = [
+    ['hover-botao', async () => {
+      const p = await achar(SELETORES.botao, 'hover-botao');
+      if (!p) return null;
+      const animacoesEmCurso = await passar(p);
+      restaurar.push(() => pagina.mouse.move(0, 0));
+      return { alvo: p.alvo, detalhes: { rolou: p.rolou }, animacoesEmCurso };
+    }],
+    ['hover-cartao', async () => {
+      const p = await achar(SELETORES.cartao, 'hover-cartao');
+      if (!p) return null;
+      const animacoesEmCurso = await passar(p);
+      restaurar.push(() => pagina.mouse.move(0, 0));
+      return { alvo: p.alvo, detalhes: { rolou: p.rolou }, animacoesEmCurso };
+    }],
+    ['menu', async () => {
+      if (largura >= 600) return null;
+      const menuAchado = await pagina.evaluate(({ seletor, marca }) => { const el = document.querySelector(seletor); if (!el) return false; el.setAttribute('data-fe-alvo', marca); return true; }, { seletor: SELETORES.menu, marca: 'menu' });
+      if (!menuAchado) return null;
+      const antes = await pagina.evaluate(LINKS_VISIVEIS_NO_MENU).catch(() => 0);
+      const p = await achar(SELETORES.gatilhoMenu, 'gatilho-menu');
+      if (!p) return null;
+      const animacoesEmCurso = await clicar(p);
+      const depois = await pagina.evaluate(LINKS_VISIVEIS_NO_MENU).catch(() => 0);
+      const expandido = await pagina.evaluate(() => { const g = document.querySelector('[data-fe-alvo=gatilho-menu]'); return g?.getAttribute('aria-expanded') === 'true' || g?.closest('details')?.open === true; }).catch(() => false);
+      restaurar.push(async () => {
+        await pagina.keyboard.press('Escape').catch(() => {});
+        const aindaAberto = await pagina.evaluate(() => { const g = document.querySelector('[data-fe-alvo=gatilho-menu]'); const d = g?.closest('details'); if (d) { d.open = false; return false; } return g?.getAttribute('aria-expanded') === 'true'; }).catch(() => false);
+        if (aindaAberto) await pagina.mouse.click(p.x, p.y).catch(() => {});
+      });
+      return { alvo: p.alvo, detalhes: { aberto: depois > antes || expandido, linksAntes: antes, linksDepois: depois }, animacoesEmCurso };
+    }],
+    ['foco', async () => {
+      const p = await achar(SELETORES.campo, 'foco');
+      if (!p) return null;
+      await pagina.evaluate(() => document.querySelector('[data-fe-alvo=foco]')?.focus({ preventScroll: true }));
+      const animacoesEmCurso = await pagina.evaluate(ANIMACOES_EM_CURSO).catch(() => 0);
+      await pagina.waitForTimeout(Math.min(esperaMs, 300));
+      const focado = await pagina.evaluate(() => document.activeElement?.hasAttribute('data-fe-alvo') === true).catch(() => false);
+      restaurar.push(() => pagina.evaluate(() => document.activeElement?.blur?.()));
+      return { alvo: p.alvo, detalhes: { focado, rolou: p.rolou }, animacoesEmCurso };
+    }],
+    ['tema-escuro', async () => {
+      const antes = await pagina.evaluate(() => ({ fundo: getComputedStyle(document.body).backgroundColor, tema: document.documentElement.dataset.theme ?? null }));
+      await pagina.emulateMedia({ colorScheme: 'dark' });
+      if (antes.tema !== null) await pagina.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+      await pagina.waitForTimeout(Math.min(esperaMs, 300));
+      const depois = await pagina.evaluate(() => getComputedStyle(document.body).backgroundColor);
+      restaurar.push(async () => {
+        await pagina.emulateMedia({ colorScheme: null }).catch(() => pagina.emulateMedia({ colorScheme: 'light' }).catch(() => {}));
+        if (antes.tema !== null) await pagina.evaluate((t) => { document.documentElement.dataset.theme = t; }, antes.tema).catch(() => {});
+      });
+      return { alvo: antes.tema !== null ? 'html[data-theme]' : 'prefers-color-scheme', detalhes: { mudou: depois !== antes.fundo, fundoAntes: antes.fundo, fundoDepois: depois }, animacoesEmCurso: 0 };
+    }],
+    ['modal', async () => {
+      const p = await achar(SELETORES.gatilhoModal, 'gatilho-modal');
+      if (!p) return null;
+      const animacoesEmCurso = await clicar(p);
+      const aberto = await pagina.evaluate((sel) => [...document.querySelectorAll(sel)].some((d) => { const r = d.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(d).visibility !== 'hidden'; }), SELETORES.modal).catch(() => false);
+      restaurar.push(async () => {
+        await pagina.keyboard.press('Escape').catch(() => {});
+        await pagina.evaluate(() => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); }).catch(() => {});
+      });
+      return { alvo: p.alvo, detalhes: { aberto }, animacoesEmCurso };
+    }],
+  ];
+
+  for (const [estado, preparar] of ROTEIRO) {
+    if (Date.now() - t0 >= tetoMs) { pulados.push(estado); continue; }
+    const ti = Date.now();
+    try {
+      const prep = await preparar();
+      if (prep) {
+        const metricas = await medir().catch(() => null);
+        if (metricas) metricas.animacoesEmCurso = prep.animacoesEmCurso ?? 0;
+        const capturaPath = join(pasta, `${nome}-${largura}-${estado}.png`);
+        await pagina.screenshot({ path: capturaPath, fullPage: false }).catch(() => {});
+        estados.push({ estado, alvo: prep.alvo, metricas, capturaPath, detalhes: prep.detalhes ?? {}, duracaoMs: Date.now() - ti });
+      }
+    } catch { /* state absent or page refused the action: not an error */ }
+    while (restaurar.length) await Promise.resolve().then(restaurar.pop()).catch(() => {});
+    await pagina.evaluate(LIMPAR_MARCAS).catch(() => {});
+  }
+  await pagina.evaluate(() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' })).catch(() => {});
+  return { largura, repouso: base, estados, pulados, duracaoMs: Date.now() - t0 };
+}
+
+export async function captureSite(url, { maxPaginas = 5, larguras = [390, 1440], pasta = 'saida/diagnostico', env = process.env, rolar = true, estados = true, tetoEstadosMs = 6000, tetoRolagemMs = 4000 } = {}) {
   const { chromium } = await loadPlaywright(env);
   mkdirSync(pasta, { recursive: true });
   const navegador = await chromium.launch();
@@ -106,6 +289,8 @@ export async function captureSite(url, { maxPaginas = 5, larguras = [390, 1440],
       if (vistas.has(alvo)) continue;
       vistas.add(alvo);
       const registro = { url: alvo, telas: [] };
+      if (estados) registro.estados = [];
+      let gastoEstadosMs = 0;
       for (const largura of [...larguras].sort((a, b) => b - a)) {
         const pagina = await navegador.newPage({ viewport: { width: largura, height: largura < 600 ? 844 : 900 } });
         await pagina.addInitScript(() => {
@@ -123,14 +308,25 @@ export async function captureSite(url, { maxPaginas = 5, larguras = [390, 1440],
         }
         await pagina.waitForTimeout(900);
         const nome = new URL(alvo).pathname.replace(/\W+/g, '-').replace(/^-|-$/g, '') || 'inicio';
+        const tela = { largura };
+        if (rolar) {
+          tela.rolagem = await scrollToEnd(pagina, { tetoMs: tetoRolagemMs }).catch(() => null);
+          if (largura === maior) registro.rolagem = tela.rolagem;
+        }
         const captura = join(pasta, `${nome}-${largura}.png`);
         await pagina.screenshot({ path: captura, fullPage: largura >= 1000 }).catch(() => {});
-        registro.telas.push({ largura, captura, metricas: await pagina.evaluate(MEDIR).catch(() => ({ largura })) });
+        tela.captura = captura;
+        tela.metricas = await pagina.evaluate(MEDIR).catch(() => ({ largura }));
+        registro.telas.push(tela);
         if (largura === maior) {
           registro.inspecao = await pagina.evaluate(INSPECIONAR).catch(() => null);
           for (const l of [...(registro.inspecao?.navLinks ?? []), ...(registro.inspecao?.links ?? [])]) {
             if (!vistas.has(l) && !fila.includes(l) && !ARQUIVO.test(l)) fila.push(l);
           }
+        }
+        if (estados) {
+          const r = await captureStates(pagina, { largura, pasta, nome, repouso: tela.metricas, tetoMs: Math.max(0, tetoEstadosMs - gastoEstadosMs) }).catch(() => null);
+          if (r) { gastoEstadosMs += r.duracaoMs; registro.estados.push(r); }
         }
         await pagina.close();
       }

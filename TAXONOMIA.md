@@ -300,4 +300,4 @@ Skill: `skills/frontend-exuberante/SKILL.md`. Guias: `orientacoes/qualidade/`. R
 - `src/algoritmos/qualidade/exuberancia.mjs`: `auditExuberance`
 - `src/algoritmos/qualidade/css.mjs`: `looseColors`, `dynamicClasses`, `auditCss`, `auditButtonCss`
 - `src/algoritmos/qualidade/svg.mjs`: `auditSvg`
-- `src/algoritmos/qualidade/tela.mjs`: `chromaOf`, `auditRenderedExuberance`, `combineAudits`
+- `src/algoritmos/qualidade/tela.mjs`: `chromaOf`, `auditRenderedExuberance`, `scoreStates`, `mergeStatesIntoMetrics`, `combineAudits`
