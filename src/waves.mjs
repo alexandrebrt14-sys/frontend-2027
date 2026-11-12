@@ -23,7 +23,22 @@ const ESCOPOS = [
 
 const PRESSA = ['rapido', 'rapida', 'so ', 'apenas', 'simples', 'enxuto', 'pequeno', 'urgente'];
 
-const BIBLIOTECAS = ['next', 'react', 'tailwindcss', 'three', '@react-three/fiber', 'echarts', 'gsap', 'motion', 'framer-motion', 'd3', '@xyflow/react', 'sigma', 'pixi.js', 'remotion', 'astro', 'vue', 'svelte'];
+// Visual libraries worth naming when they already exist in the target (shared with the repository map).
+export const BIBLIOTECAS = ['next', 'react', 'tailwindcss', 'three', '@react-three/fiber', 'echarts', 'gsap', 'motion', 'framer-motion', 'd3', '@xyflow/react', 'sigma', 'pixi.js', 'remotion', 'astro', 'vue', 'svelte'];
+
+// "^16.4.1" and "~4.1.0" become "16.4.1" and "4.1.0"; ranges like "workspace:*" stay as written.
+export const cleanVersion = (v) => String(v).replace(/^[\^~]/, '');
+
+// Reads the target's package.json once: the parsed manifest, every dependency (runtime and dev) and
+// the visual libraries present as name@version. Missing or unreadable manifest gives empty values.
+export function readPackage(repo) {
+  const vazio = { pkg: null, deps: {}, stack: [] };
+  if (!repo || !existsSync(join(repo, 'package.json'))) return vazio;
+  let pkg;
+  try { pkg = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8')); } catch { return vazio; }
+  const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+  return { pkg, deps, stack: BIBLIOTECAS.filter((b) => deps[b]).map((b) => `${b}@${cleanVersion(deps[b])}`) };
+}
 
 // What the request says about itself: intent, scope, files it names, existing stack, haste.
 export function readContext(pedido, { repo = null } = {}) {
@@ -33,12 +48,7 @@ export function readContext(pedido, { repo = null } = {}) {
   const posicao = (termos) => Math.min(...termos.map((t) => { const i = texto.search(new RegExp(`(^|[^a-z0-9])${t}`)); return i < 0 ? Infinity : i; }));
   const escopo = ESCOPOS.map(([id, t]) => [id, posicao(t)]).filter(([, i]) => i < Infinity).sort((a, b) => a[1] - b[1])[0]?.[0] ?? 'pagina';
   const arquivos = [...new Set(pedido.match(/[\w./\\-]+\.(?:html?|css|tsx?|jsx?|mjs|svg|md|json|vue|svelte|astro)\b/g) ?? [])];
-  let stack = [];
-  if (repo && existsSync(join(repo, 'package.json'))) {
-    const pkg = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8'));
-    const deps = { ...pkg.dependencies, ...pkg.devDependencies };
-    stack = BIBLIOTECAS.filter((b) => deps[b]).map((b) => `${b}@${String(deps[b]).replace(/^[\^~]/, '')}`);
-  }
+  const { stack } = readPackage(repo);
   return { intencao, escopo, arquivos, stack, enxuto: tem(texto, PRESSA) || escopo === 'componente' };
 }
 

@@ -16,17 +16,18 @@ Com isso, o agente constrói telas e peças potentes: cor no limite do gamut, ti
 ## Entrada normal: um link
 
 ```bash
+node src/cli.mjs mapa ../site                               # mapa factual do código: stack, scripts, rotas, tokens, lacunas
 node src/cli.mjs diagnosticar https://seusite.com          # onze áreas, nota, perfil, stack e gaps
-node src/cli.mjs evoluir https://seusite.com --repo ../site # + plano de 5 waves com prompt por wave
-node src/cli.mjs evoluir https://seusite.com --repo ../site --agente codex --build "npm run build" --publicar "npm run deploy" --executar
+node src/cli.mjs evoluir https://seusite.com --repo ../site # mapa + plano de 5 waves com prompt por wave
+node src/cli.mjs evoluir https://seusite.com --repo ../site --agente codex --previa "vercel" --revisao https://previa.seusite.com --publicar "vercel --prod" --executar
 ```
 
-O ciclo de cada wave: o agente implementa, o build roda, o site publica, o diagnóstico mede de novo e a comparação fica gravada. A wave 6 cobre o que sobrou.
+O ciclo de cada wave: o agente implementa, o build roda (dois reparos, depois reversão), a prévia publica, a sentinela confirma que chegou, o diagnóstico mede de novo e a comparação com veredito fica gravada. A produção publica uma vez no fim; a wave 6 cobre o que sobrou. `--revisor codex` acrescenta um parecer só leitura por wave, só quando o dono pedir; `--referencias`, `--ousadia` e `--semente` ajustam metas e escolhas livres.
 
 ## Começar em três comandos
 
 ```bash
-npm test                                                     # 132 testes, sem rede
+npm test                                                     # 165 testes, sem rede
 node src/cli.mjs waves "Landing do curso com herói 3D"       # o trabalho em waves por etapa, cada uma na janela
 npm run skills                                               # instala as 9 skills em ~/.claude/skills
 ```
@@ -77,7 +78,8 @@ O plano sempre segue a mesma forma:
 
 | Comando | Para quê |
 |---|---|
-| `diagnosticar <url>` e `evoluir <url> [--executar]` | Entrada por link: diagnóstico em onze áreas, plano de 5 waves, execução com publicação e revisão |
+| `mapa <pasta> [--json]` | Mapa factual do repositório alvo antes da wave 1: stack, scripts, rotas, componentes, tokens, fontes, design system, git, lacunas e próximos passos (só leitura, sem LLM) |
+| `diagnosticar <url>` e `evoluir <url> [--revisor codex] [--executar]` | Entrada por link: mapa do repo, diagnóstico em onze áreas, plano de 5 waves, execução com prévia por wave, sentinela, produção no fim e veredito por diagnóstico |
 | `waves "<pedido>" [--wave n] [--repo pasta]` | Lê intenção, escopo e stack e divide o trabalho em waves que cabem na janela |
 | `plano "<pedido>" [--json]` | Plano completo de uma vez |
 | `taxonomia` e `dominio <id>` | Os 9 domínios; as decisões, módulos, guias e receitas de um domínio |

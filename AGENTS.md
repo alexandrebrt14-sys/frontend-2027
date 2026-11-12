@@ -4,14 +4,23 @@ Missão (leia `MISSAO.md` uma vez): exuberância e profundidade tecnológica em 
 
 ## Entrada normal: um link
 
-Quando o pedido traz o link de uma página ou portal, o caminho é `node src/cli.mjs evoluir <url> --repo <pasta do código> [--agente claude|codex] [--build "<cmd>"] [--publicar "<cmd>"]`:
+Quando o pedido traz o link de uma página ou portal, o caminho é `node src/cli.mjs evoluir <url> --repo <pasta do código> [--agente claude|codex] [--build "<cmd>"] [--previa "<cmd>"] [--publicar "<cmd>"] [--referencias <url,url>] [--ousadia 1..3] [--semente n]`:
 
+0. **Mapa do repositório.** Com `--repo`, `mapRepo` lê o código antes da wave 1 (`mapa <pasta>` faz só isso): stack por camada, scripts de build e publicação, rotas, componentes, tokens, fontes, design system, git, lacunas e próximos passos, em até 40 linhas que entram no prompt da wave 1 (seis linhas nas seguintes). Só leitura, sem LLM, sem rede e sem subprocesso; `build` e `publicar` saem do mapa quando o dono não passa.
 1. **Diagnóstico.** O Chromium abre o site, segue os links da navegação (até 5 páginas), captura 390 e 1440 px e mede onze áreas: identidade e cor, tipografia e escala, consistência entre páginas, layout e grade, navegação e fluxos, conversão e comunicação, dados e gráficos, animações, profundidade e imersão, CSS moderno e desempenho percebido. Sai uma nota de 0 a 100, o perfil do site (painel, aplicativo, portal ou landing), a stack detectada e os gaps do mais grave ao mais leve, cada um com a função que o resolve.
 2. **Plano fixo de 5 waves**, sequenciais e incrementais: 1 fundação visual (direção, cor, tipografia); 2 estrutura, navegação, fluxos e conversão (anatomia da landing, CTAs, prova e texto de tela); 3 dados e conteúdo visual (o perfil decide o foco: dados, diagramas ou mídia); 4 movimento e profundidade; 5 código moderno, desempenho e acabamento. Cada wave tem prompt pronto para Codex ou Claude Code, com os gaps da área, as decisões, a leitura que cabe na janela e as metas por área (80 ou mais).
 3. **Execução** (com `--executar`): para cada wave, o agente implementa no repositório, o build roda (com uma rodada de reparo se quebrar), o site publica, o diagnóstico roda de novo na URL e a comparação antes/depois fica gravada em `saida/evolucao/<host>/`.
 4. **Rodada final.** Depois da wave 5, um novo diagnóstico gera a wave 6 só com os gaps que sobraram.
 
 Sem `--executar`, saem o diagnóstico e os seis prompts para rodar à mão. `diagnosticar <url>` faz só o passo 1.
+
+Princípios da entrada por link:
+- "Quem escreve não corrige a própria prova": o veredito de cada wave (pronta, avancou, regrediu, parada) sai de `compareDiagnoses`, nunca do executor; `--revisor` (agente diferente, em modo só leitura) é opcional e só quando o dono pedir.
+- "Conselheiro não executa": `mapRepo`, `diagnoseSite`, `planEvolution`, `finalRound` e o revisor só leem; quem escreve no repositório do site é o executor, e o orquestrador grava só em `saida/evolucao/<host>/`.
+- O plano de cinco waves é fixo; o que varia é o conteúdo de cada uma.
+- As waves nunca rodam em paralelo: são incrementais por desenho.
+- Publicação: prévia por wave (`--previa`), produção uma vez no fim (`--publicar`); produção a cada wave só com `--producao-por-wave`. A medida só roda depois que a sentinela `frontend-2027-wave` aparece na página servida. A única parada dura do fluxo é "não publicar com build quebrado" (dois reparos, depois reversão e lição em `licoes.json`); tudo o mais aconselha.
+- Regras cabem numa tela; o resto é espaço livre, com semente para repetir e ousadia para variar.
 
 ## Como trabalhar, em ordem (pedido sem link)
 

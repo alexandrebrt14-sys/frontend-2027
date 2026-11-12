@@ -9,7 +9,9 @@ Missão: exuberância e profundidade tecnológica em visual, layout e design. Ac
 
 ## Entrada por link
 
-Pedido com URL de página ou portal: `node src/cli.mjs evoluir <url> --repo <código>` diagnostica onze áreas no Chromium (nota 0 a 100, perfil, stack, gaps com função), monta o plano fixo de 5 waves incrementais (fundação visual; estrutura, fluxos e conversão; dados e conteúdo; movimento e profundidade; código e desempenho) com prompt pronto por wave, e com `--executar` roda o agente, builda, publica e diagnostica de novo a cada wave, fechando com a wave 6 dos gaps que sobraram. `diagnosticar <url>` faz só o diagnóstico.
+Pedido com URL de página ou portal: `node src/cli.mjs evoluir <url> --repo <código>` diagnostica onze áreas no Chromium (nota 0 a 100, perfil, stack, gaps com função), monta o plano fixo de 5 waves incrementais (fundação visual; estrutura, fluxos e conversão; dados e conteúdo; movimento e profundidade; código e desempenho) com prompt pronto por wave, e com `--executar` roda o agente, builda, publica a prévia, espera a sentinela e diagnostica de novo a cada wave, fechando com a wave 6 dos gaps que sobraram e a produção uma vez no fim. Com `--repo`, o mapa factual do código (`mapa <pasta>`: stack, scripts, rotas, componentes, tokens, fontes, design system, lacunas e próximos passos) entra no prompt da wave 1 e, resumido em seis linhas, nas seguintes. `diagnosticar <url>` faz só o diagnóstico.
+
+Dois princípios: "Quem escreve não corrige a própria prova" (o veredito da wave sai do diagnóstico, nunca do executor; `--revisor` só leitura é opcional) e "Conselheiro não executa" (mapa, diagnóstico, plano e revisor só leem). Regras cabem numa tela; o resto é espaço livre, com semente para repetir e ousadia para variar.
 
 ## Protocolo (pedido sem link)
 
