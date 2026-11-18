@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { inspectDelivery, planNextCycle, continuationPrompt } from '../../src/algoritmos/qualidade/continuidade.mjs';
+import { inspectDelivery, planNextCycle, continuationPrompt, inspectionToMarkdown } from '../../src/algoritmos/qualidade/continuidade.mjs';
+import { compareDiagnosticSamples } from '../../src/algoritmos/qualidade/diagnostico.mjs';
+import { compareDiagnoses, AREAS } from '../../src/evolucao.mjs';
 
 const sample = (rota = '/') => ({ pagina: `https://exemplo.com${rota}`, rota, largura: 390, valida: true, estados: ['menu'], rolagemCompleta: true, falhas: 0, avisos: [] });
 const diag = (achados = [], rota = '/') => ({ url: 'https://exemplo.com', pontuacao: 90, pedido: 'Melhorar a jornada', refinamento: 'limpeza', achados,
@@ -8,6 +10,48 @@ const diag = (achados = [], rota = '/') => ({ url: 'https://exemplo.com', pontua
   clareza: { estado: 'amostra-medida', achados: [], amostras: [{ ...sample(rota), tema: 'claro', acoes: [{ rotulo: 'Abrir', destino: '/curso' }], funcoes: [], navegacao: [] }] } });
 const gap = (id, area = 'fluxos', rota = '/') => ({ id, area, tipo: 'observacao', gap: `Falha ${id}`, severidade: 3, evidencias: [{ pagina: `https://exemplo.com${rota}`, largura: 390, estado: 'menu' }] });
 const entrega = { executado: true, capturaFinal: true, sentinelaConfirmada: true };
+
+test('motivo exclusivo da comparação aparece na vistoria e no contexto do prompt', () => {
+  const motivo = 'Destino da tarefa sem substituição comprovada.';
+  const comparacao = { amostra: { comparavel: false, motivos: [motivo] }, delta: 10 };
+  const v = inspectDelivery(diag([gap('menu')]), diag(), { entrega, comparacao });
+  assert.equal(v.estado, 'inconclusiva'); assert.equal(v.comparavel, false);
+  assert.deepEqual(v.motivos, [motivo]); assert.ok(v.pendencias.includes(motivo));
+  assert.equal(v.notas.delta, null); assert.deepEqual(v.ganhos, []);
+  assert.equal(v.matriz[0].estado, 'nao-confirmado');
+  const p = planNextCycle(v);
+  assert.equal(p.waves[0].id, 'revalidar-entrega'); assert.deepEqual(p.waves[0].origens, [motivo]);
+  assert.equal(p.waves.length, 5); assert.equal(p.executarAutomaticamente, false);
+  const prompt = continuationPrompt(v, p);
+  const material = JSON.parse(prompt.split('<material_verificado>\n')[1].split('\n</material_verificado>')[0]);
+  assert.deepEqual(material.motivos, [motivo]);
+  assert.ok(inspectionToMarkdown(v).includes(motivo));
+});
+
+test('motivos da amostra e da comparação são preservados uma vez, na ordem de origem', () => {
+  const a = diag(), b = diag([], '/outra');
+  const motivos = compareDiagnosticSamples(a, b).motivos;
+  const exclusivo = 'Comparação exige prova adicional da jornada.';
+  const comparacao = { amostra: { comparavel: false, motivos: [...motivos, exclusivo, exclusivo] } };
+  const v = inspectDelivery(a, b, { entrega, comparacao });
+  assert.deepEqual(v.motivos, [...motivos, exclusivo]);
+  for (const motivo of v.motivos) assert.equal(v.pendencias.filter((p) => p === motivo).length, 1);
+});
+
+test('perda de função em limpeza conserva o motivo real e não vira ganho na vistoria', () => {
+  const a = diag([gap('menu')]), b = diag();
+  for (const d of [a, b]) d.areas = Object.fromEntries(Object.keys(AREAS).map((k) => [k, { nota: 90 }]));
+  b.clareza.amostras[0].acoes = [];
+  const comparacao = compareDiagnoses(a, b);
+  assert.equal(compareDiagnosticSamples(a, b).comparavel, true);
+  assert.equal(comparacao.amostra.comparavel, false);
+  const v = inspectDelivery(a, b, { entrega, comparacao });
+  assert.deepEqual(v.motivos, comparacao.amostra.motivos);
+  assert.match(v.motivos.join(' '), /Funções ou destinos observados desapareceram/);
+  assert.equal(v.estado, 'inconclusiva'); assert.equal(v.preservacao.perdas.length, 1);
+  assert.deepEqual(v.ganhos, []); assert.equal(v.matriz[0].estado, 'nao-confirmado');
+  assert.deepEqual(planNextCycle(v).waves.slice(0, 2).map((w) => w.id), ['revalidar-entrega', 'preservar-jornadas']);
+});
 
 test('nota alta e captura antiga não comprovam a entrega nem resolvem achados', () => {
   const v = inspectDelivery(diag([gap('menu')]), diag(), { entrega: { ...entrega, sentinelaConfirmada: false } });
