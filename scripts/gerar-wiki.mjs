@@ -1,13 +1,27 @@
 // Builds the whole GitHub wiki from this repository: taxonomia.json, skills, modules, categories, stack, catalog,
 // config, tests and the CLI help. Usage: node scripts/gerar-wiki.mjs <clone da wiki>. Every page is regenerated.
 import { readFileSync, readdirSync, writeFileSync, existsSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const R = fileURLToPath(new URL('../', import.meta.url));
 const W = process.argv[2];
+if (!W || !existsSync(W) || !statSync(W).isDirectory()) throw new Error('Informe um clone existente da Wiki: npm run wiki -- <pasta>.');
 const GH = 'https://github.com/alexandrebrt14-sys/frontend-2027/blob/main/';
+const DOCUMENTOS = {
+  'orientacoes/qualidade/48-diagnostico-profundo-2026.md': 'Diagnostico-Profundo',
+  'orientacoes/qualidade/49-clareza-e-visao-sistemica.md': 'Limpeza-e-Visao-Sistemica',
+  'orientacoes/dados/50-dashboards-decisao-contextual.md': 'Dashboards-para-Decisao',
+  'pesquisa/2026-09-a-11/RELATORIO.md': 'Pesquisa-Frontend-2026',
+  'pesquisa/dashboards-2026/RELATORIO.md': 'Pesquisa-Dashboards-2026',
+};
+const linksDoRepo = (texto, origem) => texto.replace(/\]\(([^\s)]+)\)/g, (link, destino) => {
+  if (/^(?:[a-z][a-z0-9+.-]*:|#|\/)/i.test(destino)) return link;
+  const [arquivo, ancora] = destino.split('#');
+  const caminho = posix.normalize(posix.join(posix.dirname(origem), arquivo));
+  return `](${DOCUMENTOS[caminho] ?? GH + caminho}${ancora ? '#' + ancora : ''})`;
+});
 const ler = (p) => readFileSync(join(R, p), 'utf8').replace(/\r\n/g, '\n');
 const t = JSON.parse(ler('taxonomia.json'));
 const stack = JSON.parse(ler('stacks/exuberante.json'));
@@ -21,7 +35,7 @@ const titulo = (p) => ler(p).split('\n').find((l) => l.trim()).replace(/^#\s*/, 
 const fonte = (p) => (ler(p).split('\n').find((l) => l.startsWith('Fonte:')) ?? '').replace(/^Fonte:\s*/, '');
 const escrever = (nome, texto) => writeFileSync(join(W, `${nome}.md`), texto.trimEnd() + '\n');
 const listar = (p) => readdirSync(join(R, p)).filter((f) => f !== 'README.md' && !statSync(join(R, p, f)).isDirectory());
-const skillDe = (id) => ler(`skills/${t.dominios[id].skill}/SKILL.md`).replace(/^---[\s\S]*?---\n/, '').trim().replace(/^# .*\n/, '').trim();
+const skillDe = (id) => { const p = `skills/${t.dominios[id].skill}/SKILL.md`; return linksDoRepo(ler(p).replace(/^---[\s\S]*?---\n/, '').trim().replace(/^# .*\n/, '').trim(), p); };
 const secaoDaSkill = (id, nome) => { const m = skillDe(id).match(new RegExp(`## ${nome}\\n\\n([\\s\\S]*?)(?=\\n## |$)`)); return m ? m[1].trim() : null; };
 
 // Numbers of the repository, measured.
@@ -30,11 +44,17 @@ const funcoes = modulos.flatMap(exportsDe).length;
 const guias = t.ordem.flatMap((id) => t.dominios[id].orientacoes);
 const receitas = t.ordem.flatMap((id) => listar(`receitas/${id}`));
 const decisoes = t.ordem.reduce((s, id) => s + t.dominios[id].decisoes.length, 0);
-let testes = '?';
-try { testes = execSync('node --test "tests/**/*.test.mjs" 2>&1', { cwd: R, encoding: 'utf8', shell: true }).match(/tests (\d+)/)?.[1] ?? '?'; } catch (e) { testes = String(e.stdout ?? '').match(/tests (\d+)/)?.[1] ?? '?'; }
+const resultadoTestes = execSync('node --test --test-reporter=tap "tests/**/*.test.mjs"', { cwd: R, encoding: 'utf8', shell: true,
+  env: { ...process.env, FRONTEND2027_ORQUESTRADOR_REAL: '0', FRONTEND2027_NAVEGADOR_REAL: '0' } });
+const testes = resultadoTestes.match(/# tests (\d+)/)?.[1] ?? '?';
+const aprovados = resultadoTestes.match(/# pass (\d+)/)?.[1] ?? '?';
+const pulados = resultadoTestes.match(/# skipped (\d+)/)?.[1] ?? '?';
 const ajuda = execSync('node src/cli.mjs', { cwd: R, encoding: 'utf8' });
 const N = { modulos: modulos.length, funcoes, guias: guias.length, receitas: receitas.length, decisoes, testes, skills: readdirSync(join(R, 'skills')).length, categorias: Object.keys(cats).length, bibliotecas: catalogo.recursos.length };
-const semana = new Date().toLocaleDateString('pt-BR');
+const semana = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+const revisao = execSync('git rev-parse HEAD', { cwd: R, encoding: 'utf8' }).trim();
+
+for (const [arquivo, pagina] of Object.entries(DOCUMENTOS)) escrever(pagina, `${linksDoRepo(ler(arquivo), arquivo)}\n\n---\n\nFonte mantida no repositório: [${arquivo}](${GH}${arquivo}).`);
 
 // ---------------------------------------------------------------- Home
 escrever('Home', `# frontend-2027
@@ -52,16 +72,17 @@ O frontend-2027 alimenta agentes de IA (Claude Code, Codex e um pipeline com vá
 | Receitas | ${N.receitas} arquivos de código e prompts prontos |
 | Categorias do pipeline | ${N.categorias} |
 | Bibliotecas catalogadas | ${N.bibliotecas} |
-| Testes | ${N.testes}, sem rede |
+| Testes | ${N.testes}: ${aprovados} aprovados e ${pulados} opcionais pulados, sem rede |
 
 > Acessibilidade e privacidade não são função deste repositório. Ele nunca é burocrático e nunca enche o caminho de travas: os portões só sugerem. Veja [Missão](Missao).
 
-## Três portas de entrada
+## Quatro portas de entrada
 
 | Porta | Quando | Comando | Página |
 |---|---|---|---|
 | **Link** | Você tem a URL de uma página ou portal e quer evoluir o que existe | \`node src/cli.mjs evoluir <url> --repo <código>\` | [Evoluir um site pelo link](Fluxo-Evoluir-por-Link) |
 | **Pedido** | Você vai criar ou ajustar algo e tem o pedido em texto | \`node src/cli.mjs waves "<pedido>"\` | [Trabalhar por waves](Fluxo-Waves-por-Pedido) |
+| **Decisão** | Você tem o contexto e as métricas de um dashboard | \`node src/cli.mjs dashboard contexto.json\` | [Dashboards para decisão](Dashboards-para-Decisao) |
 | **Peça** | Você quer uma peça gerada pelos LLMs do orquestrador | \`node src/cli.mjs gerar <categoria> --brief <arquivo>\` | [Gerar uma peça pelo pipeline](Fluxo-Gerar-pelo-Pipeline) |
 
 Em qualquer porta, o agente segue o [Protocolo do agente](Protocolo-do-Agente) e carrega só a skill do domínio da vez.
@@ -72,7 +93,9 @@ Em qualquer porta, o agente segue o [Protocolo do agente](Protocolo-do-Agente) e
 - **Fluxos de trabalho:** [Evoluir por link](Fluxo-Evoluir-por-Link), [Waves por pedido](Fluxo-Waves-por-Pedido), [Gerar pelo pipeline](Fluxo-Gerar-pelo-Pipeline).
 - **Domínios (a taxonomia):** ${t.ordem.map((id) => `[${t.dominios[id].titulo}](${PAGINA[id]})`).join(', ')}.
 - **Referência:** [Taxonomia](Taxonomia), [Comandos](Comandos), [Categorias e portões](Categorias-e-Pipeline), [Skills](Skills), [Stack e bibliotecas](Stack-e-Bibliotecas), [Boa escrita](Boa-Escrita), [Orquestrador de LLMs](Orquestrador).
-- **Manter:** [Fontes](Fontes), [Contribuir](Contribuir).
+- **Diagnosticar e decidir:** [Diagnóstico profundo](Diagnostico-Profundo), [Limpeza e visão sistêmica](Limpeza-e-Visao-Sistemica), [Dashboards para decisão](Dashboards-para-Decisao).
+- **Pesquisa:** [Frontend 2026](Pesquisa-Frontend-2026), [Dashboards 2026](Pesquisa-Dashboards-2026), [Fontes](Fontes).
+- **Manter:** [Contribuir](Contribuir).
 - **Página pública:** o repositório explicado em 24 capítulos, com exemplos gerados pelas próprias funções, é o décimo material do hub de design do leadlovers2026: [brasilgeo.ai/leadlovers2026/design/frontend2027](https://brasilgeo.ai/leadlovers2026/design/frontend2027/).
 
 Gerada do repositório em ${semana}.`);
@@ -99,7 +122,7 @@ O frontend-2027 existe para **dar exuberância e profundidade tecnológica ao vi
 ## Como o repositório se comporta
 
 1. **Nunca é burocrático e nunca enche o caminho de travas.** Os portões apontam melhoria e não barram entrega.
-2. **Na dúvida entre conter e ousar, ousa.** A versão potente é o padrão.
+2. **Direção conforme o pedido.** A versão potente é o padrão; limpeza preserva identidade e reduz excessos, e dashboards seguem a decisão e o contrato dos dados.
 3. **Usa a stack completa por padrão.** O que é pesado carrega sob demanda.
 4. **Trata velocidade como parte do impacto.** Uma cena linda que engasga perde a força; o orçamento de desempenho vale como qualidade visual.
 5. **Escreve bem.** O texto da tela é parte do design: conclusão na frente, número amarrado, botão com verbo e objeto, sem adjetivo vazio.
@@ -128,6 +151,12 @@ Sem dependência de produção: Node 22 ou mais novo basta. Dois recursos são o
 |---|---|---|
 | Playwright com Chromium | \`diagnosticar\`, \`evoluir\` e \`tela\` abrem o site e medem o que foi pintado | \`PLAYWRIGHT_MODULE\` aponta uma pasta \`node_modules/playwright\` existente, ou \`npm i -D playwright && npx playwright install chromium\` |
 | geo-orchestrator | \`gerar\` chama os LLMs pelo motor do orquestrador | \`GEO_ORCHESTRATOR_DIR\` com o clone do geo-orchestrator; chaves de API ficam lá, nunca aqui |
+
+## Diagnóstico e modos de refinamento
+
+- [Diagnóstico profundo](Diagnostico-Profundo): cobertura, 18 investigações, dados não medidos e comparação de amostras equivalentes.
+- [Limpeza e visão sistêmica](Limpeza-e-Visao-Sistemica): \`--modo limpeza\` ou \`--pedido "reduzir excessos"\`; preserve funções e densidade útil.
+- [Dashboards para decisão](Dashboards-para-Decisao): \`dashboard contexto.json\` ou \`--contexto-dados contexto.json\`; conecta persona, métricas, visuais, interações e ação às cinco waves. O contexto é limitado a 256 KiB e não valida a origem por si só.
 
 ## Primeiro uso, por porta
 
@@ -164,21 +193,28 @@ O repositório foi preparado para que um agente leia em camadas e gaste contexto
 | 5. Guia | \`orientacoes/<dominio>/<nn>-*.md\` | O principal primeiro; os complementares só se preciso |
 | 6. Receita | \`receitas/<dominio>/\` | Para copiar código pronto |
 
+## Diagnóstico e modos de refinamento
+
+- [Diagnóstico profundo](Diagnostico-Profundo): cobertura, 18 investigações, dados não medidos e comparação de amostras equivalentes.
+- [Limpeza e visão sistêmica](Limpeza-e-Visao-Sistemica): \`--modo limpeza\` ou \`--pedido "reduzir excessos"\`; preserve funções e densidade útil.
+- [Dashboards para decisão](Dashboards-para-Decisao): \`dashboard contexto.json\` ou \`--contexto-dados contexto.json\`; conecta persona, métricas, visuais, interações e ação às cinco waves. O contexto é limitado a 256 KiB e não valida a origem por si só.
+
 ## O que vale em qualquer fluxo
 
 1. **Uma wave por vez.** O agente carrega só a skill, as decisões e os guias da wave; ao fechar, grava a entrega e um resumo de passagem de até 10 linhas (decisões, valores escolhidos, arquivos tocados). A wave seguinte lê o resumo e a entrega, não os guias anteriores; o contexto é liberado entre waves (\`/clear\` ou subagente novo).
 2. **Decisões em ordem.** Cada decisão tem uma função em \`src/algoritmos/index.mjs\` ou um comando de \`src/cli.mjs\`; o resultado de uma alimenta a próxima (a paleta vira tokens, a escala vira o herói, o tamanho vira a peça).
 3. **Stack que existe é respeitada.** Com \`--repo\`, o \`package.json\` do alvo decide; o agente não reescolhe framework.
 4. **Boa escrita.** Título com a promessa em até 12 palavras, número amarrado a base e comparação, botão com verbo e objeto, sem adjetivo vazio. Antes de devolver, \`auditCopy\`. Veja [Boa escrita](Boa-Escrita).
-5. **Fechamento mede.** \`exuberancia <artefato>\` para o código e \`tela <arquivo.html>\` para o que foi pintado, mirando 80 ou mais; os portões só sugerem.
-6. **Crítica com print.** Capture 390 e 1440 px, compare com o briefing, acrescente uma ousadia e retire um enfeite.
+5. **Fechamento mede pelo objetivo.** Evolução visual usa a nota de exuberância; limpeza compara clareza e preservação; dashboards exigem prova da consulta e da tarefa. A nota não comprova correção estatística.
+6. **Crítica com print.** Capture 390 e 1440 px e compare com o briefing. Em limpeza, confirme foco e funções preservadas; em dashboards, confira bases, filtros e ação do gestor.
 
-## Os três fluxos
+## Os quatro fluxos
 
 | Fluxo | Entrada | Saída | Página |
 |---|---|---|---|
 | Evoluir por link | URL do site e pasta do código | diagnóstico em onze áreas, 5 waves com prompt pronto, execução com publicação e revisão, wave 6 dos gaps | [Fluxo-Evoluir-por-Link](Fluxo-Evoluir-por-Link) |
 | Waves por pedido | pedido em texto | waves por etapa do frontend, estreitas quando o pedido é focado | [Fluxo-Waves-por-Pedido](Fluxo-Waves-por-Pedido) |
+| Dashboard por contexto | JSON de persona, decisão, métricas e perguntas | diagnóstico do briefing e propostas condicionais, sem consulta a banco | [Dashboards-para-Decisao](Dashboards-para-Decisao) |
 | Gerar pelo pipeline | categoria e briefing | peça gerada, revisada por outro provedor e reforçada uma vez | [Fluxo-Gerar-pelo-Pipeline](Fluxo-Gerar-pelo-Pipeline) |
 
 ## Proibido por padrão
@@ -198,6 +234,12 @@ node src/cli.mjs evoluir https://seusite.com --repo ../codigo \\
 \`\`\`
 
 Código: [\`src/adaptadores/site.mjs\`](${GH}src/adaptadores/site.mjs) (captura), [\`src/evolucao.mjs\`](${GH}src/evolucao.mjs) (diagnóstico e plano), [\`src/execucao.mjs\`](${GH}src/execucao.mjs) (execução).
+
+## Diagnóstico e modos de refinamento
+
+- [Diagnóstico profundo](Diagnostico-Profundo): cobertura, 18 investigações, dados não medidos e comparação de amostras equivalentes.
+- [Limpeza e visão sistêmica](Limpeza-e-Visao-Sistemica): \`--modo limpeza\` ou \`--pedido "reduzir excessos"\`; preserve funções e densidade útil.
+- [Dashboards para decisão](Dashboards-para-Decisao): \`dashboard contexto.json\` ou \`--contexto-dados contexto.json\`; conecta persona, métricas, visuais, interações e ação às cinco waves. O contexto é limitado a 256 KiB e não valida a origem por si só.
 
 ## 1. Diagnóstico
 
@@ -223,7 +265,7 @@ O perfil do site (painel, aplicativo, portal ou landing) sai dos sinais de tabel
 
 ### Rolagem até o fim e estados interativos
 
-Antes de medir, o Chromium rola a página uma tela por vez até o fim (\`scrollToEnd\`: 300 ms por passo, teto de 4 s) e volta ao topo, para que imagens carregadas sob demanda e animações guiadas pela rolagem entrem na conta. Depois mede seis estados além do repouso (\`captureStates\`, teto de 6 s por página): ponteiro sobre o primeiro botão primário e sobre o primeiro cartão, menu aberto em 390 px, foco no primeiro campo, tema escuro e modal quando há gatilho óbvio. \`scoreStates\` compara cada estado com o repouso (cor viva que apareceu, escala, sombra e 3D, transição em curso) e \`mergeStatesIntoMetrics\` leva o resultado aos eixos de movimento e profundidade. Na fumaça real, a nota renderizada de uma tela subiu de 36 para 50 só por medir o hover. Opções \`rolar: false\` e \`estados: false\` mantêm a captura antiga.
+Antes de medir, o Chromium rola a página uma tela por vez até o fim (\`scrollToEnd\`: 150 ms por passo, teto de 4 s) e volta ao topo, para que imagens carregadas sob demanda e animações guiadas pela rolagem entrem na conta. Depois mede seis estados além do repouso (\`captureStates\`, teto de 6 s por página): ponteiro sobre o primeiro botão primário e sobre o primeiro cartão, menu aberto em 390 px, foco no primeiro campo, tema escuro e modal quando há gatilho óbvio. \`scoreStates\` compara cada estado com o repouso (cor viva que apareceu, escala, sombra e 3D, transição em curso) e \`mergeStatesIntoMetrics\` leva o resultado aos eixos de movimento e profundidade. Na fumaça real, a nota renderizada de uma tela subiu de 36 para 50 só por medir o hover. Opções \`rolar: false\` e \`estados: false\` mantêm a captura antiga.
 
 ## 2. Plano fixo de 5 waves
 
@@ -235,19 +277,19 @@ Antes de medir, o Chromium rola a página uma tela por vez até o fim (\`scrollT
 | 4 | Movimento e profundidade | fundamentos, imersivo | movimento, profundidade |
 | 5 | Código moderno, desempenho e acabamento | codigo, qualidade | CSS moderno, desempenho |
 
-Cada wave vira um prompt pronto para Codex ou Claude Code: o estado de partida ou o resumo da wave anterior, os gaps da área do mais grave ao mais leve, as decisões em ordem (as pedidas pelos gaps primeiro), a leitura que cabe em 28 mil tokens, a entrega, as metas por área (80 ou mais) e a instrução de gravar \`RESUMO-WAVE-n.md\` e fazer commit.
+Cada wave vira um prompt pronto para Codex ou Claude Code: contexto e passagem, lacunas, decisões, leitura, entrega e critérios. Metas de 80 ou mais pertencem ao modo de evolução visual. Limpeza e dashboards contextualizados usam suas provas de clareza, preservação e decisão. O agente registra \`RESUMO-WAVE-n.md\` e faz commit.
 
 ## 3. Execução
 
-Com \`--executar\`, para cada wave: o agente roda no repositório (\`claude -p\` ou \`codex exec\`, prompt pela entrada padrão), o build roda (se quebrar, o agente recebe o erro e corrige uma vez), o comando de publicação roda, o diagnóstico roda de novo na URL (\`--revisao\` para uma URL de pré-visualização) e a comparação antes/depois por área fica em \`saida/evolucao/<host>/\`.
+Com \`--executar\`, cada wave roda no repositório, passa pelo build e pode publicar uma prévia com \`--previa\`. O diagnóstico espera a sentinela antes de medir. Se o build quebrar, há até dois reparos e depois reversão; produção só ocorre com \`--publicar\` explícito, uma vez no fim, salvo \`--producao-por-wave\`. Resultados ficam em \`saida/evolucao/<host>/\`.
 
 ## 4. Rodada final
 
-Depois da wave 5, um novo diagnóstico gera a wave 6 só com as áreas abaixo de 80 e os gaps de severidade 2 ou mais. Sem gaps, a wave 6 vira polimento: uma ousadia a mais e um enfeite a menos em cada página.
+Depois da wave 5, a wave 6 trata as lacunas restantes. Limpeza não repõe ornamentos para recuperar nota; dashboards encerram com as provas analíticas e a tarefa ainda pendentes de validação. Sem evidência, o diagnóstico explicita a limitação.
 
-## Exemplo real
+## Exemplo histórico do protocolo visual (12/11/2026)
 
-Em brasilgeo.ai/leadlovers2026/design (12/11/2026): nota 64, perfil painel, 2 páginas. Gaps: título de 48 px (!!!), cores fora de oklch, só fontes de sistema, 23 destinos na navegação, tabela de 201 linhas, sem canvas nem WebGL, seis recursos de CSS ausentes, 13% das imagens em WebP ou AVIF. Cinco waves de 10 a 27 mil tokens de leitura cada.`);
+Este registro precede os modos de limpeza e decisão; não define metas para eles. Em brasilgeo.ai/leadlovers2026/design (12/11/2026): nota 64, perfil painel, 2 páginas. Gaps: título de 48 px (!!!), cores fora de oklch, só fontes de sistema, 23 destinos na navegação, tabela de 201 linhas, sem canvas nem WebGL, seis recursos de CSS ausentes, 13% das imagens em WebP ou AVIF. Cinco waves de 10 a 27 mil tokens de leitura cada.`);
 
 // ---------------------------------------------------------------- Fluxo: waves
 escrever('Fluxo-Waves-por-Pedido', `# Trabalhar por waves a partir de um pedido
@@ -259,6 +301,12 @@ node src/cli.mjs waves "landing de lançamento com painel de métricas e cena 3D
 node src/cli.mjs waves "ajustar os botões do cabeçalho em src/Header.tsx, só deixar mais vivos" --wave 1
 node src/cli.mjs waves "painel de vendas" --repo ../projeto --janela 16000 --json
 \`\`\`
+
+## Diagnóstico e modos de refinamento
+
+- [Diagnóstico profundo](Diagnostico-Profundo): cobertura, 18 investigações, dados não medidos e comparação de amostras equivalentes.
+- [Limpeza e visão sistêmica](Limpeza-e-Visao-Sistemica): \`--modo limpeza\` ou \`--pedido "reduzir excessos"\`; preserve funções e densidade útil.
+- [Dashboards para decisão](Dashboards-para-Decisao): \`dashboard contexto.json\` ou \`--contexto-dados contexto.json\`; conecta persona, métricas, visuais, interações e ação às cinco waves. O contexto é limitado a 256 KiB e não valida a origem por si só.
 
 ## O que o algoritmo lê no pedido
 
@@ -279,6 +327,8 @@ Objetivo, o que recebe da anterior, as decisões com a função de cada uma, a s
 | Landing de lançamento com painel de métricas e cena 3D | 7: direção, sistema visual, estrutura, dados, cena (em duas), auditoria |
 | Ajustar os botões do cabeçalho, só deixar mais vivos | 2: botões (1 decisão, 1 guia de ~12,8 mil tokens), auditoria |
 | Corrigir a tabela longa do painel de vendas | 2: dados (técnica e tabela), auditoria |
+| Criar ou refazer dashboard de vendas | 5: contexto, jornada, dados, atualização e verificação |
+| Limpar excessos do portal | 5: coerência, estrutura, conteúdo, atenção e consolidação |
 | Auditar index.html e dizer o que falta | 3: diagnóstico, correções focadas, nova auditoria |
 
 ## Regras de execução
@@ -565,7 +615,7 @@ const fontesAgrupadas = {};
 for (const o of guias) { const f = fonte(o.arquivo).replace(/^(curso [^,(]+|guia [^,(]+ do leadlovers2026|pesquisa do geo-orchestrator)[\s\S]*$/, '$1').trim(); (fontesAgrupadas[f] ??= []).push(o.arquivo); }
 escrever('Fontes', `# Fontes
 
-O conhecimento foi destilado com a lente exuberante de seis cursos de alexandrecaramaschi.com/educacao, oito guias de design do leadlovers2026 e pesquisas feitas pelo geo-orchestrator. A origem de cada guia está na linha "Fonte" dele; a tabela abaixo é gerada dessas linhas.
+O conhecimento reúne seis cursos de alexandrecaramaschi.com/educacao, oito guias de design do leadlovers2026, pesquisas do geo-orchestrator e pesquisas documentais em fontes primárias, comunidades e papers. A origem de cada guia está na linha "Fonte" dele; a tabela abaixo é gerada dessas linhas.
 
 | Fonte | Guias |
 |---|---|
@@ -583,6 +633,11 @@ ${Object.entries(fontesAgrupadas).sort((a, b) => b[1].length - a[1].length).map(
 ## Guias de design do leadlovers2026
 
 [brasilgeo.ai/leadlovers2026/design/](https://brasilgeo.ai/leadlovers2026/design/): navegação, diagramas, gráficos, Tailwind, React, ícones, botões e TypeScript.
+
+## Pesquisas documentais de setembro a novembro de 2026
+
+- [Frontend 2026](Pesquisa-Frontend-2026): 22 referências, com recorte até 17/11 e documentos de base distinguidos.
+- [Dashboards 2026](Pesquisa-Dashboards-2026): 13 fontes primárias, cinco recentes e oito fundamentos vigentes. Papers e documentos têm limites de leitura registrados.
 
 ## Pesquisas do geo-orchestrator
 
@@ -617,7 +672,7 @@ As regras completas estão em [\`AGENTS.md\`](${GH}AGENTS.md). O CI roda só \`n
 | Módulo | \`src/algoritmos/<dominio>/\` | \`modulos\` do domínio e \`export *\` no \`index.mjs\` do domínio |
 | Categoria | \`categorias/<nome>/\` com \`categoria.json\` (\`dominio\`, \`gatilhos\`, \`portoes\`) e três prompts | \`categorias\` do domínio; regra em \`fronteiras\` se houver vizinha ambígua |
 | Skill | \`skills/<nome>/SKILL.md\` | só para domínio novo; cada domínio tem uma skill, com bloco "Boa escrita" |
-| Guia | \`orientacoes/<dominio>/<nn>-<tema>.md\`, título e linha "Fonte" (curso, guia do leadlovers2026 ou pesquisa do geo-orchestrator) | \`orientacoes\` do domínio, principal ou complementar |
+| Guia | \`orientacoes/<dominio>/<nn>-<tema>.md\`, título e linha "Fonte" (curso, guia do leadlovers2026 ou pesquisa identificada) | \`orientacoes\` do domínio, principal ou complementar |
 | Receita | \`receitas/<dominio>/\` | entra no índice gerado |
 | Área do diagnóstico | \`AREAS\` em \`src/evolucao.mjs\`, com domínio e wave | teste em \`tests/evolucao.test.mjs\` |
 | Comando | \`src/cli.mjs\` (ajuda, \`parseArgs\`, \`case\`) | aparece em [Comandos](Comandos) na próxima geração da Wiki |
@@ -642,6 +697,13 @@ escrever('_Sidebar', `**frontend-2027**
 - [Waves por pedido](Fluxo-Waves-por-Pedido)
 - [Gerar pelo pipeline](Fluxo-Gerar-pelo-Pipeline)
 
+**Diagnóstico e decisão**
+- [Diagnóstico profundo](Diagnostico-Profundo)
+- [Limpeza e visão sistêmica](Limpeza-e-Visao-Sistemica)
+- [Dashboards para decisão](Dashboards-para-Decisao)
+- [Pesquisa frontend 2026](Pesquisa-Frontend-2026)
+- [Pesquisa dashboards 2026](Pesquisa-Dashboards-2026)
+
 **Domínios**
 ${t.ordem.map((id, i) => `${i + 1}. [${t.dominios[id].titulo}](${PAGINA[id]})`).join('\n')}
 
@@ -658,6 +720,6 @@ ${t.ordem.map((id, i) => `${i + 1}. [${t.dominios[id].titulo}](${PAGINA[id]})`).
 - [Fontes](Fontes)
 - [Contribuir](Contribuir)`);
 
-escrever('_Footer', `[frontend-2027](https://github.com/alexandrebrt14-sys/frontend-2027) · exuberância e profundidade tecnológica em visual, layout e design · ${N.modulos} módulos, ${N.funcoes} funções, ${N.guias} guias, ${N.receitas} receitas, ${N.testes} testes · Wiki gerada do repositório em ${semana}`);
+escrever('_Footer', `[frontend-2027](https://github.com/alexandrebrt14-sys/frontend-2027) · exuberância e profundidade tecnológica em visual, layout e design · ${N.modulos} módulos, ${N.funcoes} funções, ${N.guias} guias, ${N.receitas} receitas, ${N.testes} testes · Wiki gerada do repositório em ${semana} · [revisão ${revisao.slice(0, 7)}](https://github.com/alexandrebrt14-sys/frontend-2027/commit/${revisao})`);
 
 console.log('ok', JSON.stringify(N));
