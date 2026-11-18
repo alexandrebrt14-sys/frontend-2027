@@ -24,10 +24,12 @@ node src/cli.mjs evoluir https://seusite.com --repo ../site --agente codex --pre
 
 O ciclo de cada wave: o agente implementa, o build roda (dois reparos, depois reversão), a prévia publica, a sentinela confirma que chegou, o diagnóstico mede de novo e a comparação com veredito fica gravada. A produção publica uma vez no fim; a wave 6 cobre o que sobrou. `--revisor codex` acrescenta um parecer só leitura por wave, só quando o dono pedir; `--referencias`, `--ousadia` e `--semente` ajustam metas e escolhas livres.
 
+O diagnóstico agora informa **cobertura e 18 investigações por subcategoria**, com prova e critério de aceite por wave. Se faltam dados, a nota aparece como não medida; se antes/depois têm amostras diferentes, o resultado é inconclusivo. LCP e CLS são observações de laboratório por largura. Use `--larguras 390,768,1440` para incluir tablet. Veja o [guia de diagnóstico profundo](orientacoes/qualidade/48-diagnostico-profundo-2026.md) e a [pesquisa de setembro a 17 de novembro de 2026](pesquisa/2026-09-a-11/RELATORIO.md), com fontes, datas e limites.
+
 ## Começar em três comandos
 
 ```bash
-npm test                                                     # 165 testes, sem rede
+npm test                                                     # testes de regressão, sem rede
 node src/cli.mjs waves "Landing do curso com herói 3D"       # o trabalho em waves por etapa, cada uma na janela
 npm run skills                                               # instala as 9 skills em ~/.claude/skills
 ```

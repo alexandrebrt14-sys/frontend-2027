@@ -28,7 +28,7 @@ import {
 const AJUDA = `frontend-2027: exuberância e profundidade tecnológica em visual, layout e design.
 
 Entrada normal: um link
-  diagnosticar <url> [--paginas 5] [--json]  abre a página ou portal no Chromium, segue os links e
+  diagnosticar <url> [--paginas 5] [--larguras 390,1440] [--json]  abre a página ou portal no Chromium, segue os links e
                                          diagnostica dez áreas (cor, tipografia, layout, fluxos, dados,
                                          movimento, profundidade, CSS moderno, desempenho, consistência)
   mapa <pasta> [--json]                  mapa factual do código: stack, scripts, rotas, componentes, tokens,
@@ -244,7 +244,7 @@ async function main() {
 
     case 'diagnosticar': {
       const { captureSite } = await import('./adaptadores/site.mjs');
-      const d = diagnoseSite(await captureSite(args[0], { maxPaginas: Number(values.paginas ?? 5) }));
+      const d = diagnoseSite(await captureSite(args[0], { maxPaginas: Number(values.paginas ?? 5), larguras: (values.larguras ?? '390,1440').split(',').map(Number) }));
       return imprimir(values.json ? d : diagnosisToMarkdown(d));
     }
     case 'mapa': {
@@ -255,7 +255,7 @@ async function main() {
     }
     case 'evoluir': {
       const { captureSite } = await import('./adaptadores/site.mjs');
-      const capturar = (alvo, pasta) => captureSite(alvo, { maxPaginas: Number(values.paginas ?? 5), pasta });
+      const capturar = (alvo, pasta) => captureSite(alvo, { maxPaginas: Number(values.paginas ?? 5), larguras: (values.larguras ?? '390,1440').split(',').map(Number), pasta });
       const referencias = (values.referencias ?? '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 3);
       const ousadia = Number(values.ousadia ?? 2);
       const semente = values.semente != null ? Number(values.semente) : null;

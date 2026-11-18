@@ -21,7 +21,7 @@ Ordem dos domínios: `direcao` > `fundamentos` > `layout` > `dados` > `diagramas
 | `imersivo` | Que cena 3D ou simulação mostra a máquina trabalhando e roda lisa? | `cenas-da-maquina` | `cenas-imersivas` | `imersivo/cena-3d.mjs`, `imersivo/renderizacao.mjs`, `imersivo/assets-3d.mjs` |
 | `midia` | Em que tamanho, ritmo e série a peça de mídia sai, e o que se deriva dela? | `video-e-pecas` | `video`, `pecas-sociais`, `apresentacoes`, `ilustracao-imagem` | `midia/tamanhos.mjs`, `midia/video.mjs`, `midia/legenda.mjs`, `midia/pecas.mjs` |
 | `codigo` | Com que stack, onde mora cada estado e como o código fica limpo? | `stack-moderna-2027` | - | `codigo/react.mjs`, `codigo/typescript.mjs` |
-| `qualidade` | A peça ficou potente, sem cara de IA, e o código está limpo? (só sugere, nunca bloqueia) | `frontend-exuberante` | - | `qualidade/exuberancia.mjs`, `qualidade/css.mjs`, `qualidade/svg.mjs`, `qualidade/tela.mjs`, `qualidade/referencias.mjs` |
+| `qualidade` | A peça ficou potente, sem cara de IA, e o código está limpo? (só sugere, nunca bloqueia) | `frontend-exuberante` | - | `qualidade/exuberancia.mjs`, `qualidade/css.mjs`, `qualidade/svg.mjs`, `qualidade/tela.mjs`, `qualidade/referencias.mjs`, `qualidade/diagnostico.mjs` |
 
 ## Fronteiras entre categorias vizinhas
 
@@ -307,12 +307,14 @@ Skill: `skills/frontend-exuberante/SKILL.md`. Guias: `orientacoes/qualidade/`. R
 4. Conferir SVG: viewBox, fill e letra efetiva — `auditSvg`
 5. Medir a tela renderizada em 390 e 1440 px: cor viva, escala, profundidade, movimento e quadros por segundo — `auditRenderedExuberance` — `node src/cli.mjs tela <arquivo.html>`
 6. Mapear o repositório alvo antes da wave 1: stack, rotas, componentes, tokens, fontes e scripts — `node src/cli.mjs mapa <pasta>`
-7. Diagnosticar um site pelo link em dez áreas e montar o plano de cinco waves incrementais mais a rodada final — `node src/cli.mjs evoluir <url>`
+7. Diagnosticar um site pelo link em onze áreas e montar o plano de cinco waves incrementais mais a rodada final — `node src/cli.mjs evoluir <url>`
 8. Medir a composição da tela antes da cor: sobreposição, título com mais de duas linhas, parágrafo sem justificar, fonte de sistema, texto cortado, página-muro e mídia na tela — `scoreComposition`
 9. Comparar a página com as faixas das dez referências de produto (título, seções, parágrafo, altura, tabelas, mídia, fonte) e com as técnicas das dez de vanguarda — `compareWithReferences`
 10. Medir na tela a assinatura de movimento e as técnicas de vanguarda presentes, apontando as que as referências usam e a página não tem — `scoreSignature`
 11. Medir na tela a cobertura visual: seções com fluxo, gráfico, ícones, painel ou diagrama, ícones e gráficos desenhados — `scoreVisualCoverage`
 12. Medir o thumb (presença, pixels reais, genérico ou próprio, texto alternativo) e o conjunto de favicons (vetor, PNG, apple-touch, manifesto) — `scoreSharePreview`
+13. Separar evidência válida, cobertura parcial e dado não medido antes de recomendar alterações — `diagnosticCoverage`
+14. Escolher investigações por subcategoria, com prova observável e critério de aceite em cada wave — `diagnosticProbePlan`
 
 ### Módulos e funções
 
@@ -321,3 +323,4 @@ Skill: `skills/frontend-exuberante/SKILL.md`. Guias: `orientacoes/qualidade/`. R
 - `src/algoritmos/qualidade/svg.mjs`: `auditSvg`
 - `src/algoritmos/qualidade/tela.mjs`: `chromaOf`, `pageProfile`, `scoreComposition`, `scoreSignature`, `auditRenderedExuberance`, `scoreStates`, `mergeStatesIntoMetrics`, `combineAudits`
 - `src/algoritmos/qualidade/referencias.mjs`: `REFERENCIAS`, `familiaDe`, `faixasDeReferencia`, `FAIXAS`, `compareWithReferences`
+- `src/algoritmos/qualidade/diagnostico.mjs`: `diagnosticCoverage`, `DIAGNOSTIC_PROBES`, `diagnosticProbePlan`, `diagnosticFindings`, `compareDiagnosticSamples`, `clsSessionValue`

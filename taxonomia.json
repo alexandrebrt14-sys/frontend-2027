@@ -1076,7 +1076,8 @@
         "qualidade/css.mjs",
         "qualidade/svg.mjs",
         "qualidade/tela.mjs",
-        "qualidade/referencias.mjs"
+        "qualidade/referencias.mjs",
+        "qualidade/diagnostico.mjs"
       ],
       "decisoes": [
         {
@@ -1106,7 +1107,7 @@
           "cli": "mapa <pasta>"
         },
         {
-          "decisao": "Diagnosticar um site pelo link em dez áreas e montar o plano de cinco waves incrementais mais a rodada final",
+          "decisao": "Diagnosticar um site pelo link em onze áreas e montar o plano de cinco waves incrementais mais a rodada final",
           "cli": "evoluir <url>"
         },
         {
@@ -1128,6 +1129,14 @@
         {
           "decisao": "Medir o thumb (presença, pixels reais, genérico ou próprio, texto alternativo) e o conjunto de favicons (vetor, PNG, apple-touch, manifesto)",
           "funcao": "scoreSharePreview"
+        },
+        {
+          "decisao": "Separar evidência válida, cobertura parcial e dado não medido antes de recomendar alterações",
+          "funcao": "diagnosticCoverage"
+        },
+        {
+          "decisao": "Escolher investigações por subcategoria, com prova observável e critério de aceite em cada wave",
+          "funcao": "diagnosticProbePlan"
         }
       ],
       "categorias": [],
@@ -1140,6 +1149,10 @@
         {
           "arquivo": "orientacoes/qualidade/43-composicao-pelas-referencias.md",
           "papel": "principal"
+        },
+        {
+          "arquivo": "orientacoes/qualidade/48-diagnostico-profundo-2026.md",
+          "papel": "complementar"
         }
       ]
     }

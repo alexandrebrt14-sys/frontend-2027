@@ -1,0 +1,130 @@
+// Evidence and next probes, separate from the project's visual preference score.
+// Pure functions: no browser, network, model, writes or new dependencies.
+const finite = (v) => typeof v === 'number' && Number.isFinite(v);
+const route = (url) => { try { const u = new URL(url); return u.pathname + u.search; } catch { return url; } };
+const usable = (t) => t.metricas && Object.keys(t.metricas).some((k) => k !== 'largura') && t.navegacao?.ok !== false && (!('inspecao' in t) || Boolean(t.inspecao));
+
+export function diagnosticCoverage(captura = {}) {
+  const paginas = captura.paginas ?? [];
+  const amostras = paginas.flatMap((p) => (p.telas ?? []).map((t) => ({
+    pagina: p.url, rota: route(t.navegacao?.urlFinal ?? p.url), largura: t.largura,
+    valida: Boolean(p.inspecao && usable(t)),
+    estados: (p.estados ?? []).filter((s) => s.largura === t.largura).flatMap((s) => s.estados ?? []).map((s) => s.estado).sort(),
+    falhas: t.recursosFalhos?.length ?? 0,
+    rolagemCompleta: t.rolagem?.completa ?? null,
+    avisos: t.erros ?? [],
+  })));
+  const validas = amostras.filter((a) => a.valida);
+  const pendencias = [];
+  if (!validas.length) pendencias.push('Nenhuma tela válida: confirmar URL, resposta HTTP e acesso antes de propor alterações.');
+  if (validas.length < amostras.length) pendencias.push('Parte das telas falhou; a nota descreve somente a amostra válida.');
+  if (amostras.some((a) => a.falhas)) pendencias.push('Recursos falharam ao carregar; repetir a captura antes de atribuir o problema ao design.');
+  if (amostras.some((a) => a.avisos.length)) pendencias.push('Há erro de coleta registrado; conferir a etapa antes de usar a medição.');
+  if (amostras.some((a) => a.rolagemCompleta === false)) pendencias.push('A rolagem atingiu o teto; o fim da página ainda precisa de inspeção.');
+  if (validas.length && !validas.some((a) => a.largura < 600)) pendencias.push('Celular não medido.');
+  if (validas.length && !validas.some((a) => a.largura >= 1000)) pendencias.push('Desktop não medido.');
+  if (validas.length && !validas.some((a) => a.estados.length)) pendencias.push('Estados interativos não medidos.');
+  const pulados = paginas.flatMap((p) => (p.estados ?? []).flatMap((s) => (s.pulados ?? []).map((estado) => ({ pagina: p.url, largura: s.largura, estado }))));
+  const errosEstados = paginas.flatMap((p) => (p.estados ?? []).flatMap((s) => s.erros ?? []));
+  if (pulados.length || errosEstados.length) pendencias.push('Há estados não verificados por limite ou erro; ausência de captura não prova ausência do recurso.');
+  const cssParcial = paginas.some((p) => p.inspecao?.cssLeitura?.inacessiveis > 0);
+  if (cssParcial) pendencias.push('CSS externo inacessível por CSSOM; confirmar no código antes de concluir que uma técnica está ausente.');
+  if (paginas.some((p) => (p.telas ?? []).some((t) => t.inspecao?.desempenho?.recursosSemTamanho > 0))) pendencias.push('Bytes de parte dos recursos não foram expostos; os totais são limites inferiores observáveis.');
+  if (captura.cobertura?.pendentes?.length) pendencias.push(`${captura.cobertura.pendentes.length} rota(s) descoberta(s) ficaram fora do teto de captura.`);
+  return {
+    versao: 2, modo: 'laboratorio', ambiente: captura.ambiente ?? null,
+    paginasSolicitadas: paginas.length, paginasMedidas: new Set(validas.map((a) => a.pagina)).size,
+    telasSolicitadas: amostras.length, telasMedidas: validas.length,
+    estado: !validas.length ? 'sem-evidencia' : pendencias.length ? 'parcial' : 'amostra-medida',
+    amostras, pulados, errosEstados, cssParcial, pendencias,
+    limites: ['A nota expressa a direção visual deste projeto; não mede conversão real.', 'LCP e CLS são observações de laboratório; INP de campo não foi medido.', 'A captura Chromium não demonstra comportamento em Firefox, Safari ou GPU do visitante.'],
+  };
+}
+
+// Each probe has an observable acceptance criterion and a source ID in the research ledger.
+export const DIAGNOSTIC_PROBES = [
+  { id: 'direcao', wave: 1, dominio: 'direcao', titulo: 'Adequação e assinatura', quando: 'sempre', fonte: 'P01', prova: 'Comparar topo, meio e fim com briefing e referências de mesma finalidade.', criterio: 'Explicar a decisão que melhora a tarefa e a que diferencia a marca; variedade sozinha não prova qualidade.' },
+  { id: 'tokens', wave: 1, dominio: 'fundamentos', titulo: 'Tokens e cascata', quando: 'sempre', fonte: 'C01', prova: 'Cruzar token de origem, regra vencedora e estilo computado em duas rotas.', criterio: 'Cada divergência aponta arquivo e seletor; preservar a biblioteca e estender o tema existente.' },
+  { id: 'tipografia', wave: 1, dominio: 'fundamentos', titulo: 'Tipografia e conteúdo real', quando: 'sempre', fonte: 'V01', prova: 'Verificar fonte carregada, título longo e quebra em 390, 768 e 1440 px.', criterio: 'Título, números e texto em português cabem; fallback não provoca salto após carregar a fonte.' },
+  { id: 'compartilhamento', wave: 1, dominio: 'fundamentos', titulo: 'Thumb e favicon', quando: 'sempre', fonte: 'R24', prova: 'Abrir as URLs reais da imagem social e dos ícones da rota.', criterio: 'Resposta válida, dimensões corretas e identidade da página; tag presente não prova imagem válida.' },
+  { id: 'responsivo', wave: 2, dominio: 'layout', titulo: 'Contêineres e composição', quando: 'sempre', fonte: 'C01', prova: 'Inspecionar componente em coluna estreita, tablet e desktop; localizar a regra vencedora.', criterio: 'Sem corte ou sobreposição; a mudança de container query tem um responsável entre CSS e JavaScript.' },
+  { id: 'jornada', wave: 2, dominio: 'layout', titulo: 'Jornada e retorno', quando: 'sempre', fonte: 'P02', prova: 'Definir tarefa principal, estado inicial, ação e resultado; percorrer navegação e voltar.', criterio: 'Destino e seleção permanecem coerentes em link direto, voltar e avançar; não enviar formulário real no diagnóstico.' },
+  { id: 'estados', wave: 2, dominio: 'layout', titulo: 'Menu, diálogo e feedback', quando: 'sempre', fonte: 'P02', prova: 'Verificar abrir, fechar e reabrir menu ou diálogo; registrar antes e depois.', criterio: 'Mudança observável e restauração do estado inicial; falha e estado não tentado aparecem separados.' },
+  { id: 'formularios', wave: 2, dominio: 'layout', titulo: 'Formulários e conversão', quando: 'formularios', fonte: 'P02', prova: 'Em fixture ou prévia, simular vazio, inválido, carregando, sucesso e erro recuperável.', criterio: 'Dados digitados e próximo passo permanecem claros; melhoria de conversão exige experimento, não contagem de CTAs.' },
+  { id: 'graficos', wave: 3, dominio: 'dados', titulo: 'Gráficos pela pergunta', quando: 'dados', fonte: 'B01', prova: 'Conferir unidade, período, escala, legenda, resize e custo do renderer com dados reais.', criterio: 'A comparação correta é legível e a interação funciona; Canvas ou SVG é escolhido por medição do caso.' },
+  { id: 'tabelas', wave: 3, dominio: 'dados', titulo: 'Tabelas e estados dos dados', quando: 'dados', fonte: 'P02', prova: 'Exercitar vazio, erro, filtro sem resultado, ordenação, paginação e volume alto em fixture.', criterio: 'Número, unidade e ordenação correspondem ao conjunto filtrado; a tabela conserva contexto após atualizar.' },
+  { id: 'diagramas', wave: 3, dominio: 'diagramas', titulo: 'Diagramas e grafos', quando: 'dados', fonte: 'V06', prova: 'Medir zoom, arraste, seleção e atualização com a versão instalada e volume representativo.', criterio: 'Rótulos e relações continuam identificáveis; atualizar a seleção não redesenha toda a árvore sem necessidade.' },
+  { id: 'midia', wave: 3, dominio: 'midia', titulo: 'Imagens, vídeo e conteúdo visual', quando: 'midia', fonte: 'V03', prova: 'Conferir dimensões intrínsecas/exibidas, poster, srcset, formatos e estado de mídia sem rede.', criterio: 'Mídia ocupa o espaço reservado e tem alternativa carregável; arquivo grande fica fora do git.' },
+  { id: 'movimento', wave: 4, dominio: 'fundamentos', titulo: 'Movimento durante a tarefa', quando: 'sempre', fonte: 'V02', prova: 'Registrar início, meio e fim da transição, interrupção e reversão durante a interação.', criterio: 'Animação tem função visual e não disputa o mesmo comportamento com outro motor; retorno mantém a tela íntegra.' },
+  { id: 'imersao', wave: 4, dominio: 'imersivo', titulo: 'GPU, profundidade e reserva', quando: 'imersivo', fonte: 'V04', prova: 'Medir cena ativa, memória, DPR e perda de contexto; testar reserva sem o recurso GPU.', criterio: 'Feature requerida existe no adapter; cena tem orçamento por quadro e libera recursos ao sair da rota.' },
+  { id: 'plataforma', wave: 5, dominio: 'codigo', titulo: 'Compatibilidade efetiva', quando: 'sempre', fonte: 'V01', prova: 'Cruzar versão instalada, canal stable/beta e suporte ao valor exato com fallback testado.', criterio: 'Novidade resolve um problema observado; ausência de API nova é oportunidade, não defeito funcional.' },
+  { id: 'arquitetura', wave: 5, dominio: 'codigo', titulo: 'Estado, hidratação e biblioteca', quando: 'sempre', fonte: 'P03', prova: 'Cruzar mapa de rotas e componentes com console, dados e comportamento renderizado.', criterio: 'Mudança preserva contratos do projeto e limites cliente/servidor; screenshot fiel não prova implementação correta.' },
+  { id: 'desempenho', wave: 5, dominio: 'qualidade', titulo: 'Custo e desempenho medidos', quando: 'sempre', fonte: 'B02', prova: 'Repetir rota e dispositivo sob condições iguais; investigar LCP, CLS, interação, bytes e memória.', criterio: 'Comparação distingue laboratório/campo e cache/rede; não chama ausência de timing de zero milissegundos.' },
+  { id: 'regressao', wave: 5, dominio: 'qualidade', titulo: 'Regressão reproduzível', quando: 'sempre', fonte: 'P02', prova: 'Repetir URLs, larguras, estados, dados, tema e ambiente do diagnóstico inicial.', criterio: 'Amostra diferente fica inconclusiva; repetir antes de declarar avanço ou regressão.' },
+];
+
+export function diagnosticProbePlan(captura = {}, { mapa = null } = {}) {
+  const ins = (captura.paginas ?? []).map((p) => p.inspecao).filter(Boolean);
+  const flags = {
+    sempre: true,
+    formularios: ins.some((i) => i.estrutura?.formularios > 0),
+    dados: ins.some((i) => i.estrutura?.tabelas > 0 || i.dados?.canvas > 0 || i.dados?.svgsGrafico > 0),
+    midia: ins.some((i) => i.estrutura?.imagens > 0 || i.estrutura?.videos > 0),
+    imersivo: ins.some((i) => i.dados?.canvas > 0 || i.stack?.includes('three')),
+  };
+  return DIAGNOSTIC_PROBES.map((p) => ({ ...p,
+    estado: flags[p.quando] ? 'a-verificar' : 'condicional',
+    motivo: flags[p.quando] ? 'Aplicável aos sinais coletados; requer a prova descrita.' : 'Ativar se o briefing ou o código confirmar esta superfície; não inferir ausência por captura parcial.',
+    ...(p.id === 'tokens' && mapa ? { arquivo: mapa.designSystem?.tokens ?? mapa.tokens?.principal ?? null } : {}),
+  }));
+}
+
+export function diagnosticFindings(captura = {}) {
+  const findings = [];
+  const add = (p, largura, area, wave, dominio, id, gap, recomendacao, evidencia, fontePesquisa) => findings.push({
+    id, area, wave, dominio, gap, recomendacao, severidade: 2, esforco: 2, esforcoEstimado: true,
+    fonte: 'tela', tipo: 'observacao', confianca: 'observada', funcoes: [], pagina: p.url,
+    evidencias: [{ pagina: p.url, largura, ...evidencia }], fontePesquisa,
+    criterio: 'Repetir a mesma ação e confirmar que o resultado esperado aparece na mesma rota e largura.',
+  });
+  for (const p of captura.paginas ?? []) {
+    for (const rodada of p.estados ?? []) for (const s of rodada.estados ?? []) {
+      if (['menu', 'modal'].includes(s.estado) && s.detalhes?.aberto === false) add(p, rodada.largura, 'fluxos', 2, 'layout', `estado-${s.estado}`, `${s.estado} não abriu após acionar o gatilho observado`, 'Verificar seletor, handler e sobreposição; repetir abertura e fechamento antes de alterar a composição.', { estado: s.estado, alvo: s.alvo, observado: false, esperado: true }, 'P02');
+    }
+    for (const t of p.telas ?? []) {
+      const i = t.inspecao;
+      if (!i || !usable(t)) continue;
+      if (i.midia?.quebradas > 0) add(p, t.largura, 'dados', 3, 'midia', 'midia-quebrada', `${i.midia.quebradas} imagem(ns) sem conteúdo decodificado`, 'Confirmar URL e formato de resposta; restaurar a mídia antes de avaliar a direção de arte.', { metrica: 'imagensQuebradas', valor: i.midia.quebradas }, 'V03');
+      if (i.midia?.superdimensionadas > 0) add(p, t.largura, 'desempenho', 5, 'qualidade', 'midia-dimensoes', `${i.midia.superdimensionadas} imagem(ns) excedem duas vezes a largura exibida multiplicada pelo DPR`, 'Conferir srcset e sizes; medir bytes e preservar a nitidez no tamanho de exibição.', { metrica: 'imagensSuperdimensionadas', valor: i.midia.superdimensionadas }, 'B02');
+      if (finite(i.desempenho?.lcpMs) && i.desempenho.lcpMs > 2500) add(p, t.largura, 'desempenho', 5, 'qualidade', 'lcp-por-tela', `LCP de laboratório de ${Math.round(i.desempenho.lcpMs)} ms em ${t.largura} px`, 'Identificar o elemento LCP e decompor espera, transferência e renderização; repetir a medida com a mesma condição de cache.', { metrica: 'lcpMs', valor: i.desempenho.lcpMs }, 'B02');
+      if (t.errosRuntime?.length) add(p, t.largura, 'cssModerno', 5, 'codigo', 'runtime', `${t.errosRuntime.length} erro(s) JavaScript durante a captura`, 'Reproduzir o fluxo e localizar o primeiro erro causal no código e no bundle servido.', { metrica: 'errosRuntime', valor: t.errosRuntime.length }, 'P03');
+    }
+  }
+  return findings;
+}
+
+export function compareDiagnosticSamples(antes, depois) {
+  const a = antes?.cobertura, b = depois?.cobertura;
+  if (!a || !b) return { comparavel: true, motivos: ['Captura legada sem protocolo de cobertura; comparação heurística.'] };
+  const motivos = [];
+  const key = (x) => JSON.stringify([x.rota, x.largura, x.estados, x.rolagemCompleta]);
+  const keys = (x) => x.amostras.filter((s) => s.valida).map(key).sort();
+  if (!a.telasMedidas || !b.telasMedidas) motivos.push('Há diagnóstico sem tela válida.');
+  if (JSON.stringify(keys(a)) !== JSON.stringify(keys(b))) motivos.push('Rotas, larguras, estados ou cobertura de rolagem diferentes.');
+  if (a.amostras.some((x) => !x.valida || x.falhas || x.avisos.length) || b.amostras.some((x) => !x.valida || x.falhas || x.avisos.length)) motivos.push('Uma amostra está incompleta ou contaminada por falha de recurso ou coleta.');
+  if (JSON.stringify(a.ambiente) !== JSON.stringify(b.ambiente)) motivos.push('Ambiente de captura diferente.');
+  const measured = (d) => Object.keys(d.areas ?? {}).filter((k) => finite(d.areas[k].nota)).sort();
+  if (JSON.stringify(measured(antes)) !== JSON.stringify(measured(depois))) motivos.push('Áreas medidas diferentes; o denominador da nota mudou.');
+  if (a.errosEstados.length || b.errosEstados.length) motivos.push('Erro durante a captura de estado.');
+  return { comparavel: motivos.length === 0, motivos };
+}
+
+// Layout Instability: maximum session window, with <1 s gaps and <5 s duration.
+export function clsSessionValue(entries = []) {
+  let start = 0, last = 0, value = 0, maximum = 0;
+  for (const e of [...entries].filter((e) => !e.hadRecentInput && Number.isFinite(e.startTime) && Number.isFinite(e.value)).sort((a, b) => a.startTime - b.startTime)) {
+    if (!value || e.startTime - last >= 1000 || e.startTime - start >= 5000) { start = e.startTime; value = 0; }
+    value += e.value; last = e.startTime; maximum = Math.max(maximum, value);
+  }
+  return maximum;
+}

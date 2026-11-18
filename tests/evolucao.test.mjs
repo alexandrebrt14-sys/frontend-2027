@@ -14,6 +14,9 @@ import { mapRepo } from '../src/adaptadores/repositorio.mjs';
 import { capturaFraca, capturaForte, inspecao, telaFraca } from './apoio/capturas.mjs';
 import { projetoNext } from './apoio/projetos.mjs';
 
+// Before/after must use the same routes and viewports; a missing route is not a fix.
+const capturaForteComparavel = { ...capturaForte, paginas: capturaFraca.paginas.map((p) => ({ ...capturaForte.paginas[0], url: p.url })) };
+
 test('site fraco: nota baixa, gaps graves primeiro, cada um com área, wave, esforço estimado e função', () => {
   const d = diagnoseSite(capturaFraca);
   assert.ok(d.pontuacao < 50, `nota ${d.pontuacao}`);
@@ -153,8 +156,10 @@ test('Lacunas e Próximos passos recomendados: nomes exatos no diagnóstico, no 
 
 test('veredito da comparação sai do diagnóstico: pronta, avancou, regrediu, parada; o revisor só aconselha', () => {
   const fraco = diagnoseSite(capturaFraca);
-  const forte = diagnoseSite(capturaForte);
+  const forte = diagnoseSite(capturaForteComparavel);
   assert.equal(compareDiagnoses(fraco, forte).veredito, 'avancou');
+  const intermediario = { ...fraco, pontuacao: fraco.pontuacao + 2 };
+  assert.equal(compareDiagnoses(fraco, intermediario).veredito, 'avancou');
   assert.equal(compareDiagnoses(forte, fraco).veredito, 'regrediu');
   assert.equal(compareDiagnoses(fraco, fraco).veredito, 'parada');
   const areasFortes = Object.keys(forte.areas).filter((k) => forte.areas[k].nota >= 80);
@@ -248,7 +253,7 @@ test('limites de peso no prompt: 8 lacunas, 5 lições, 20 linhas de parecer, 6 
 
 test('comparação e rodada final: só o que ficou abaixo da meta volta; waves revertidas trazem suas áreas com a lição', () => {
   const antes = diagnoseSite(capturaFraca);
-  const depois = diagnoseSite(capturaForte);
+  const depois = diagnoseSite(capturaForteComparavel);
   const c = compareDiagnoses(antes, depois);
   assert.ok(c.delta > 30 && c.resolvidos.length > 5);
   assert.equal(c.areas.length, 11);
