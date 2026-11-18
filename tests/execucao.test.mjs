@@ -28,7 +28,7 @@ const runnerFalso = (opts = {}) => {
   };
   return r;
 };
-const alternar = () => { let n = 0; return async () => (n++ === 0 ? capturaFraca : capturaForte); };
+const alternar = () => { let n = 0; return async () => (n++ === 0 ? capturaFraca : { ...capturaForte, paginas: capturaFraca.paginas.map((p) => ({ ...capturaForte.paginas[0], url: p.url })) }); };
 
 test('mapa no executor: build e publicação vêm do mapa quando o dono não passa; arquivos do mapa e origem no relatório', async () => {
   const pasta = tmp();
@@ -68,12 +68,12 @@ test('execução com produção por wave (escolha explícita): agente, build com
   assert.ok(r.historico.every((h) => h.build && h.publicado && h.publicacao.chegou && h.revisao?.veredito));
   assert.equal(r.historico[0].sentinela, '1-abcdef1');
   assert.match(readFileSync(join(pasta, 'wave-1.md'), 'utf8'), /<meta name="frontend-2027-wave" content="1-abcdef1">/);
-  assert.equal(r.vereditos[0].veredito, 'avancou');
+  assert.equal(r.vereditos[0].veredito, 'pronta');
   assert.ok(r.final > r.inicial);
   assert.ok(r.licoes.some((l) => l.tipo === 'build' && l.texto.includes('wave 1 quebrou o build em app/page.tsx')));
   const resumo = readFileSync(join(repo, 'RESUMO-WAVE-1.md'), 'utf8');
   assert.match(resumo, /## Arquivos tocados\n\n- app\/page\.tsx \(agente\)\n- app\/globals\.css \(mtime\)/);
-  assert.match(resumo, /## Medida\n\nveredito avancou: nota geral de \d+ para \d+\nIdentidade e cor: \d+ para \d+/);
+  assert.match(resumo, /## Medida\n\nveredito pronta: nota geral de \d+ para \d+\nIdentidade e cor: \d+ para \d+/);
   assert.equal(readFileSync(join(pasta, 'resumo-wave-1.md'), 'utf8'), resumo);
   assert.match(readFileSync(join(pasta, 'wave-2.md'), 'utf8'), /## Passagem da wave anterior\n\nO que ficou para a próxima:\n- fonte de marca nos títulos\nO que não funcionou:\n- lenis não roda com o App Router/);
   assert.ok(r.licoes.some((l) => l.tipo === 'biblioteca' && l.texto === 'lenis não roda com o App Router'));

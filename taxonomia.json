@@ -558,15 +558,31 @@
         "elemento visual",
         "iconografia",
         "visual em toda secao",
-        "cobertura visual"
+        "cobertura visual",
+        "analytics",
+        "estatistica",
+        "ciencia de dados",
+        "decisao gerencial",
+        "coorte",
+        "incerteza"
       ],
       "modulos": [
         "dados/visuais.mjs",
         "dados/graficos.mjs",
         "dados/tabelas.mjs",
-        "dados/estados.mjs"
+        "dados/estados.mjs",
+        "dados/diagnostico-decisao.mjs"
       ],
       "decisoes": [
+        {
+          "decisao": "Diagnosticar decisão, contratos de métricas, qualidade e limites estatísticos antes de desenhar o painel",
+          "funcao": "diagnoseDecisionData"
+        },
+        {
+          "decisao": "Planejar visuais contextualizados, interações e provas que ligam sinal, explicação e ação do gestor",
+          "funcao": "planDecisionDashboard",
+          "cli": "dashboard <contexto.json>"
+        },
         {
           "decisao": "Dar a cada seção um elemento visual pelo conteúdo dela (fluxo, gráfico, grade de ícones, painel denso, diagrama, linha do tempo ou comparação), sem repetir o tipo em seções vizinhas",
           "funcao": "visualPlan"
@@ -605,6 +621,10 @@
       ],
       "skill": "dados-e-paineis",
       "orientacoes": [
+        {
+          "arquivo": "orientacoes/dados/50-dashboards-decisao-contextual.md",
+          "papel": "principal"
+        },
         {
           "arquivo": "orientacoes/dados/45-elemento-visual-em-toda-secao.md",
           "papel": "principal"
@@ -1069,14 +1089,21 @@
         "composicao",
         "pagina-muro",
         "fonte de marca",
-        "assinatura de movimento"
+        "assinatura de movimento",
+        "limpeza",
+        "poluicao",
+        "excessos",
+        "visao sistemica",
+        "simplificar"
       ],
       "modulos": [
         "qualidade/exuberancia.mjs",
         "qualidade/css.mjs",
         "qualidade/svg.mjs",
         "qualidade/tela.mjs",
-        "qualidade/referencias.mjs"
+        "qualidade/referencias.mjs",
+        "qualidade/diagnostico.mjs",
+        "qualidade/clareza.mjs"
       ],
       "decisoes": [
         {
@@ -1106,7 +1133,7 @@
           "cli": "mapa <pasta>"
         },
         {
-          "decisao": "Diagnosticar um site pelo link em dez áreas e montar o plano de cinco waves incrementais mais a rodada final",
+          "decisao": "Diagnosticar um site pelo link em onze áreas e montar o plano de cinco waves incrementais mais a rodada final",
           "cli": "evoluir <url>"
         },
         {
@@ -1128,6 +1155,22 @@
         {
           "decisao": "Medir o thumb (presença, pixels reais, genérico ou próprio, texto alternativo) e o conjunto de favicons (vetor, PNG, apple-touch, manifesto)",
           "funcao": "scoreSharePreview"
+        },
+        {
+          "decisao": "Separar evidência válida, cobertura parcial e dado não medido antes de recomendar alterações",
+          "funcao": "diagnosticCoverage"
+        },
+        {
+          "decisao": "Escolher investigações por subcategoria, com prova observável e critério de aceite em cada wave",
+          "funcao": "diagnosticProbePlan"
+        },
+        {
+          "decisao": "Diagnosticar excesso, redundância e coerência entre rotas sem confundir densidade útil com poluição",
+          "funcao": "auditClarity"
+        },
+        {
+          "decisao": "Comparar clareza e preservação de funções em demandas de limpeza",
+          "funcao": "compareClarity"
         }
       ],
       "categorias": [],
@@ -1140,6 +1183,14 @@
         {
           "arquivo": "orientacoes/qualidade/43-composicao-pelas-referencias.md",
           "papel": "principal"
+        },
+        {
+          "arquivo": "orientacoes/qualidade/48-diagnostico-profundo-2026.md",
+          "papel": "complementar"
+        },
+        {
+          "arquivo": "orientacoes/qualidade/49-clareza-e-visao-sistemica.md",
+          "papel": "complementar"
         }
       ]
     }

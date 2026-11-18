@@ -3,6 +3,8 @@
 // stack, structure, data, motion, modern CSS and speed. The result feeds src/diagnostico.mjs.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { clsSessionValue } from '../algoritmos/qualidade/diagnostico.mjs';
 import { loadPlaywright, MEDIR, aguardarAssentar } from './navegador.mjs';
 
 // Runs inside the page: what the site is made of.
@@ -26,8 +28,9 @@ export const INSPECIONAR = () => {
     mermaid: !!window.mermaid || !!document.querySelector('.mermaid'),
   };
   let cssTexto = '';
+  let inacessiveis = 0;
   for (const folha of document.styleSheets) {
-    try { for (const r of folha.cssRules) cssTexto += `${r.cssText}\n`; } catch { /* cross-origin sheet */ }
+    try { for (const r of folha.cssRules) cssTexto += `${r.cssText}\n`; } catch { inacessiveis++; }
   }
   cssTexto += [...document.querySelectorAll('style')].map((x) => x.textContent).join('\n');
   const PADROES = {
@@ -50,13 +53,56 @@ export const INSPECIONAR = () => {
   const bytes = recursos.reduce((t, r) => t + (r.transferSize || 0), 0) + (nav?.transferSize || 0);
   const bytesJs = recursos.filter((r) => r.initiatorType === 'script').reduce((t, r) => t + (r.transferSize || 0), 0);
   const lcp = window.__feLcp ?? null;
-  const cls = window.__feCls ?? 0;
+  const cls = window.__feCls ?? null;
   const h1 = document.querySelector('h1');
   const origem = location.origin;
-  const mesmos = (sel) => [...new Set([...document.querySelectorAll(sel)].map((a) => a.href.split('#')[0]).filter((h) => h.startsWith(origem)))];
+  const mesmos = (sel) => [...new Set([...document.querySelectorAll(sel)].map((a) => a.href.split('#')[0]).filter((h) => { try { return new URL(h).origin === origem && /^https?:/.test(h); } catch { return false; } }))];
+  // Bounded inventory, without form values. Counts are observations, not permission to remove UI.
+  let truncado = false;
+  const visivel = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (e.checkVisibility ? e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) : getComputedStyle(e).visibility !== 'hidden'); };
+  const inventario = (sel, teto) => { const all = [...document.querySelectorAll(sel)].filter(visivel); if (all.length > teto) truncado = true; return all.slice(0, teto); };
+  const alvo = (e) => e.id ? `#${CSS.escape(e.id)}` : `${e.tagName.toLowerCase()}${e.classList.length ? '.' + [...e.classList].slice(0, 2).map((c) => CSS.escape(c)).join('.') : ''}`;
+  const texto = (e) => (e.innerText || e.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
+  const regiao = (e) => { const s = e.closest('section, article, header, footer, nav, main'); return s ? alvo(s) : 'body'; };
+  const hash = (v) => { let n = 2166136261; for (let i = 0; i < v.length; i++) n = Math.imul(n ^ v.charCodeAt(i), 16777619); return (n >>> 0).toString(16); };
+  const acoes = inventario('button, [role=button], a[href]', 160).map((e) => ({ alvo: alvo(e), regiao: regiao(e), rotulo: texto(e).slice(0, 100), destino: e.href ?? null,
+    primaria: (e.hasAttribute('data-primary') && e.getAttribute('data-primary') !== 'false') || e.dataset.variant === 'primary' || /(?:^|[-_\s])primary(?:$|[-_\s])/.test(e.className) }));
+  const secoes = inventario('main section, main article, body > section, body > article', 100).filter((e) => !e.querySelector('section, article')).map((e) => {
+    const t = texto(e); if (t.length > 12000) truncado = true;
+    return { alvo: alvo(e), titulo: texto(e.querySelector('h2,h3') ?? e).slice(0, 100), caracteres: t.length, assinatura: t.length <= 12000 ? hash(t) : null };
+  });
+  const componentes = inventario('[data-component]', 160).map((e) => { const s = getComputedStyle(e); return { alvo: alvo(e), papel: e.dataset.component, variante: e.dataset.variant ?? 'padrao', estilo: [s.fontFamily, s.fontSize, s.fontWeight, s.color, s.backgroundColor, s.borderRadius, s.boxShadow].join('|') }; });
+  const navegacao = inventario('header nav a[href], body > nav a[href]', 100).map((e) => ({ alvo: alvo(e), rotulo: texto(e).slice(0, 100), destino: e.href, regiao: e.closest('nav')?.getAttribute('aria-label') ?? 'principal' }));
+  const naTela = (e) => { const r = e.getBoundingClientRect(); return visivel(e) && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
+  const elementos = [...document.querySelectorAll('body *')];
+  if (elementos.length > 4000) truncado = true;
+  const fixos = elementos.slice(0, 4000).filter((e) => ['fixed', 'sticky'].includes(getComputedStyle(e).position) && naTela(e));
+  const externos = fixos.filter((e) => !fixos.some((pai) => pai !== e && pai.contains(e)));
+  if (externos.length > 20) truncado = true;
+  const retangulos = externos.slice(0, 20).map((e) => { const r = e.getBoundingClientRect(); return { x: Math.max(0, r.left), y: Math.max(0, r.top), direita: Math.min(innerWidth, r.right), baixo: Math.min(innerHeight, r.bottom) }; });
+  // Rectangle union avoids counting nested or overlapping bars twice.
+  const xs = [...new Set(retangulos.flatMap((r) => [r.x, r.direita]))].sort((a, b) => a - b);
+  let areaFixa = 0;
+  for (let i = 1; i < xs.length; i++) {
+    const ys = retangulos.filter((r) => r.x < xs[i] && r.direita > xs[i - 1]).map((r) => [r.y, r.baixo]).sort((a, b) => a[0] - b[0]);
+    let total = 0, fim = 0;
+    for (const [inicio, baixo] of ys) { total += Math.max(0, baixo - Math.max(inicio, fim)); fim = Math.max(fim, baixo); }
+    areaFixa += total * (xs[i] - xs[i - 1]);
+  }
+  const animacoes = document.getAnimations();
+  const continuos = new Set(animacoes.filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations === Infinity && a.effect.target instanceof Element && naTela(a.effect.target)).map((a) => a.effect.target)).size;
+  const caminho = (url) => { try { const u = new URL(url, location.href); return u.origin === location.origin ? u.pathname + u.search + u.hash : u.href; } catch { return url; } };
+  const funcoes = [
+    ...inventario('form', 40).map((e) => `form:${e.id || caminho(e.action)}:${e.method}`),
+    ...inventario('input:not([type=hidden]), select, textarea', 80).map((e) => `campo:${e.name || e.id || e.type || e.tagName}`),
+    ...inventario('table, canvas, video', 80).map((e, i) => `${e.tagName.toLowerCase()}:${e.id || i}`),
+  ];
+  const sistema = { versao: 1, tema: document.documentElement.dataset.theme ?? document.documentElement.getAttribute('data-color-mode') ?? 'padrao', acoes, secoes, componentes, navegacao, funcoes,
+    movimentos: { continuos }, camadas: { quantidade: externos.length, fracaoViewport: areaFixa / (innerWidth * innerHeight) }, truncado };
   return {
     url: location.href,
     titulo: document.title,
+    sistema,
     stack: Object.keys(stack).filter((k) => stack[k]),
     estrutura: {
       navs: q('nav'),
@@ -70,17 +116,27 @@ export const INSPECIONAR = () => {
       secoes: q('section'),
       cartoes: q('[class*=card]'),
       imagens: imgs.length,
-      imagensModernas: imgs.filter((i) => /\.(webp|avif)(\?|$)/i.test(i.currentSrc || i.src)).length,
+      imagensModernas: imgs.filter((i) => /\.(webp|avif|jxl)(\?|$)/i.test(i.currentSrc || i.src)).length,
+      imagensFormatoConhecido: imgs.filter((i) => /\.(webp|avif|jxl|png|jpe?g|gif)(\?|$)/i.test(i.currentSrc || i.src)).length,
       videos: q('video'),
     },
     dados: { canvas: q('canvas'), svgsGrafico, svgs: q('svg') },
     tipografia: { familias: [...fontes].filter(Boolean).slice(0, 12), h1Px: h1 ? parseFloat(getComputedStyle(h1).fontSize) : null },
     movimento: { transicoes, keyframes: (cssTexto.match(/@keyframes/g) ?? []).length },
     cssModerno,
+    cssLeitura: { folhas: document.styleSheets.length, inacessiveis },
+    midia: {
+      quebradas: imgs.filter((i) => i.complete && i.naturalWidth === 0 && (i.currentSrc || i.getAttribute('src'))).length,
+      superdimensionadas: imgs.filter((i) => { const w = i.getBoundingClientRect().width; return w > 0 && i.naturalWidth > w * (devicePixelRatio || 1) * 2; }).length,
+    },
     desempenho: {
+      tipo: 'laboratorio',
       carregamentoMs: nav ? Math.round(nav.loadEventEnd || nav.duration) : null,
       lcpMs: lcp && Math.round(lcp),
-      cls: Number(cls.toFixed(3)),
+      cls: cls === null ? null : Number(cls.toFixed(3)),
+      inpMs: null,
+      recursosSemTamanho: recursos.filter((r) => !r.transferSize && !r.decodedBodySize).length,
+      bytesCompletos: recursos.every((r) => r.transferSize > 0 || r.decodedBodySize > 0),
       bytes,
       bytesJs,
       requisicoes: recursos.length,
@@ -174,6 +230,8 @@ export async function captureStates(pagina, { largura, pasta = 'saida/diagnostic
   const base = repouso ?? await medir().catch(() => null);
   const estados = [];
   const pulados = [];
+  const erros = [];
+  const ausentes = [];
   const restaurar = [];
 
   const achar = (seletor, marca) => pagina.evaluate(ACHAR, { seletor, marca });
@@ -267,18 +325,21 @@ export async function captureStates(pagina, { largura, pasta = 'saida/diagnostic
         const metricas = await medir().catch(() => null);
         if (metricas) metricas.animacoesEmCurso = prep.animacoesEmCurso ?? 0;
         const capturaPath = join(pasta, `${nome}-${largura}-${estado}.png`);
-        await pagina.screenshot({ path: capturaPath, fullPage: false }).catch(() => {});
-        estados.push({ estado, alvo: prep.alvo, metricas, capturaPath, detalhes: prep.detalhes ?? {}, duracaoMs: Date.now() - ti });
-      }
-    } catch { /* state absent or page refused the action: not an error */ }
+        const capturada = await pagina.screenshot({ path: capturaPath, fullPage: false }).then(() => true).catch((e) => { erros.push({ estado, motivo: `Captura: ${e.message}` }); return false; });
+        estados.push({ estado, alvo: prep.alvo, metricas, capturaPath: capturada ? capturaPath : null, detalhes: prep.detalhes ?? {}, duracaoMs: Date.now() - ti });
+      } else ausentes.push(estado);
+    } catch (error) { erros.push({ estado, motivo: String(error.message).slice(0, 160) }); }
     while (restaurar.length) await Promise.resolve().then(restaurar.pop()).catch(() => {});
     await pagina.evaluate(LIMPAR_MARCAS).catch(() => {});
   }
   await pagina.evaluate(() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' })).catch(() => {});
-  return { largura, repouso: base, estados, pulados, duracaoMs: Date.now() - t0 };
+  return { largura, repouso: base, estados, pulados, ausentes, erros, duracaoMs: Date.now() - t0 };
 }
 
 export async function captureSite(url, { maxPaginas = 5, larguras = [390, 1440], pasta = 'saida/diagnostico', env = process.env, rolar = true, estados = true, tetoEstadosMs = 6000, tetoRolagemMs = 4000 } = {}) {
+  if (!Number.isInteger(maxPaginas) || maxPaginas < 1 || maxPaginas > 20) throw new Error('Use de 1 a 20 páginas por captura.');
+  if (!larguras.length || larguras.length > 5 || larguras.some((n) => !Number.isInteger(n) || n < 240 || n > 3840)) throw new Error('Use de 1 a 5 larguras entre 240 e 3840 px.');
+  larguras = [...new Set(larguras)];
   const { chromium } = await loadPlaywright(env);
   mkdirSync(pasta, { recursive: true });
   const navegador = await chromium.launch();
@@ -293,32 +354,47 @@ export async function captureSite(url, { maxPaginas = 5, larguras = [390, 1440],
       vistas.add(alvo);
       const registro = { url: alvo, telas: [] };
       if (estados) registro.estados = [];
-      let gastoEstadosMs = 0;
       for (const largura of [...larguras].sort((a, b) => b - a)) {
         const pagina = await navegador.newPage({ viewport: { width: largura, height: largura < 600 ? 844 : 900 } });
+        const tela = { largura, recursosFalhos: [], errosRuntime: [], erros: [] };
+        const recurso = (u) => { try { const x = new URL(u); return x.origin + x.pathname; } catch { return 'recurso'; } };
+        pagina.on('requestfailed', (r) => { if (tela.recursosFalhos.length < 20) tela.recursosFalhos.push(recurso(r.url())); });
+        pagina.on('response', (r) => { if (r.status() >= 400 && tela.recursosFalhos.length < 20) tela.recursosFalhos.push(`${r.status()} ${recurso(r.url())}`); });
+        pagina.on('pageerror', (e) => { if (tela.errosRuntime.length < 20) tela.errosRuntime.push(String(e.message).slice(0, 180)); });
+        await pagina.addInitScript({ content: `window.__feClsSessionValue = ${clsSessionValue.toString()};` });
         await pagina.addInitScript(() => {
+          window.__feLcp = null;
+          window.__feCls = null;
           try {
-            window.__feLcp = null;
-            window.__feCls = 0;
             new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__feLcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true });
-            new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__feCls += e.value; }).observe({ type: 'layout-shift', buffered: true });
-          } catch { /* engine without these entries */ }
+          } catch { /* unsupported stays null */ }
+          try {
+            const shifts = [];
+            new PerformanceObserver((l) => {
+              for (const e of l.getEntries()) shifts.push({ startTime: e.startTime, value: e.value, hadRecentInput: e.hadRecentInput });
+              window.__feCls = window.__feClsSessionValue(shifts);
+            }).observe({ type: 'layout-shift', buffered: true });
+            window.__feCls = 0;
+          } catch { /* unsupported stays null */ }
         });
         try {
-          await pagina.goto(alvo, { waitUntil: 'networkidle', timeout: 45000 });
-        } catch {
-          await pagina.goto(alvo, { waitUntil: 'load', timeout: 45000 }).catch(() => {});
+          const resposta = await pagina.goto(alvo, { waitUntil: 'domcontentloaded', timeout: 30000 });
+          tela.navegacao = { ok: resposta ? resposta.ok() : new URL(alvo).protocol === 'file:', status: resposta?.status() ?? null, urlFinal: pagina.url() };
+        } catch (error) {
+          tela.navegacao = { ok: false, status: null, urlFinal: pagina.url() };
+          tela.erros.push(`Navegação: ${String(error.message).slice(0, 160)}`);
         }
+        if (!tela.navegacao.ok) { registro.telas.push(tela); await pagina.close(); continue; }
         await pagina.waitForTimeout(900);
-        const nome = new URL(alvo).pathname.replace(/\W+/g, '-').replace(/^-|-$/g, '') || 'inicio';
-        const tela = { largura };
+        const nome = `${new URL(alvo).pathname.replace(/\W+/g, '-').slice(0, 70) || 'inicio'}-${createHash('sha256').update(alvo).digest('hex').slice(0, 10)}`;
         if (rolar) {
           tela.rolagem = await scrollToEnd(pagina, { tetoMs: tetoRolagemMs }).catch(() => null);
           if (largura === maior) registro.rolagem = tela.rolagem;
         }
         // Measure first (see captureAndMeasure): the full-page capture stretches the viewport and fires every observer.
         await aguardarAssentar(pagina);
-        tela.metricas = await pagina.evaluate(MEDIR).catch(() => ({ largura }));
+        tela.metricas = await pagina.evaluate(MEDIR).catch((e) => { tela.erros.push(`Medição: ${e.message}`); return null; });
+        tela.inspecao = await pagina.evaluate(INSPECIONAR).catch((e) => { tela.erros.push(`Inspeção: ${e.message}`); return null; });
         const captura = join(pasta, `${nome}-${largura}.png`);
         // Scroll-driven reveals (animation-timeline: view()) keep everything below the fold at opacity 0
         // while the page sits at the top, so a full-page capture would show blank blocks where the cards
@@ -326,19 +402,21 @@ export async function captureSite(url, { maxPaginas = 5, larguras = [390, 1440],
         // that follows runs with the style removed, on what the first screens paint.
         const congelar = largura >= 1000 ? await pagina.addStyleTag({ content: '* { animation-timeline: auto !important; }' }).catch(() => null) : null;
         if (congelar) await pagina.waitForTimeout(120);
-        await pagina.screenshot({ path: captura, fullPage: largura >= 1000 }).catch(() => {});
+        const capturada = await pagina.screenshot({ path: captura, fullPage: largura >= 1000 }).then(() => true).catch((e) => { tela.erros.push(`Captura: ${e.message}`); return false; });
         if (congelar) await congelar.evaluate((el) => el.remove()).catch(() => {});
-        tela.captura = captura;
+        tela.captura = capturada ? captura : null;
+        tela.capturaTransformada = Boolean(congelar);
         registro.telas.push(tela);
-        if (largura === maior) {
-          registro.inspecao = await pagina.evaluate(INSPECIONAR).catch(() => null);
+        if (largura === maior || !registro.inspecao) {
+          registro.inspecao = tela.inspecao;
           for (const l of [...(registro.inspecao?.navLinks ?? []), ...(registro.inspecao?.links ?? [])]) {
-            if (!vistas.has(l) && !fila.includes(l) && !ARQUIVO.test(l)) fila.push(l);
+            const destino = new URL(l);
+            if (destino.origin === new URL(url).origin && !vistas.has(l) && !fila.includes(l) && !ARQUIVO.test(destino.pathname) && !/\/(logout|signout|sair|delete|excluir)(\/|$)/i.test(destino.pathname) && fila.length < 100) fila.push(l);
           }
         }
         if (estados) {
-          const r = await captureStates(pagina, { largura, pasta, nome, repouso: tela.metricas, tetoMs: Math.max(0, tetoEstadosMs - gastoEstadosMs) }).catch(() => null);
-          if (r) { gastoEstadosMs += r.duracaoMs; registro.estados.push(r); }
+          const r = await captureStates(pagina, { largura, pasta, nome, repouso: tela.metricas, tetoMs: tetoEstadosMs / larguras.length }).catch((e) => ({ largura, estados: [], pulados: [], erros: [{ estado: 'captura', motivo: e.message }] }));
+          registro.estados.push(r);
         }
         await pagina.close();
       }
@@ -347,5 +425,5 @@ export async function captureSite(url, { maxPaginas = 5, larguras = [390, 1440],
   } finally {
     await navegador.close();
   }
-  return { url, data: new Date().toISOString(), paginas };
+  return { url, data: new Date().toISOString(), paginas, ambiente: { navegador: 'chromium', versao: navegador.version(), larguras: [...larguras].sort((a, b) => a - b), rolar, estados, tetoEstadosMs, tetoRolagemMs }, cobertura: { pendentes: fila.slice(0, 100), maxPaginas } };
 }

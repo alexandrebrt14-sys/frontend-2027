@@ -129,6 +129,12 @@ test('fumaça: estados e rolagem num HTML local com hover, menu, foco, tema escu
     assert.equal(seca390.metricas.imagens, 3);
     assert.ok(seca390.metricas.imagensCarregadas < 3, `sem rolar, ${seca390.metricas.imagensCarregadas} de 3 já carregadas`);
     for (const tela of [tela390, tela1440]) {
+      assert.equal(tela.navegacao.ok, true);
+      assert.ok(tela.inspecao && tela.inspecao.cssLeitura);
+      assert.equal(tela.inspecao.desempenho.tipo, 'laboratorio');
+      assert.equal(tela.inspecao.desempenho.inpMs, null);
+      assert.ok(tela.inspecao.desempenho.cls === null || Number.isFinite(tela.inspecao.desempenho.cls));
+      assert.ok(tela.captura && existsSync(tela.captura));
       assert.ok(tela.rolagem.passos >= 3, `${tela.largura}: ${tela.rolagem.passos} passos`);
       assert.ok(tela.rolagem.alturaFinal >= 7000, `${tela.largura}: altura ${tela.rolagem.alturaFinal}`);
       assert.ok(tela.rolagem.duracaoMs <= 4800, `${tela.largura}: rolagem em ${tela.rolagem.duracaoMs} ms`);

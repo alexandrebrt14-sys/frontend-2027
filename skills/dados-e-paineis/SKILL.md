@@ -1,15 +1,23 @@
 ---
 name: dados-e-paineis
-description: Domínio dados do frontend-2027. Escolhe o gráfico pela pergunta, a técnica de desenho pelo volume, reduz séries longas, confere marcas por pixel e orçamento de séries, decide pilha ou matriz, a estratégia de tabela pelo número de linhas, os estados do dado e o tema do ECharts, para painéis densos com acabamento de produto caro. Use quando o pedido for gráfico, painel, dashboard, KPI, indicador, métrica, tabela, planilha ou série de dados.
+description: Domínio dados do frontend-2027. Diagnostica decisão, semântica das métricas e limites estatísticos; personaliza visuais acionáveis por público e horizonte. Escolhe o gráfico pela pergunta, a técnica de desenho pelo volume, reduz séries longas, confere marcas por pixel e orçamento de séries, decide pilha ou matriz, a estratégia de tabela pelo número de linhas, os estados do dado e o tema do ECharts, para painéis densos com acabamento de produto caro. Use quando o pedido for gráfico, painel, dashboard, KPI, indicador, métrica, tabela, planilha ou série de dados.
 ---
 
 # Dados e painéis
 
 Domínio `dados`. Módulos: `src/algoritmos/dados/graficos.mjs`, `tabelas.mjs` e `estados.mjs`. O bento do painel fica no domínio `layout` (`bentoLayout`, `densityScore`).
 
+## Contexto e decisão antes da forma
+
+Use `node src/cli.mjs dashboard <contexto.json>` ou passe `--contexto-dados <contexto.json>` a `waves`, `diagnosticar` e `evoluir`. Leia o [guia de dashboards contextualizados](../../orientacoes/dados/50-dashboards-decisao-contextual.md). `diagnoseDecisionData` separa metadados informados de dados validados; `planDecisionDashboard` propõe estratégia e visuais ligados a pergunta, métrica, base, interação e ação.
+
+Confirme persona, nível executivo/tático/operacional, horizonte, cadência, origem, granularidade, definições e comparações. Taxas precisam de base; dados ausentes e denominador zero não viram zero. Investigue distribuição, heterogeneidade, sazonalidade e incerteza conforme a pergunta. Associação não comprova causa. Cenário explicita premissas; previsão exige validação temporal. Proposta condicional permanece identificada até conferir a origem.
+
+Personalize prioridade e detalhe, preservando semântica e escalas comparáveis. O caminho é sinal → explicação verificável → opções e ação. Filtros coordenados, drilldown, comparação e simulação entram quando servem à decisão; estados vazio/erro/defasado/parcial e retorno preservam contexto. Cada gráfico responde a uma pergunta; não há cota mínima de visuais. Densidade útil é preservada e repetição sem função é consolidada, inclusive no modo de limpeza.
+
 ## Sequência
 
-0. **Elemento visual em toda seção** (`visualPlan`, guia 45; regra do dono, 12/11/2026). Antes de escolher a forma de cada gráfico, dê a cada seção um elemento pelo conteúdo dela: seis números ou mais viram painel denso, três a cinco viram gráfico, passos viram fluxo, camadas viram diagrama, datas viram linha do tempo, antes e depois viram comparação, listas viram grade de ícones. Vizinhas não repetem o tipo; portal, leitura, painel e aplicativo levam ao menos um painel denso; ícone em todo título, cartão e item de lista. A tela mede a cobertura (`scoreVisualCoverage`): seção só com texto é lacuna de severidade 3.
+0. **Plano de decisão** (`planDecisionDashboard`, guia 50). Escolher as vistas pela tarefa e pelo contrato dos dados. Usar `visualPlan` como repertório opcional de composição; acrescentar visual ou ícone somente se ajudar a leitura ou a ação. Ausência de gráfico em uma seção não prova lacuna analítica.
 1. **Gráfico pela pergunta** (`chartForQuestion`; `node src/cli.mjs decidir --pergunta "..."`). Cada tipo de pergunta pede uma forma:
 
    | Pergunta | Gráfico |
@@ -59,7 +67,7 @@ Domínio `dados`. Módulos: `src/algoritmos/dados/graficos.mjs`, `tabelas.mjs` e
 
 ## Boa escrita
 
-O título do gráfico é a conclusão ("pedidos no prazo subiram de 11 para 18"). Todo número vem amarrado: contagem ao lado da porcentagem, período e termo de comparação, fonte em nota curta. KPI tem rótulo concreto, número e comparação colados.
+O título do gráfico expressa a conclusão validada; sem validação, expressa a pergunta. Exemplo de conclusão: "pedidos no prazo subiram de 11 para 18". Todo número vem amarrado: contagem ao lado da porcentagem, período e termo de comparação, fonte em nota curta. KPI tem rótulo concreto, número e comparação colados.
 
 ## Profundidade
 

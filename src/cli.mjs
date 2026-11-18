@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Command line of frontend-2027, grouped by domain. Agents start with `plano`.
-import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, statSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { listCategories, loadCategory } from './categorias.mjs';
@@ -14,6 +14,7 @@ import { loadTaxonomy, plan, planToMarkdown } from './taxonomia.mjs';
 import { planWaves, wavesToMarkdown } from './waves.mjs';
 import { diagnoseSite, planEvolution, diagnosisToMarkdown, evolutionToMarkdown } from './evolucao.mjs';
 import { runEvolution } from './execucao.mjs';
+import { decisionDataToMarkdown } from './dados-decisao.mjs';
 import { auditRenderedExuberance, combineAudits } from './algoritmos/qualidade/tela.mjs';
 import {
   vividPalette, vividPaletteToCss, ESQUEMAS, tonalScale, paletteToCss, categoricalSeries,
@@ -23,26 +24,30 @@ import {
   chooseVisualFormat, buildVisualPrompt, FORMATOS_VISUAIS,
   safeArea, LEGENDA_ACESA, remotionScale, ffmpegExport, frameSampling, storyboard,
   auditExuberance, auditCss, auditSvg,
+  refinementIntent,
+  planDecisionDashboard,
 } from './algoritmos/index.mjs';
 
 const AJUDA = `frontend-2027: exuberância e profundidade tecnológica em visual, layout e design.
 
 Entrada normal: um link
-  diagnosticar <url> [--paginas 5] [--json]  abre a página ou portal no Chromium, segue os links e
+  diagnosticar <url> [--paginas 5] [--larguras 390,1440] [--json]  abre a página ou portal no Chromium, segue os links e
                                          diagnostica dez áreas (cor, tipografia, layout, fluxos, dados,
                                          movimento, profundidade, CSS moderno, desempenho, consistência)
   mapa <pasta> [--json]                  mapa factual do código: stack, scripts, rotas, componentes, tokens,
                                          fontes, design system, git, lacunas e próximos passos (só leitura)
   evoluir <url> [--repo pasta] [--agente claude|codex] [--build cmd] [--previa cmd] [--publicar cmd]
           [--revisao url] [--producao-por-wave] [--referencias url,url] [--revisor codex] [--git cmd]
-          [--ousadia 1..3] [--semente n] [--executar]
+          [--ousadia 1..3] [--semente n] [--modo auto|limpeza|evolucao] [--pedido "<objetivo>"] [--executar]
                                          mapa do repo + diagnóstico + plano fixo de 5 waves + rodada final;
                                          com --executar roda o agente no repo, builda (dois reparos, depois
                                          reverte), publica a prévia por wave e a produção uma vez no fim,
                                          espera a sentinela e mede de novo. --revisor só quando o dono pedir.
+                                         --modo e --pedido também valem em diagnosticar; limpeza compara
+                                         clareza e preservação de funções, sem impor mais ornamentos.
 
 Entrada para agentes:
-  waves "<pedido>" [--wave n] [--janela 24000] [--repo pasta] [--json]
+  waves "<pedido>" [--wave n] [--janela 24000] [--repo pasta] [--modo auto|limpeza|evolucao] [--json]
                                          lê intenção, escopo e stack do pedido e divide o trabalho em
                                          waves por etapa do frontend, cada uma com o que carregar
   plano "<pedido>" [--json]              domínios, categoria, skills, decisões em ordem, guias e comandos
@@ -69,6 +74,9 @@ layout:
   painel <itens.json> [--largura 1440]   bento de 12 colunas, CSS e densidade
 
 dados e diagramas:
+  dashboard <contexto.json> [--json]   diagnóstico de métricas, estratégia e visuais acionáveis por decisão
+                                      (metadados até 256 KiB; sem consulta a banco ou perfilamento de linhas)
+  --contexto-dados <contexto.json>    também em waves, diagnosticar e evoluir; personaliza as cinco waves
   decidir --pergunta <texto> | --pontos <n> | --linhas <n> | --nos <n>
   formato --intencao <texto> | --id <formato> [--contexto <texto>]
 
@@ -106,6 +114,8 @@ const { positionals, values } = parseArgs({
     paginas: { type: 'string' }, agente: { type: 'string' }, build: { type: 'string' }, publicar: { type: 'string' }, executar: { type: 'boolean' }, revisao: { type: 'string' },
     previa: { type: 'string' }, 'producao-por-wave': { type: 'boolean' }, referencias: { type: 'string' }, revisor: { type: 'string' }, git: { type: 'string' }, ousadia: { type: 'string' }, semente: { type: 'string' },
     wave: { type: 'string' }, janela: { type: 'string' }, repo: { type: 'string' }, larguras: { type: 'string' },
+    modo: { type: 'string' }, pedido: { type: 'string' },
+    'contexto-dados': { type: 'string' },
     perfil: { type: 'string' }, tecnicas: { type: 'boolean' }, titulo: { type: 'string' }, subtitulo: { type: 'string' }, rotulo: { type: 'string' }, marca: { type: 'string' }, numeros: { type: 'string' }, url: { type: 'string' }, base: { type: 'string' },
     brief: { type: 'string' }, simular: { type: 'boolean' }, teto: { type: 'string' }, saida: { type: 'string' },
   },
@@ -114,6 +124,13 @@ const { positionals, values } = parseArgs({
 const [comando, ...args] = positionals;
 const imprimir = (o) => console.log(typeof o === 'string' ? o : JSON.stringify(o, null, 2));
 const lerTexto = (v) => (v && existsSync(v) ? readFileSync(v, 'utf8') : v);
+const lerContextoDados = (arquivo) => {
+  if (!arquivo) return null;
+  if (statSync(arquivo).size > 256 * 1024) throw new Error('Contexto de dados acima de 256 KiB: forneça metadados e resumos, sem linhas brutas.');
+  const c = JSON.parse(readFileSync(arquivo, 'utf8').replace(/^\uFEFF/, ''));
+  if (!c || typeof c !== 'object' || Array.isArray(c)) throw new Error('O contexto de dados deve ser um objeto JSON.');
+  return c;
+};
 
 async function main() {
   switch (comando) {
@@ -121,15 +138,19 @@ async function main() {
     case 'plano': {
       const pedido = args.join(' ').trim();
       if (!pedido) throw new Error('Informe o pedido: node src/cli.mjs plano "Landing do curso com herói 3D"');
+      if (values['contexto-dados'] || refinementIntent(pedido, { modo: values.modo ?? 'auto' }) === 'limpeza') {
+        const r = planWaves(pedido, { repo: values.repo ?? null, modo: values.modo ?? 'auto', contextoDados: lerContextoDados(values['contexto-dados']) });
+        return imprimir(values.json ? r : wavesToMarkdown(r));
+      }
       const p = plan(pedido);
       return imprimir(values.json ? p : planToMarkdown(p));
     }
     case 'waves': {
       const pedido = args.join(' ').trim();
       if (!pedido) throw new Error('Informe o pedido: node src/cli.mjs waves "Landing do curso com herói 3D"');
-      const r = planWaves(pedido, { janela: Number(values.janela ?? 24000), repo: values.repo ?? null });
+      const r = planWaves(pedido, { janela: Number(values.janela ?? 24000), repo: values.repo ?? null, modo: values.modo ?? 'auto', contextoDados: lerContextoDados(values['contexto-dados']) });
       const so = values.wave ? Number(values.wave) : null;
-      if (values.json) return imprimir(so ? r.waves.find((w) => w.wave === so) : r);
+      if (values.json) return imprimir(so ? { ...r.waves.find((w) => w.wave === so), ...(r.dadosDecisao ? { dadosDecisao: r.dadosDecisao } : {}) } : r);
       return imprimir(wavesToMarkdown(r, { so }));
     }
     case 'auditar-texto':
@@ -243,8 +264,10 @@ async function main() {
       return imprimir(auditSvg(readFileSync(args[0], 'utf8')));
 
     case 'diagnosticar': {
+      const modo = refinementIntent(values.pedido ?? '', { modo: values.modo ?? 'auto' });
+      const contextoDados = lerContextoDados(values['contexto-dados']);
       const { captureSite } = await import('./adaptadores/site.mjs');
-      const d = diagnoseSite(await captureSite(args[0], { maxPaginas: Number(values.paginas ?? 5) }));
+      const d = diagnoseSite(await captureSite(args[0], { maxPaginas: Number(values.paginas ?? 5), larguras: (values.larguras ?? '390,1440').split(',').map(Number) }), { modo, pedido: values.pedido ?? '', contextoDados });
       return imprimir(values.json ? d : diagnosisToMarkdown(d));
     }
     case 'mapa': {
@@ -254,8 +277,10 @@ async function main() {
       return imprimir(values.json ? m : repoMapToMarkdown(m));
     }
     case 'evoluir': {
+      const modo = refinementIntent(values.pedido ?? '', { modo: values.modo ?? 'auto' });
+      const contextoDados = lerContextoDados(values['contexto-dados']);
       const { captureSite } = await import('./adaptadores/site.mjs');
-      const capturar = (alvo, pasta) => captureSite(alvo, { maxPaginas: Number(values.paginas ?? 5), pasta });
+      const capturar = (alvo, pasta) => captureSite(alvo, { maxPaginas: Number(values.paginas ?? 5), larguras: (values.larguras ?? '390,1440').split(',').map(Number), pasta });
       const referencias = (values.referencias ?? '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 3);
       const ousadia = Number(values.ousadia ?? 2);
       const semente = values.semente != null ? Number(values.semente) : null;
@@ -265,14 +290,14 @@ async function main() {
         const mapa = values.repo && existsSync(values.repo) ? mapRepo(values.repo) : null;
         const refs = [];
         for (const [i, ref] of referencias.entries()) refs.push(diagnoseSite(await capturar(ref, join(base, `referencia-${i + 1}`))));
-        const d = diagnoseSite(await capturar(args[0], join(base, 'inicial')));
+        const d = diagnoseSite(await capturar(args[0], join(base, 'inicial')), { modo, pedido: values.pedido ?? '', contextoDados });
         const p = planEvolution(d, { repo: values.repo ?? null, mapa, referencias: refs, ousadia, semente });
         return imprimir(values.json ? { mapa, diagnostico: d, plano: p } : diagnosisToMarkdown(d) + '\n' + evolutionToMarkdown(p));
       }
       const r = await runEvolution({
         url: args[0], urlRevisao: values.revisao ?? null, repo: values.repo ?? null, agente: values.agente ?? 'claude', revisor: values.revisor ?? null,
         build: values.build ?? null, previa: values.previa ?? null, publicar: values.publicar ?? null, producaoPorWave: Boolean(values['producao-por-wave']), git: values.git ?? null,
-        referencias, ousadia, semente, executar: true, capturar, log: (m) => console.error(`> ${m}`),
+        referencias, ousadia, semente, modoRefinamento: modo, pedido: values.pedido ?? '', contextoDados, executar: true, capturar, log: (m) => console.error(`> ${m}`),
       });
       return imprimir({ inicial: r.inicial, final: r.final, modo: r.modo, vereditos: r.vereditos, gapsRestantes: r.gapsRestantes, pasta: r.pasta });
     }
@@ -287,6 +312,12 @@ async function main() {
       });
       const codigo = /^https?:/.test(args[0]) ? null : auditExuberance(readFileSync(args[0], 'utf8'));
       return imprimir(codigo ? { ...combineAudits(codigo, telas), detalhes: telas } : { telas });
+    }
+
+    case 'dashboard': {
+      if (!args[0]) throw new Error('Informe contexto.json com persona, decisão, métricas e perguntas do gestor.');
+      const p = planDecisionDashboard(lerContextoDados(args[0]));
+      return imprimir(values.json ? p : decisionDataToMarkdown(p, { limite: 32 }));
     }
 
     // pipeline

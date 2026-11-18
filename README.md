@@ -24,10 +24,12 @@ node src/cli.mjs evoluir https://seusite.com --repo ../site --agente codex --pre
 
 O ciclo de cada wave: o agente implementa, o build roda (dois reparos, depois reversão), a prévia publica, a sentinela confirma que chegou, o diagnóstico mede de novo e a comparação com veredito fica gravada. A produção publica uma vez no fim; a wave 6 cobre o que sobrou. `--revisor codex` acrescenta um parecer só leitura por wave, só quando o dono pedir; `--referencias`, `--ousadia` e `--semente` ajustam metas e escolhas livres.
 
+O diagnóstico agora informa **cobertura e 18 investigações por subcategoria**, com prova e critério de aceite por wave. Se faltam dados, a nota aparece como não medida; se antes/depois têm amostras diferentes, o resultado é inconclusivo. LCP e CLS são observações de laboratório por largura. Use `--larguras 390,768,1440` para incluir tablet. Veja o [guia de diagnóstico profundo](orientacoes/qualidade/48-diagnostico-profundo-2026.md) e a [pesquisa de setembro a 17 de novembro de 2026](pesquisa/2026-09-a-11/RELATORIO.md), com fontes, datas e limites.
+
 ## Começar em três comandos
 
 ```bash
-npm test                                                     # 165 testes, sem rede
+npm test                                                     # testes de regressão, sem rede
 node src/cli.mjs waves "Landing do curso com herói 3D"       # o trabalho em waves por etapa, cada uma na janela
 npm run skills                                               # instala as 9 skills em ~/.claude/skills
 ```
@@ -126,3 +128,27 @@ A origem de cada guia está na linha "Fonte" dele e no índice da pasta do domí
 2. Categoria nova leva `dominio` e `gatilhos` no `categoria.json` e entra na lista do domínio. Se tiver vizinha ambígua, ganha uma regra em `fronteiras`.
 3. Guia novo vai para `orientacoes/<dominio>/`, com a linha "Fonte", e é registrado como principal ou complementar.
 4. Rode `npm run indices` e `npm test`. O teste de taxonomia falha se houver módulo fora do mapa, nome exportado duas vezes, decisão sem função, categoria sem domínio, skill sobrando ou índice desatualizado.
+
+## Limpeza e visão sistêmica
+
+Pedidos de simplificação ativam diagnóstico e metas próprios, preservando as cinco waves e a identidade do projeto:
+
+```sh
+node src/cli.mjs waves "limpar a poluição e consolidar a navegação do portal"
+node src/cli.mjs diagnosticar https://exemplo.com --modo limpeza --larguras 390,768,1440
+node src/cli.mjs evoluir https://exemplo.com --repo ../produto --pedido "reduzir excessos e melhorar a visão sistêmica"
+```
+
+O inventário cruza ações, conteúdo repetido, camadas, movimento, componentes e navegação entre rotas. A nota visual fica secundária: a comparação usa conflitos e preservação de funções, sem premiar desaparecimento de conteúdo. Veja o [guia de clareza](orientacoes/qualidade/49-clareza-e-visao-sistemica.md).
+
+## Dashboards para decisões complexas
+
+O algoritmo cruza persona, horizonte e decisão com contratos de métricas, qualidade, comparação e limites estatísticos. Propõe visuais, interações e provas: sinal → explicação → ação. Sem contexto, pergunta antes de inventar KPIs; captura visual não prova correção estatística.
+
+```sh
+node src/cli.mjs dashboard contexto.json --json
+node src/cli.mjs waves "aprimorar o dashboard comercial" --contexto-dados contexto.json
+node src/cli.mjs evoluir https://exemplo.com --repo ../produto --modo limpeza --contexto-dados contexto.json
+```
+
+O JSON contém metadados e resumos, limitado a 256 KiB. O [guia 50](orientacoes/dados/50-dashboards-decisao-contextual.md) apresenta o contrato e exemplos. A [pesquisa de dashboards](pesquisa/dashboards-2026/RELATORIO.md) distingue fontes recentes, fundamentos vigentes e limites da consulta. A proposta não consulta banco, não inventa dados nem calcula previsões por si só; a implementação deve comprovar a consulta, o comportamento e a decisão com dados representativos.
