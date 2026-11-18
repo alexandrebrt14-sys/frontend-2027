@@ -14,6 +14,7 @@ import { diagnosticCoverage, diagnosticProbePlan, diagnosticFindings, compareDia
 import { auditClarity, compareClarity, refinementIntent, clarityWavePlan, CLARITY_GUIDE } from './algoritmos/qualidade/clareza.mjs';
 import { planDecisionDashboard } from './algoritmos/dados/diagnostico-decisao.mjs';
 import { decisionDataToMarkdown } from './dados-decisao.mjs';
+import { inspectionToMarkdown } from './algoritmos/qualidade/continuidade.mjs';
 
 const media = (xs) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : 0);
 const desvio = (xs) => { const m = media(xs); return Math.sqrt(media(xs.map((x) => (x - m) ** 2))); };
@@ -919,6 +920,8 @@ export function finalReportToMarkdown(r) {
     ...(r.licoesRepetidas?.length ? ['', '## Lições que se repetiram', '', ...r.licoesRepetidas.map((l) => `- ${lessonLine(l)}`)] : []),
     ...(r.licoes?.length ? ['', '## Lições deste site', '', ...r.licoes.slice(0, 10).map((l) => `- ${lessonLine(l)}`)] : []),
     ...(r.poda ? ['', `Poda de capturas: ${r.poda.arquivos} arquivo(s) e ${r.poda.mb} MB removidos (PNG e JPG com mais de 10 dias ou acima do teto de 200 MB).`] : []),
+    ...(r.vistoria ? ['', inspectionToMarkdown(r.vistoria)] : []),
+    ...(r.promptContinuacao ? ['', r.promptContinuacao] : []),
     '',
   ].join('\n');
 }

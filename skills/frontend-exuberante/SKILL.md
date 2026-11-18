@@ -25,6 +25,12 @@ Antes de agir sobre uma nota, leia `cobertura`, `perfisPorPagina` e `investigaco
 
 Quando houver painel, métricas ou analytics, obter o contexto de decisão e usar `--contexto-dados <contexto.json>` em `waves`, `diagnosticar` ou `evoluir`; `dashboard <contexto.json>` gera a proposta sem navegador. Ler `dadosDecisao`: lacunas estatísticas não são inferidas de screenshots. Persona, horizonte e tarefa orientam prioridade, detalhamento e interação; taxa, base, período e atualização acompanham o visual. As cinco waves recebem provas próprias, com aprofundamento na wave 3. A [skill de dados](../dados-e-paineis/SKILL.md) e o [guia 50](../../orientacoes/dados/50-dashboards-decisao-contextual.md) prevalecem sobre cotas de gráficos: cada vista precisa ajudar uma decisão, preservando densidade útil e coerência do conjunto.
 
+## Vistoria recursiva obrigatória
+
+Ao concluir a implementação, capture a entrega real e compare com a linha de base: regressões, achados persistentes, funções perdidas, cobertura, dados e custo. Leia os prints de topo, meio e fim; uma imagem salva não conta como leitura. Entrega sem versão confirmada permanece inconclusiva. Use o [guia 51](../../orientacoes/qualidade/51-vistoria-e-continuidade-recursiva.md); `evoluir --executar` produz a vistoria automaticamente, e execução manual fecha com `vistoriar <inicial.json> <final.json> --evidencias <arquivo.json>`.
+
+Termine com o prompt copiável de continuidade, com exatamente cinco waves novas, escolhidas a partir da vistoria. Preserve ganhos, priorize regressões e lacunas, investigue outras superfícies e atualize fontes necessárias. Use papel, contexto delimitado, tarefa, formato e regras contra invenção. A sugestão não inicia outro ciclo. Na retomada, leia as notas e estabeleça a nova linha de base antes de editar.
+
 ## Protocolo (pedido sem link)
 
 1. **Waves.** Rode `node src/cli.mjs waves "<pedido>"` (`--repo <projeto alvo>` para ler a stack que já existe). O algoritmo lê intenção (criar, refazer, ajustar, auditar), escopo (componente, peça, página, produto), arquivos citados, stack e pressa, e devolve as waves na ordem do frontend: direção, sistema visual, estrutura, dados, diagramas, cena, mídia, código e auditoria. Pedido focado ("ajustar os botões") vira poucas waves com só as decisões e guias do assunto; pedido amplo vira uma wave por etapa, cada uma dentro da janela de contexto.

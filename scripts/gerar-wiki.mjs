@@ -13,6 +13,7 @@ const DOCUMENTOS = {
   'orientacoes/qualidade/48-diagnostico-profundo-2026.md': 'Diagnostico-Profundo',
   'orientacoes/qualidade/49-clareza-e-visao-sistemica.md': 'Limpeza-e-Visao-Sistemica',
   'orientacoes/dados/50-dashboards-decisao-contextual.md': 'Dashboards-para-Decisao',
+  'orientacoes/qualidade/51-vistoria-e-continuidade-recursiva.md': 'Vistoria-e-Continuidade',
   'pesquisa/2026-09-a-11/RELATORIO.md': 'Pesquisa-Frontend-2026',
   'pesquisa/dashboards-2026/RELATORIO.md': 'Pesquisa-Dashboards-2026',
 };
@@ -155,6 +156,7 @@ Sem dependência de produção: Node 22 ou mais novo basta. Dois recursos são o
 ## Diagnóstico e modos de refinamento
 
 - [Diagnóstico profundo](Diagnostico-Profundo): cobertura, 18 investigações, dados não medidos e comparação de amostras equivalentes.
+- [Vistoria e continuidade](Vistoria-e-Continuidade): comparação final da entrega e prompt com cinco waves dinâmicas.
 - [Limpeza e visão sistêmica](Limpeza-e-Visao-Sistemica): \`--modo limpeza\` ou \`--pedido "reduzir excessos"\`; preserve funções e densidade útil.
 - [Dashboards para decisão](Dashboards-para-Decisao): \`dashboard contexto.json\` ou \`--contexto-dados contexto.json\`; conecta persona, métricas, visuais, interações e ação às cinco waves. O contexto é limitado a 256 KiB e não valida a origem por si só.
 
@@ -196,6 +198,7 @@ O repositório foi preparado para que um agente leia em camadas e gaste contexto
 ## Diagnóstico e modos de refinamento
 
 - [Diagnóstico profundo](Diagnostico-Profundo): cobertura, 18 investigações, dados não medidos e comparação de amostras equivalentes.
+- [Vistoria e continuidade](Vistoria-e-Continuidade): comparação final da entrega e prompt com cinco waves dinâmicas.
 - [Limpeza e visão sistêmica](Limpeza-e-Visao-Sistemica): \`--modo limpeza\` ou \`--pedido "reduzir excessos"\`; preserve funções e densidade útil.
 - [Dashboards para decisão](Dashboards-para-Decisao): \`dashboard contexto.json\` ou \`--contexto-dados contexto.json\`; conecta persona, métricas, visuais, interações e ação às cinco waves. O contexto é limitado a 256 KiB e não valida a origem por si só.
 
@@ -238,6 +241,7 @@ Código: [\`src/adaptadores/site.mjs\`](${GH}src/adaptadores/site.mjs) (captura)
 ## Diagnóstico e modos de refinamento
 
 - [Diagnóstico profundo](Diagnostico-Profundo): cobertura, 18 investigações, dados não medidos e comparação de amostras equivalentes.
+- [Vistoria e continuidade](Vistoria-e-Continuidade): comparação final da entrega e prompt com cinco waves dinâmicas.
 - [Limpeza e visão sistêmica](Limpeza-e-Visao-Sistemica): \`--modo limpeza\` ou \`--pedido "reduzir excessos"\`; preserve funções e densidade útil.
 - [Dashboards para decisão](Dashboards-para-Decisao): \`dashboard contexto.json\` ou \`--contexto-dados contexto.json\`; conecta persona, métricas, visuais, interações e ação às cinco waves. O contexto é limitado a 256 KiB e não valida a origem por si só.
 
@@ -305,6 +309,7 @@ node src/cli.mjs waves "painel de vendas" --repo ../projeto --janela 16000 --jso
 ## Diagnóstico e modos de refinamento
 
 - [Diagnóstico profundo](Diagnostico-Profundo): cobertura, 18 investigações, dados não medidos e comparação de amostras equivalentes.
+- [Vistoria e continuidade](Vistoria-e-Continuidade): comparação final da entrega e prompt com cinco waves dinâmicas.
 - [Limpeza e visão sistêmica](Limpeza-e-Visao-Sistemica): \`--modo limpeza\` ou \`--pedido "reduzir excessos"\`; preserve funções e densidade útil.
 - [Dashboards para decisão](Dashboards-para-Decisao): \`dashboard contexto.json\` ou \`--contexto-dados contexto.json\`; conecta persona, métricas, visuais, interações e ação às cinco waves. O contexto é limitado a 256 KiB e não valida a origem por si só.
 
@@ -699,6 +704,7 @@ escrever('_Sidebar', `**frontend-2027**
 
 **Diagnóstico e decisão**
 - [Diagnóstico profundo](Diagnostico-Profundo)
+- [Vistoria e continuidade](Vistoria-e-Continuidade): comparação final da entrega e prompt com cinco waves dinâmicas.
 - [Limpeza e visão sistêmica](Limpeza-e-Visao-Sistemica)
 - [Dashboards para decisão](Dashboards-para-Decisao)
 - [Pesquisa frontend 2026](Pesquisa-Frontend-2026)

@@ -13,7 +13,7 @@ import { auditCopy, headlineVariants } from './algoritmos/direcao/escrita.mjs';
 import { loadTaxonomy, plan, planToMarkdown } from './taxonomia.mjs';
 import { planWaves, wavesToMarkdown } from './waves.mjs';
 import { diagnoseSite, planEvolution, diagnosisToMarkdown, evolutionToMarkdown } from './evolucao.mjs';
-import { runEvolution } from './execucao.mjs';
+import { runEvolution, saveClosure } from './execucao.mjs';
 import { decisionDataToMarkdown } from './dados-decisao.mjs';
 import { auditRenderedExuberance, combineAudits } from './algoritmos/qualidade/tela.mjs';
 import {
@@ -36,6 +36,9 @@ Entrada normal: um link
                                          movimento, profundidade, CSS moderno, desempenho, consistência)
   mapa <pasta> [--json]                  mapa factual do código: stack, scripts, rotas, componentes, tokens,
                                          fontes, design system, git, lacunas e próximos passos (só leitura)
+  vistoriar <inicial.json> <final.json> [--evidencias arquivo.json] [--saida pasta] [--repo pasta]
+                                         compara a entrega com a linha de base e sugere cinco waves dinâmicas;
+                                         evidências contêm entrega, provasVisuais, historico, ciclo e concluidas
   evoluir <url> [--repo pasta] [--agente claude|codex] [--build cmd] [--previa cmd] [--publicar cmd]
           [--revisao url] [--producao-por-wave] [--referencias url,url] [--revisor codex] [--git cmd]
           [--ousadia 1..3] [--semente n] [--modo auto|limpeza|evolucao] [--pedido "<objetivo>"] [--executar]
@@ -116,6 +119,7 @@ const { positionals, values } = parseArgs({
     wave: { type: 'string' }, janela: { type: 'string' }, repo: { type: 'string' }, larguras: { type: 'string' },
     modo: { type: 'string' }, pedido: { type: 'string' },
     'contexto-dados': { type: 'string' },
+    evidencias: { type: 'string' },
     perfil: { type: 'string' }, tecnicas: { type: 'boolean' }, titulo: { type: 'string' }, subtitulo: { type: 'string' }, rotulo: { type: 'string' }, marca: { type: 'string' }, numeros: { type: 'string' }, url: { type: 'string' }, base: { type: 'string' },
     brief: { type: 'string' }, simular: { type: 'boolean' }, teto: { type: 'string' }, saida: { type: 'string' },
   },
@@ -299,7 +303,20 @@ async function main() {
         build: values.build ?? null, previa: values.previa ?? null, publicar: values.publicar ?? null, producaoPorWave: Boolean(values['producao-por-wave']), git: values.git ?? null,
         referencias, ousadia, semente, modoRefinamento: modo, pedido: values.pedido ?? '', contextoDados, executar: true, capturar, log: (m) => console.error(`> ${m}`),
       });
-      return imprimir({ inicial: r.inicial, final: r.final, modo: r.modo, vereditos: r.vereditos, gapsRestantes: r.gapsRestantes, pasta: r.pasta });
+      const resumo = { inicial: r.inicial, final: r.final, modo: r.modo, vereditos: r.vereditos, gapsRestantes: r.gapsRestantes, vistoria: r.vistoria.estado, arquivoPrompt: r.arquivoPrompt, pasta: r.pasta };
+      return imprimir(values.json ? { ...resumo, proximoCiclo: r.proximoCiclo, promptContinuacao: r.promptContinuacao } : JSON.stringify(resumo, null, 2) + '\n\n' + r.promptContinuacao);
+    }
+    case 'vistoriar': {
+      if (!args[0] || !args[1]) throw new Error('Informe os diagnósticos inicial e final em JSON.');
+      const ler = (arquivo) => {
+        if (statSync(arquivo).size > 8 * 1024 * 1024) throw new Error('Diagnóstico acima de 8 MiB; divida a amostra.');
+        return JSON.parse(readFileSync(arquivo, 'utf8'));
+      };
+      const inicial = ler(args[0]), final = ler(args[1]);
+      if (!Array.isArray(inicial.achados) || !Array.isArray(final.achados)) throw new Error('Use diagnósticos produzidos por diagnoseSite, com achados e cobertura.');
+      const provas = values.evidencias ? ler(values.evidencias) : {};
+      const r = saveClosure(inicial, final, { ...provas, pasta: values.saida ?? join('saida', 'vistoria'), repo: values.repo ?? null });
+      return imprimir(values.json ? r : `Vistoria: ${r.vistoria.estado}. Prompt salvo em ${r.arquivoPrompt}\n\n${r.promptContinuacao}`);
     }
     case 'tela': {
       const { captureAndMeasure } = await import('./adaptadores/navegador.mjs');
