@@ -25,3 +25,7 @@ Cada algoritmo, skill, prompt e biblioteca daqui empurra a tela para o lado pote
 4. **Velocidade conta como parte do impacto.** Uma cena linda que engasga perde a força; por isso o orçamento de desempenho continua valendo, como ferramenta de qualidade visual e nunca como trava.
 
 Quem precisar de acessibilidade, conformidade ou LGPD numa entrega específica trata isso no repositório do produto, depois. Aqui o trabalho é fazer a tela impressionar.
+
+## Demandas de limpeza e visão sistêmica
+
+Quando o proprietário pede limpar poluição ou excessos, a potência vem da hierarquia, da utilidade e da coerência do conjunto. O modo `limpeza` preserva a assinatura e a densidade necessária à tarefa, consolida redundâncias e reduz concorrência visual. Nesse modo, sugestões automáticas de adicionar técnicas, ícones e navegação cedem ao objetivo do pedido; a nota de exuberância não governa o veredito.

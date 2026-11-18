@@ -57,9 +57,52 @@ export const INSPECIONAR = () => {
   const h1 = document.querySelector('h1');
   const origem = location.origin;
   const mesmos = (sel) => [...new Set([...document.querySelectorAll(sel)].map((a) => a.href.split('#')[0]).filter((h) => { try { return new URL(h).origin === origem && /^https?:/.test(h); } catch { return false; } }))];
+  // Bounded inventory, without form values. Counts are observations, not permission to remove UI.
+  let truncado = false;
+  const visivel = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (e.checkVisibility ? e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) : getComputedStyle(e).visibility !== 'hidden'); };
+  const inventario = (sel, teto) => { const all = [...document.querySelectorAll(sel)].filter(visivel); if (all.length > teto) truncado = true; return all.slice(0, teto); };
+  const alvo = (e) => e.id ? `#${CSS.escape(e.id)}` : `${e.tagName.toLowerCase()}${e.classList.length ? '.' + [...e.classList].slice(0, 2).map((c) => CSS.escape(c)).join('.') : ''}`;
+  const texto = (e) => (e.innerText || e.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
+  const regiao = (e) => { const s = e.closest('section, article, header, footer, nav, main'); return s ? alvo(s) : 'body'; };
+  const hash = (v) => { let n = 2166136261; for (let i = 0; i < v.length; i++) n = Math.imul(n ^ v.charCodeAt(i), 16777619); return (n >>> 0).toString(16); };
+  const acoes = inventario('button, [role=button], a[href]', 160).map((e) => ({ alvo: alvo(e), regiao: regiao(e), rotulo: texto(e).slice(0, 100), destino: e.href ?? null,
+    primaria: (e.hasAttribute('data-primary') && e.getAttribute('data-primary') !== 'false') || e.dataset.variant === 'primary' || /(?:^|[-_\s])primary(?:$|[-_\s])/.test(e.className) }));
+  const secoes = inventario('main section, main article, body > section, body > article', 100).filter((e) => !e.querySelector('section, article')).map((e) => {
+    const t = texto(e); if (t.length > 12000) truncado = true;
+    return { alvo: alvo(e), titulo: texto(e.querySelector('h2,h3') ?? e).slice(0, 100), caracteres: t.length, assinatura: t.length <= 12000 ? hash(t) : null };
+  });
+  const componentes = inventario('[data-component]', 160).map((e) => { const s = getComputedStyle(e); return { alvo: alvo(e), papel: e.dataset.component, variante: e.dataset.variant ?? 'padrao', estilo: [s.fontFamily, s.fontSize, s.fontWeight, s.color, s.backgroundColor, s.borderRadius, s.boxShadow].join('|') }; });
+  const navegacao = inventario('header nav a[href], body > nav a[href]', 100).map((e) => ({ alvo: alvo(e), rotulo: texto(e).slice(0, 100), destino: e.href, regiao: e.closest('nav')?.getAttribute('aria-label') ?? 'principal' }));
+  const naTela = (e) => { const r = e.getBoundingClientRect(); return visivel(e) && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
+  const elementos = [...document.querySelectorAll('body *')];
+  if (elementos.length > 4000) truncado = true;
+  const fixos = elementos.slice(0, 4000).filter((e) => ['fixed', 'sticky'].includes(getComputedStyle(e).position) && naTela(e));
+  const externos = fixos.filter((e) => !fixos.some((pai) => pai !== e && pai.contains(e)));
+  if (externos.length > 20) truncado = true;
+  const retangulos = externos.slice(0, 20).map((e) => { const r = e.getBoundingClientRect(); return { x: Math.max(0, r.left), y: Math.max(0, r.top), direita: Math.min(innerWidth, r.right), baixo: Math.min(innerHeight, r.bottom) }; });
+  // Rectangle union avoids counting nested or overlapping bars twice.
+  const xs = [...new Set(retangulos.flatMap((r) => [r.x, r.direita]))].sort((a, b) => a - b);
+  let areaFixa = 0;
+  for (let i = 1; i < xs.length; i++) {
+    const ys = retangulos.filter((r) => r.x < xs[i] && r.direita > xs[i - 1]).map((r) => [r.y, r.baixo]).sort((a, b) => a[0] - b[0]);
+    let total = 0, fim = 0;
+    for (const [inicio, baixo] of ys) { total += Math.max(0, baixo - Math.max(inicio, fim)); fim = Math.max(fim, baixo); }
+    areaFixa += total * (xs[i] - xs[i - 1]);
+  }
+  const animacoes = document.getAnimations();
+  const continuos = new Set(animacoes.filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations === Infinity && a.effect.target instanceof Element && naTela(a.effect.target)).map((a) => a.effect.target)).size;
+  const caminho = (url) => { try { const u = new URL(url, location.href); return u.origin === location.origin ? u.pathname + u.search + u.hash : u.href; } catch { return url; } };
+  const funcoes = [
+    ...inventario('form', 40).map((e) => `form:${e.id || caminho(e.action)}:${e.method}`),
+    ...inventario('input:not([type=hidden]), select, textarea', 80).map((e) => `campo:${e.name || e.id || e.type || e.tagName}`),
+    ...inventario('table, canvas, video', 80).map((e, i) => `${e.tagName.toLowerCase()}:${e.id || i}`),
+  ];
+  const sistema = { versao: 1, tema: document.documentElement.dataset.theme ?? document.documentElement.getAttribute('data-color-mode') ?? 'padrao', acoes, secoes, componentes, navegacao, funcoes,
+    movimentos: { continuos }, camadas: { quantidade: externos.length, fracaoViewport: areaFixa / (innerWidth * innerHeight) }, truncado };
   return {
     url: location.href,
     titulo: document.title,
+    sistema,
     stack: Object.keys(stack).filter((k) => stack[k]),
     estrutura: {
       navs: q('nav'),

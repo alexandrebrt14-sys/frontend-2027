@@ -137,6 +137,9 @@ export async function runEvolution({
   referencias = [],
   executar = false,
   ousadia = 2,
+  modoRefinamento = 'auto',
+  pedido = '',
+  contextoDados = null,
   semente = null,
   intervaloMs = 15000,
   tetoMs = 600000,
@@ -180,7 +183,7 @@ export async function runEvolution({
     log(`Diagnosticando ${alvo} (${rotulo})`);
     const captura = await capturar(alvo, join(pasta, rotulo));
     for (const p of (captura.paginas ?? []).filter((p) => !p.inspecao)) licao({ tipo: 'captura', texto: `página sem leitura: ${p.url}`, prova: p.erro ?? p.url });
-    const d = diagnoseSite(captura);
+    const d = diagnoseSite(captura, { modo: modoRefinamento, pedido, contextoDados: rotulo.startsWith('referencia-') ? null : contextoDados });
     writeFileSync(join(pasta, `diagnostico-${rotulo}.json`), JSON.stringify(d, null, 2));
     writeFileSync(join(pasta, `diagnostico-${rotulo}.md`), diagnosisToMarkdown(d));
     return d;
@@ -346,7 +349,7 @@ export async function runEvolution({
   const podaFim = podarCapturas(pasta);
   const todasLicoes = lerLicoes(pasta);
   const lacunas = executar ? atual.achados : fechamento.achados;
-  const sintese = synthesizeFindings(lacunas, { lacunasDoMapa: mapa?.lacunas ?? [] });
+  const sintese = synthesizeFindings(lacunas, { lacunasDoMapa: atual.refinamento === 'limpeza' || atual.analiseContextual ? [] : mapa?.lacunas ?? [] });
   const relatorio = {
     url,
     executado: executar,
@@ -363,6 +366,7 @@ export async function runEvolution({
     referencias: refs.map((r) => ({ url: r.url, pontuacao: r.pontuacao })),
     inicial: inicial.pontuacao,
     final: atual.pontuacao,
+    dadosDecisao: atual.dadosDecisao,
     comparacao: compareDiagnoses(inicial, atual),
     vereditos: historico.map((h) => ({ wave: h.wave, veredito: h.revisao?.veredito ?? h.medida ?? null })),
     historico,

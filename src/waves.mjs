@@ -5,13 +5,16 @@
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { plan, loadTaxonomy, loadCategoryTriggers, normalizar, RAIZ } from './taxonomia.mjs';
+import { refinementIntent, clarityWavePlan, CLARITY_GUIDE } from './algoritmos/qualidade/clareza.mjs';
+import { planDecisionDashboard } from './algoritmos/dados/diagnostico-decisao.mjs';
+import { decisionDataToMarkdown } from './dados-decisao.mjs';
 
 const tem = (texto, termos) => termos.some((t) => new RegExp(`(^|[^a-z0-9])${t}`).test(texto));
 
 const INTENCOES = [
   ['auditar', ['auditar', 'auditoria', 'avaliar', 'avalie', 'diagnost', 'revisar', 'revise', 'o que falta', 'dar nota']],
   ['refazer', ['refazer', 'refaca', 'redesenh', 'redesign', 'repaginar', 'modernizar', 'migrar', 'reconstruir', 'do zero']],
-  ['ajustar', ['ajustar', 'ajuste', 'deixar', 'deixe', 'deixa', 'corrigir', 'corrija', 'trocar', 'troque', 'mudar', 'mude', 'melhorar', 'melhore', 'refinar', 'polir', 'deixar mais', 'deixe mais', 'aumentar', 'diminuir']],
+  ['ajustar', ['ajustar', 'ajuste', 'deixar', 'deixe', 'deixa', 'corrigir', 'corrija', 'trocar', 'troque', 'mudar', 'mude', 'melhorar', 'melhore', 'aprimorar', 'aprimore', 'refinar', 'polir', 'deixar mais', 'deixe mais', 'aumentar', 'diminuir']],
 ];
 
 const ESCOPOS = [
@@ -41,7 +44,7 @@ export function readPackage(repo) {
 }
 
 // What the request says about itself: intent, scope, files it names, existing stack, haste.
-export function readContext(pedido, { repo = null } = {}) {
+export function readContext(pedido, { repo = null, modo = 'auto' } = {}) {
   const texto = normalizar(pedido);
   const intencao = INTENCOES.find(([, t]) => tem(texto, t))?.[0] ?? 'criar';
   // Scope by the earliest noun: "landing com painel" is a page, "painel com landing" a product.
@@ -49,7 +52,8 @@ export function readContext(pedido, { repo = null } = {}) {
   const escopo = ESCOPOS.map(([id, t]) => [id, posicao(t)]).filter(([, i]) => i < Infinity).sort((a, b) => a[1] - b[1])[0]?.[0] ?? 'pagina';
   const arquivos = [...new Set(pedido.match(/[\w./\\-]+\.(?:html?|css|tsx?|jsx?|mjs|svg|md|json|vue|svelte|astro)\b/g) ?? [])];
   const { stack } = readPackage(repo);
-  return { intencao, escopo, arquivos, stack, enxuto: tem(texto, PRESSA) || escopo === 'componente' };
+  const limpeza = refinementIntent(pedido, { modo }) === 'limpeza';
+  return { intencao: limpeza && intencao === 'criar' ? 'ajustar' : intencao, escopo, arquivos, stack, enxuto: tem(texto, PRESSA) || escopo === 'componente', ...(limpeza ? { refinamento: 'limpeza' } : {}) };
 }
 
 const ETAPAS = {
@@ -91,8 +95,51 @@ export const stemsOf = (texto) => [...new Set(palavrasDe(texto).map(radical).fil
 
 // Splits the plan into waves sized for one agent context. Options: janela (tokens of reading
 // material per wave), maxDecisoes per wave, repo (folder with package.json of the target project).
-export function planWaves(pedido, { janela = 24000, maxDecisoes, repo = null, taxonomia = loadTaxonomy(), categorias = loadCategoryTriggers() } = {}) {
-  const contexto = readContext(pedido, { repo });
+export function planWaves(pedido, { janela = 24000, maxDecisoes, repo = null, modo = 'auto', contextoDados = null, taxonomia = loadTaxonomy(), categorias = loadCategoryTriggers() } = {}) {
+  const contexto = readContext(pedido, { repo, modo });
+  if (contexto.refinamento === 'limpeza') {
+    const fases = contexto.escopo === 'componente' ? [2, 5] : [1, 2, 3, 4, 5];
+    const skill = 'skills/frontend-exuberante/SKILL.md';
+    const tokens = tokensOf(skill) + tokensOf(CLARITY_GUIDE);
+    const waves = fases.map((fase, i) => {
+      const s = clarityWavePlan(fase);
+      return { wave: i + 1, fase, dominio: s.dominio, titulo: s.titulo, objetivo: s.entrega,
+        recebe: i ? ['mapa sistêmico, alterações e provas da wave anterior'] : ['pedido, tarefa principal, rotas e estados, identidade a preservar e consumidores do componente'],
+        decisoes: s.decisoes, carregar: { skill, ler: [CLARITY_GUIDE] }, tokens, excedeJanela: tokens > janela,
+        entrega: s.entrega, pronto: s.criterio, comandos: [],
+      };
+    });
+    return { pedido, contexto, categoria: null, janela, waves, dadosDecisao: contextoDados || /painel|dashboard|metrica|analytics/.test(normalizar(pedido)) ? planDecisionDashboard(contextoDados ?? {}) : null, regras: [
+      'Mapear o conjunto antes de editar: objetivo, públicos, tarefas, rotas, estados, componentes compartilhados e exceções. Registrar em MAPA-SISTEMICO.md e reutilizar entre waves.',
+      'Uma wave por vez, com resumo de passagem. Para cada intervenção: evidência, manter/fundir/rebaixar/mover/retirar, motivo, consumidores afetados e prova antes/depois.',
+      'A limpeza tem prioridade sobre sugestões automáticas de adicionar efeitos ou componentes. Densidade útil, informação única, funções de negócio e assinatura da marca permanecem.',
+      'Inspecionar consumidores e rotas vizinhas para entender o impacto; editar apenas dentro do escopo pedido.',
+      'Comparar as mesmas tarefas, estados e larguras; menos elementos ou maior nota de exuberância não provam melhoria.',
+      ...(contexto.stack.length ? [`Respeite a stack que já existe: ${contexto.stack.join(', ')}.`] : []),
+    ] };
+  }
+  if (contextoDados || (contexto.escopo === 'produto' && /painel|dashboard|analytics/.test(normalizar(pedido)))) {
+    const dadosDecisao = planDecisionDashboard(contextoDados ?? {});
+    const skill = 'skills/dados-e-paineis/SKILL.md', guia = 'orientacoes/dados/50-dashboards-decisao-contextual.md';
+    const fases = contexto.escopo === 'componente' ? [2, 3, 5] : [1, 2, 3, 4, 5];
+    const tokens = tokensOf(skill) + tokensOf(guia);
+    const waves = fases.map((fase, i) => {
+      const s = dadosDecisao.waves.find((w) => w.wave === fase);
+      return { wave: i + 1, fase, dominio: ['fundamentos', 'layout', 'dados', 'fundamentos', 'qualidade'][fase - 1], titulo: s.objetivo,
+        objetivo: s.objetivo, recebe: i ? ['contratos, contexto, implementação e provas da wave anterior'] : ['decisão do gestor, briefing e sistema existente'],
+        decisoes: [{ decisao: s.objetivo, funcao: 'planDecisionDashboard', cli: null }], carregar: { skill, ler: [guia] },
+        tokens, excedeJanela: tokens > janela, entrega: s.provas.join(' '), pronto: s.provas.join(' '), comandos: [],
+      };
+    });
+    return { pedido, contexto, categoria: 'paineis-densos', janela, waves, dadosDecisao, regras: [
+      'Uma wave por vez; preservar contratos, filtros e estados no resumo de passagem.',
+      'A pergunta e a ação do gestor governam a forma; não sortear gráficos ou impor quota de visuais.',
+      'Contexto informado não valida a consulta. Reconciliar métricas, comparar bases equivalentes e testar a decisão com dados representativos.',
+      'Personalizar prioridade e profundidade, sem trocar semântica ou escalas silenciosamente; conservar densidade útil.',
+      'Medir consulta, payload, memória e interação; carregar detalhes sob demanda e respeitar o escopo pedido.',
+      ...(contexto.stack.length ? [`Respeite a stack que já existe: ${contexto.stack.join(', ')}.`] : []),
+    ] };
+  }
   const p = plan(pedido, { taxonomia, categorias });
   const limite = maxDecisoes ?? (contexto.enxuto ? 3 : 6);
   const { inicio, base, fim } = taxonomia.sempre;
@@ -129,6 +176,7 @@ export function planWaves(pedido, { janela = 24000, maxDecisoes, repo = null, ta
       const relevantes = passos.filter((s) => casa(s) || (id === fim && s.funcao === 'auditExuberance'));
       if (relevantes.length) passos = relevantes;
     }
+    if (focado && contexto.escopo === 'componente' && id === 'dados' && !contextoDados) passos = passos.filter((s) => !['diagnoseDecisionData', 'planDecisionDashboard'].includes(s.funcao));
     return passos;
   };
 
@@ -208,6 +256,7 @@ export function planWaves(pedido, { janela = 24000, maxDecisoes, repo = null, ta
     categoria: p.categoria,
     janela,
     waves,
+    dadosDecisao: contextoDados || dominios.includes('dados') ? planDecisionDashboard(contextoDados ?? {}) : null,
     regras: [
       'Execute uma wave por vez e carregue só o que ela lista; nada das waves seguintes.',
       'Ao fechar a wave, grave a entrega e um resumo de passagem de até 10 linhas (decisões tomadas, valores escolhidos, arquivos tocados).',
@@ -234,6 +283,7 @@ export function wavesToMarkdown(r, { so = null } = {}) {
       '',
       `Objetivo: ${w.objetivo}`,
       `Recebe: ${w.recebe.join('; ')}`,
+      ...(r.dadosDecisao ? [decisionDataToMarkdown(r.dadosDecisao, { wave: w.fase ?? ({ direcao: 1, fundamentos: 1, layout: 2, dados: 3, diagramas: 3, imersivo: 4, codigo: 5, qualidade: 5 }[w.dominio] ?? 5), limite: 4 })] : []),
       w.carregar.skill ? `Carregar: \`${w.carregar.skill}\`${w.carregar.ler.map((a) => `, \`${a}\``).join('')} (cerca de ${w.tokens.toLocaleString('pt-BR')} tokens)` : 'Carregar: só o diagnóstico da wave anterior',
       '',
       ...w.decisoes.map((d, i) => `${i + 1}. ${d.decisao}${d.funcao ? ` — \`${d.funcao}\`` : ''}${d.cli ? ` — \`${d.cli}\`` : ''}`),

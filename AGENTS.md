@@ -16,6 +16,10 @@ Sem `--executar`, saem o diagnóstico e os seis prompts para rodar à mão. `dia
 
 Diagnóstico profundo (17/11/2026): ler `cobertura`, `perfisPorPagina` e as 18 `investigacoes` antes de implementar. A nota é heurística visual; ausência de medição vale `null`. Provas observadas têm página/largura/estado, causas agrupadas são hipóteses. Recursos externos inacessíveis não provam ausência de tecnologia. Antes/depois com amostras diferentes dá `inconclusiva`, sem lacuna declarada resolvida. Cada wave recebe suas provas e critérios, sem mudar a ordem. Guia: `orientacoes/qualidade/48-diagnostico-profundo-2026.md`; pesquisa e fontes: `pesquisa/2026-09-a-11/`. `--larguras 390,768,1440` inclui tablet.
 
+Demandas de limpeza, poluição, excessos e visão sistêmica usam `--modo limpeza` ou `--pedido "<demanda>"`. Em `waves`, a intenção é detectada no texto. Ler `clareza` e o guia 49: mapear o todo, priorizar manter/fundir/rebaixar/mover/retirar e confirmar funções preservadas. As cinco waves seguem na mesma ordem; a nota de exuberância vira secundária e não repõe ornamentos. Sugestões de adicionar recursos cedem ao objetivo de limpeza.
+
+Dashboards e analytics: `--contexto-dados <JSON>` leva persona, decisão, contratos de métricas e perguntas às cinco waves; `dashboard <JSON>` gera diagnóstico e propostas sem navegador. Ler `dadosDecisao` e o guia 50. Briefing não comprova dados; propostas condicionais pedem consulta à origem. A tarefa governa a quantidade e o tipo de visual.
+
 Princípios da entrada por link:
 - "Quem escreve não corrige a própria prova": o veredito de cada wave (pronta, avancou, regrediu, parada) sai de `compareDiagnoses`, nunca do executor; `--revisor` (agente diferente, em modo só leitura) é opcional e só quando o dono pedir.
 - "Conselheiro não executa": `mapRepo`, `diagnoseSite`, `planEvolution`, `finalRound` e o revisor só leem; quem escreve no repositório do site é o executor, e o orquestrador grava só em `saida/evolucao/<host>/`.
