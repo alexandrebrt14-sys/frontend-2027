@@ -14,6 +14,8 @@ A vistoria registra:
 - Leitura de topo, meio e fim por largura, com evidência própria. Salvar um screenshot não significa analisá-lo. A execução automatizada deixa essa leitura pendente até existir registro.
 - Limites analíticos, reconciliação com a origem, waves revertidas e escopo que não foi entregue.
 
+Os motivos da amostra e da comparação antes/depois são reunidos sem repetição e acompanham a vistoria e o contexto do prompt de continuidade. Isso inclui razões específicas do modo de limpeza: amostras de captura equivalentes não anulam uma perda de função identificada pela comparação. Nesse caso, a vistoria permanece inconclusiva, sem ganho confirmado, e a retomada prioriza revalidar a entrega e recuperar a jornada.
+
 Os arquivos são `VISTORIA-FINAL.json`, `VISTORIA-FINAL.md`, `PROXIMO-CICLO.json` e `PROMPT-CONTINUACAO.md`. O relatório e a saída textual da execução terminam com o prompt copiável. O JSON do próximo ciclo conserva as oportunidades que não entraram nas cinco waves.
 
 ## Cinco waves novas, escolhidas pela evidência
