@@ -28,6 +28,8 @@ O diagnóstico agora informa **cobertura e 18 investigações por subcategoria**
 
 ## Começar em três comandos
 
+Toda execução termina com **vistoria da entrega versus o diagnóstico inicial** e um **prompt de continuidade com cinco waves dinâmicas**. O próximo ciclo preserva ganhos, prioriza regressões e propõe investigações em partes ainda sem prova. Sem versão confirmada, a comparação fica inconclusiva. Para fechar waves manuais, use `node src/cli.mjs vistoriar inicial.json final.json --evidencias evidencias.json --saida saida/vistoria`. Veja o [guia de vistoria recursiva](orientacoes/qualidade/51-vistoria-e-continuidade-recursiva.md).
+
 ```bash
 npm test                                                     # testes de regressão, sem rede
 node src/cli.mjs waves "Landing do curso com herói 3D"       # o trabalho em waves por etapa, cada uma na janela

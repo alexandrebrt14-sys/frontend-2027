@@ -11,6 +11,7 @@ Quando o pedido traz o link de uma página ou portal, o caminho é `node src/cli
 2. **Plano fixo de 5 waves**, sequenciais e incrementais: 1 fundação visual (direção, cor, tipografia); 2 estrutura, navegação, fluxos e conversão (anatomia da landing, CTAs, prova e texto de tela); 3 dados e conteúdo visual (o perfil decide o foco: dados, diagramas ou mídia); 4 movimento e profundidade; 5 código moderno, desempenho e acabamento. Cada wave tem prompt pronto para Codex ou Claude Code, com os gaps da área, as decisões, a leitura que cabe na janela e as metas por área (80 ou mais).
 3. **Execução** (com `--executar`): para cada wave, o agente implementa no repositório, o build roda (com uma rodada de reparo se quebrar), o site publica, o diagnóstico roda de novo na URL e a comparação antes/depois fica gravada em `saida/evolucao/<host>/`.
 4. **Rodada final.** Depois da wave 5, um novo diagnóstico gera a wave 6 só com os gaps que sobraram.
+5. **Vistoria e continuidade obrigatórias.** Depois da entrega, conferir a versão servida e capturar de novo; comparar com o diagnóstico inicial, funções preservadas, regressões, cobertura, dados e leitura de topo/meio/fim. Terminar com `PROMPT-CONTINUACAO.md`: exatamente cinco novas waves dinâmicas, justificadas pela vistoria, sem execução automática. Ler o [guia 51](orientacoes/qualidade/51-vistoria-e-continuidade-recursiva.md). Execução manual fecha com `vistoriar <inicial.json> <final.json> --evidencias <arquivo.json>`.
 
 Sem `--executar`, saem o diagnóstico e os seis prompts para rodar à mão. `diagnosticar <url>` faz só o passo 1.
 
@@ -23,7 +24,7 @@ Dashboards e analytics: `--contexto-dados <JSON>` leva persona, decisão, contra
 Princípios da entrada por link:
 - "Quem escreve não corrige a própria prova": o veredito de cada wave (pronta, avancou, regrediu, parada) sai de `compareDiagnoses`, nunca do executor; `--revisor` (agente diferente, em modo só leitura) é opcional e só quando o dono pedir.
 - "Conselheiro não executa": `mapRepo`, `diagnoseSite`, `planEvolution`, `finalRound` e o revisor só leem; quem escreve no repositório do site é o executor, e o orquestrador grava só em `saida/evolucao/<host>/`.
-- O plano de cinco waves é fixo; o que varia é o conteúdo de cada uma.
+- O primeiro plano de cinco waves é fixo; no ciclo de continuidade, as cinco waves são selecionadas dinamicamente pelas evidências da vistoria. Cada retomada atualiza a linha de base e preserva o que já foi validado.
 - As waves nunca rodam em paralelo: são incrementais por desenho.
 - Publicação: prévia por wave (`--previa`), produção uma vez no fim (`--publicar`); produção a cada wave só com `--producao-por-wave`. A medida só roda depois que a sentinela `frontend-2027-wave` aparece na página servida. A única parada dura do fluxo é "não publicar com build quebrado" (dois reparos, depois reversão e lição em `licoes.json`); tudo o mais aconselha.
 - Regras cabem numa tela; o resto é espaço livre, com semente para repetir e ousadia para variar.

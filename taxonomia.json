@@ -1103,7 +1103,8 @@
         "qualidade/tela.mjs",
         "qualidade/referencias.mjs",
         "qualidade/diagnostico.mjs",
-        "qualidade/clareza.mjs"
+        "qualidade/clareza.mjs",
+        "qualidade/continuidade.mjs"
       ],
       "decisoes": [
         {
@@ -1171,6 +1172,19 @@
         {
           "decisao": "Comparar clareza e preservação de funções em demandas de limpeza",
           "funcao": "compareClarity"
+        },
+        {
+          "decisao": "Vistoriar a entrega real contra o diagnóstico inicial e preservar evidências e limites",
+          "funcao": "inspectDelivery",
+          "cli": "vistoriar <inicial.json> <final.json>"
+        },
+        {
+          "decisao": "Selecionar cinco waves dinâmicas para o próximo ciclo sem repetir ganhos validados",
+          "funcao": "planNextCycle"
+        },
+        {
+          "decisao": "Encerrar com prompt de continuidade estruturado por contexto, tarefa e provas",
+          "funcao": "continuationPrompt"
         }
       ],
       "categorias": [],
@@ -1191,6 +1205,10 @@
         {
           "arquivo": "orientacoes/qualidade/49-clareza-e-visao-sistemica.md",
           "papel": "complementar"
+        },
+        {
+          "arquivo": "orientacoes/qualidade/51-vistoria-e-continuidade-recursiva.md",
+          "papel": "principal"
         }
       ]
     }

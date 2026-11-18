@@ -10,6 +10,20 @@ import { mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync, statSy
 import { join } from 'node:path';
 import { diagnoseSite, planEvolution, compareDiagnoses, finalRound, diagnosisToMarkdown, wavePrompt, reviewPrompt, summarySkeleton, parseSummary, renderSummary, synthesizeFindings, finalReportToMarkdown, newSeed } from './evolucao.mjs';
 import { mapRepo, repoMapToMarkdown, readGit, filesChangedSince } from './adaptadores/repositorio.mjs';
+import { inspectDelivery, planNextCycle, continuationPrompt, inspectionToMarkdown } from './algoritmos/qualidade/continuidade.mjs';
+
+// Also used after a manual five-wave execution: evidence remains explicit, never inferred from prose.
+export function saveClosure(inicial, final, { pasta, repo = null, ciclo = 2, concluidas = [], ...evidencias } = {}) {
+  mkdirSync(pasta, { recursive: true });
+  const vistoria = inspectDelivery(inicial, final, { ...evidencias, comparacao: compareDiagnoses(inicial, final) });
+  const proximoCiclo = planNextCycle(vistoria, { ciclo, concluidas });
+  const promptContinuacao = continuationPrompt(vistoria, proximoCiclo, { repo });
+  writeFileSync(join(pasta, 'VISTORIA-FINAL.json'), JSON.stringify(vistoria, null, 2));
+  writeFileSync(join(pasta, 'VISTORIA-FINAL.md'), inspectionToMarkdown(vistoria));
+  writeFileSync(join(pasta, 'PROXIMO-CICLO.json'), JSON.stringify(proximoCiclo, null, 2));
+  writeFileSync(join(pasta, 'PROMPT-CONTINUACAO.md'), promptContinuacao);
+  return { vistoria, proximoCiclo, promptContinuacao, arquivoPrompt: join(pasta, 'PROMPT-CONTINUACAO.md') };
+}
 
 // Protect the machine (memory counts as cost): three hours per agent call and 64 MB of output, with no
 // CLI option to raise either one.
@@ -184,6 +198,7 @@ export async function runEvolution({
     const captura = await capturar(alvo, join(pasta, rotulo));
     for (const p of (captura.paginas ?? []).filter((p) => !p.inspecao)) licao({ tipo: 'captura', texto: `página sem leitura: ${p.url}`, prova: p.erro ?? p.url });
     const d = diagnoseSite(captura, { modo: modoRefinamento, pedido, contextoDados: rotulo.startsWith('referencia-') ? null : contextoDados });
+    d.provasCaptura = (captura.paginas ?? []).flatMap((p) => (p.telas ?? []).map((t) => ({ pagina: p.url, largura: t.largura, arquivo: t.captura ?? null, transformada: t.capturaTransformada ?? false })));
     writeFileSync(join(pasta, `diagnostico-${rotulo}.json`), JSON.stringify(d, null, 2));
     writeFileSync(join(pasta, `diagnostico-${rotulo}.md`), diagnosisToMarkdown(d));
     return d;
@@ -338,13 +353,30 @@ export async function runEvolution({
   let publicacaoFinal = null;
   if (comandos.publicar && modo !== 'producao-por-wave') {
     if (!executar) publicacaoFinal = { passos: [comandos.publicar, `node src/cli.mjs diagnosticar ${url}`], aviso: comandos.build ? null : SEM_BUILD };
-    else {
+    else if (historico.at(-1)?.build === false || historico.at(-1)?.agente?.ok === false) {
+      publicacaoFinal = { ok: false, chegada: { chegou: false }, aviso: 'Última wave sem build ou execução concluída; publicação final não executada.' };
+    } else {
       const ok = runner.shell(comandos.publicar, repo).ok;
       const chegada = ok ? await esperarSentinela(url, historico.at(-1).sentinela) : { chegou: false, tentativas: 0, ms: 0 };
       publicacaoFinal = { ok, chegada, aviso: comandos.build ? null : SEM_BUILD };
-      if (chegada.chegou) atual = await diagnosticar(url, 'final');
+      // A dedicated final inspection below captures the served result even when arrival fails.
     }
   }
+
+  // Never silently close with wave 5/6 or the initial screenshot. A missing sentinel means the
+  // observed page is useful evidence, but not proof that our final delivery is online.
+  const alvoFinal = comandos.publicar ? url : medeNaWave ? urlMedida : null;
+  const entrega = { executado: executar, alvo: alvoFinal, capturaFinal: false, sentinela: historico.at(-1)?.sentinela ?? null, sentinelaConfirmada: false, motivo: null };
+  if (executar && alvoFinal) {
+    const ultima = historico.at(-1);
+    const chegada = publicacaoFinal?.chegada ?? await esperarSentinela(alvoFinal, entrega.sentinela);
+    entrega.sentinelaConfirmada = chegada.chegou && ultima?.build !== false && ultima?.agente?.ok !== false && (publicacaoFinal ? publicacaoFinal.ok === true : !publicaNaWave || ultima?.publicado === true);
+    try { atual = await diagnosticar(alvoFinal, 'vistoria-final'); entrega.capturaFinal = true; }
+    catch (error) { entrega.motivo = `Vistoria final sem captura: ${String(error.message).slice(0, 300)}`; licao({ tipo: 'captura', texto: entrega.motivo, prova: alvoFinal }); }
+  } else entrega.motivo = executar ? 'Sem URL de prévia ou publicação para conferir a entrega.' : 'Ensaio: nenhuma entrega executada.';
+  const fechamentoRecursivo = saveClosure(inicial, atual, { pasta, repo, entrega, historico });
+  const comparacao = compareDiagnoses(inicial, atual);
+  if (!fechamentoRecursivo.vistoria.comparavel) Object.assign(comparacao, { veredito: 'inconclusiva', delta: null, resolvidos: [], amostra: { comparavel: false, motivos: fechamentoRecursivo.vistoria.motivos } });
 
   const podaFim = podarCapturas(pasta);
   const todasLicoes = lerLicoes(pasta);
@@ -365,9 +397,10 @@ export async function runEvolution({
     mapa: mapa ? { arquivo: 'mapa-do-repo.md', parcial: mapa.parcial, lacunas: mapa.lacunas.length, leitura: mapa.leitura ?? null } : null,
     referencias: refs.map((r) => ({ url: r.url, pontuacao: r.pontuacao })),
     inicial: inicial.pontuacao,
-    final: atual.pontuacao,
+    final: fechamentoRecursivo.vistoria.notas.final,
     dadosDecisao: atual.dadosDecisao,
-    comparacao: compareDiagnoses(inicial, atual),
+    comparacao,
+    ...fechamentoRecursivo,
     vereditos: historico.map((h) => ({ wave: h.wave, veredito: h.revisao?.veredito ?? h.medida ?? null })),
     historico,
     lacunas,

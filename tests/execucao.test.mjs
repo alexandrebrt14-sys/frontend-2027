@@ -111,7 +111,7 @@ test('as waves nunca rodam em paralelo: a wave N+1 começa só depois da medida 
   runner.agente = (agente, prompt) => { const m = prompt.match(/^# Wave (\d)/); eventos.push(`wave ${m[1]}`); return { ok: true, saida: '', erro: '' }; };
   let n = 0;
   await runEvolution({ url: URL_SITE, pasta: tmp(), repo: projetoNext(), executar: true, build: 'build', publicar: 'publicar', producaoPorWave: true, semente: 1, runner, capturar: async () => { eventos.push('medida'); return n++ === 0 ? capturaFraca : capturaForte; } });
-  assert.deepEqual(eventos, ['medida', 'wave 1', 'medida', 'wave 2', 'medida', 'wave 3', 'medida', 'wave 4', 'medida', 'wave 5', 'medida', 'wave 6', 'medida']);
+  assert.deepEqual(eventos, ['medida', 'wave 1', 'medida', 'wave 2', 'medida', 'wave 3', 'medida', 'wave 4', 'medida', 'wave 5', 'medida', 'wave 6', 'medida', 'medida']);
 });
 
 test('modos de publicação em ensaio: build-apenas mede só no fim, prévia mede a prévia por wave, produção por wave é decisão do dono', async () => {
@@ -153,7 +153,7 @@ test('build quebra três vezes: dois reparos, reversão, lição, nada publicado
   assert.ok(r.historico[1].build === true && r.historico[1].publicado === true);
   assert.match(readFileSync(join(pasta, 'wave-6.md'), 'utf8'), /wave 1 revertida: wave 1 quebrou o build em app\/page\.tsx/);
   // Initial and waves 2 to 6: the reverted wave measures nothing, and the deploy script of the map is only a suggestion (no --publicar).
-  assert.equal(n, 6, 'a wave revertida não roda diagnóstico');
+  assert.equal(n, 7, 'a wave revertida não roda diagnóstico; há captura inicial, cinco waves válidas e vistoria final');
   assert.deepEqual({ final: r.publicacaoFinal, origem: r.publicarOrigem, sugerido: r.publicarSugerido }, { final: null, origem: null, sugerido: 'npm run deploy' });
   assert.ok(!existsSync(join(pasta, 'diagnostico-final.json')), 'sem --publicar não há publicação nem diagnóstico final');
   assert.equal(r.vereditos[0].veredito, 'revertida');
@@ -197,8 +197,40 @@ test('sentinela de publicação: mede só quando a página servida traz a marca;
   let n = 0;
   const r = await runEvolution({ url: URL_SITE, pasta, repo: projetoNext(), executar: true, build: 'build', previa: 'previa', semente: 1, runner, capturar: async () => { n++; return n === 1 ? capturaFraca : capturaForte; } });
   assert.ok(r.historico.slice(0, 5).every((h) => h.medida === 'publicação não chegou em 10 min' && h.revisao.veredito === 'sem medida' && h.revisao.delta === undefined && h.publicacao.chegou === false));
-  assert.equal(n, 1, 'nenhum diagnóstico por wave sem a sentinela');
+  assert.equal(n, 2, 'sem diagnóstico por wave; a vistoria final registra a página servida como não confirmada');
   assert.equal(r.vereditos[0].veredito, 'sem medida');
+  assert.equal(r.final, null);
+  assert.equal(r.comparacao.veredito, 'inconclusiva');
+  assert.equal(r.vistoria.entrega.capturaFinal, true);
+  assert.equal(r.vistoria.entrega.sentinelaConfirmada, false);
+  assert.equal(r.proximoCiclo.waves[0].id, 'revalidar-entrega');
+});
+
+test('fechamento recursivo sempre grava cinco waves e termina com o prompt sem executar outro ciclo', async () => {
+  const pasta = tmp(), runner = runnerFalso();
+  const r = await runEvolution({ url: URL_SITE, pasta, repo: projetoNext(), executar: true, build: 'build', publicar: 'publicar', runner, capturar: alternar(), semente: 1 });
+  assert.equal(r.historico.length, 6);
+  assert.equal(runner.registro.filter((x) => x.startsWith('agente:')).length, 6);
+  assert.equal(r.vistoria.entrega.sentinelaConfirmada, true);
+  assert.equal(r.proximoCiclo.waves.length, 5);
+  for (const f of ['diagnostico-vistoria-final.json', 'VISTORIA-FINAL.json', 'VISTORIA-FINAL.md', 'PROXIMO-CICLO.json', 'PROMPT-CONTINUACAO.md']) assert.ok(existsSync(join(pasta, f)), f);
+  assert.ok(readFileSync(join(pasta, 'RELATORIO-FINAL.md'), 'utf8').trimEnd().endsWith(r.promptContinuacao.trimEnd()));
+});
+
+test('falha da captura final deixa relatório inconclusivo e ainda entrega prompt de recuperação', async () => {
+  const r = await runEvolution({ url: URL_SITE, pasta: tmp(), repo: projetoNext(), executar: true, build: 'build', publicar: 'publicar', runner: runnerFalso(), semente: 1,
+    capturar: async (_, pasta) => { if (pasta.endsWith('vistoria-final')) throw new Error('captura indisponível'); return capturaFraca; } });
+  assert.equal(r.final, null); assert.equal(r.vistoria.entrega.capturaFinal, false);
+  assert.match(r.vistoria.entrega.motivo, /captura indisponível/);
+  assert.equal(r.proximoCiclo.waves[0].id, 'revalidar-entrega');
+});
+
+test('última wave com build quebrado não publica produção no fechamento', async () => {
+  let builds = 0; const runner = runnerFalso({ shell: (c) => ({ ok: c !== 'build' || ++builds < 6, erro: 'erro', saida: '' }) });
+  const r = await runEvolution({ url: URL_SITE, pasta: tmp(), repo: projetoNext(), executar: true, build: 'build', publicar: 'publicar', runner, capturar: alternar(), semente: 1 });
+  assert.equal(r.historico.at(-1).revertido, true);
+  assert.ok(!runner.registro.includes('shell:publicar'));
+  assert.equal(r.publicacaoFinal.ok, false); assert.equal(r.final, null);
 });
 
 test('revisor opcional em modo só leitura: recusa o mesmo agente, roda com os argumentos de leitura, grava o parecer fora do repo e a wave seguinte o recebe', async () => {
