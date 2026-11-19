@@ -9,6 +9,7 @@
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, resolve, extname, dirname, isAbsolute } from 'node:path';
 import { loadStack } from '../stacks.mjs';
+import { stackDrift, catalogFromStack } from '../algoritmos/codigo/defasagem.mjs';
 import { readPackage, cleanVersion } from '../waves.mjs';
 
 export const NAO_ENCONTRADO = 'não encontrado';
@@ -427,6 +428,8 @@ function lacunasDoMapa(m) {
   if (!fontes.alguma) l.push('fontes só de sistema: nenhum @font-face, next/font, @fontsource ou Google Fonts');
   if (rotas.total === 0) l.push('nenhuma rota detectada (app/, pages/, src/pages, src/routes, app/routes ou .html)');
   if (pkg && !Object.keys(s.camadas).length) l.push('nenhuma biblioteca da stack exuberante instalada (movimento, dados, 3D, grafos)');
+  const atras = (m.defasagem?.itens ?? []).filter((i) => i.tipo === 'major' && !i.observar);
+  if (atras.length) l.push(`${atras.length} biblioteca(s) uma major atrás do catálogo de ${String(m.defasagem.revisado).split('-').reverse().join('/')}: ${atras.slice(0, 4).map((i) => `${i.pacote} ${i.instalada} para ${i.referencia}`).join(', ')}`);
   if (tamanho.cortado) l.push(`varredura parada em ${tamanho.arquivos} arquivos: mapa parcial`);
   if (!git) l.push('sem .git: branch e SHA não lidos');
   return l;
@@ -450,6 +453,8 @@ function proximosPassosDoMapa(m) {
   if (s.typescript.presente && s.typescript.strict !== true) passo('ligar `strict` no tsconfig (`node src/cli.mjs tsconfig <cenario>`, `tsconfigFor`)', 1, 2);
   if (s.estilo?.pacote === 'tailwindcss' && /^[0-3]\./.test(s.estilo.versao)) passo('migrar o Tailwind 3 para 4 com tokens em `@theme` (`designTokensToTheme`)', 2, 4);
   if (s.manifesto && !s.camadas['3d-e-imersao']) passo('uma cena leve no herói com `canvasTier` e `chooseRenderBackend`, carregada sob demanda', 2, 4);
+  const d = m.defasagem?.resumo;
+  if (d && (d.major || d.minor || d.patch)) passo(`atualizar a stack em lotes (${d.major} major, ${d.minor + d.patch} patch ou minor): patches e minors num PR, uma major por PR com a nota de migração (\`node src/cli.mjs defasagem --repo <pasta>\`, \`stackDrift\`)`, d.major ? 2 : 1, 2);
   if (c.length < 3) passo('rodar `node src/cli.mjs evoluir <url> --repo <pasta>` para o diagnóstico em onze áreas e as 5 waves', 1, 1);
   if (c.length < 3 && m.tamanho.maiorCss) passo(`auditar o maior CSS: \`node src/cli.mjs auditar-css ${m.tamanho.maiorCss.arquivo}\``, 1, 1);
   return c.sort((a, b) => b.efeito / b.esforco - a.efeito / a.esforco || b.efeito - a.efeito).slice(0, 7).map((x) => x.texto);
@@ -545,6 +550,7 @@ export function mapRepo(pasta, { maxArquivos = 4000 } = {}) {
     nome: pkg?.name ?? raiz.split(/[\\/]/).filter(Boolean).pop(),
     data: new Date().toISOString(),
     stack, scripts, rotas, componentes, tokens, fontes, designSystem, tamanho,
+    defasagem: pkg ? stackDrift(deps, catalogFromStack(loadStack()), { hoje: new Date().toISOString().slice(0, 10) }) : null,
     parcial: cortado,
     git: lerGit(raiz),
   };

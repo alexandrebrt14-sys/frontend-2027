@@ -1018,16 +1018,26 @@
         "uniao discriminada",
         "maquina de estados",
         "type stripping",
-        "migrar para typescript"
+        "migrar para typescript",
+        "defasagem",
+        "atualizar dependencias",
+        "major",
+        "migracao"
       ],
       "modulos": [
         "codigo/react.mjs",
-        "codigo/typescript.mjs"
+        "codigo/typescript.mjs",
+        "codigo/defasagem.mjs"
       ],
       "decisoes": [
         {
           "decisao": "Instalar a stack por camada, com o pesado carregado sob demanda",
           "cli": "stack --camadas <lista>"
+        },
+        {
+          "decisao": "Medir a defasagem do package.json contra o catálogo de 19/11/2026 e atualizar em lotes: patches e minors num PR, uma major por PR com a nota de migração, major com menos de 30 dias em observação, 0.x com minor contando como major",
+          "funcao": "stackDrift",
+          "cli": "defasagem --repo <pasta>"
         },
         {
           "decisao": "Decidir onde mora cada estado",

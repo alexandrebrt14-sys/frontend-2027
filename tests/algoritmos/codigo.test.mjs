@@ -142,3 +142,61 @@ test('preDeployChecks: doze conferências, só sugestão', () => {
   assert.equal(lib.itens.find((i) => i.id === 'tsc-no-ci').estado, 'ok');
   assert.ok(lib.scriptCi.includes('npx attw --pack .'));
 });
+
+// Living stack: drift of a package.json against the catalog revised on 19/11/2026.
+import { parseVersion, versionGap, catalogFromStack, stackDrift, upgradeOrder } from '../../src/algoritmos/codigo/defasagem.mjs';
+
+const CATALOGO = catalogFromStack({
+  revisado: '2026-11-19',
+  camadas: [
+    { camada: 'base', pacotes: { next: '16.4.6', typescript: null } },
+    { camada: 'movimento', pacotes: { motion: '14.14.0', gsap: '3.15.1' } },
+    { camada: 'grafos-e-fluxos', pacotes: { '@xyflow/react': '12.12' } },
+    { camada: '3d-e-imersao', pacotes: { three: '0.187' } },
+  ],
+  migracoes: {
+    motion: { de: '13', para: '14', desde: '2026-10-02', nota: 'n', url: 'https://exemplo.dev/motion', fonte: 'T06' },
+    '@xyflow/react': { de: '12', para: '13', desde: '2026-11-16', nota: 'n', url: 'https://exemplo.dev/xyflow', fonte: 'V06' },
+    typescript: { de: '6', para: '7', desde: '2026-07-08', nota: 'n', url: 'https://exemplo.dev/ts', fonte: 'N01' },
+  },
+  previas: { gsap: { versao: '4.0.0-beta.4', nota: 'beta', fonte: 'T05' } },
+});
+
+test('parseVersion e versionGap: faixas, 0.x como major, prévia e o que não se compara', () => {
+  assert.deepEqual(parseVersion('^16.4.1'), { major: 16, minor: 4, patch: 1, previa: false });
+  assert.equal(parseVersion('workspace:*'), null);
+  assert.equal(parseVersion('latest'), null);
+  assert.equal(versionGap('16.4.1', '16.4.6').tipo, 'patch');
+  assert.equal(versionGap('16.2.0', '16.4.6').tipo, 'minor');
+  assert.equal(versionGap('^16.2.0', '16.4.6').pelaFaixa, true);
+  assert.equal(versionGap('~16.2.0', '16.4.6').tipo, 'minor');
+  assert.equal(versionGap('^13.4.1', '14.14.0').tipo, 'major');
+  assert.equal(versionGap('^0.184.0', '0.187').tipo, 'major');
+  assert.equal(versionGap('^0.187.0', '0.187').tipo, 'em-dia');
+  assert.equal(versionGap('13.0.2', '12.12').tipo, 'adiante');
+  assert.equal(versionGap('4.0.0-beta.4', '3.15.1').tipo, 'previa');
+  assert.equal(versionGap('github:x/y', '1.0.0').tipo, 'desconhecida');
+});
+
+test('stackDrift separa lote leve, majors por camada, observação e prévia', () => {
+  const r = stackDrift({ next: '16.4.1', motion: '^13.4.1', three: '^0.184.0', typescript: '^6.0.3', '@xyflow/react': '^13.0.2', gsap: '4.0.0-beta.4', lodash: '4.17.21' }, CATALOGO);
+  assert.equal(r.resumo.major, 3);
+  assert.equal(r.resumo.patch, 1);
+  assert.ok(!r.itens.some((i) => i.pacote === 'lodash'));
+  const tipos = r.ordem.map((l) => l.tipo);
+  assert.deepEqual(tipos, ['leve', 'major', 'observar', 'previa']);
+  assert.deepEqual(r.ordem[1].itens.map((i) => i.pacote), ['typescript', 'motion', 'three']);
+  assert.equal(r.ordem[0].comando, 'npm install next@16.4.6');
+  assert.equal(r.ordem[2].itens[0].observar, '2026-12-16');
+  assert.equal(r.itens.find((i) => i.pacote === 'motion').migracao.fonte, 'T06');
+  assert.equal(r.aviso, null);
+  assert.equal(r.linhas.length, 1 + r.ordem.length);
+  // A month later the young major stops being observed and the project is just ahead of the catalog.
+  const depois = stackDrift({ '@xyflow/react': '^13.0.2' }, CATALOGO, { hoje: '2027-02-01' });
+  assert.deepEqual(depois.ordem.map((l) => l.tipo), ['adiante']);
+  assert.ok(depois.aviso);
+});
+
+test('upgradeOrder sem itens não cria lote', () => {
+  assert.deepEqual(upgradeOrder([]), []);
+});

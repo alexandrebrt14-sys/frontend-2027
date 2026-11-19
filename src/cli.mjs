@@ -25,6 +25,7 @@ import {
   safeArea, LEGENDA_ACESA, remotionScale, ffmpegExport, frameSampling, storyboard,
   auditExuberance, auditCss, auditSvg,
   trendRadar,
+  stackDrift, catalogFromStack,
   refinementIntent,
   planDecisionDashboard,
 } from './algoritmos/index.mjs';
@@ -92,6 +93,8 @@ codigo:
   stack [--camadas base,movimento,...]
   tsconfig <vite-react|next|node|biblioteca|monorepo|script>
   ts-erro <TSxxxx>
+  defasagem [--repo pasta] [--json]     distância do package.json ao catálogo de 19/11/2026: lote de patches e
+                                         minors, uma major por PR com a nota, majors jovens em observação
 
 qualidade (só sugere, nunca bloqueia):
   exuberancia <arquivo>
@@ -265,6 +268,14 @@ async function main() {
     // codigo
     case 'stack':
       return imprimir(installPlan(loadStack(), values.camadas ? values.camadas.split(',') : []));
+    case 'defasagem': {
+      const pasta = values.repo ?? '.';
+      const pkg = JSON.parse(readFileSync(join(pasta, 'package.json'), 'utf8').replace(/^﻿/, ''));
+      const r = stackDrift({ ...(pkg.dependencies ?? {}), ...(pkg.devDependencies ?? {}) }, catalogFromStack(loadStack()), { hoje: new Date().toISOString().slice(0, 10) });
+      const comandos = r.ordem.filter((l) => l.comando).map((l) => `\n\`${l.comando}\``);
+      return imprimir(values.json ? r : [`# Defasagem de ${pkg.name ?? pasta}`, '', ...r.linhas, ...comandos].join('\n'));
+    }
+
     case 'tsconfig':
       return imprimir(tsconfigFor(args[0] ?? 'vite-react'));
     case 'ts-erro':

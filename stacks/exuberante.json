@@ -1,27 +1,28 @@
 {
   "nome": "exuberante-2027",
-  "descricao": "Stack completa e moderna para frontends exuberantes: base Next.js 16 com React 19 e Tailwind 4, movimento em três degraus, dados densos, 3D, grafos e mídia. Versões do curso Frontends com Vibecoding (22/09/2026 e 25/09/2026); reconferir com npm view antes de fixar.",
+  "descricao": "Stack completa e moderna para frontends exuberantes: base Next.js 16 com React 19 e Tailwind 4, movimento em três degraus, dados densos, 3D, grafos e mídia. Versões conferidas no registro npm em 19/11/2026; reconferir com npm view antes de fixar.",
+  "revisado": "2026-11-19",
   "node": ">=22",
   "camadas": [
     {
       "camada": "base",
-      "pacotes": { "next": "16.4.1", "react": "19.3", "react-dom": "19.3", "typescript": null },
+      "pacotes": { "next": "16.4.6", "react": "19.3.1", "react-dom": "19.3.1", "typescript": null },
       "papel": "Framework de aplicação, React Server Components, View Transitions nativas do React 19.3"
     },
     {
       "camada": "estilo-e-identidade",
-      "pacotes": { "tailwindcss": "4.3.3", "@tailwindcss/postcss": "4.3.3", "class-variance-authority": null, "tailwind-merge": null, "@fontsource-variable/inter": null },
+      "pacotes": { "tailwindcss": "4.3.5", "@tailwindcss/postcss": "4.3.5", "class-variance-authority": null, "tailwind-merge": null, "@fontsource-variable/inter": null },
       "papel": "Tokens em @theme, OKLCH, container queries, @layer; variantes por cva; fonte variável própria (troque Inter por uma display com personalidade)"
     },
     {
       "camada": "componentes",
-      "pacotes": { "shadcn": "4.21.0", "@base-ui/react": "1.8.0", "cmdk": "1.1.1", "@floating-ui/react": null, "sonner": null, "vaul": null },
+      "pacotes": { "shadcn": "4.23.0", "@base-ui/react": "1.9.0", "cmdk": "1.1.1", "@floating-ui/react": null, "sonner": null, "vaul": null },
       "papel": "Registro shadcn sobre Base UI, paleta de comandos, popovers, toasts e gavetas"
     },
     {
       "camada": "movimento",
-      "pacotes": { "motion": "13.4.1", "gsap": "3.15.0", "lenis": null, "@rive-app/react-canvas": null, "lottie-web": null },
-      "papel": "Escada: CSS e nativo, depois Motion (mola, gesto, presença), depois GSAP com ScrollTrigger (cinco ou mais peças amarradas à rolagem)"
+      "pacotes": { "motion": "14.14.0", "gsap": "3.15.1", "lenis": null, "@rive-app/react-canvas": null, "lottie-web": null },
+      "papel": "Escada: CSS e nativo, depois Motion (mola, gesto, pinça, presença), depois GSAP com ScrollTrigger (cinco ou mais peças amarradas à rolagem)"
     },
     {
       "camada": "dados-e-paineis",
@@ -30,12 +31,12 @@
     },
     {
       "camada": "grafos-e-fluxos",
-      "pacotes": { "@xyflow/react": "12.11", "sigma": "3.0.3", "graphology": "0.26.0", "graphology-layout-forceatlas2": "0.10.1", "@cosmos.gl/graph": "3.4.2" },
+      "pacotes": { "@xyflow/react": "12.12", "sigma": "4.0.6", "graphology": "0.26.0", "graphology-layout-forceatlas2": "0.10.1", "@cosmos.gl/graph": "3.6.0" },
       "papel": "Orquestrador com harness, grafo de conhecimento em WebGL e modo massivo na GPU"
     },
     {
       "camada": "3d-e-imersao",
-      "pacotes": { "three": "0.184", "@react-three/fiber": "9.6", "@react-three/drei": "10.7", "@react-three/rapier": "2.2", "@react-three/xr": "6.6", "@react-three/postprocessing": null },
+      "pacotes": { "three": "0.187", "@react-three/fiber": "9.8", "@react-three/drei": "10.7", "@react-three/rapier": "2.2", "@react-three/xr": "6.6", "@react-three/postprocessing": null },
       "papel": "Herói 3D, vitrine, física e realidade virtual, sempre sob demanda"
     },
     {
@@ -50,21 +51,38 @@
     },
     {
       "camada": "icones-e-midia",
-      "pacotes": { "lucide-react": "1.47.0", "@iconify/react": "6.0.2", "@phosphor-icons/react": null, "@vidstack/react": "1.15.6" },
-      "dev": { "sharp": "0.35.4", "svgo": "4.1.0" },
+      "pacotes": { "lucide-react": "1.76.0", "@iconify/react": "6.0.4", "@phosphor-icons/react": null, "@vidstack/react": "1.15.7" },
+      "dev": { "sharp": "0.35.5", "svgo": "4.1.0" },
       "papel": "Uma família de ícones por projeto, Iconify para o que falta, vídeo com player próprio, esteira AVIF e SVG otimizado"
     },
     {
       "camada": "qualidade",
-      "dev": { "@playwright/test": "1.61", "vitest": null, "@biomejs/biome": null, "storybook": null },
+      "dev": { "@playwright/test": "1.65", "vitest": null, "@biomejs/biome": null, "storybook": null },
       "papel": "Captura em 390 e 1440 px, testes de peça e catálogo visual"
     }
   ],
+  "migracoes": {
+    "motion": { "de": "13", "para": "14", "desde": "2026-10-02", "nota": "A 14 trouxe pinch, press com pressão longa e layout que preserva a velocidade da mola; ler o CHANGELOG da 13 para a 14 antes de subir.", "url": "https://github.com/motiondivision/motion/blob/main/CHANGELOG.md", "fonte": "T06" },
+    "sigma": { "de": "3", "para": "4", "desde": "2026-10-08", "nota": "Major nova do renderizador de grafos; ler as notas de migração e conferir os programas de nó e aresta próprios.", "url": "https://github.com/jacomyal/sigma.js/releases", "fonte": "N01" },
+    "@xyflow/react": { "de": "12", "para": "13", "desde": "2026-11-16", "nota": "Conferir a versão antes de repetir receitas de memoização; major com três dias em 19/11, o catálogo segue na 12.12 até a 13 assentar.", "url": "https://reactflow.dev/whats-new/2026-11-16", "fonte": "V06" },
+    "typescript": { "de": "6", "para": "7", "desde": "2026-07-08", "nota": "Compilador nativo; as opções descontinuadas no 6.0 saíram no 7.0 (deprecatedOptions).", "url": "https://www.npmjs.com/package/typescript", "fonte": "N01" },
+    "vitest": { "de": "4", "para": "5", "desde": "2026-09-03", "nota": "Major nova do executor de testes; ler o guia de migração antes de subir.", "url": "https://www.npmjs.com/package/vitest", "fonte": "N01" },
+    "@tanstack/react-table": { "de": "8", "para": "9", "desde": "2026-08-04", "nota": "Major nova da tabela; conferir as APIs de coluna e de estado antes de subir.", "url": "https://www.npmjs.com/package/@tanstack/react-table", "fonte": "N01" },
+    "three": { "de": "0.177", "para": "0.187", "desde": "2026-10-30", "nota": "O r187 remove o código obsoleto desde o r177; em 0.x cada minor pode quebrar.", "url": "https://github.com/mrdoob/three.js/releases", "fonte": "T01" },
+    "maplibre-gl": { "de": "5", "para": "6", "desde": "2026-07-22", "nota": "Major nova do mapa vetorial; ler as notas antes de subir.", "url": "https://www.npmjs.com/package/maplibre-gl", "fonte": "N01" }
+  },
+  "previas": {
+    "gsap": { "versao": "4.0.0-beta.4", "nota": "Beta desde 05/11; a estável segue 3.15.1. Não migrar antes das notas oficiais.", "fonte": "T05" },
+    "@react-three/fiber": { "versao": "10.0.0-alpha.6", "nota": "Alpha com WebGPU por padrão e GLSL em @react-three/fiber/legacy; produção na 9.8, teste só em branch.", "fonte": "T04" },
+    "typescript": { "versao": "7.1.0-beta", "nota": "Beta da 7.1; produção na 7.0.", "fonte": "N01" }
+  },
   "sob_demanda": ["three", "@react-three/fiber", "@react-three/drei", "@react-three/rapier", "@react-three/xr", "gsap", "echarts", "sigma", "@cosmos.gl/graph", "maplibre-gl", "deck.gl", "@xyflow/react"],
   "regras": [
     "Tudo o que é pesado entra por import() ao chegar na tela, nunca no First Load.",
     "Uma assinatura de movimento por página, no herói.",
     "Física e realidade virtual só depois do botão.",
-    "ECharts com dispose ao sair da tela; echarts.connect entre visões com o mesmo eixo de tempo."
+    "ECharts com dispose ao sair da tela; echarts.connect entre visões com o mesmo eixo de tempo.",
+    "Patches e minors sem quebra sobem juntos num PR; cada major sobe sozinha, com a nota de migração lida antes.",
+    "Major com menos de 30 dias fica em observação; em 0.x, cada minor conta como major."
   ]
 }

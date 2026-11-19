@@ -22,9 +22,9 @@ test('skills têm frontmatter com name igual à pasta e description', () => {
 test('stack exuberante gera comandos por camada e recusa camada desconhecida', () => {
   const stack = loadStack();
   const plano = installPlan(stack, ['base', 'componentes']);
-  assert.ok(plano.dependencias.includes('next@16.4.1'));
+  assert.ok(plano.dependencias.includes('next@16.4.6'));
   assert.ok(plano.comandos.includes('npx shadcn@latest init'));
-  assert.ok(installPlan(stack).dev.includes('sharp@0.35.4'));
+  assert.ok(installPlan(stack).dev.includes('sharp@0.35.5'));
   assert.throws(() => installPlan(stack, ['inexistente']));
 });
 

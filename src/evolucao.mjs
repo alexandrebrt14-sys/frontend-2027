@@ -451,7 +451,7 @@ export function shortRepoMap(mapa) {
   const c = mapa.componentes ?? {};
   const ds = mapa.designSystem ?? {};
   return [
-    `- Stack: ${nomes.length ? nomes.join(' · ') : 'framework não encontrado'} · ${ts}`,
+    `- Stack: ${nomes.length ? nomes.join(' · ') : 'framework não encontrado'} · ${ts}${mapa.defasagem ? ` · defasagem: ${mapa.defasagem.resumo.major} major, ${mapa.defasagem.resumo.minor + mapa.defasagem.resumo.patch} minor ou patch` : ''}`,
     `- Tokens: ${t ? `${t}${principal ? ` (${principal.propriedades} propriedades)` : ''}` : 'nenhum arquivo de tokens: use o que a wave 1 criou'}`,
     `- Rotas: ${r.total ?? 0}${r.tipo ? ` (${r.tipo} em ${r.pasta})` : ''}`,
     `- Componentes: ${c.total ?? 0}${c.pastas?.length ? `, mais em ${c.pastas[0].pasta}` : ''} · design system: ${ds.nome ?? 'não encontrado'}`,
@@ -606,6 +606,7 @@ export function wavePrompt(w, { url, repo, diag, mapa = null, parecer = null, li
       ...escolhas.linhas,
       '', 'O que é fixo: as áreas, as metas e as lacunas. O que é livre: as escolhas acima e tudo o que não contraria a stack existente. Na dúvida entre conter e ousar, ouse; com ousadia 3, surpreenda.',
     ] : []),
+    ...(w.wave === 5 && !limpeza && mapa?.defasagem?.itens?.length ? ['', '## Defasagem da stack', '', 'Atualize só o que a wave precisa para os recursos pedidos; o resto fica registrado em RESUMO-WAVE-5.md como próximo passo.', ...mapa.defasagem.linhas.slice(0, 5)] : []),
     ...(w.final && w.proximosPassos?.length ? ['', '## Próximos passos recomendados', '', ...w.proximosPassos.map(linhaPasso)] : []),
     '',
     `## Leia só isto (cerca de ${w.carregar.tokens.toLocaleString('pt-BR')} tokens)`,
