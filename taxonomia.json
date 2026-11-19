@@ -1022,12 +1022,22 @@
         "defasagem",
         "atualizar dependencias",
         "major",
-        "migracao"
+        "migracao",
+        "webmcp",
+        "robots.txt",
+        "llms.txt",
+        "mcp apps",
+        "a2ui",
+        "ag-ui",
+        "site para agentes",
+        "busca por ia",
+        "json-ld"
       ],
       "modulos": [
         "codigo/react.mjs",
         "codigo/typescript.mjs",
-        "codigo/defasagem.mjs"
+        "codigo/defasagem.mjs",
+        "codigo/agentes.mjs"
       ],
       "decisoes": [
         {
@@ -1084,6 +1094,14 @@
         {
           "decisao": "Passar as doze conferências de TypeScript antes de publicar, como sugestão",
           "funcao": "preDeployChecks"
+        },
+        {
+          "decisao": "Medir o site para agentes de IA em quatro eixos (descoberta, conteúdo, controle, capacidades): robôs de busca das IAs liberados, Markdown e JSON-LD, política de uso e ações e campos nomeados; falha de leitura fica sem leitura",
+          "funcao": "agentReadiness"
+        },
+        {
+          "decisao": "Escolher a superfície para agentes pelo objetivo (ser citado, agente executa a tarefa, peça na conversa, tela gerada pelo agente, copiloto): HTML semântico, robots e sinais, Markdown negociado, WebMCP, MCP Apps, A2UI ou AG-UI",
+          "funcao": "agentSurfacePlan"
         }
       ],
       "categorias": [],
@@ -1099,6 +1117,10 @@
         },
         {
           "arquivo": "orientacoes/codigo/40-typescript-leadlovers.md",
+          "papel": "complementar"
+        },
+        {
+          "arquivo": "orientacoes/codigo/53-sites-para-agentes-de-ia.md",
           "papel": "complementar"
         }
       ]

@@ -9,6 +9,7 @@ import { signaturePlan } from './algoritmos/fundamentos/assinatura.mjs';
 import { navigationPlan } from './algoritmos/layout/navegabilidade.mjs';
 import { trendRadar } from './algoritmos/direcao/radar.mjs';
 import { platformOpportunities } from './algoritmos/fundamentos/plataforma.mjs';
+import { agentReadiness, agentSurfacePlan } from './algoritmos/codigo/agentes.mjs';
 import { loadTaxonomy, RAIZ, normalizar } from './taxonomia.mjs';
 import { tokensOf } from './waves.mjs';
 import { conversionAudit } from './algoritmos/layout/conversao.mjs';
@@ -216,6 +217,15 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
   const plataforma = comPlataforma.length ? platformOpportunities(comPlataforma.map((i) => i.plataforma), { perfil: profileSite(paginas).perfil }) : null;
   if (plataforma?.oportunidades.length) achados.push({ ...achado('cssModerno', 1, `recursos de plataforma de 2026 fora da página: ${plataforma.oportunidades.map((o) => o.nome).join(', ')}`, `adotar na ordem do perfil ${plataforma.perfil}, reserva antes do @supports, um destaque por seção${plataforma.cssParcial ? '; CSS parcial, confirmar no código antes' : ''}`, ['platformOpportunities', 'progressiveCss']), tipo: 'oportunidade' });
   for (const r of plataforma?.renomeados ?? []) achados.push({ ...achado('cssModerno', 2, `sintaxe antiga no CSS servido (${r.id})`, r.troca, ['platformOpportunities'], 1), tipo: 'observacao', confianca: 'observada', fontePesquisa: r.fonte });
+  // Site for AI agents (19/11/2026): robots.txt, Markdown, structured data, named actions and WebMCP.
+  const comAgentes = ins.filter((i) => i.agentes);
+  const agentes = comAgentes.length || captura.agentesSite ? agentReadiness(comAgentes.map((i) => i.agentes), captura.agentesSite ?? {}) : null;
+  if (agentes) {
+    const bloqueio = agentes.oportunidades.find((o) => o.eixo === 'descoberta' && o.gravidade === 3);
+    if (bloqueio) achados.push({ ...achado('cssModerno', 3, 'robots.txt bloqueia os robôs de busca das IAs', bloqueio.texto, ['agentReadiness'], 1), tipo: 'observacao', confianca: 'observada', fontePesquisa: 'A06' });
+    const resto = agentes.oportunidades.filter((o) => o !== bloqueio).slice(0, 3);
+    if (resto.length) achados.push({ ...achado('cssModerno', 1, `site para agentes ${agentes.pontos == null ? 'sem leitura completa' : `em ${Math.round(agentes.pontos * 100)} de 100`}`, resto.map((o) => o.texto).join('; '), ['agentReadiness', 'agentSurfacePlan'], 2), tipo: 'oportunidade' });
+  }
 
   // 10. Perceived speed
   const desempenhos = paginas.flatMap((p) => p.telas.some((t) => t.inspecao) ? p.telas.map((t) => t.inspecao?.desempenho).filter(Boolean) : [p.inspecao.desempenho]).filter(Boolean);
@@ -256,6 +266,7 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
     ...profileSite(paginas),
     perfisPorPagina: paginas.map((p) => ({ pagina: p.url, ...profileSite([p]) })),
     plataforma,
+    agentes,
     pontuacao,
     areas: Object.fromEntries(Object.keys(AREAS).map((k) => [k, { titulo: AREAS[k].titulo, nota: notas[k], wave: AREAS[k].wave, estado: notas[k] === null ? 'nao-medido' : 'heuristica', ...(k === 'cssModerno' ? { significado: 'Adoção do catálogo, não qualidade funcional nem obrigação de adotar todas as APIs.' } : {}) }])),
     telas: telas.map((t) => ({ url: t.url, largura: t.largura, pontuacao: t.pontuacao, nivel: t.nivel })),
@@ -606,6 +617,7 @@ export function wavePrompt(w, { url, repo, diag, mapa = null, parecer = null, li
       ...escolhas.linhas,
       '', 'O que é fixo: as áreas, as metas e as lacunas. O que é livre: as escolhas acima e tudo o que não contraria a stack existente. Na dúvida entre conter e ousar, ouse; com ousadia 3, surpreenda.',
     ] : []),
+    ...(w.wave === 5 && !limpeza && diag.agentes?.linhas?.length ? ['', '## Site para agentes de IA', '', ...diag.agentes.linhas.slice(0, 4), `- Superfícies pelo objetivo do perfil ${diag.perfil}: ${agentSurfacePlan({ perfil: diag.perfil }).superficies.map((x) => x.nome).join(', ')} (\`agentSurfacePlan\`).`] : []),
     ...(w.wave === 5 && !limpeza && mapa?.defasagem?.itens?.length ? ['', '## Defasagem da stack', '', 'Atualize só o que a wave precisa para os recursos pedidos; o resto fica registrado em RESUMO-WAVE-5.md como próximo passo.', ...mapa.defasagem.linhas.slice(0, 5)] : []),
     ...(w.final && w.proximosPassos?.length ? ['', '## Próximos passos recomendados', '', ...w.proximosPassos.map(linhaPasso)] : []),
     '',
@@ -881,6 +893,7 @@ export function diagnosisToMarkdown(d) {
     '| Área | Nota | Wave |',
     '|---|---|---|',
     ...Object.values(d.areas).map((a) => `| ${a.titulo} | ${a.nota ?? 'não medida'} | ${a.wave} |`),
+    ...(d.agentes ? ['', '## Site para agentes de IA', '', ...d.agentes.linhas] : []),
     ...(d.investigacoes ? ['', '## Investigações por subcategoria', '', ...d.investigacoes.map((p) => `- Wave ${p.wave} · ${p.titulo} (${p.estado}): ${p.prova} Aceite: ${p.criterio} [${p.fonte}]`)] : []),
     '',
     ...synthesisToMarkdown(d.sintese ?? synthesizeFindings(d.achados)),

@@ -301,3 +301,29 @@ test('medição real: sticky de cabeçalho e sumário não contam, sticky alto n
     rmSync(raiz, { recursive: true, force: true });
   }
 });
+
+// Site-level reads for AI agents, with an injected fetch: no network in tests.
+import { readAgentSignals } from '../src/adaptadores/site.mjs';
+
+const resposta = (status, tipo, corpo = '') => ({ ok: status >= 200 && status < 300, status, headers: { get: (k) => (k.toLowerCase() === 'content-type' ? tipo : null) }, text: async () => corpo, body: { cancel: async () => {} } });
+
+test('readAgentSignals lê robots.txt e a negociação de Markdown, e separa ausência de falha de leitura', async () => {
+  const pedidos = [];
+  const fetchFn = async (url, init) => { pedidos.push([url, init.headers.Accept ?? null]); return url.endsWith('/robots.txt') ? resposta(200, 'text/plain', 'User-agent: *\nAllow: /') : resposta(200, 'text/markdown; charset=utf-8', '# Oi'); };
+  const r = await readAgentSignals('https://exemplo.com.br/pagina', { fetchFn });
+  assert.equal(r.robots.lido, true);
+  assert.match(r.robots.texto, /User-agent/);
+  assert.equal(r.markdown.servido, true);
+  assert.deepEqual(pedidos.map((p) => p[1]), [null, 'text/markdown']);
+  const semArquivo = await readAgentSignals('https://exemplo.com.br/', { fetchFn: async (url) => (url.endsWith('/robots.txt') ? resposta(404, 'text/html') : resposta(200, 'text/html')) });
+  assert.equal(semArquivo.robots.lido, true);
+  assert.equal(semArquivo.robots.texto, '');
+  assert.equal(semArquivo.markdown.servido, false);
+  const spa = await readAgentSignals('https://exemplo.com.br/', { fetchFn: async () => resposta(200, 'text/html; charset=utf-8', '<!doctype html>') });
+  assert.equal(spa.robots.texto, '');
+  const fora = await readAgentSignals('https://exemplo.com.br/', { fetchFn: async () => { throw new Error('rede'); } });
+  assert.equal(fora.robots.lido, false);
+  assert.equal(fora.markdown.lido, false);
+  const erro = await readAgentSignals('https://exemplo.com.br/', { fetchFn: async () => resposta(503, 'text/plain') });
+  assert.equal(erro.robots.lido, false);
+});
