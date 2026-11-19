@@ -1,5 +1,5 @@
 {
-  "versao": "2026-11-12",
+  "versao": "2026-11-19",
   "descricao": "Mapa único do repositório: cada domínio liga pergunta, gatilhos, decisões em ordem, módulos, categorias do pipeline, skill, guias e receitas. TAXONOMIA.md e os índices de orientacoes/ e receitas/ são gerados daqui por scripts/gerar-indices.mjs.",
   "orquestrador": "frontend-exuberante",
   "ordem": [
@@ -52,14 +52,19 @@
         "copy",
         "redator",
         "escrever",
-        "texto"
+        "texto",
+        "radar",
+        "tendencias",
+        "em alta",
+        "saturado"
       ],
       "modulos": [
         "direcao/briefing.mjs",
         "direcao/iteracao.mjs",
         "direcao/arte.mjs",
         "direcao/tendencias.mjs",
-        "direcao/escrita.mjs"
+        "direcao/escrita.mjs",
+        "direcao/radar.mjs"
       ],
       "decisoes": [
         {
@@ -85,6 +90,11 @@
         {
           "decisao": "Escolher 2 a 3 tendências visuais de 2026 para o briefing, pela ousadia pedida",
           "funcao": "trendMenu"
+        },
+        {
+          "decisao": "Consultar o radar datado de 19/11/2026: adotar o que está em alta pelo frescor e trocar o que está saturando",
+          "funcao": "trendRadar",
+          "cli": "radar --dominio <d> --ousadia <1..3>"
         },
         {
           "decisao": "Montar o pedido ao redator com leitor, promessa, conclusão na frente, provas e esqueleto do gênero",
@@ -133,6 +143,10 @@
         },
         {
           "arquivo": "orientacoes/direcao/41-escrever-bem-na-tela.md",
+          "papel": "complementar"
+        },
+        {
+          "arquivo": "orientacoes/direcao/52-radar-de-tendencias-fim-de-2026.md",
           "papel": "complementar"
         }
       ]

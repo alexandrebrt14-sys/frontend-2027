@@ -24,6 +24,7 @@ import {
   chooseVisualFormat, buildVisualPrompt, FORMATOS_VISUAIS,
   safeArea, LEGENDA_ACESA, remotionScale, ffmpegExport, frameSampling, storyboard,
   auditExuberance, auditCss, auditSvg,
+  trendRadar,
   refinementIntent,
   planDecisionDashboard,
 } from './algoritmos/index.mjs';
@@ -60,6 +61,7 @@ Entrada para agentes:
 direcao (briefing, arte, iteração, escrita):
   auditar-texto <arquivo> [--genero heroi|botao|kpi|...]   texto de tela: frase longa, enchimento, vícios de máquina
   headlines --promessa <texto> [--prova <texto>] [--leitor <texto>]
+  radar [--dominio <id>] [--ousadia 1..3] [--json]   radar datado de tendências: o que está em alta, o que satura e a troca
 
 fundamentos:
   vibrante --matiz <graus> [--esquema neon|triade|...] [--fundo escuro|claro] [--vars]
@@ -120,6 +122,7 @@ const { positionals, values } = parseArgs({
     modo: { type: 'string' }, pedido: { type: 'string' },
     'contexto-dados': { type: 'string' },
     evidencias: { type: 'string' },
+    dominio: { type: 'string' },
     perfil: { type: 'string' }, tecnicas: { type: 'boolean' }, titulo: { type: 'string' }, subtitulo: { type: 'string' }, rotulo: { type: 'string' }, marca: { type: 'string' }, numeros: { type: 'string' }, url: { type: 'string' }, base: { type: 'string' },
     brief: { type: 'string' }, simular: { type: 'boolean' }, teto: { type: 'string' }, saida: { type: 'string' },
   },
@@ -210,6 +213,14 @@ async function main() {
     }
     case 'favicon':
       return imprimir(faviconPlan({ base: values.base ?? '/' }).links);
+    case 'radar': {
+      const r = trendRadar({ dominio: values.dominio ?? null, ousadia: Number(values.ousadia ?? 2) });
+      if (values.json) return imprimir(r);
+      return imprimir([`# Radar de tendências (${r.revisao}, revisar até ${r.revisarAte})`, '', ...r.linhas, '', '## Em alta', '',
+        ...r.adotar.flatMap((a) => [`- ${a.nome} (${a.fase}, desde ${a.desde}, frescor ${a.frescor}, custo ${a.custo}) [${a.fonte}]`, `  Técnica: ${a.tecnica}`, `  Reserva: ${a.reserva}`, `  Exemplo: ${a.exemplo.nome} ${a.exemplo.url}`]),
+        '', '## Saturando', '', ...(r.evitar.length ? r.evitar.map((e) => `- ${e.nome}: ${e.motivo} Troque por ${e.troca?.nome ?? 'uma escolha própria da marca'}. [${e.fonte}]`) : ['- nada saturando neste domínio'])].join('\n'));
+    }
+
     case 'assinatura': {
       if (values.tecnicas) return imprimir(techniquesTable());
       const p = signaturePlan({ perfil: values.perfil ?? 'landing', ousadia: Number(values.ousadia ?? 2), semente: Number(values.semente ?? 0) });

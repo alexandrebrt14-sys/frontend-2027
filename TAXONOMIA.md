@@ -13,7 +13,7 @@ Ordem dos domínios: `direcao` > `fundamentos` > `layout` > `dados` > `diagramas
 
 | Domínio | Pergunta | Skill | Categorias | Módulos |
 |---|---|---|---|---|
-| `direcao` | O que esta peça precisa provocar, para quem, e qual ousadia a torna própria da marca? | `direcao-de-arte` | - | `direcao/briefing.mjs`, `direcao/iteracao.mjs`, `direcao/arte.mjs`, `direcao/tendencias.mjs`, `direcao/escrita.mjs` |
+| `direcao` | O que esta peça precisa provocar, para quem, e qual ousadia a torna própria da marca? | `direcao-de-arte` | - | `direcao/briefing.mjs`, `direcao/iteracao.mjs`, `direcao/arte.mjs`, `direcao/tendencias.mjs`, `direcao/escrita.mjs`, `direcao/radar.mjs` |
 | `fundamentos` | Que cor, tipografia, tokens, movimento e ícones dão potência à peça? | `sistema-visual` | `tokens-tema`, `movimento`, `icones` | `fundamentos/cor.mjs`, `fundamentos/paleta.mjs`, `fundamentos/superficies.mjs`, `fundamentos/tipografia.mjs`, `fundamentos/tokens.mjs`, `fundamentos/movimento.mjs`, `fundamentos/rolagem.mjs`, `fundamentos/assinatura.mjs`, `fundamentos/icones.mjs`, `fundamentos/plataforma.mjs`, `fundamentos/compartilhamento.mjs` |
 | `layout` | Como a página se organiza, se navega e se adapta da tela larga ao celular? | `layout-e-navegacao` | `paginas`, `componentes-ui` | `layout/bento.mjs`, `layout/navegacao.mjs`, `layout/botoes.mjs`, `layout/conversao.mjs`, `layout/navegabilidade.mjs` |
 | `dados` | Que gráfico responde à pergunta, como desenhar o volume e como mostrar muitos números por tela? | `dados-e-paineis` | `graficos`, `paineis-densos` | `dados/visuais.mjs`, `dados/graficos.mjs`, `dados/tabelas.mjs`, `dados/estados.mjs`, `dados/diagnostico-decisao.mjs` |
@@ -51,11 +51,12 @@ Skill: `skills/direcao-de-arte/SKILL.md`. Guias: `orientacoes/direcao/`. Receita
 4. Iterar mudando uma variável por rodada, com hipótese e lista do que fica preservado — `iterationRound`
 5. Comparar versões pela rubrica de cinco critérios definida antes da preferência — `compareVersions`
 6. Escolher 2 a 3 tendências visuais de 2026 para o briefing, pela ousadia pedida — `trendMenu`
-7. Montar o pedido ao redator com leitor, promessa, conclusão na frente, provas e esqueleto do gênero — `writingBrief`
-8. Gerar de 5 a 8 variantes de headline por fórmula e escolher pela promessa com prova — `headlineVariants`
-9. Escrever botão com verbo e objeto em 2 a 4 palavras — `ctaLabel`
-10. Escrever vazio, erro, carregando e sucesso como "o que aconteceu + o que fazer", sem culpa — `microcopySet`
-11. Auditar o texto da tela: frase longa, enchimento, antítese, número sem comparação e vícios de máquina (só sugere) — `auditCopy` — `node src/cli.mjs auditar-texto <arquivo>`
+7. Consultar o radar datado de 19/11/2026: adotar o que está em alta pelo frescor e trocar o que está saturando — `trendRadar` — `node src/cli.mjs radar --dominio <d> --ousadia <1..3>`
+8. Montar o pedido ao redator com leitor, promessa, conclusão na frente, provas e esqueleto do gênero — `writingBrief`
+9. Gerar de 5 a 8 variantes de headline por fórmula e escolher pela promessa com prova — `headlineVariants`
+10. Escrever botão com verbo e objeto em 2 a 4 palavras — `ctaLabel`
+11. Escrever vazio, erro, carregando e sucesso como "o que aconteceu + o que fazer", sem culpa — `microcopySet`
+12. Auditar o texto da tela: frase longa, enchimento, antítese, número sem comparação e vícios de máquina (só sugere) — `auditCopy` — `node src/cli.mjs auditar-texto <arquivo>`
 
 ### Módulos e funções
 
@@ -64,6 +65,7 @@ Skill: `skills/direcao-de-arte/SKILL.md`. Guias: `orientacoes/direcao/`. Receita
 - `src/algoritmos/direcao/arte.mjs`: `DECISOES_DIRECAO`, `SITUACOES_TESTE`, `ELEMENTOS_FOTO`, `PASSOS_EDICAO`, `COLECAO`, `collectionCheck`
 - `src/algoritmos/direcao/tendencias.mjs`: `TENDENCIAS_2026`, `trendMenu`
 - `src/algoritmos/direcao/escrita.mjs`: `LIMITE_FRASE`, `PRINCIPIOS_ESCRITA`, `GENEROS`, `ENCHIMENTO`, `LOCUCOES`, `VICIOS_DE_MAQUINA`, `auditCopy`, `RUBRICA_ESCRITA`, `PEDIR_AO_LLM`, `writingBrief`, `promptForWriter`, `FORMULAS_HEADLINE`, `headlineVariants`, `REGRA_BOTAO`, `ctaLabel`, `microcopySet`, `PASSADAS`, `revisionPasses`
+- `src/algoritmos/direcao/radar.mjs`: `RADAR_REVISAO`, `RADAR_MEIA_VIDA_DIAS`, `RADAR_2026_11`, `trendFreshness`, `trendRadar`
 
 ## Fundamentos visuais (`fundamentos`)
 

@@ -5,7 +5,7 @@ description: Domínio direcao do frontend-2027. Abre todo plano visual com brief
 
 # Direção de arte
 
-Domínio `direcao`, sempre o primeiro do plano. Módulos: `src/algoritmos/direcao/briefing.mjs`, `iteracao.mjs` e `arte.mjs`.
+Domínio `direcao`, sempre o primeiro do plano. Módulos: `src/algoritmos/direcao/briefing.mjs`, `iteracao.mjs`, `arte.mjs` e `radar.mjs`.
 
 ## Sequência
 
@@ -30,7 +30,8 @@ Domínio `direcao`, sempre o primeiro do plano. Módulos: `src/algoritmos/direca
 5. **Rodadas** (`iterationRound`):
    - uma variável por rodada, com hipótese em três partes (observação, efeito e mudança) e lista do que fica preservado;
    - a nota de continuidade (`NOTA_CONTINUIDADE`) registra o estado entre sessões.
-6. **Comparação** (`compareVersions`): rubrica de clareza, escolha, coerência, conclusão e adaptação, definida antes da preferência. A revisão usa três larguras (`reviewWidths`) e a amostra de tipografia e cor (`FUNCOES_TIPO_COR`, `AMOSTRA_TIPOGRAFIA`).
+6. **Radar datado** (`trendRadar`, `node src/cli.mjs radar --dominio <id> --ousadia <1..3>`). Leve ao briefing no máximo duas direções em alta, com a data, a técnica, o custo e a reserva; o que está saturando sai pelo nome, com a troca indicada. Direção com custo alto entra sob demanda. Com mais de 120 dias desde 19/11/2026, o radar avisa que a pesquisa precisa ser refeita. Guia 52.
+7. **Comparação** (`compareVersions`): rubrica de clareza, escolha, coerência, conclusão e adaptação, definida antes da preferência. A revisão usa três larguras (`reviewWidths`) e a amostra de tipografia e cor (`FUNCOES_TIPO_COR`, `AMOSTRA_TIPOGRAFIA`).
 
 ## Cara de IA em sete dimensões
 
