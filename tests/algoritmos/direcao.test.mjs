@@ -202,3 +202,46 @@ test('revisionPasses: substância, estrutura e frase, nessa ordem, com achados',
   assert.equal(p[1].achados.mapa.length, 2);
   assert.ok(p[2].achados.problemas.length >= 1);
 });
+
+// Dated trend radar (19/11/2026).
+import { RADAR_2026_11, RADAR_REVISAO, trendFreshness, trendRadar } from '../../src/algoritmos/direcao/radar.mjs';
+
+test('radar: cada direção tem fase, data, fonte e técnica; as que saturam apontam a troca', () => {
+  const ids = new Set();
+  const conhecidas = new Set([...RADAR_2026_11.map((t) => t.id), ...TENDENCIAS_2026.map((t) => t.id)]);
+  for (const t of RADAR_2026_11) {
+    assert.ok(!ids.has(t.id), `id repetido: ${t.id}`);
+    ids.add(t.id);
+    assert.ok(['emergente', 'em-alta', 'saturando'].includes(t.fase), t.id);
+    assert.match(t.desde, /^\d{4}-\d{2}-\d{2}$/, t.id);
+    assert.ok(t.fonte && t.dominios.length && [1, 2, 3].includes(t.ousadia), t.id);
+    if (t.fase === 'saturando') assert.ok(t.motivo && conhecidas.has(t.troca), `${t.id}: troca ${t.troca}`);
+    else assert.ok(t.tecnica && t.reserva && t.exemplo.url.startsWith('https://') && ['baixo', 'medio', 'alto'].includes(t.custo), t.id);
+  }
+});
+
+test('trendFreshness cai pela meia-vida, respeita a vigência e marca a vencida', () => {
+  const t = { desde: '2026-01-01', fase: 'em-alta' };
+  assert.equal(trendFreshness(t, { hoje: '2026-01-01' }).frescor, 1);
+  assert.equal(trendFreshness(t, { hoje: '2026-06-30' }).frescor, 0.5);
+  assert.equal(trendFreshness({ ...t, fase: 'saturando' }, { hoje: '2026-01-01' }).frescor, 0.15);
+  assert.equal(trendFreshness({ ...t, ate: '2027-12-31' }, { hoje: '2027-06-01' }).frescor, 1);
+  assert.equal(trendFreshness(t, { hoje: '2027-03-01' }).vencida, true);
+});
+
+test('trendRadar adota pelo domínio e pela ousadia, troca o que satura e avisa quando envelhece', () => {
+  const r = trendRadar({ dominio: 'imersivo', ousadia: 3 });
+  assert.equal(r.revisao, RADAR_REVISAO);
+  assert.equal(r.adotar.length, 3);
+  assert.ok(r.adotar.every((a) => a.fase !== 'saturando'));
+  assert.ok(r.adotar.every((a) => RADAR_2026_11.find((t) => t.id === a.id).dominios.includes('imersivo')));
+  assert.ok(r.evitar.some((e) => e.id === 'cena-3d-sem-conteudo' && e.troca.id === 'narrativa-3d-pagina-unica'));
+  assert.equal(r.aviso, null);
+  assert.equal(r.revisarAte, '2027-02-17');
+  const tarde = trendRadar({ dominio: 'imersivo', hoje: '2027-06-01' });
+  assert.match(tarde.aviso, /refazer a pesquisa/);
+  assert.ok(tarde.linhas.some((l) => l.includes('refazer')));
+  const calma = trendRadar({ dominio: 'fundamentos', ousadia: 1, limite: 2 });
+  assert.ok(calma.adotar.some((a) => a.id === 'revelacao-nativa-por-rolagem'));
+  assert.ok(calma.evitar.some((e) => e.id === 'gradiente-azul-violeta' && e.troca.id === 'azul-luminoso-2027'));
+});

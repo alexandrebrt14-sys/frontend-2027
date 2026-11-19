@@ -7,6 +7,7 @@ import { auditRenderedExuberance } from './algoritmos/qualidade/tela.mjs';
 import { scoreSharePreview } from './algoritmos/fundamentos/compartilhamento.mjs';
 import { signaturePlan } from './algoritmos/fundamentos/assinatura.mjs';
 import { navigationPlan } from './algoritmos/layout/navegabilidade.mjs';
+import { trendRadar } from './algoritmos/direcao/radar.mjs';
 import { loadTaxonomy, RAIZ, normalizar } from './taxonomia.mjs';
 import { tokensOf } from './waves.mjs';
 import { conversionAudit } from './algoritmos/layout/conversao.mjs';
@@ -499,6 +500,7 @@ export function freeChoices(wave, { ousadia = 2, semente = 0, perfil = 'landing'
       `- Paleta: matiz ${escolhas.matiz} graus, esquema \`${escolhas.esquema}\` (\`node src/cli.mjs vibrante --matiz ${escolhas.matiz} --esquema ${escolhas.esquema} --vars\`)`,
       `- Escala display: razão \`${escolhas.razao}\` (\`node src/cli.mjs display --razao ${escolhas.razao} --vars\`)`,
       `- Tendência de 2026 para experimentar: \`${escolhas.tendencia}\` (\`trendMenu\`)`,
+      ...trendRadar({ dominio: 'fundamentos', ousadia: o, limite: 2 }).linhas,
     ];
   } else if (wave === 2) {
     escolhas = { heroi: de('herois'), cta: de('ctas') };
@@ -575,7 +577,7 @@ export function wavePrompt(w, { url, repo, diag, mapa = null, parecer = null, li
       ...diag.cobertura.pendencias.slice(0, 3).map((p) => `- ${p}`),
       ...((w.investigacoes ?? diag.investigacoes ?? []).filter((p) => p.wave === w.wave || w.final).filter((p) => p.estado === 'a-verificar').slice(0, limpeza ? 0 : 4).map((p) => `- ${p.titulo}: ${p.prova} Aceite: ${p.criterio} [${p.fonte}]`)),
       '- Registre URL, largura, estado, observado, esperado e prova antes/depois. Nova API é oportunidade; preserve o que já funciona.',
-      '- Fontes e limites: orientacoes/qualidade/48-diagnostico-profundo-2026.md e pesquisa/2026-09-a-11/fontes.json.',
+      '- Fontes e limites: orientacoes/qualidade/48-diagnostico-profundo-2026.md, pesquisa/2026-09-a-11/fontes.json e pesquisa/2026-11-radar/fontes.json.',
     ] : []),
     ...(passagem && (passagem.proxima?.length || passagem.naoFuncionou?.length) ? [
       '', '## Passagem da wave anterior', '',

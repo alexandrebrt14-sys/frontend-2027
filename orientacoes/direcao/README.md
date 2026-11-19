@@ -14,3 +14,4 @@ Leia o principal primeiro. Os complementares acrescentam números, receitas e ca
 | complementar | [Ambiente, skills, direção de arte e escolha de modelo para frontend](13-ambiente-skills-e-direcao-de-arte.md) | curso Frontends com Vibecoding, capítulos 26 a 30 (revisão de 26/10/2026). |
 | complementar | [Tendências visuais 2026: doze direções para o briefing](39-tendencias-visuais-2026.md) | pesquisa do geo-orchestrator (Perplexity, 12/11/2026), com links para os anúncios oficiais. |
 | complementar | [Escrever bem na tela: texto de herói, botão, KPI, legenda, vazio, erro e prompt ao redator](41-escrever-bem-na-tela.md) | curso Frontends com Vibecoding e curso Escrever Bem com IA (alexandrecaramaschi.com/educacao/escrever-bem-com-ia, 2026). |
+| complementar | [Radar de tendências do fim de 2026](52-radar-de-tendencias-fim-de-2026.md) | pesquisa documental de 19/11/2026, registrada em `pesquisa/2026-11-radar/` (relatório e `fontes.json`). |
