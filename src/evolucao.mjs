@@ -8,6 +8,7 @@ import { scoreSharePreview } from './algoritmos/fundamentos/compartilhamento.mjs
 import { signaturePlan } from './algoritmos/fundamentos/assinatura.mjs';
 import { navigationPlan } from './algoritmos/layout/navegabilidade.mjs';
 import { trendRadar } from './algoritmos/direcao/radar.mjs';
+import { platformOpportunities } from './algoritmos/fundamentos/plataforma.mjs';
 import { loadTaxonomy, RAIZ, normalizar } from './taxonomia.mjs';
 import { tokensOf } from './waves.mjs';
 import { conversionAudit } from './algoritmos/layout/conversao.mjs';
@@ -210,6 +211,11 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
   notas.cssModerno = cobertura.cssParcial ? null : limitar((usados.length / Math.max(1, recursos.length)) * 100);
   const faltam = recursos.filter((k) => !usados.includes(k));
   if (!cobertura.cssParcial && faltam.length) achados.push({ ...achado('cssModerno', faltam.length > 6 ? 2 : 1, `recursos de CSS não detectados: ${faltam.join(', ')}`, 'selecionar pelo problema da tela, versão e selo Baseline; testar o valor exato com @supports e reserva', ['platformAdoption', 'progressiveCss', 'baselinePolicy']), tipo: 'oportunidade' });
+  // Platform of 19/11/2026: features of the catalog still absent, ranked by profile, and renamed syntax.
+  const comPlataforma = ins.filter((i) => i.plataforma);
+  const plataforma = comPlataforma.length ? platformOpportunities(comPlataforma.map((i) => i.plataforma), { perfil: profileSite(paginas).perfil }) : null;
+  if (plataforma?.oportunidades.length) achados.push({ ...achado('cssModerno', 1, `recursos de plataforma de 2026 fora da página: ${plataforma.oportunidades.map((o) => o.nome).join(', ')}`, `adotar na ordem do perfil ${plataforma.perfil}, reserva antes do @supports, um destaque por seção${plataforma.cssParcial ? '; CSS parcial, confirmar no código antes' : ''}`, ['platformOpportunities', 'progressiveCss']), tipo: 'oportunidade' });
+  for (const r of plataforma?.renomeados ?? []) achados.push({ ...achado('cssModerno', 2, `sintaxe antiga no CSS servido (${r.id})`, r.troca, ['platformOpportunities'], 1), tipo: 'observacao', confianca: 'observada', fontePesquisa: r.fonte });
 
   // 10. Perceived speed
   const desempenhos = paginas.flatMap((p) => p.telas.some((t) => t.inspecao) ? p.telas.map((t) => t.inspecao?.desempenho).filter(Boolean) : [p.inspecao.desempenho]).filter(Boolean);
@@ -249,6 +255,7 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
     stack: [...new Set(ins.flatMap((i) => i.stack))],
     ...profileSite(paginas),
     perfisPorPagina: paginas.map((p) => ({ pagina: p.url, ...profileSite([p]) })),
+    plataforma,
     pontuacao,
     areas: Object.fromEntries(Object.keys(AREAS).map((k) => [k, { titulo: AREAS[k].titulo, nota: notas[k], wave: AREAS[k].wave, estado: notas[k] === null ? 'nao-medido' : 'heuristica', ...(k === 'cssModerno' ? { significado: 'Adoção do catálogo, não qualidade funcional nem obrigação de adotar todas as APIs.' } : {}) }])),
     telas: telas.map((t) => ({ url: t.url, largura: t.largura, pontuacao: t.pontuacao, nivel: t.nivel })),
@@ -482,7 +489,7 @@ const OPCOES = {
   graficos: { 1: ['small-multiples', 'barras horizontais ordenadas'], 2: ['area-empilhada', 'small-multiples', 'sparkline dentro do KPI'], 3: ['streamgraph', 'mapa de calor por hora e dia', 'número-herói animado com sparkline'] },
   formatos: { 1: ['timeline', 'tree', 'flowchart'], 2: ['infographic', 'layers', 'funil', 'roadmap'], 3: ['exploded-view', 'iceberg', 'blueprint', 'canvas'] },
   molas: { 1: ['suave', 'firme'], 2: ['elastica', 'firme', 'pesada'], 3: ['explosiva', 'elastica'] },
-  plataforma: { 1: ['text-wrap: balance', 'container queries', 'color-mix()'], 2: ['View Transitions', 'scroll-driven animations', '@property', 'subgrid'], 3: ['anchor positioning', '@scope', 'View Transitions entre páginas', 'scroll-driven animations com view()'] },
+  plataforma: { 1: ['text-wrap: balance', 'container queries', 'color-mix()', 'field-sizing', 'contrast-color()'], 2: ['View Transitions', 'scroll-driven animations com view()', '@property', 'subgrid', 'sibling-index()', 'light-dark() com imagens'], 3: ['anchor positioning com anchor-visible', '@scope', 'View Transitions entre páginas', 'text-fit: grow', 'corner-shape: squircle', 'random()', 'grid-lanes'] },
 };
 
 // The free choices of a wave, drawn by seed and boldness (1 to 3). They vary the work without touching

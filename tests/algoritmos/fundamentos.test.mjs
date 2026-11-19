@@ -303,8 +303,8 @@ import {
   textFitHero,
 } from '../../src/algoritmos/fundamentos/plataforma.mjs';
 
-test('plataforma: 15 itens completos, 4 de referência imersiva', () => {
-  assert.equal(RECURSOS_PLATAFORMA_2026.length, 15);
+test('plataforma: 23 itens completos, 4 de referência imersiva', () => {
+  assert.equal(RECURSOS_PLATAFORMA_2026.length, 23);
   for (const r of RECURSOS_PLATAFORMA_2026) {
     for (const k of ['id', 'nome', 'permite', 'suporte', 'selo', 'url', 'reserva']) assert.ok(r[k], `${r.id}.${k}`);
     assert.ok(['widely', 'newly', 'limitado'].includes(r.selo));
@@ -325,6 +325,49 @@ test('progressiveCss põe a reserva antes do bloco @supports', () => {
   assert.match(progressiveCss('html-in-canvas'), /sem bloco CSS/);
   assert.equal(platformAdoption('sibling-index').entra, true);
   assert.match(platformAdoption('random').modo, /melhoria progressiva/);
+});
+
+// Platform revision of 19/11/2026: detection in the served CSS and HTML, renamed syntax, opportunities.
+import { DETECCAO_PLATAFORMA, PLATAFORMA_RENOMEADOS, REVISAO_PLATAFORMA, detectPlatform, platformOpportunities } from '../../src/algoritmos/fundamentos/plataforma.mjs';
+
+test('detecção: todo padrão é expressão válida e aponta para um item do catálogo', () => {
+  assert.equal(REVISAO_PLATAFORMA, '2026-11-19');
+  for (const [id, d] of Object.entries(DETECCAO_PLATAFORMA)) {
+    assert.ok(platformFeature(id), id);
+    assert.ok(d.css || d.html, id);
+    if (d.css) assert.doesNotThrow(() => new RegExp(d.css, 'i'), id);
+  }
+  for (const r of PLATAFORMA_RENOMEADOS) assert.ok(r.troca && r.fonte && new RegExp(r.css, 'i'), r.id);
+});
+
+test('detectPlatform reconhece recursos novos e sintaxe antiga sem confundir singular com plural', () => {
+  const css = '.r { animation-timeline: view(); } .c { corner-shape: squircle; } .d { position-visibility: anchors-visible; } .g { display: masonry; }';
+  const d = detectPlatform(css, { temSeletor: (s) => s === '[popover="hint"]' });
+  assert.equal(d.recursos['scroll-driven'], true);
+  assert.equal(d.recursos['corner-shape'], true);
+  assert.equal(d.recursos['popover-hint'], true);
+  assert.equal(d.recursos['anchor-visible'], false);
+  assert.deepEqual(d.renomeados.sort(), ['anchors-plural', 'masonry-antigo']);
+  // The recipe's own fallback (plural after singular) is not flagged.
+  assert.deepEqual(detectPlatform(progressiveCss('anchor-visible')).renomeados, []);
+  assert.equal(detectPlatform('.t { text-fit: grow; } .s { animation-delay: calc(sibling-index() * 60ms); }').recursos['sibling-index'], true);
+});
+
+test('platformOpportunities ordena pelo perfil, pula o que já está em uso e marca CSS parcial', () => {
+  const pagina = detectPlatform('.r { animation-timeline: view(); }');
+  const landing = platformOpportunities([pagina], { perfil: 'landing' });
+  assert.ok(landing.usados.includes('scroll-driven'));
+  assert.ok(!landing.oportunidades.some((o) => o.id === 'scroll-driven'));
+  assert.equal(landing.oportunidades[0].id, 'text-fit');
+  assert.equal(landing.oportunidades.length, 4);
+  const painel = platformOpportunities([pagina], { perfil: 'painel', limite: 2 });
+  assert.deepEqual(painel.oportunidades.map((o) => o.id), ['sibling-index', 'contrast-color']);
+  const parcial = platformOpportunities([{ ...detectPlatform(''), cssParcial: true }], { perfil: 'aplicativo' });
+  assert.ok(parcial.oportunidades.every((o) => o.confirmar === Boolean(DETECCAO_PLATAFORMA[o.id].css)));
+  const renomeado = platformOpportunities([detectPlatform('.d { position-visibility: anchors-valid; }')]);
+  assert.equal(renomeado.renomeados[0].id, 'anchors-plural');
+  assert.ok(renomeado.linhas.some((l) => l.includes(renomeado.renomeados[0].troca)));
+  assert.ok(platformOpportunities([], {}).oportunidades.every((o) => !['html-in-canvas', 'jpeg-xl', 'model-html'].includes(o.id)));
 });
 
 test('staggerCss, textFitHero e randomScatterCss trazem reserva determinística', () => {

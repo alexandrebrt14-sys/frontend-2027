@@ -89,9 +89,10 @@ Skill: `skills/sistema-visual/SKILL.md`. Guias: `orientacoes/fundamentos/`. Rece
 12. Derivar da marca os estados, o rótulo legível, o raio e o movimento dos botões — `buttonStateTokens`
 13. Escolher os recursos de plataforma de 2026 que entram e a reserva de cada um, pelo selo Baseline — `platformAdoption`
 14. Emitir o bloco @supports com a reserva de cada recurso novo — `progressiveCss`
-15. Escalonar a entrada de irmãos em CSS puro com sibling-index() — `staggerCss`
-16. Título de pôster que preenche a largura com text-fit — `textFitHero`
-17. Variar posição e rotação de elementos com random() — `randomScatterCss`
+15. Medir na página servida os recursos de plataforma revisados em 19/11/2026, adotar os que faltam na ordem do perfil e corrigir a sintaxe renomeada (anchors- no plural, masonry antigo, só ::-webkit-scrollbar) — `platformOpportunities`
+16. Escalonar a entrada de irmãos em CSS puro com sibling-index() — `staggerCss`
+17. Título de pôster que preenche a largura com text-fit — `textFitHero`
+18. Variar posição e rotação de elementos com random() — `randomScatterCss`
 
 ### Módulos e funções
 
@@ -104,7 +105,7 @@ Skill: `skills/sistema-visual/SKILL.md`. Guias: `orientacoes/fundamentos/`. Rece
 - `src/algoritmos/fundamentos/rolagem.mjs`: `scrollRevealCss`, `scrollProgressCss`, `CAMADAS_PROFUNDIDADE`, `parallaxCss`, `PONTOS_CAPTURA_ROLAGEM`, `scrubStep`, `scrubSettleSeconds`, `ATRASOS_SCRUB`, `scrubDelay`, `scrubDelayForRole`
 - `src/algoritmos/fundamentos/assinatura.mjs`: `PERFIS_ASSINATURA`, `TECNICAS`, `tecnicaPorId`, `techniquesOnScreen`, `techniqueUsage`, `eligibleTechniques`, `compareTechniques`, `signaturePlan`, `techniquesTable`
 - `src/algoritmos/fundamentos/icones.mjs`: `strokeForSize`, `iconDelivery`, `spriteGate`, `SVGO_SPRITE`, `symbolsKept`, `iconLabel`, `ARQUIVOS_ICONE_MARCA`, `maskableSafe`, `EMOJI_POR_CANAL`, `emojiCheck`, `twoToneCheck`
-- `src/algoritmos/fundamentos/plataforma.mjs`: `RECURSOS_PLATAFORMA_2026`, `platformFeature`, `platformAdoption`, `progressiveCss`, `staggerCss`, `textFitHero`, `randomScatterCss`
+- `src/algoritmos/fundamentos/plataforma.mjs`: `REVISAO_PLATAFORMA`, `RECURSOS_PLATAFORMA_2026`, `platformFeature`, `platformAdoption`, `progressiveCss`, `staggerCss`, `textFitHero`, `randomScatterCss`, `DETECCAO_PLATAFORMA`, `PLATAFORMA_RENOMEADOS`, `detectPlatform`, `platformOpportunities`
 - `src/algoritmos/fundamentos/compartilhamento.mjs`: `THUMB`, `quebrarLinhas`, `tituloQueCabe`, `thumbSvg`, `thumbTags`, `faviconPlan`, `scoreSharePreview`
 
 ### Categorias do pipeline

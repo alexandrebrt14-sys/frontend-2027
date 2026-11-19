@@ -77,6 +77,12 @@ Os tokens de tom valem para o texto: um verbo por rótulo, uma exclamação por 
 - O que a tela já tem fica e se aprofunda; o que entra respeita o perfil (nada de rolagem virtual, cursor ou abertura com progresso em painel, aplicativo ou leitura) e o orçamento de peso dos apoios.
 - `node src/cli.mjs tela <url>` devolve o eixo `assinatura` e a lista `faltam`, ordenada pelo uso nas referências. Guia 44 traz as dez medições e as regras; a receita `assinatura-de-vanguarda.md` traz o código de cada técnica.
 
+## Plataforma revisada em 19/11/2026
+
+- Revelação pela rolagem é Baseline desde 27/10 (Firefox 159): `animation-timeline: view()` é a técnica padrão, com o estado final estático como reserva (`progressiveCss('scroll-driven')`).
+- Recursos de um ou dois motores entram como melhoria progressiva, um por seção: `text-fit`, `corner-shape: squircle`, `random()`, `flex-wrap: balance`, `popover="hint"`, `anchor-visible` no singular.
+- `platformOpportunities` lê o que a página servida já usa (`detectPlatform` faz o mesmo sobre um CSS do repositório), ordena o que falta pelo perfil e aponta a sintaxe a corrigir (`anchors-` no plural, `masonry` antigo, só `::-webkit-scrollbar`). Guia 38, seção de 19/11.
+
 ## Profundidade
 
 `orientacoes/fundamentos/README.md`. Os principais são o 03 (tokens e CSS moderno), o 07 (movimento), o 44 (assinatura pelas referências de vanguarda) e o 05 (ícones). Receitas: `receitas/fundamentos/`, com Tailwind, ícones e CSS moderno.

@@ -1,8 +1,11 @@
-// Web platform 2026: catalog of 15 resources with per-engine support, Baseline seal, usage and
+// Web platform 2026: catalog of 23 resources with per-engine support, Baseline seal, usage and
 // fallback, plus generators that emit each feature behind @supports with a deterministic fallback.
+// Revised on 19/11/2026 (pesquisa/2026-11-radar/): detection patterns for the served CSS and HTML,
+// renamed or removed syntax, and opportunities ranked by site profile.
 import { baselinePolicy } from './tokens.mjs';
 
-const REVISAO = '2026-11-12';
+export const REVISAO_PLATAFORMA = '2026-11-19';
+const REVISAO = REVISAO_PLATAFORMA;
 
 // Support is { chrome, firefox, safari }; each value says the version and the date, or the absence.
 export const RECURSOS_PLATAFORMA_2026 = [
@@ -11,7 +14,7 @@ export const RECURSOS_PLATAFORMA_2026 = [
     nome: 'CSS grid-lanes e fit-tolerance',
     dominio: 'fundamentos',
     permite: 'Galerias tipo masonry nativas e controle de quanto a distribuição privilegia a ordem dos cartões sobre o empacotamento.',
-    suporte: { chrome: 'sem suporte estável equivalente', firefox: 'sem suporte estável equivalente', safari: 'Safari 27.2, nome fit-tolerance adotado em 26/10/2026' },
+    suporte: { chrome: 'sem suporte estável equivalente', firefox: 'Firefox 159 removeu a sintaxe antiga de masonry em 27/10/2026; grid-lanes ainda sem suporte', safari: 'Safari 27.2, nome fit-tolerance adotado em 26/10/2026' },
     selo: 'limitado',
     url: 'https://webkit.org/blog/18515/webkit-features-for-safari-27-2/',
     sonda: '(display: grid-lanes)',
@@ -35,7 +38,7 @@ export const RECURSOS_PLATAFORMA_2026 = [
     nome: 'CSS random()',
     dominio: 'fundamentos',
     permite: 'Valores aleatórios dentro de um intervalo para variar posição, tamanho e rotação sem JavaScript.',
-    suporte: { chrome: 'Chrome e Edge 156, outubro de 2026', firefox: 'sem suporte', safari: 'Safari 26.2' },
+    suporte: { chrome: 'Chrome e Edge 156, 20/10/2026, com chave para compartilhar o valor', firefox: 'Firefox 158 só no Nightly, atrás de preferência', safari: 'Safari 26.2' },
     selo: 'limitado',
     url: 'https://web.dev/blog/web-platform-10-2026',
     sonda: '(rotate: random(-1deg, 1deg))',
@@ -107,12 +110,108 @@ export const RECURSOS_PLATAFORMA_2026 = [
     nome: '<select> personalizável',
     dominio: 'fundamentos',
     permite: 'Estilizar o seletor e o menu, com opções de ícones e conteúdo HTML rico.',
-    suporte: { chrome: 'Chrome 135', firefox: 'exige configuração experimental', safari: 'Safari 27, setembro de 2026' },
+    suporte: { chrome: 'Chrome 135', firefox: 'sem suporte estável', safari: 'Safari 27, 14/9/2026, com ::picker-icon, ::checkmark e <selectedcontent>' },
     selo: 'limitado',
     url: 'https://webkit.org/blog/18325/webkit-features-for-safari-27-0/',
     sonda: '(appearance: base-select)',
     css: 'select, select::picker(select) { appearance: base-select; } option::before { content: attr(data-icone); }',
     reserva: 'select { appearance: auto; border-radius: 10px; padding: 0.5rem 0.75rem; } /* menu nativo, mesmo estilo no campo */',
+  },
+  {
+    id: 'scroll-driven',
+    nome: 'Animações guiadas por rolagem nos três motores',
+    dominio: 'fundamentos',
+    permite: 'Revelação, parallax, barra de progresso e herói que se desmonta com a rolagem, sem biblioteca e fora da thread principal.',
+    suporte: { chrome: 'Chrome 115', firefox: 'Firefox 159, desde 27/10/2026', safari: 'Safari 26', baseline: 'Baseline Newly available em 27/10/2026' },
+    selo: 'newly',
+    url: 'https://developer.mozilla.org/en-US/docs/Mozilla/Firefox/Releases/159',
+    sonda: '(animation-timeline: view())',
+    css: '.revela { animation: revela linear both; animation-timeline: view(); animation-range: entry 0% cover 35%; } @keyframes revela { from { opacity: 0; translate: 0 3rem; scale: 0.96; } }',
+    reserva: '.revela { opacity: 1; translate: none; scale: none; }',
+  },
+  {
+    id: 'light-dark-imagem',
+    nome: 'light-dark() com imagens',
+    dominio: 'fundamentos',
+    permite: 'Fundo, textura e ilustração trocam com o tema claro ou escuro numa só declaração.',
+    suporte: { chrome: 'Chrome 150', firefox: 'Firefox 150', safari: 'Safari 27', baseline: 'Baseline Newly available em 14/9/2026' },
+    selo: 'newly',
+    url: 'https://webkit.org/blog/18325/webkit-features-for-safari-27-0/',
+    sonda: '(background-image: light-dark(none, none))',
+    css: ':root { color-scheme: light dark; } .heroi { background-image: light-dark(url(heroi-claro.avif), url(heroi-escuro.avif)); }',
+    reserva: '.heroi { background-image: url(heroi-claro.avif); } @media (prefers-color-scheme: dark) { .heroi { background-image: url(heroi-escuro.avif); } }',
+  },
+  {
+    id: 'contrast-color',
+    nome: 'CSS contrast-color()',
+    dominio: 'fundamentos',
+    permite: 'Texto preto ou branco escolhido pelo navegador sobre a cor viva sorteada para cada cartão, chip ou seção.',
+    suporte: { chrome: 'Chrome 147', firefox: 'Firefox 146', safari: 'Safari 26', baseline: 'Baseline Newly available em 10/4/2026' },
+    selo: 'newly',
+    url: 'https://web.dev/blog/web-platform-09-2026',
+    sonda: '(color: contrast-color(red))',
+    css: '.chip { background: var(--cor); color: contrast-color(var(--cor)); }',
+    reserva: '.chip { background: var(--cor); color: var(--texto-sobre-cor, #fff); }',
+  },
+  {
+    id: 'field-sizing',
+    nome: 'CSS field-sizing',
+    dominio: 'layout',
+    permite: 'Campos e áreas de texto que crescem com o conteúdo, sem script de redimensionamento.',
+    suporte: { chrome: 'Chrome 123', firefox: 'sim', safari: 'sim', baseline: 'Baseline Newly available em 16/6/2026' },
+    selo: 'newly',
+    url: 'https://web.dev/blog/web-platform-09-2026',
+    sonda: '(field-sizing: content)',
+    css: 'textarea, input.cresce { field-sizing: content; min-block-size: 3lh; max-block-size: 12lh; }',
+    reserva: 'textarea { min-block-size: 6lh; resize: vertical; }',
+  },
+  {
+    id: 'popover-hint',
+    nome: 'popover="hint"',
+    dominio: 'layout',
+    permite: 'Dica e pré-visualização ancoradas ao gatilho, que convivem com um menu aberto sem fechá-lo.',
+    suporte: { chrome: 'Chrome e Edge 151, desde 28/7/2026', firefox: 'Firefox 153, desde 21/7/2026', safari: 'sem suporte' },
+    selo: 'limitado',
+    url: 'https://developer.chrome.com/release-notes/151',
+    sonda: null,
+    css: '<button popovertarget="dica" style="anchor-name: --dica">?</button><div id="dica" popover="hint" style="position-anchor: --dica; top: anchor(bottom); left: anchor(center)">Texto curto</div>',
+    reserva: 'popover="auto" no mesmo elemento: fecha outros popovers, mas abre em qualquer motor com popover.',
+  },
+  {
+    id: 'corner-shape',
+    nome: 'CSS corner-shape e atalhos corner',
+    dominio: 'fundamentos',
+    permite: 'Cantos squircle, chanfrados ou recortados sobre o mesmo border-radius, para cartões e botões com forma própria.',
+    suporte: { chrome: 'Chrome 139; atalhos corner no Chrome 155', firefox: 'só atrás de preferência', safari: 'sem suporte' },
+    selo: 'limitado',
+    url: 'https://developer.chrome.com/blog/chrome-155-beta',
+    sonda: '(corner-shape: squircle)',
+    css: '.cartao, .botao { corner-shape: squircle; border-radius: 32px; }',
+    reserva: '.cartao, .botao { border-radius: 24px; }',
+  },
+  {
+    id: 'flex-wrap-balance',
+    nome: 'CSS flex-wrap: balance',
+    dominio: 'layout',
+    permite: 'Linhas de chips, etiquetas e botões equilibradas, sem a última linha com um item sozinho.',
+    suporte: { chrome: 'Chrome 150, desde 30/6/2026', firefox: 'sem dado na pesquisa', safari: 'sem dado na pesquisa' },
+    selo: 'limitado',
+    url: 'https://developer.chrome.com/release-notes/150',
+    sonda: '(flex-wrap: balance)',
+    css: '.chips { display: flex; flex-wrap: balance; gap: 0.5rem; }',
+    reserva: '.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }',
+  },
+  {
+    id: 'anchor-visible',
+    nome: 'position-visibility: anchor-visible',
+    dominio: 'layout',
+    permite: 'Popover ancorado que some quando o gatilho sai da tela, com os nomes no singular do Chrome 157 e do Safari 27.',
+    suporte: { chrome: 'Chrome 157, desde 3/11/2026 (o plural anchors- ficou deprecado)', firefox: 'sem dado na pesquisa', safari: 'Safari 27' },
+    selo: 'limitado',
+    url: 'https://chromestatus.com/release-notes/157',
+    sonda: '(position-visibility: anchor-visible)',
+    css: '.dica { position-visibility: anchor-visible; }',
+    reserva: '.dica { position-visibility: anchors-visible; }',
   },
   {
     id: 'jpeg-xl',
@@ -233,4 +332,78 @@ export function randomScatterCss(seletor, { faixa = {} } = {}) {
     `${seletor}:nth-child(3n) { rotate: ${r}deg; translate: ${d}px 0; }`,
   ].join('\n');
   return `${reserva}\n@supports (rotate: random(-1deg, 1deg)) {\n  ${seletor} { rotate: random(--r, ${-r}deg, ${r}deg); translate: random(--x, ${-d}px, ${d}px) 0; }\n}`;
+}
+
+// ---------- detection in the served page (19/11/2026) ----------
+
+// What the capture looks for, per catalog id: a regular expression over the readable CSS (`css`) or a
+// selector over the HTML (`html`). Plain strings, so the browser side receives them as arguments.
+export const DETECCAO_PLATAFORMA = {
+  'grid-lanes': { css: /grid-lanes|fit-tolerance/.source },
+  'text-fit': { css: /text-fit\s*:/.source },
+  random: { css: /random\(/.source },
+  'sibling-index': { css: /sibling-(?:index|count)\(/.source },
+  'attr-tipado': { css: /attr\([^)]*type\(/.source },
+  'border-area': { css: /border-area/.source },
+  'text-box': { css: /text-box(?:-trim|-edge)?\s*:/.source },
+  'gap-decorations': { css: /row-rule(?:-[a-z]+)?\s*:/.source },
+  'select-personalizavel': { css: /base-select/.source },
+  'scroll-driven': { css: /animation-timeline|view-timeline|scroll-timeline/.source },
+  'light-dark-imagem': { css: /light-dark\(\s*(?:url|image|linear-gradient|radial-gradient)/.source },
+  'contrast-color': { css: /contrast-color\(/.source },
+  'field-sizing': { css: /field-sizing/.source },
+  'popover-hint': { html: '[popover="hint"]' },
+  'corner-shape': { css: /corner-shape|corner\s*:\s*(?:squircle|scoop|bevel|notch)/.source },
+  'flex-wrap-balance': { css: /flex-wrap\s*:\s*balance/.source },
+  'anchor-visible': { css: /anchor-(?:valid|visible)\b/.source },
+  'jpeg-xl': { html: 'source[type="image/jxl"]' },
+  'model-html': { html: 'model' },
+};
+
+// Syntax that changed name or left the platform in the period: found in the served CSS, it becomes a
+// concrete correction, not a preference.
+export const PLATAFORMA_RENOMEADOS = [
+  { id: 'anchors-plural', css: /anchors-(?:valid|visible)/.source, semCss: /anchor-(?:valid|visible)\b/.source, troca: 'position-visibility com anchor-valid ou anchor-visible no singular (Chrome 157, Safari 27); manter o plural só como segunda declaração', fonte: 'W10' },
+  { id: 'masonry-antigo', css: /grid-template-(?:rows|columns)\s*:\s*masonry|display\s*:\s*masonry/.source, troca: 'display: grid-lanes com fit-tolerance dentro de @supports, reserva em colunas (o Firefox 159 removeu a sintaxe antiga)', fonte: 'W03' },
+  { id: 'webkit-scrollbar-sozinho', css: /::-webkit-scrollbar/.source, semCss: /scrollbar-(?:width|color)/.source, troca: 'scrollbar-width e scrollbar-color como base; ::-webkit-scrollbar só como complemento (o Firefox 156 passou a declarar o seletor sem suporte)', fonte: 'W15' },
+];
+
+// The same patterns, applied to a CSS text and a selector check outside the browser (fixtures, tests,
+// a CSS file read from the repository). `temSeletor` answers whether an HTML selector exists.
+export function detectPlatform(cssTexto = '', { temSeletor = () => false, cssParcial = false } = {}) {
+  const casa = (p) => new RegExp(p, 'i').test(cssTexto);
+  const recursos = Object.fromEntries(Object.entries(DETECCAO_PLATAFORMA).map(([id, d]) => [id, d.css ? casa(d.css) : Boolean(temSeletor(d.html))]));
+  const renomeados = PLATAFORMA_RENOMEADOS.filter((x) => casa(x.css) && !(x.semCss && casa(x.semCss))).map((x) => x.id);
+  return { recursos, renomeados, cssParcial };
+}
+
+// Which features pay off first on each site profile (the order is the order of the visual gain).
+const RELEVANCIA_POR_PERFIL = {
+  landing: ['scroll-driven', 'text-fit', 'corner-shape', 'light-dark-imagem', 'random', 'border-area', 'contrast-color', 'sibling-index'],
+  portal: ['scroll-driven', 'grid-lanes', 'light-dark-imagem', 'text-box', 'popover-hint', 'sibling-index', 'jpeg-xl'],
+  painel: ['sibling-index', 'contrast-color', 'popover-hint', 'anchor-visible', 'text-box', 'field-sizing', 'flex-wrap-balance'],
+  aplicativo: ['field-sizing', 'select-personalizavel', 'popover-hint', 'anchor-visible', 'contrast-color', 'text-box'],
+};
+const ORDEM_SELO = { widely: 0, newly: 1, limitado: 2 };
+
+// Merges the per-page detection (objects id -> boolean, CSS readable or not) into used features,
+// opportunities ranked by profile relevance and seal, and renamed syntax to fix. With unreadable CSS
+// an absence proves nothing, so CSS-only opportunities are reported as "a confirmar no código".
+export function platformOpportunities(paginas = [], { perfil = 'landing', limite = 4 } = {}) {
+  const lidas = paginas.filter(Boolean);
+  const usados = Object.keys(DETECCAO_PLATAFORMA).filter((id) => lidas.some((p) => p.recursos?.[id]));
+  const cssParcial = lidas.some((p) => p.cssParcial);
+  const ordem = RELEVANCIA_POR_PERFIL[perfil] ?? RELEVANCIA_POR_PERFIL.landing;
+  const posicao = (id) => { const i = ordem.indexOf(id); return i === -1 ? ordem.length : i; };
+  const oportunidades = RECURSOS_PLATAFORMA_2026
+    .filter((r) => DETECCAO_PLATAFORMA[r.id] && !usados.includes(r.id) && r.dominio !== 'imersivo' && r.dominio !== 'midia')
+    .sort((a, b) => posicao(a.id) - posicao(b.id) || ORDEM_SELO[a.selo] - ORDEM_SELO[b.selo] || a.id.localeCompare(b.id))
+    .slice(0, limite)
+    .map((r) => ({ id: r.id, nome: r.nome, selo: r.selo, permite: r.permite, confirmar: Boolean(cssParcial && DETECCAO_PLATAFORMA[r.id].css) }));
+  const renomeados = PLATAFORMA_RENOMEADOS.filter((x) => lidas.some((p) => p.renomeados?.includes(x.id))).map(({ id, troca, fonte }) => ({ id, troca, fonte }));
+  const linhas = [
+    ...(oportunidades.length ? [`- Plataforma (${REVISAO_PLATAFORMA}) para o perfil ${perfil}: ${oportunidades.map((o) => `${o.nome} [${o.selo}]${o.confirmar ? ' (confirmar no código)' : ''}`).join('; ')} (\`progressiveCss\`).`] : []),
+    ...renomeados.map((x) => `- Sintaxe a corrigir: ${x.troca} [${x.fonte}].`),
+  ];
+  return { revisao: REVISAO_PLATAFORMA, perfil, usados, oportunidades, renomeados, cssParcial, linhas };
 }

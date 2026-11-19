@@ -5,10 +5,12 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { clsSessionValue } from '../algoritmos/qualidade/diagnostico.mjs';
+import { DETECCAO_PLATAFORMA, PLATAFORMA_RENOMEADOS } from '../algoritmos/fundamentos/plataforma.mjs';
 import { loadPlaywright, MEDIR, aguardarAssentar } from './navegador.mjs';
 
-// Runs inside the page: what the site is made of.
-export const INSPECIONAR = () => {
+// Runs inside the page: what the site is made of. `plataforma` and `renomeados` arrive as arguments
+// (patterns from fundamentos/plataforma.mjs), so the catalog stays the single source of truth.
+export const INSPECIONAR = ({ plataforma = {}, renomeados = [] } = {}) => {
   const q = (sel) => document.querySelectorAll(sel).length;
   const scripts = [...document.scripts].map((x) => x.src).join(' ');
   const html = document.documentElement.outerHTML.slice(0, 400000);
@@ -39,6 +41,12 @@ export const INSPECIONAR = () => {
     scope: /@scope/, anchor: /anchor-name|position-anchor/, textWrap: /text-wrap(-style)?:\s*(balance|pretty)/,
   };
   const cssModerno = Object.fromEntries(Object.entries(PADROES).map(([k, r]) => [k, r.test(cssTexto)]));
+  const casa = (padrao) => { try { return new RegExp(padrao, 'i').test(cssTexto); } catch { return false; } };
+  const recursosPlataforma = Object.fromEntries(Object.entries(plataforma).map(([id, d]) => {
+    if (d.css) return [id, casa(d.css)];
+    try { return [id, Boolean(d.html && document.querySelector(d.html))]; } catch { return [id, false]; }
+  }));
+  const renomeadosVistos = renomeados.filter((x) => casa(x.css) && !(x.semCss && casa(x.semCss))).map((x) => x.id);
   const fontes = new Set();
   let transicoes = 0;
   for (const el of [...document.querySelectorAll('body *')].slice(0, 4000)) {
@@ -124,6 +132,7 @@ export const INSPECIONAR = () => {
     tipografia: { familias: [...fontes].filter(Boolean).slice(0, 12), h1Px: h1 ? parseFloat(getComputedStyle(h1).fontSize) : null },
     movimento: { transicoes, keyframes: (cssTexto.match(/@keyframes/g) ?? []).length },
     cssModerno,
+    plataforma: { recursos: recursosPlataforma, renomeados: renomeadosVistos, cssParcial: inacessiveis > 0 },
     cssLeitura: { folhas: document.styleSheets.length, inacessiveis },
     midia: {
       quebradas: imgs.filter((i) => i.complete && i.naturalWidth === 0 && (i.currentSrc || i.getAttribute('src'))).length,
@@ -394,7 +403,7 @@ export async function captureSite(url, { maxPaginas = 5, larguras = [390, 1440],
         // Measure first (see captureAndMeasure): the full-page capture stretches the viewport and fires every observer.
         await aguardarAssentar(pagina);
         tela.metricas = await pagina.evaluate(MEDIR).catch((e) => { tela.erros.push(`Medição: ${e.message}`); return null; });
-        tela.inspecao = await pagina.evaluate(INSPECIONAR).catch((e) => { tela.erros.push(`Inspeção: ${e.message}`); return null; });
+        tela.inspecao = await pagina.evaluate(INSPECIONAR, { plataforma: DETECCAO_PLATAFORMA, renomeados: PLATAFORMA_RENOMEADOS }).catch((e) => { tela.erros.push(`Inspeção: ${e.message}`); return null; });
         const captura = join(pasta, `${nome}-${largura}.png`);
         // Scroll-driven reveals (animation-timeline: view()) keep everything below the fold at opacity 0
         // while the page sits at the top, so a full-page capture would show blank blocks where the cards
