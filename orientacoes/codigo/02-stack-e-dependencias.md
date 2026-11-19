@@ -109,6 +109,31 @@ Para a ambição desta biblioteca (painéis densos, gráficos ao vivo, movimento
 37. esbuild empacota módulos num script clássico (formato IIFE, uma função que roda sozinha). Rollup escolhe o formato da saída e corta código não usado. Nenhum dos dois puxa imagem, fonte ou estilo para dentro do JavaScript. Verifique na saída: import que sobrou, endereço remoto, chamada fetch.
 38. Teste do arquivo único: mova o HTML final para outra pasta, desligue a internet e teste os controles. Cuide das sequências que fecham a tag script ao colar código no HTML.
 
+## Stack viva: defasagem medida (19/11/2026)
+
+O catálogo `stacks/exuberante.json` foi conferido no registro npm em 19/11/2026 (fonte N01 de `pesquisa/2026-11-radar/`) e passou a carregar `revisado`, `migracoes` e `previas`. `stackDrift` compara o `package.json` do projeto com ele e devolve os lotes de atualização; o mapa do repositório e a wave 5 do `evoluir` trazem o resultado.
+
+| Pacote | Catálogo antes | Catálogo agora | Major nova desde | O que conferir |
+|---|---|---|---|---|
+| next | 16.4.1 | 16.4.6 | — | patch |
+| motion | 13.4.1 | 14.14.0 | 02/10/2026 | pinch, press e layout com mola; CHANGELOG da 13 para a 14 |
+| sigma | 3.0.3 | 4.0.6 | 08/10/2026 | programas de nó e aresta próprios |
+| @xyflow/react | 12.11 | 12.12 | 16/11/2026 (13, em observação até 16/12) | receitas de memoização |
+| three | 0.184 | 0.187 | 30/10/2026 | o r187 remove o código obsoleto desde o r177 |
+| typescript | sem versão fixa | sem versão fixa (7 é a referência) | 08/07/2026 | opções removidas (`deprecatedOptions`) |
+| @playwright/test | 1.61 | 1.65 | — | minor |
+| tailwindcss | 4.3.3 | 4.3.5 | — | patch |
+
+**Regras da atualização.**
+
+1. Patches e minors sem quebra sobem juntos num PR, com os testes do projeto.
+2. Cada major sobe sozinha, com a nota de migração lida antes; a ordem segue as camadas (base, estilo, componentes, movimento, dados, grafos, 3D).
+3. Major com menos de 30 dias fica em observação: o catálogo espera e o projeto que já subiu aparece como "adiante".
+4. Em 0.x, cada minor pode quebrar e conta como major (Three.js, por exemplo).
+5. Faixa `^` ou `~` que já aceita a referência não pede edição do manifesto, só `npm update`.
+6. Prévia instalada (GSAP 4 beta, R3F 10 alpha, TypeScript 7.1 beta) fica fora de produção até as notas oficiais.
+7. Catálogo com mais de 60 dias avisa para reconferir com `npm view` antes de fixar.
+
 ## Stack e bibliotecas
 
 Versões e datas citadas no curso (revisão de 26/10/2026; conferência original de 08/09/2026 e, no guia de bibliotecas, de 22/09/2026).

@@ -20,7 +20,7 @@ Ordem dos domínios: `direcao` > `fundamentos` > `layout` > `dados` > `diagramas
 | `diagramas` | É um diagrama técnico mantido como código, uma peça visual de comunicação ou uma rede de nós? | `diagramas-e-formatos` | `diagramas`, `formatos-visuais`, `grafos-rede` | `diagramas/diagramas.mjs`, `diagramas/formatos.mjs`, `diagramas/quadros.mjs`, `diagramas/grafos.mjs`, `diagramas/svg-legivel.mjs` |
 | `imersivo` | Que cena 3D ou simulação mostra a máquina trabalhando e roda lisa? | `cenas-da-maquina` | `cenas-imersivas` | `imersivo/cena-3d.mjs`, `imersivo/renderizacao.mjs`, `imersivo/assets-3d.mjs` |
 | `midia` | Em que tamanho, ritmo e série a peça de mídia sai, e o que se deriva dela? | `video-e-pecas` | `video`, `pecas-sociais`, `apresentacoes`, `ilustracao-imagem` | `midia/tamanhos.mjs`, `midia/video.mjs`, `midia/legenda.mjs`, `midia/pecas.mjs` |
-| `codigo` | Com que stack, onde mora cada estado e como o código fica limpo? | `stack-moderna-2027` | - | `codigo/react.mjs`, `codigo/typescript.mjs` |
+| `codigo` | Com que stack, onde mora cada estado e como o código fica limpo? | `stack-moderna-2027` | - | `codigo/react.mjs`, `codigo/typescript.mjs`, `codigo/defasagem.mjs` |
 | `qualidade` | A peça ficou potente, sem cara de IA, e o código está limpo? (só sugere, nunca bloqueia) | `frontend-exuberante` | - | `qualidade/exuberancia.mjs`, `qualidade/css.mjs`, `qualidade/svg.mjs`, `qualidade/tela.mjs`, `qualidade/referencias.mjs`, `qualidade/diagnostico.mjs`, `qualidade/clareza.mjs`, `qualidade/continuidade.mjs` |
 
 ## Fronteiras entre categorias vizinhas
@@ -282,22 +282,24 @@ Skill: `skills/stack-moderna-2027/SKILL.md`. Guias: `orientacoes/codigo/`. Recei
 ### Decisões em ordem
 
 1. Instalar a stack por camada, com o pesado carregado sob demanda — `node src/cli.mjs stack --camadas <lista>`
-2. Decidir onde mora cada estado — `stateHome`
-3. Adotar recurso novo de CSS pela política de Baseline — `baselinePolicy`
-4. Auditar vazamento de efeitos e ouvintes — `leakAudit`
-5. Escolher o tsconfig pelo cenário (Vite, Next, Node sem build, biblioteca, monorepo, script) com as catorze chaves de rigor — `tsconfigFor` — `node src/cli.mjs tsconfig <cenario>`
-6. Trocar no tsconfig as opções descontinuadas no TypeScript 6.0 e removidas no 7.0 — `deprecatedOptions`
-7. Decidir se o arquivo roda com node arquivo.ts ou precisa de tsx ou bundler, pela sintaxe apagável — `runStrategy`
-8. Tipar os tokens do tema com as const, satisfies e template literal types — `tokensToTypes`
-9. Descrever as variantes de um componente como união discriminada de props — `variantPropsType`
-10. Modelar o botão de envio como máquina de estados sem envio duplo — `buttonStateMachine`
-11. Pôr o tsc --noEmit no laço do agente, com rodadas máximas e correção pelo código de erro — `agentTypeLoop` — `node src/cli.mjs ts-erro <TSxxxx>`
-12. Passar as doze conferências de TypeScript antes de publicar, como sugestão — `preDeployChecks`
+2. Medir a defasagem do package.json contra o catálogo de 19/11/2026 e atualizar em lotes: patches e minors num PR, uma major por PR com a nota de migração, major com menos de 30 dias em observação, 0.x com minor contando como major — `stackDrift` — `node src/cli.mjs defasagem --repo <pasta>`
+3. Decidir onde mora cada estado — `stateHome`
+4. Adotar recurso novo de CSS pela política de Baseline — `baselinePolicy`
+5. Auditar vazamento de efeitos e ouvintes — `leakAudit`
+6. Escolher o tsconfig pelo cenário (Vite, Next, Node sem build, biblioteca, monorepo, script) com as catorze chaves de rigor — `tsconfigFor` — `node src/cli.mjs tsconfig <cenario>`
+7. Trocar no tsconfig as opções descontinuadas no TypeScript 6.0 e removidas no 7.0 — `deprecatedOptions`
+8. Decidir se o arquivo roda com node arquivo.ts ou precisa de tsx ou bundler, pela sintaxe apagável — `runStrategy`
+9. Tipar os tokens do tema com as const, satisfies e template literal types — `tokensToTypes`
+10. Descrever as variantes de um componente como união discriminada de props — `variantPropsType`
+11. Modelar o botão de envio como máquina de estados sem envio duplo — `buttonStateMachine`
+12. Pôr o tsc --noEmit no laço do agente, com rodadas máximas e correção pelo código de erro — `agentTypeLoop` — `node src/cli.mjs ts-erro <TSxxxx>`
+13. Passar as doze conferências de TypeScript antes de publicar, como sugestão — `preDeployChecks`
 
 ### Módulos e funções
 
 - `src/algoritmos/codigo/react.mjs`: `stateHome`, `leakAudit`
 - `src/algoritmos/codigo/typescript.mjs`: `TS_VERSOES`, `CHAVES_RIGOR`, `tsconfigFor`, `deprecatedOptions`, `runStrategy`, `erasableSyntaxCheck`, `TS_ERROS`, `tsErrorFix`, `PASSOS_MIGRACAO`, `migrationPlan`, `tokensToTypes`, `variantPropsType`, `buttonStateMachine`, `nextButtonState`, `agentTypeLoop`, `preDeployChecks`
+- `src/algoritmos/codigo/defasagem.mjs`: `OBSERVAR_MAJOR_DIAS`, `CATALOGO_VELHO_DIAS`, `parseVersion`, `versionGap`, `catalogFromStack`, `stackDrift`, `upgradeOrder`
 
 ## Qualidade (`qualidade`)
 
