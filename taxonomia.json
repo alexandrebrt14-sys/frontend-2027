@@ -284,6 +284,10 @@
           "funcao": "progressiveCss"
         },
         {
+          "decisao": "Medir na página servida os recursos de plataforma revisados em 19/11/2026, adotar os que faltam na ordem do perfil e corrigir a sintaxe renomeada (anchors- no plural, masonry antigo, só ::-webkit-scrollbar)",
+          "funcao": "platformOpportunities"
+        },
+        {
           "decisao": "Escalonar a entrada de irmãos em CSS puro com sibling-index()",
           "funcao": "staggerCss"
         },

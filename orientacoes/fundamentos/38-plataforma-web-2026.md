@@ -92,6 +92,26 @@ Imagem de alta fidelidade:
 - "Espalhe os cartões com `random()` entre -4 e 4 graus e entregue a reserva determinística."
 - "Troque o seletor por `appearance: base-select` com ícone nas opções e reserva em `appearance: auto`."
 
+## Revisão de 19/11/2026
+
+Pesquisa em `pesquisa/2026-11-radar/` (fontes W01 a W16). O catálogo passou de 15 para 23 recursos e ganhou detecção na página servida.
+
+**O que virou Baseline no período.** Animações guiadas por rolagem fecharam os três motores com o Firefox 159 (27/10), e `animation-timeline: view()` passa a ser a técnica padrão de revelação, com o estado final estático como reserva. `light-dark()` com imagens (14/9), `contrast-color()` (10/4) e `field-sizing` (16/6) também entraram como Baseline newly.
+
+**O que chegou em um ou dois motores.** `popover="hint"` (Chrome 151, Firefox 153), `corner-shape` com os atalhos `corner` (Chrome 155), `flex-wrap: balance` e `text-fit` (Chrome 150), `random()` com chave (Chrome 156) e `position-visibility: anchor-visible` no singular (Chrome 157 e Safari 27). Entram como melhoria progressiva, um destaque por seção.
+
+**Sintaxe a corrigir quando aparecer no CSS servido.**
+
+| Encontrado | Troca | Fonte |
+|---|---|---|
+| `anchors-valid` ou `anchors-visible` sem o singular | `anchor-valid` ou `anchor-visible`, com o plural só como segunda declaração | W10 |
+| `display: masonry` ou `grid-template-rows: masonry` | `display: grid-lanes` com `fit-tolerance` em `@supports` e reserva em colunas | W03, W02 |
+| `::-webkit-scrollbar` sem `scrollbar-width` ou `scrollbar-color` | as duas propriedades padrão como base e o seletor antigo como complemento | W15 |
+
+**Como a captura usa isso.** A inspeção recebe os padrões de `DETECCAO_PLATAFORMA` como argumento e devolve `plataforma.recursos` e `plataforma.renomeados` por página. `platformOpportunities` junta as páginas, pula o que já está em uso e ordena o resto pelo perfil do site (landing, portal, painel, aplicativo) e pelo selo. No diagnóstico, as quatro primeiras viram uma oportunidade da wave 5, e cada sintaxe renomeada vira uma observação com a troca. Com CSS inacessível, a oportunidade sai marcada para confirmar no código, porque ausência na captura não prova ausência no projeto. `detectPlatform` aplica os mesmos padrões fora do navegador, sobre um CSS lido do repositório.
+
+**Medida complementar.** A auditoria de recursos Baseline do Lighthouse (W13) lista o que a página realmente usa, inclusive de scripts de terceiros; rode antes e depois da wave de código.
+
 ## Anti-padrões
 
 - Recurso novo sem reserva, ou reserva escrita depois e vencendo o recurso.
@@ -116,3 +136,10 @@ Imagem de alta fidelidade:
 - https://developer.mozilla.org/en-US/docs/Mozilla/Firefox/Releases/155
 - https://github.com/mrdoob/three.js/releases/tag/r186
 - https://github.com/pixijs/pixijs/releases/tag/v8.23.0
+- https://developer.mozilla.org/en-US/docs/Mozilla/Firefox/Releases/159
+- https://developer.chrome.com/release-notes/151
+- https://developer.chrome.com/blog/chrome-155-beta
+- https://chromestatus.com/release-notes/156
+- https://chromestatus.com/release-notes/157
+- https://web.dev/blog/web-platform-09-2026
+- https://web.dev/blog/baseline-lighthouse-features-audit
