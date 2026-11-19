@@ -104,9 +104,9 @@ test('síntese preserva todas as provas sem chamar agrupamento de causa comprova
   assert.equal(s.causas[0].achados[0].evidencias.length, 2);
 });
 
-test('18 subcategorias com fonte e aceite, condicionais sem tecnologia detectada e cinco waves fixas', () => {
+test('19 subcategorias com fonte e aceite, condicionais sem tecnologia detectada e cinco waves fixas', () => {
   const p = diagnosticProbePlan(capturaFraca);
-  assert.equal(p.length, 18);
+  assert.equal(p.length, 19);
   assert.equal(p.find((x) => x.id === 'imersao').estado, 'condicional');
   assert.equal(p.find((x) => x.id === 'formularios').estado, 'a-verificar');
   const plan = planEvolution(diagnoseSite(capturaFraca), { semente: 3 });
@@ -142,9 +142,11 @@ test('CLS usa maior janela e ignora mudanças depois de entrada recente', () => 
 
 test('fontes de todas as investigações existem e não há publicação futura no recorte', () => {
   const f = JSON.parse(readFileSync(new URL('../../pesquisa/2026-09-a-11/fontes.json', import.meta.url), 'utf8'));
-  for (const p of DIAGNOSTIC_PROBES) assert.ok(f.fontes.some((s) => s.id === p.fonte), p.id);
-  for (const s of f.fontes) {
-    assert.ok(s.url.startsWith('https://') && s.limite && s.aplicacao);
-    if (s.recorte === 'periodo') assert.ok(s.publicacao >= '2026-09-01' && s.publicacao <= '2026-11-17', s.id);
+  const g = JSON.parse(readFileSync(new URL('../../pesquisa/2026-11-radar/fontes.json', import.meta.url), 'utf8'));
+  for (const p of DIAGNOSTIC_PROBES) assert.ok([...f.fontes, ...g.fontes].some((s) => s.id === p.fonte), p.id);
+  for (const [ledger, inicio, fim] of [[f, '2026-09-01', '2026-11-17'], [g, '2026-06-01', '2026-11-19']]) for (const s of ledger.fontes) {
+    assert.ok(s.url.startsWith('https://') && s.limite && s.aplicacao, s.id);
+    if (s.recorte === 'periodo') assert.ok(s.publicacao >= inicio && s.publicacao <= fim, s.id);
   }
+  assert.equal(new Set([...f.fontes, ...g.fontes].map((s) => s.id)).size, f.fontes.length + g.fontes.length);
 });

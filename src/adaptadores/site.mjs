@@ -105,6 +105,23 @@ export const INSPECIONAR = ({ plataforma = {}, renomeados = [] } = {}) => {
     ...inventario('input:not([type=hidden]), select, textarea', 80).map((e) => `campo:${e.name || e.id || e.type || e.tagName}`),
     ...inventario('table, canvas, video', 80).map((e, i) => `${e.tagName.toLowerCase()}:${e.id || i}`),
   ];
+  // What an AI agent reads and operates: named actions and fields, structured data, regions, Markdown
+  // alternate and WebMCP (API in this browser or forms annotated with tool* attributes, provisional).
+  const nomeDe = (e) => (e.innerText || e.getAttribute('aria-label') || e.getAttribute('title') || e.querySelector('img[alt]')?.alt || '').replace(/\s+/g, ' ').trim();
+  const acoesAgente = [...document.querySelectorAll('button, [role=button], a[href]')].filter(visivel).slice(0, 300);
+  const camposAgente = [...document.querySelectorAll('input:not([type=hidden]):not([type=submit]):not([type=button]), select, textarea')].filter(visivel).slice(0, 120);
+  const tiposLd = [...document.querySelectorAll('script[type="application/ld+json"]')].flatMap((s) => {
+    try { const j = JSON.parse(s.textContent); const lista = Array.isArray(j) ? j : j['@graph'] ?? [j]; return lista.flatMap((x) => [].concat(x?.['@type'] ?? [])); } catch { return ['inválido']; }
+  });
+  const agentes = {
+    acoes: acoesAgente.length, acoesNomeadas: acoesAgente.filter((e) => nomeDe(e).length > 1).length,
+    campos: camposAgente.length, camposNomeados: camposAgente.filter((e) => e.name || e.labels?.length || e.getAttribute('aria-label')).length,
+    formularios: q('form'),
+    jsonLd: [...new Set(tiposLd.map(String))].slice(0, 12),
+    marcos: { main: q('main') > 0, nav: q('nav') > 0, header: q('header') > 0, footer: q('footer') > 0 },
+    markdownAlternativo: Boolean(document.querySelector('link[rel="alternate"][type="text/markdown"]')),
+    webmcp: { api: 'modelContext' in navigator, formulariosAnotados: [...document.querySelectorAll('form')].filter((f) => [...f.attributes].some((a) => /^tool/i.test(a.name))).length },
+  };
   const sistema = { versao: 1, tema: document.documentElement.dataset.theme ?? document.documentElement.getAttribute('data-color-mode') ?? 'padrao', acoes, secoes, componentes, navegacao, funcoes,
     movimentos: { continuos }, camadas: { quantidade: externos.length, fracaoViewport: areaFixa / (innerWidth * innerHeight) }, truncado };
   return {
@@ -133,6 +150,7 @@ export const INSPECIONAR = ({ plataforma = {}, renomeados = [] } = {}) => {
     movimento: { transicoes, keyframes: (cssTexto.match(/@keyframes/g) ?? []).length },
     cssModerno,
     plataforma: { recursos: recursosPlataforma, renomeados: renomeadosVistos, cssParcial: inacessiveis > 0 },
+    agentes,
     cssLeitura: { folhas: document.styleSheets.length, inacessiveis },
     midia: {
       quebradas: imgs.filter((i) => i.complete && i.naturalWidth === 0 && (i.currentSrc || i.getAttribute('src'))).length,
@@ -345,7 +363,31 @@ export async function captureStates(pagina, { largura, pasta = 'saida/diagnostic
   return { largura, repouso: base, estados, pulados, ausentes, erros, duracaoMs: Date.now() - t0 };
 }
 
-export async function captureSite(url, { maxPaginas = 5, larguras = [390, 1440], pasta = 'saida/diagnostico', env = process.env, rolar = true, estados = true, tetoEstadosMs = 6000, tetoRolagemMs = 4000 } = {}) {
+// Site-level reads for AI agents (two requests per site): robots.txt and the page asked as Markdown.
+// A 404 robots.txt is a read (no rules, everything allowed); an HTML answer is a SPA fallback, also
+// no rules; a network error, timeout or 5xx stays "sem leitura". `fetchFn` is injectable for tests.
+export async function readAgentSignals(url, { fetchFn = globalThis.fetch, tetoMs = 8000 } = {}) {
+  const origem = new URL(url).origin;
+  const pedir = (alvo, headers = {}) => fetchFn(alvo, { headers: { 'User-Agent': 'frontend-2027-diagnostico', ...headers }, redirect: 'follow', signal: AbortSignal.timeout(tetoMs) });
+  let robots;
+  try {
+    const r = await pedir(`${origem}/robots.txt`);
+    const tipo = r.headers.get('content-type') ?? '';
+    if (r.status === 404 || (r.ok && /html/i.test(tipo))) robots = { lido: true, status: r.status, texto: '', nota: r.ok ? 'o servidor devolve HTML no lugar do robots.txt' : 'sem robots.txt' };
+    else if (r.ok) robots = { lido: true, status: r.status, texto: (await r.text()).slice(0, 50000) };
+    else robots = { lido: false, status: r.status };
+  } catch (e) { robots = { lido: false, status: null, erro: String(e.message).slice(0, 120) }; }
+  let markdown;
+  try {
+    const r = await pedir(url, { Accept: 'text/markdown' });
+    const tipo = (r.headers.get('content-type') ?? '').split(';')[0].trim();
+    markdown = { lido: r.status < 500, status: r.status, tipo, servido: /markdown/i.test(tipo) };
+    await r.body?.cancel?.().catch?.(() => {});
+  } catch { markdown = { lido: false, status: null, servido: false }; }
+  return { robots, markdown };
+}
+
+export async function captureSite(url, { maxPaginas = 5, larguras = [390, 1440], pasta = 'saida/diagnostico', env = process.env, rolar = true, estados = true, tetoEstadosMs = 6000, tetoRolagemMs = 4000, agentes = true, fetchFn = globalThis.fetch } = {}) {
   if (!Number.isInteger(maxPaginas) || maxPaginas < 1 || maxPaginas > 20) throw new Error('Use de 1 a 20 páginas por captura.');
   if (!larguras.length || larguras.length > 5 || larguras.some((n) => !Number.isInteger(n) || n < 240 || n > 3840)) throw new Error('Use de 1 a 5 larguras entre 240 e 3840 px.');
   larguras = [...new Set(larguras)];
@@ -434,5 +476,6 @@ export async function captureSite(url, { maxPaginas = 5, larguras = [390, 1440],
   } finally {
     await navegador.close();
   }
-  return { url, data: new Date().toISOString(), paginas, ambiente: { navegador: 'chromium', versao: navegador.version(), larguras: [...larguras].sort((a, b) => a - b), rolar, estados, tetoEstadosMs, tetoRolagemMs }, cobertura: { pendentes: fila.slice(0, 100), maxPaginas } };
+  const agentesSite = agentes && /^https?:/.test(url) && paginas.some((p) => p.inspecao) ? await readAgentSignals(url, { fetchFn }).catch(() => null) : null;
+  return { url, data: new Date().toISOString(), paginas, agentesSite, ambiente: { navegador: 'chromium', versao: navegador.version(), larguras: [...larguras].sort((a, b) => a - b), rolar, estados, tetoEstadosMs, tetoRolagemMs }, cobertura: { pendentes: fila.slice(0, 100), maxPaginas } };
 }

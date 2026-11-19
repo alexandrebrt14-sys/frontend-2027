@@ -200,3 +200,54 @@ test('stackDrift separa lote leve, majors por camada, observação e prévia', (
 test('upgradeOrder sem itens não cria lote', () => {
   assert.deepEqual(upgradeOrder([]), []);
 });
+
+// Sites for AI agents (19/11/2026).
+import { ROBOS_IA, parseRobots, agentReadiness, agentSurfacePlan, SUPERFICIES_AGENTES } from '../../src/algoritmos/codigo/agentes.mjs';
+
+const ROBOTS = ['User-agent: *', 'Allow: /', '', 'User-agent: GPTBot', 'User-agent: CCBot', 'Disallow: /', '', 'User-agent: PerplexityBot', 'Disallow: /', 'Sitemap: https://exemplo.com.br/sitemap.xml'].join('\n');
+
+test('parseRobots julga cada robô pelo próprio grupo ou pelo asterisco e separa busca de treino', () => {
+  const r = parseRobots(ROBOTS);
+  assert.equal(r.sitemap, true);
+  const por = Object.fromEntries(r.robos.map((x) => [x.nome, x]));
+  assert.equal(por.GPTBot.bloqueado, true);
+  assert.equal(por.CCBot.bloqueado, true);
+  assert.equal(por.PerplexityBot.bloqueado, true);
+  assert.equal(por['OAI-SearchBot'].bloqueado, false);
+  assert.equal(por['OAI-SearchBot'].grupoProprio, false);
+  assert.equal(r.bloqueioGeral, false);
+  assert.equal(parseRobots('User-agent: *\nDisallow: /').bloqueioGeral, true);
+  assert.ok(ROBOS_IA.every((x) => ['busca', 'usuario', 'treino'].includes(x.papel)));
+});
+
+const PAGINA_AGENTE = { acoes: 20, acoesNomeadas: 20, campos: 4, camposNomeados: 4, formularios: 1, jsonLd: ['Organization'], marcos: { main: true, nav: true, header: true, footer: true }, markdownAlternativo: false, webmcp: { api: false, formulariosAnotados: 0 } };
+
+test('agentReadiness mede os quatro eixos e aponta o bloqueio de busca como o mais grave', () => {
+  const r = agentReadiness([PAGINA_AGENTE], { robots: { lido: true, status: 200, texto: ROBOTS }, markdown: { lido: true, servido: false } });
+  assert.deepEqual(Object.keys(r.eixos), ['descoberta', 'conteudo', 'controle', 'capacidades']);
+  assert.ok(Object.values(r.eixos).every((e) => e.estado === 'medido' && e.pontos >= 0 && e.pontos <= 1));
+  assert.equal(r.oportunidades[0].eixo, 'descoberta');
+  assert.equal(r.oportunidades[0].gravidade, 3);
+  assert.equal(r.eixos.controle.pontos, 1);
+  assert.ok(r.pontos > 0 && r.pontos < 1);
+  assert.equal(r.linhas.length, 1 + Math.min(3, r.oportunidades.length));
+});
+
+test('agentReadiness sem leitura não vira zero', () => {
+  const r = agentReadiness([PAGINA_AGENTE], { robots: { lido: false, status: null }, markdown: { lido: false } });
+  assert.equal(r.eixos.descoberta.estado, 'sem-leitura');
+  assert.equal(r.eixos.descoberta.pontos, null);
+  assert.equal(r.eixos.controle.pontos, null);
+  assert.ok(!r.oportunidades.some((o) => o.eixo === 'descoberta'));
+  assert.ok(!r.oportunidades.some((o) => o.eixo === 'conteudo' && /Markdown/.test(o.texto)));
+  assert.equal(agentReadiness([], {}).pontos, null);
+});
+
+test('agentSurfacePlan ordena as superfícies pelo objetivo ou pelo perfil', () => {
+  assert.equal(agentSurfacePlan({ perfil: 'landing' }).objetivo, 'ser-citado');
+  assert.equal(agentSurfacePlan({ perfil: 'aplicativo' }).superficies[1].id, 'webmcp');
+  assert.equal(agentSurfacePlan({ objetivo: 'interface-na-conversa' }).superficies[0].id, 'mcp-apps');
+  assert.equal(agentSurfacePlan({ objetivo: 'inexistente', perfil: 'painel' }).objetivo, 'copiloto-no-produto');
+  assert.ok(SUPERFICIES_AGENTES.every((s) => s.fonte && s.como && s.maturidade));
+  assert.ok(!SUPERFICIES_AGENTES.some((s) => s.id === 'llms-txt'));
+});
