@@ -16,6 +16,10 @@ const DOCUMENTOS = {
   'orientacoes/qualidade/51-vistoria-e-continuidade-recursiva.md': 'Vistoria-e-Continuidade',
   'pesquisa/2026-09-a-11/RELATORIO.md': 'Pesquisa-Frontend-2026',
   'pesquisa/dashboards-2026/RELATORIO.md': 'Pesquisa-Dashboards-2026',
+  'pesquisa/2026-11-radar/RELATORIO.md': 'Pesquisa-Radar-Novembro-2026',
+  'orientacoes/direcao/52-radar-de-tendencias-fim-de-2026.md': 'Radar-de-Tendencias',
+  'orientacoes/codigo/53-sites-para-agentes-de-ia.md': 'Sites-para-Agentes-de-IA',
+  'orientacoes/qualidade/54-cara-de-ia-medida-na-tela.md': 'Cara-de-IA-na-Tela',
 };
 const linksDoRepo = (texto, origem) => texto.replace(/\]\(([^\s)]+)\)/g, (link, destino) => {
   if (/^(?:[a-z][a-z0-9+.-]*:|#|\/)/i.test(destino)) return link;
@@ -34,7 +38,8 @@ const exportsDe = (m) => [...ler(`src/algoritmos/${m}`).matchAll(/^export (?:asy
 const cabecalhoDe = (m) => ler(`src/algoritmos/${m}`).split('\n').filter((l) => l.startsWith('//')).slice(0, 2).map((l) => l.replace(/^\/\/\s?/, '')).join(' ');
 const titulo = (p) => ler(p).split('\n').find((l) => l.trim()).replace(/^#\s*/, '');
 const fonte = (p) => (ler(p).split('\n').find((l) => l.startsWith('Fonte:')) ?? '').replace(/^Fonte:\s*/, '');
-const escrever = (nome, texto) => writeFileSync(join(W, `${nome}.md`), texto.trimEnd() + '\n');
+const GERADAS = new Set();
+const escrever = (nome, texto) => { GERADAS.add(nome); writeFileSync(join(W, `${nome}.md`), texto.trimEnd() + '\n'); };
 const listar = (p) => readdirSync(join(R, p)).filter((f) => f !== 'README.md' && !statSync(join(R, p, f)).isDirectory());
 const skillDe = (id) => { const p = `skills/${t.dominios[id].skill}/SKILL.md`; return linksDoRepo(ler(p).replace(/^---[\s\S]*?---\n/, '').trim().replace(/^# .*\n/, '').trim(), p); };
 const secaoDaSkill = (id, nome) => { const m = skillDe(id).match(new RegExp(`## ${nome}\\n\\n([\\s\\S]*?)(?=\\n## |$)`)); return m ? m[1].trim() : null; };
@@ -94,8 +99,8 @@ Em qualquer porta, o agente segue o [Protocolo do agente](Protocolo-do-Agente) e
 - **Fluxos de trabalho:** [Evoluir por link](Fluxo-Evoluir-por-Link), [Waves por pedido](Fluxo-Waves-por-Pedido), [Gerar pelo pipeline](Fluxo-Gerar-pelo-Pipeline).
 - **Domínios (a taxonomia):** ${t.ordem.map((id) => `[${t.dominios[id].titulo}](${PAGINA[id]})`).join(', ')}.
 - **Referência:** [Taxonomia](Taxonomia), [Comandos](Comandos), [Categorias e portões](Categorias-e-Pipeline), [Skills](Skills), [Stack e bibliotecas](Stack-e-Bibliotecas), [Boa escrita](Boa-Escrita), [Orquestrador de LLMs](Orquestrador).
-- **Diagnosticar e decidir:** [Diagnóstico profundo](Diagnostico-Profundo), [Limpeza e visão sistêmica](Limpeza-e-Visao-Sistemica), [Dashboards para decisão](Dashboards-para-Decisao).
-- **Pesquisa:** [Frontend 2026](Pesquisa-Frontend-2026), [Dashboards 2026](Pesquisa-Dashboards-2026), [Fontes](Fontes).
+- **Diagnosticar e decidir:** [Diagnóstico profundo](Diagnostico-Profundo), [Limpeza e visão sistêmica](Limpeza-e-Visao-Sistemica), [Dashboards para decisão](Dashboards-para-Decisao), [Cara de IA na tela](Cara-de-IA-na-Tela), [Sites para agentes de IA](Sites-para-Agentes-de-IA).
+- **Pesquisa:** [Frontend 2026](Pesquisa-Frontend-2026), [Dashboards 2026](Pesquisa-Dashboards-2026), [Radar de novembro](Pesquisa-Radar-Novembro-2026) com o [radar de tendências](Radar-de-Tendencias), [Fontes](Fontes).
 - **Manter:** [Contribuir](Contribuir).
 - **Página pública:** o repositório explicado em 24 capítulos, com exemplos gerados pelas próprias funções, é o décimo material do hub de design do leadlovers2026: [brasilgeo.ai/leadlovers2026/design/frontend2027](https://brasilgeo.ai/leadlovers2026/design/frontend2027/).
 
@@ -643,6 +648,7 @@ ${Object.entries(fontesAgrupadas).sort((a, b) => b[1].length - a[1].length).map(
 
 - [Frontend 2026](Pesquisa-Frontend-2026): 22 referências, com recorte até 17/11 e documentos de base distinguidos.
 - [Dashboards 2026](Pesquisa-Dashboards-2026): 13 fontes primárias, cinco recentes e oito fundamentos vigentes. Papers e documentos têm limites de leitura registrados.
+- [Radar de novembro de 2026](Pesquisa-Radar-Novembro-2026): 43 fontes de 01/06 a 19/11 (plataforma web, IA aplicada a interface, tendências visuais e 3D, registro npm), aplicadas em cinco waves: radar de tendências, plataforma, stack viva, sites para agentes e cara de IA na tela.
 
 ## Pesquisas do geo-orchestrator
 
@@ -709,6 +715,10 @@ escrever('_Sidebar', `**frontend-2027**
 - [Dashboards para decisão](Dashboards-para-Decisao)
 - [Pesquisa frontend 2026](Pesquisa-Frontend-2026)
 - [Pesquisa dashboards 2026](Pesquisa-Dashboards-2026)
+- [Pesquisa radar de novembro](Pesquisa-Radar-Novembro-2026)
+- [Radar de tendências](Radar-de-Tendencias)
+- [Cara de IA na tela](Cara-de-IA-na-Tela)
+- [Sites para agentes de IA](Sites-para-Agentes-de-IA)
 
 **Domínios**
 ${t.ordem.map((id, i) => `${i + 1}. [${t.dominios[id].titulo}](${PAGINA[id]})`).join('\n')}
@@ -728,4 +738,15 @@ ${t.ordem.map((id, i) => `${i + 1}. [${t.dominios[id].titulo}](${PAGINA[id]})`).
 
 escrever('_Footer', `[frontend-2027](https://github.com/alexandrebrt14-sys/frontend-2027) · exuberância e profundidade tecnológica em visual, layout e design · ${N.modulos} módulos, ${N.funcoes} funções, ${N.guias} guias, ${N.receitas} receitas, ${N.testes} testes · Wiki gerada do repositório em ${semana} · [revisão ${revisao.slice(0, 7)}](https://github.com/alexandrebrt14-sys/frontend-2027/commit/${revisao})`);
 
-console.log('ok', JSON.stringify(N));
+// Pages written outside the generator (case studies, inspection records) stay in the Wiki and keep a
+// link from Home; a page already linked from another extra page is reached through it.
+const extras = readdirSync(W).filter((f) => f.endsWith('.md') && !f.startsWith('_') && !GERADAS.has(f.slice(0, -3))).map((f) => f.slice(0, -3)).sort();
+const textoExtra = Object.fromEntries(extras.map((n) => [n, readFileSync(join(W, `${n}.md`), 'utf8')]));
+const topo = extras.filter((n) => !extras.some((o) => o !== n && textoExtra[o].includes(`](${n})`)));
+if (topo.length) {
+  const casos = topo.map((n) => `[${(textoExtra[n].split(/\r?\n/).find((l) => l.trim()) ?? n).replace(/^#\s*/, '').trim()}](${n})`).join(', ');
+  const home = readFileSync(join(W, 'Home.md'), 'utf8');
+  writeFileSync(join(W, 'Home.md'), home.replace('- **Página pública:**', `- **Casos práticos:** ${casos}.\n- **Página pública:**`));
+}
+
+console.log('ok', JSON.stringify({ ...N, extrasPreservadas: extras.length }));
