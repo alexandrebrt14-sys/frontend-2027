@@ -150,3 +150,17 @@ test('fontes de todas as investigações existem e não há publicação futura 
   }
   assert.equal(new Set([...f.fontes, ...g.fontes].map((s) => s.id)).size, f.fontes.length + g.fontes.length);
 });
+
+test('cara de IA medida na tela tira até 12 pontos da identidade e vira lacuna da wave 1; captura antiga fica igual', () => {
+  const base = diagnoseSite(capturaForte);
+  assert.equal(base.caraDeIa.medido, false);
+  const c = copy(capturaForte);
+  for (const p of c.paginas) p.inspecao = { ...p.inspecao, tipografia: { ...p.inspecao.tipografia, familias: ['Inter'] }, sinaisIa: { heroiCentralizado: true, seloAcimaDoTitulo: true, textoEmGradiente: 2, gradienteAzulVioleta: 1, trioDeCartoes: 1, emojis: 0, eyebrows: 0, copyGenerica: [] } };
+  const d = diagnoseSite(c);
+  assert.equal(d.caraDeIa.faixa, 'alta');
+  assert.ok(d.areas.identidade.nota <= base.areas.identidade.nota - 12 || d.areas.identidade.nota === 0);
+  const lacuna = d.achados.find((a) => a.area === 'identidade' && a.funcoes.includes('aiLookFromRender'));
+  assert.equal(lacuna.wave, 1);
+  assert.equal(lacuna.severidade, 3);
+  assert.ok(diagnosisToMarkdown(d).includes(d.caraDeIa.linhas[0]));
+});

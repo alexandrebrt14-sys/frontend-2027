@@ -10,6 +10,7 @@ import { navigationPlan } from './algoritmos/layout/navegabilidade.mjs';
 import { trendRadar } from './algoritmos/direcao/radar.mjs';
 import { platformOpportunities } from './algoritmos/fundamentos/plataforma.mjs';
 import { agentReadiness, agentSurfacePlan } from './algoritmos/codigo/agentes.mjs';
+import { aiLookFromRender } from './algoritmos/qualidade/cara-de-ia.mjs';
 import { loadTaxonomy, RAIZ, normalizar } from './taxonomia.mjs';
 import { tokensOf } from './waves.mjs';
 import { conversionAudit } from './algoritmos/layout/conversao.mjs';
@@ -102,6 +103,13 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
     if (r.problemas.length) achados.push(achado('identidade', r.pontos < 0.7 ? 3 : 2, `thumb e favicon: ${r.problemas.slice(0, 3).join('; ')}`, 'thumb próprio da página em 1200 x 630 renderizado em 2x (2400 x 1260, JPEG 88, até 600 KB) com título, número e marca, e favicon completo em vetor: SVG com variante escura, PNG de 32, apple-touch-icon de 180, manifesto com 192, 512 e maskable (regra do dono)', ['thumbSvg', 'thumbTags', 'faviconPlan'], 2));
   }
   if (!cobertura.cssParcial && !qualquer((i) => i.cssModerno.oklch)) achados.push(achado('identidade', 2, 'cores fora de oklch', 'tokens de cor em oklch com display-p3 e color-mix para variações', ['vividPalette', 'designTokensToTheme']));
+  // The AI look on the rendered page (19/11/2026): up to 12 points off identity, 3 per signal, and one
+  // finding with the replacements. Older captures without the signals stay unmeasured.
+  const caraDeIa = aiLookFromRender(paginas.map((p) => ({ ...p.inspecao, url: p.url })));
+  if (caraDeIa.medido && caraDeIa.sinais.length) {
+    notas.identidade = limitar(notas.identidade - Math.min(12, caraDeIa.contagem * 3));
+    achados.push(achado('identidade', caraDeIa.faixa === 'alta' ? 3 : 2, `cara de IA na tela (${caraDeIa.contagem} sinal(is), faixa ${caraDeIa.faixa}): ${caraDeIa.sinais.slice(0, 4).map((x) => x.nome).join(', ')}`, caraDeIa.sinais.slice(0, 3).map((x) => x.troca).join('; '), ['aiLookFromRender', 'trendRadar', 'fontPairing'], 2));
+  }
 
   // 2. Typography. A reading page (long text, many sections) is judged by the references' range
   // (34 to 64 px for the title); a hero piece keeps the exuberant range (120 to 168 px).
@@ -267,6 +275,7 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
     perfisPorPagina: paginas.map((p) => ({ pagina: p.url, ...profileSite([p]) })),
     plataforma,
     agentes,
+    caraDeIa,
     pontuacao,
     areas: Object.fromEntries(Object.keys(AREAS).map((k) => [k, { titulo: AREAS[k].titulo, nota: notas[k], wave: AREAS[k].wave, estado: notas[k] === null ? 'nao-medido' : 'heuristica', ...(k === 'cssModerno' ? { significado: 'Adoção do catálogo, não qualidade funcional nem obrigação de adotar todas as APIs.' } : {}) }])),
     telas: telas.map((t) => ({ url: t.url, largura: t.largura, pontuacao: t.pontuacao, nivel: t.nivel })),
@@ -893,6 +902,7 @@ export function diagnosisToMarkdown(d) {
     '| Área | Nota | Wave |',
     '|---|---|---|',
     ...Object.values(d.areas).map((a) => `| ${a.titulo} | ${a.nota ?? 'não medida'} | ${a.wave} |`),
+    ...(d.caraDeIa?.medido ? ['', '## Cara de IA na tela', '', ...d.caraDeIa.linhas] : []),
     ...(d.agentes ? ['', '## Site para agentes de IA', '', ...d.agentes.linhas] : []),
     ...(d.investigacoes ? ['', '## Investigações por subcategoria', '', ...d.investigacoes.map((p) => `- Wave ${p.wave} · ${p.titulo} (${p.estado}): ${p.prova} Aceite: ${p.criterio} [${p.fonte}]`)] : []),
     '',

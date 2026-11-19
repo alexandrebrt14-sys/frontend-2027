@@ -14,6 +14,9 @@ export const PADROES_PROIBIDOS = [
   'quase-preto com verde-ácido',
   'kit de cartões SaaS com um raio e uma sombra',
   'acabamento de template: eyebrow em caixa alta, ponto médio, seta no botão',
+  'herói centralizado com selo em pílula acima do título',
+  'título em gradiente e emoji no lugar de ícone',
+  'três cartões iguais com ícone no topo',
 ];
 
 // Container order for the request (chapter 29).

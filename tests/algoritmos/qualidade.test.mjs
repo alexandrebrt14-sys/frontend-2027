@@ -132,3 +132,31 @@ test('mergeStatesIntoMetrics soma hover que reage ao movimento e sombra nova à 
   assert.deepEqual(mergeStatesIntoMetrics(REPOUSO, []).estados, { medidos: 0, reagemAoPonteiro: 0, animados: 0, profundidadeExtra: 0 });
   assert.equal(mergeStatesIntoMetrics(REPOUSO, pontuados.estados).animacoes, 4);
 });
+
+// The AI look measured on the rendered page (19/11/2026).
+import { aiLookFromRender, SINAIS_CARA_DE_IA, FAIXAS_CARA_DE_IA } from '../../src/algoritmos/qualidade/cara-de-ia.mjs';
+
+const LIMPO = { heroiCentralizado: false, seloAcimaDoTitulo: false, textoEmGradiente: 0, gradienteAzulVioleta: 0, trioDeCartoes: 0, emojis: 0, eyebrows: 0, copyGenerica: [] };
+
+test('cara de IA na tela: sem sinais coletados não vira zero', () => {
+  const r = aiLookFromRender([{ tipografia: { familias: ['Inter'] } }]);
+  assert.equal(r.medido, false);
+  assert.equal(r.contagem, null);
+  assert.equal(r.sinais.length, 0);
+});
+
+test('cara de IA na tela: conta os sinais por página, pega a pior e situa nas faixas de Krebs', () => {
+  const generica = { url: '/a', tipografia: { familias: ['Inter', 'ui-monospace', 'Material Symbols'] }, sinaisIa: { ...LIMPO, heroiCentralizado: true, seloAcimaDoTitulo: true, textoEmGradiente: 1, gradienteAzulVioleta: 2, trioDeCartoes: 1, copyGenerica: ['desbloqueie'] } };
+  const propria = { url: '/b', tipografia: { familias: ['Fraunces', 'Inter'] }, sinaisIa: { ...LIMPO, heroiCentralizado: true } };
+  const r = aiLookFromRender([generica, propria]);
+  assert.equal(r.medido, true);
+  assert.deepEqual(r.porPagina.map((p) => p.contagem), [6, 0]);
+  assert.equal(r.contagem, 6);
+  assert.equal(r.faixa, 'alta');
+  assert.ok(r.sinais.every((s) => s.paginas === 1 && s.troca && s.fonte));
+  assert.ok(r.sinais.some((s) => s.id === 'inter-sozinha'));
+  assert.ok(!aiLookFromRender([propria]).sinais.length);
+  assert.equal(aiLookFromRender([{ ...propria, sinaisIa: { ...LIMPO, emojis: 3, eyebrows: 3 } }]).faixa, 'media');
+  assert.equal(new Set(SINAIS_CARA_DE_IA.map((s) => s.id)).size, SINAIS_CARA_DE_IA.length);
+  assert.equal(FAIXAS_CARA_DE_IA.reduce((t, f) => t + f.paginas, 0), 1);
+});
