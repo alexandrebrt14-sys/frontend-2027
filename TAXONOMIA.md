@@ -21,7 +21,7 @@ Ordem dos domínios: `direcao` > `fundamentos` > `layout` > `dados` > `diagramas
 | `imersivo` | Que cena 3D ou simulação mostra a máquina trabalhando e roda lisa? | `cenas-da-maquina` | `cenas-imersivas` | `imersivo/cena-3d.mjs`, `imersivo/renderizacao.mjs`, `imersivo/assets-3d.mjs` |
 | `midia` | Em que tamanho, ritmo e série a peça de mídia sai, e o que se deriva dela? | `video-e-pecas` | `video`, `pecas-sociais`, `apresentacoes`, `ilustracao-imagem` | `midia/tamanhos.mjs`, `midia/video.mjs`, `midia/legenda.mjs`, `midia/pecas.mjs` |
 | `codigo` | Com que stack, onde mora cada estado e como o código fica limpo? | `stack-moderna-2027` | - | `codigo/react.mjs`, `codigo/typescript.mjs`, `codigo/defasagem.mjs`, `codigo/agentes.mjs` |
-| `qualidade` | A peça ficou potente, sem cara de IA, e o código está limpo? (só sugere, nunca bloqueia) | `frontend-exuberante` | - | `qualidade/exuberancia.mjs`, `qualidade/css.mjs`, `qualidade/svg.mjs`, `qualidade/tela.mjs`, `qualidade/referencias.mjs`, `qualidade/diagnostico.mjs`, `qualidade/clareza.mjs`, `qualidade/continuidade.mjs` |
+| `qualidade` | A peça ficou potente, sem cara de IA, e o código está limpo? (só sugere, nunca bloqueia) | `frontend-exuberante` | - | `qualidade/exuberancia.mjs`, `qualidade/css.mjs`, `qualidade/svg.mjs`, `qualidade/tela.mjs`, `qualidade/referencias.mjs`, `qualidade/diagnostico.mjs`, `qualidade/clareza.mjs`, `qualidade/continuidade.mjs`, `qualidade/cara-de-ia.mjs` |
 
 ## Fronteiras entre categorias vizinhas
 
@@ -313,24 +313,25 @@ Skill: `skills/frontend-exuberante/SKILL.md`. Guias: `orientacoes/qualidade/`. R
 ### Decisões em ordem
 
 1. Medir potência e cara de IA, mirando 80 ou mais — `auditExuberance` — `node src/cli.mjs exuberancia <arquivo>`
-2. Limpar cor solta e classe dinâmica — `auditCss`
-3. Varrer CSS e HTML dos botões: hex cru no hover, disabled no envio, animação de layout, vidro sem reserva — `auditButtonCss`
-4. Conferir SVG: viewBox, fill e letra efetiva — `auditSvg`
-5. Medir a tela renderizada em 390 e 1440 px: cor viva, escala, profundidade, movimento e quadros por segundo — `auditRenderedExuberance` — `node src/cli.mjs tela <arquivo.html>`
-6. Mapear o repositório alvo antes da wave 1: stack, rotas, componentes, tokens, fontes e scripts — `node src/cli.mjs mapa <pasta>`
-7. Diagnosticar um site pelo link em onze áreas e montar o plano de cinco waves incrementais mais a rodada final — `node src/cli.mjs evoluir <url>`
-8. Medir a composição da tela antes da cor: sobreposição, título com mais de duas linhas, parágrafo sem justificar, fonte de sistema, texto cortado, página-muro e mídia na tela — `scoreComposition`
-9. Comparar a página com as faixas das dez referências de produto (título, seções, parágrafo, altura, tabelas, mídia, fonte) e com as técnicas das dez de vanguarda — `compareWithReferences`
-10. Medir na tela a assinatura de movimento e as técnicas de vanguarda presentes, apontando as que as referências usam e a página não tem — `scoreSignature`
-11. Medir na tela a cobertura visual: seções com fluxo, gráfico, ícones, painel ou diagrama, ícones e gráficos desenhados — `scoreVisualCoverage`
-12. Medir o thumb (presença, pixels reais, genérico ou próprio, texto alternativo) e o conjunto de favicons (vetor, PNG, apple-touch, manifesto) — `scoreSharePreview`
-13. Separar evidência válida, cobertura parcial e dado não medido antes de recomendar alterações — `diagnosticCoverage`
-14. Escolher investigações por subcategoria, com prova observável e critério de aceite em cada wave — `diagnosticProbePlan`
-15. Diagnosticar excesso, redundância e coerência entre rotas sem confundir densidade útil com poluição — `auditClarity`
-16. Comparar clareza e preservação de funções em demandas de limpeza — `compareClarity`
-17. Vistoriar a entrega real contra o diagnóstico inicial e preservar evidências e limites — `inspectDelivery` — `node src/cli.mjs vistoriar <inicial.json> <final.json>`
-18. Selecionar cinco waves dinâmicas para o próximo ciclo sem repetir ganhos validados — `planNextCycle`
-19. Encerrar com prompt de continuidade estruturado por contexto, tarefa e provas — `continuationPrompt`
+2. Medir a cara de IA na página renderizada (Inter sozinha, gradiente azul-violeta, herói centralizado com selo, título em gradiente, trio de cartões com ícone, emoji como ícone, eyebrow em série, texto genérico) e situar a página nas faixas medidas em 1.590 landing pages — `aiLookFromRender`
+3. Limpar cor solta e classe dinâmica — `auditCss`
+4. Varrer CSS e HTML dos botões: hex cru no hover, disabled no envio, animação de layout, vidro sem reserva — `auditButtonCss`
+5. Conferir SVG: viewBox, fill e letra efetiva — `auditSvg`
+6. Medir a tela renderizada em 390 e 1440 px: cor viva, escala, profundidade, movimento e quadros por segundo — `auditRenderedExuberance` — `node src/cli.mjs tela <arquivo.html>`
+7. Mapear o repositório alvo antes da wave 1: stack, rotas, componentes, tokens, fontes e scripts — `node src/cli.mjs mapa <pasta>`
+8. Diagnosticar um site pelo link em onze áreas e montar o plano de cinco waves incrementais mais a rodada final — `node src/cli.mjs evoluir <url>`
+9. Medir a composição da tela antes da cor: sobreposição, título com mais de duas linhas, parágrafo sem justificar, fonte de sistema, texto cortado, página-muro e mídia na tela — `scoreComposition`
+10. Comparar a página com as faixas das dez referências de produto (título, seções, parágrafo, altura, tabelas, mídia, fonte) e com as técnicas das dez de vanguarda — `compareWithReferences`
+11. Medir na tela a assinatura de movimento e as técnicas de vanguarda presentes, apontando as que as referências usam e a página não tem — `scoreSignature`
+12. Medir na tela a cobertura visual: seções com fluxo, gráfico, ícones, painel ou diagrama, ícones e gráficos desenhados — `scoreVisualCoverage`
+13. Medir o thumb (presença, pixels reais, genérico ou próprio, texto alternativo) e o conjunto de favicons (vetor, PNG, apple-touch, manifesto) — `scoreSharePreview`
+14. Separar evidência válida, cobertura parcial e dado não medido antes de recomendar alterações — `diagnosticCoverage`
+15. Escolher investigações por subcategoria, com prova observável e critério de aceite em cada wave — `diagnosticProbePlan`
+16. Diagnosticar excesso, redundância e coerência entre rotas sem confundir densidade útil com poluição — `auditClarity`
+17. Comparar clareza e preservação de funções em demandas de limpeza — `compareClarity`
+18. Vistoriar a entrega real contra o diagnóstico inicial e preservar evidências e limites — `inspectDelivery` — `node src/cli.mjs vistoriar <inicial.json> <final.json>`
+19. Selecionar cinco waves dinâmicas para o próximo ciclo sem repetir ganhos validados — `planNextCycle`
+20. Encerrar com prompt de continuidade estruturado por contexto, tarefa e provas — `continuationPrompt`
 
 ### Módulos e funções
 
@@ -342,3 +343,4 @@ Skill: `skills/frontend-exuberante/SKILL.md`. Guias: `orientacoes/qualidade/`. R
 - `src/algoritmos/qualidade/diagnostico.mjs`: `diagnosticCoverage`, `DIAGNOSTIC_PROBES`, `diagnosticProbePlan`, `diagnosticFindings`, `compareDiagnosticSamples`, `clsSessionValue`
 - `src/algoritmos/qualidade/clareza.mjs`: `refinementIntent`, `CLARITY_GUIDE`, `CLARITY_WAVES`, `clarityWavePlan`, `auditClarity`, `compareClarity`
 - `src/algoritmos/qualidade/continuidade.mjs`: `CONTINUATION_SOURCE`, `inspectDelivery`, `planNextCycle`, `continuationPrompt`, `inspectionToMarkdown`
+- `src/algoritmos/qualidade/cara-de-ia.mjs`: `FAIXAS_CARA_DE_IA`, `SINAIS_CARA_DE_IA`, `aiLookFromRender`

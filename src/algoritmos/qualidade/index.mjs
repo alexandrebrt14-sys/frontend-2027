@@ -6,3 +6,4 @@ export * from './referencias.mjs';
 export * from './diagnostico.mjs';
 export * from './clareza.mjs';
 export * from './continuidade.mjs';
+export * from './cara-de-ia.mjs';

@@ -122,6 +122,48 @@ export const INSPECIONAR = ({ plataforma = {}, renomeados = [] } = {}) => {
     markdownAlternativo: Boolean(document.querySelector('link[rel="alternate"][type="text/markdown"]')),
     webmcp: { api: 'modelContext' in navigator, formulariosAnotados: [...document.querySelectorAll('form')].filter((f) => [...f.attributes].some((a) => /^tool/i.test(a.name))).length },
   };
+  // The AI look on the rendered page (qualidade/cara-de-ia.mjs reads it): centered hero with a pill
+  // badge above the title, gradient text, blue-violet gradients, three equal cards with an icon on top,
+  // emoji as icons, uppercase eyebrows in series and generic landing copy. Bounded scans only.
+  const rgbs = (texto) => [...String(texto).matchAll(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/g)].map((m) => m.slice(1, 4).map(Number));
+  const matizSat = ([r, g, b]) => { const [x, y, z] = [r / 255, g / 255, b / 255]; const max = Math.max(x, y, z); const min = Math.min(x, y, z); const d = max - min; if (!d) return [0, 0]; const h = max === x ? ((y - z) / d) % 6 : max === y ? (z - x) / d + 2 : (x - y) / d + 4; return [(h * 60 + 360) % 360, d / (1 - Math.abs(max + min - 1) || 1)]; };
+  // Tones of the gradient stops: rgb() by HSL hue, oklch() by its own hue (Tailwind 4 keeps oklch).
+  const tons = (img) => [
+    ...rgbs(img).map(matizSat).filter(([, s]) => s > 0.35).map(([h]) => (h >= 200 && h < 250 ? 'azul' : h >= 250 && h <= 300 ? 'violeta' : null)),
+    ...[...String(img).matchAll(/oklch\(\s*[\d.]+%?\s+([\d.]+)\s+([\d.]+)/g)].filter((m) => Number(m[1]) > 0.1).map((m) => { const h = Number(m[2]); return h >= 230 && h < 285 ? 'azul' : h >= 285 && h <= 320 ? 'violeta' : null; }),
+  ];
+  const azulVioleta = (img) => { const t = tons(img); return t.includes('azul') && t.includes('violeta'); };
+  const amostra = elementos.slice(0, 2500);
+  const h1Ia = document.querySelector('h1');
+  const rH1 = h1Ia?.getBoundingClientRect();
+  // Centered by alignment, or by geometry of the text itself (a full-width block H1 is centered as a
+  // box even when its text sits on the left, so the box alone is not evidence).
+  const rTextoH1 = (() => { if (!h1Ia) return null; const rg = document.createRange(); rg.selectNodeContents(h1Ia); return rg.getBoundingClientRect(); })();
+  const heroiCentralizado = Boolean(h1Ia && visivel(h1Ia) && rH1.top < innerHeight && (getComputedStyle(h1Ia).textAlign === 'center' || (rTextoH1.width < innerWidth * 0.85 && rTextoH1.left > 48 && Math.abs(rTextoH1.left + rTextoH1.width / 2 - innerWidth / 2) < 16)));
+  const seloAcimaDoTitulo = Boolean(rH1) && amostra.some((e) => {
+    if (e === h1Ia || e.contains(h1Ia) || !visivel(e)) return false;
+    const r = e.getBoundingClientRect();
+    const t = (e.innerText || '').trim();
+    return r.bottom <= rH1.top + 4 && r.bottom >= rH1.top - 140 && r.height <= 44 && r.height >= 16 && t.length >= 2 && t.length <= 48 && parseFloat(getComputedStyle(e).borderTopLeftRadius) >= r.height / 2 - 1 && r.left < rH1.right && r.right > rH1.left;
+  });
+  const titulos = [...document.querySelectorAll('h1, h2')].filter(visivel).slice(0, 60);
+  const textoEmGradiente = titulos.filter((e) => { const s = getComputedStyle(e); return /text/.test(s.backgroundClip || s.webkitBackgroundClip || '') && /gradient/.test(s.backgroundImage); }).length;
+  const gradienteAzulVioleta = amostra.filter((e) => { const img = getComputedStyle(e).backgroundImage; return img.includes('gradient') && azulVioleta(img); }).length;
+  let trioDeCartoes = 0;
+  for (const pai of amostra) {
+    if (trioDeCartoes >= 5) break;
+    const filhos = [...pai.children].filter(visivel);
+    if (filhos.length !== 3 && filhos.length !== 6) continue;
+    const rs = filhos.map((f) => f.getBoundingClientRect());
+    if (rs[0].width < 140 || rs.some((r) => Math.abs(r.width - rs[0].width) > 2 || Math.abs(r.height - rs[0].height) > 12)) continue;
+    const comIconeNoTopo = filhos.every((f, k) => { const ic = f.querySelector('svg, img, i[class*=icon]'); return ic && ic.getBoundingClientRect().top - rs[k].top < rs[k].height * 0.4 && f.querySelector('h2, h3, h4, strong'); });
+    if (comIconeNoTopo) trioDeCartoes++;
+  }
+  const emojis = [...document.querySelectorAll('h1, h2, h3, h4, li, button, a')].slice(0, 600).filter((e) => /\p{Extended_Pictographic}/u.test((e.innerText || '').slice(0, 4))).length;
+  const eyebrows = titulos.filter((e) => { const p = e.previousElementSibling; if (!p || !visivel(p)) return false; const s = getComputedStyle(p); const fs = parseFloat(s.fontSize); return s.textTransform === 'uppercase' && fs <= 15 && parseFloat(s.letterSpacing) >= fs * 0.08 && (p.innerText || '').trim().length <= 40; }).length;
+  const GENERICO = /\b(desbloqueie|eleve|potencialize|revolucione|turbine|transforme (?:seu|sua)|leve (?:seu|sua) [\wç]+ ao próximo nível|o futuro (?:do|da|de)|tudo em um|unlock|elevate|supercharge|seamless|next level|game[- ]changer|all-in-one|revolutionize)\b/gi;
+  const copyGenerica = [...new Set([...document.querySelectorAll('h1, h2, button, a')].slice(0, 300).flatMap((e) => ((e.innerText || '').match(GENERICO) ?? []).map((m) => m.toLowerCase())))].slice(0, 8);
+  const sinaisIa = { heroiCentralizado, seloAcimaDoTitulo, textoEmGradiente, gradienteAzulVioleta, trioDeCartoes, emojis, eyebrows, copyGenerica };
   const sistema = { versao: 1, tema: document.documentElement.dataset.theme ?? document.documentElement.getAttribute('data-color-mode') ?? 'padrao', acoes, secoes, componentes, navegacao, funcoes,
     movimentos: { continuos }, camadas: { quantidade: externos.length, fracaoViewport: areaFixa / (innerWidth * innerHeight) }, truncado };
   return {
@@ -151,6 +193,7 @@ export const INSPECIONAR = ({ plataforma = {}, renomeados = [] } = {}) => {
     cssModerno,
     plataforma: { recursos: recursosPlataforma, renomeados: renomeadosVistos, cssParcial: inacessiveis > 0 },
     agentes,
+    sinaisIa,
     cssLeitura: { folhas: document.styleSheets.length, inacessiveis },
     midia: {
       quebradas: imgs.filter((i) => i.complete && i.naturalWidth === 0 && (i.currentSrc || i.getAttribute('src'))).length,

@@ -45,7 +45,7 @@ Domínio `direcao`, sempre o primeiro do plano. Módulos: `src/algoritmos/direca
 | Decoração | eyebrow, ponto médio, seta no botão | brilho, malha e grão |
 | Conteúdo | "Eleve", "Desbloqueie" | número concreto, verbo de ação, assinatura |
 
-A medição fica no domínio `qualidade`: `auditExuberance`.
+A medição fica no domínio `qualidade`: `auditExuberance` lê o código e `aiLookFromRender` lê a tela renderizada (Inter sozinha, gradiente azul-violeta, herói centralizado com selo, título em gradiente, trio de cartões com ícone, emoji como ícone, eyebrow em série, texto genérico), situando a página nas faixas medidas em 1.590 landing pages. Cada sinal sai com a troca, e as trocas apontam para o radar. Guia 54 de qualidade.
 
 ## DESIGN.md
 

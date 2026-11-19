@@ -1144,7 +1144,10 @@
         "poluicao",
         "excessos",
         "visao sistemica",
-        "simplificar"
+        "simplificar",
+        "cara de ia na tela",
+        "ai slop",
+        "slop"
       ],
       "modulos": [
         "qualidade/exuberancia.mjs",
@@ -1154,13 +1157,18 @@
         "qualidade/referencias.mjs",
         "qualidade/diagnostico.mjs",
         "qualidade/clareza.mjs",
-        "qualidade/continuidade.mjs"
+        "qualidade/continuidade.mjs",
+        "qualidade/cara-de-ia.mjs"
       ],
       "decisoes": [
         {
           "decisao": "Medir potência e cara de IA, mirando 80 ou mais",
           "funcao": "auditExuberance",
           "cli": "exuberancia <arquivo>"
+        },
+        {
+          "decisao": "Medir a cara de IA na página renderizada (Inter sozinha, gradiente azul-violeta, herói centralizado com selo, título em gradiente, trio de cartões com ícone, emoji como ícone, eyebrow em série, texto genérico) e situar a página nas faixas medidas em 1.590 landing pages",
+          "funcao": "aiLookFromRender"
         },
         {
           "decisao": "Limpar cor solta e classe dinâmica",
@@ -1259,6 +1267,10 @@
         {
           "arquivo": "orientacoes/qualidade/51-vistoria-e-continuidade-recursiva.md",
           "papel": "principal"
+        },
+        {
+          "arquivo": "orientacoes/qualidade/54-cara-de-ia-medida-na-tela.md",
+          "papel": "complementar"
         }
       ]
     }
