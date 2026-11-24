@@ -102,3 +102,89 @@ export function deltaEOK(a, b) {
   const [l2, a2, b2] = hexToOklab(b);
   return Math.hypot(l1 - l2, a1 - a2, b1 - b2);
 }
+
+// OKLab (L, a, b) to linear sRGB, same matrices as oklchToLinearRgb.
+const oklabToLinearRgb = (L, a, b) => {
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
+};
+
+// Linear display-p3 to linear sRGB (D65 matrices).
+const p3ParaSrgbLinear = ([r, g, b]) => [
+  1.2249401763 * r - 0.2249401763 * g,
+  -0.0420569547 * r + 1.0420569547 * g,
+  -0.0196375546 * r - 0.0786360454 * g + 1.0982736 * b,
+];
+
+// Parses a computed CSS color as the browser reports it (hex, rgb()/rgba(), oklch(), oklab(),
+// color(srgb ...), color(display-p3 ...)) into { hex, alfa } in sRGB, or null when unreadable.
+// oklch/oklab out of the sRGB gamut lose chroma at constant L and h (CSS gamut mapping), so the
+// chroma read from the hex stays on the same scale for every notation. Never throws.
+export function parseCssColor(entrada) {
+  const t = String(entrada ?? '').trim().toLowerCase();
+  if (!t) return null;
+  if (t.startsWith('#')) {
+    try { return { hex: rgbToHex(hexToRgb(t.length === 9 ? t.slice(0, 7) : t)), alfa: t.length === 9 ? parseInt(t.slice(7), 16) / 255 : 1 }; } catch { return null; }
+  }
+  const m = t.match(/^(rgba?|oklch|oklab|color)\(\s*(.*?)\s*\)$/);
+  if (!m) return null;
+  let corpo = m[2];
+  let espaco = m[1];
+  if (espaco === 'color') {
+    const c = corpo.match(/^(srgb|display-p3)\s+(.*)$/);
+    if (!c) return null;
+    espaco = c[1];
+    corpo = c[2];
+  }
+  let [parteCor, parteAlfa] = corpo.split('/').map((s) => s.trim());
+  const partes = parteCor.split(/[\s,]+/).filter(Boolean);
+  if (parteAlfa === undefined && partes.length === 4 && /,/.test(corpo)) parteAlfa = partes.pop(); // legacy rgba(r, g, b, a)
+  if (partes.length !== 3) return null;
+  const num = (s, cheio = 1) => {
+    if (s === 'none') return 0;
+    const p = s.endsWith('%');
+    const v = Number.parseFloat(s);
+    return Number.isFinite(v) && /^[+-]?[\d.]+(e[+-]?\d+)?(%|deg|rad|turn)?$/.test(s) ? (p ? (v / 100) * cheio : v) : NaN;
+  };
+  let alfa = 1;
+  if (parteAlfa !== undefined) alfa = num(parteAlfa);
+  if (!Number.isFinite(alfa)) return null;
+  alfa = Math.min(1, Math.max(0, alfa));
+  let hex;
+  if (espaco === 'rgb' || espaco === 'rgba') {
+    const v = partes.map((s) => num(s, 255));
+    if (v.some((x) => !Number.isFinite(x))) return null;
+    hex = rgbToHex(v.map((x) => x / 255));
+  } else if (espaco === 'srgb') {
+    const v = partes.map((s) => num(s));
+    if (v.some((x) => !Number.isFinite(x))) return null;
+    hex = rgbToHex(v);
+  } else if (espaco === 'display-p3') {
+    const v = partes.map((s) => num(s));
+    if (v.some((x) => !Number.isFinite(x))) return null;
+    hex = rgbToHex(p3ParaSrgbLinear(v.map((x) => toLinear(Math.min(1, Math.max(0, x))))).map((x) => toGamma(Math.min(1, Math.max(0, x)))));
+  } else {
+    const L = Math.min(1, Math.max(0, num(partes[0], 1)));
+    let C; let h;
+    if (espaco === 'oklch') {
+      C = Math.max(0, num(partes[1], 0.4));
+      const hs = partes[2];
+      h = hs === 'none' ? 0 : Number.parseFloat(hs) * (hs.endsWith('rad') ? 180 / Math.PI : hs.endsWith('turn') ? 360 : 1);
+      if (!Number.isFinite(C) || !Number.isFinite(L) || !Number.isFinite(h) || !/^[+-]?[\d.]+(e[+-]?\d+)?(deg|rad|turn)?$/.test(hs === 'none' ? '0' : hs)) return null;
+    } else {
+      const a = num(partes[1], 0.4);
+      const b = num(partes[2], 0.4);
+      if (!Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(L)) return null;
+      C = Math.hypot(a, b);
+      h = (Math.atan2(b, a) * 180) / Math.PI;
+    }
+    hex = oklchToHex(L, C, h);
+  }
+  return { hex, alfa };
+}
