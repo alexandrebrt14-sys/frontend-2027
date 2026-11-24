@@ -1,21 +1,23 @@
 // Rendered-screen audit: scores what the browser actually painted (computed colors, type scale,
 // depth, running animations, canvas and WebGL, numbers on screen, frame rate) instead of the source
 // code. Input comes from src/adaptadores/navegador.mjs; the function is pure and never blocks.
-import { hexToOklab } from '../fundamentos/cor.mjs';
+import { hexToOklab, parseCssColor } from '../fundamentos/cor.mjs';
 import { FAIXAS } from './referencias.mjs';
 import { scoreVisualCoverage } from '../dados/visuais.mjs';
 import { scoreNavigation } from '../layout/navegabilidade.mjs';
 import { techniquesOnScreen, compareTechniques } from '../fundamentos/assinatura.mjs';
 
-const rgbParaHex = (rgb) => {
-  const m = String(rgb).match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:[,\s/]+([\d.]+))?/i);
-  if (!m || (m[4] !== undefined && Number(m[4]) === 0)) return null;
-  return '#' + [m[1], m[2], m[3]].map((v) => Number(v).toString(16).padStart(2, '0')).join('');
+// Computed color (hex, rgb(), oklch(), oklab(), color(srgb|display-p3 ...)) to hex; null when
+// transparent or unreadable. Chromium keeps oklch computed as oklch, so reading only rgb zeroed the
+// color axis of every page that follows vividPalette.
+const rgbParaHex = (cor) => {
+  const c = parseCssColor(cor);
+  return !c || c.alfa === 0 ? null : c.hex;
 };
 
 // Chroma in OKLab of a computed color; null when transparent or unreadable.
 export function chromaOf(corComputada) {
-  const hex = String(corComputada).startsWith('#') ? corComputada : rgbParaHex(corComputada);
+  const hex = rgbParaHex(corComputada);
   if (!hex) return null;
   const [, a, b] = hexToOklab(hex);
   return Math.hypot(a, b);
@@ -92,7 +94,7 @@ export function auditRenderedExuberance(m, { alvo = 60, perfil = pageProfile(m),
   const vivas = cores.filter((c) => c.croma >= (perfil === 'leitura' ? 0.08 : 0.12));
   const areaViva = vivas.reduce((s, c) => s + (c.area ?? 1), 0) / area;
   const matizesVivos = new Set(vivas.map((c) => {
-    const hex = String(c.cor).startsWith('#') ? c.cor : rgbParaHex(c.cor);
+    const hex = rgbParaHex(c.cor);
     const [, a, b] = hexToOklab(hex);
     return Math.round(((Math.atan2(b, a) * 180) / Math.PI + 360) % 360 / 30);
   })).size;

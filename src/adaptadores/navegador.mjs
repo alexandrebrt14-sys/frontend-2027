@@ -41,9 +41,9 @@ export const MEDIR = async ({ semFps = false } = {}) => {
     const s = getComputedStyle(el);
     if (s.visibility === 'hidden' || s.display === 'none' || Number(s.opacity) === 0) continue;
     const area = Math.min(r.width, larguraTela) * Math.min(r.height, innerHeight);
-    const somar = (cor, peso) => { if (cor && !/rgba\([^)]*,\s*0\)$/.test(cor) && cor !== 'transparent') vistos.set(cor, (vistos.get(cor) ?? 0) + peso); };
+    const somar = (cor, peso) => { if (cor && !/(rgba\([^)]*,\s*0\)|\/\s*0(\.0+)?%?\s*\))$/.test(cor) && cor !== 'transparent') vistos.set(cor, (vistos.get(cor) ?? 0) + peso); };
     somar(s.backgroundColor, area);
-    if (s.backgroundImage && s.backgroundImage !== 'none') for (const c of s.backgroundImage.match(/rgba?\([^)]*\)|oklch\([^)]*\)/g) ?? []) somar(c, area / 3);
+    if (s.backgroundImage && s.backgroundImage !== 'none') for (const c of s.backgroundImage.match(/rgba?\([^)]*\)|ok(?:lch|lab)\([^)]*\)|color\([^)]*\)/g) ?? []) somar(c, area / 3);
     const temTexto = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
     if (temTexto) {
       const px = parseFloat(s.fontSize);
@@ -129,8 +129,12 @@ export const MEDIR = async ({ semFps = false } = {}) => {
   const secoesComVisual = listaSecoes.filter((s) => [...s.querySelectorAll('svg, canvas, img, video, picture, figure')].some((v) => visivel(v) && grande(v)) || [...s.querySelectorAll('svg')].filter((v) => visivel(v) && ehIcone(v)).length >= 3).length;
   const palavras = (texto.trim().match(/\S+/g) ?? []).length;
   const midiaVisivel = [...document.querySelectorAll('img, video, canvas, svg, picture')].filter((m) => { const r = m.getBoundingClientRect(); return r.width >= 120 && r.height >= 80; }).length;
-  const lum = (cor) => { const m = String(cor).match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/); if (!m) return null; const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(+m[1]) + 0.7152 * f(+m[2]) + 0.0722 * f(+m[3]); };
-  const fundoDe = (el) => { let e = el; for (let k = 0; e && k < 10; k++) { const bg = getComputedStyle(e).backgroundColor; if (bg && bg !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(bg)) return bg; e = e.parentElement; } return 'rgb(255, 255, 255)'; };
+  // Any computed notation (rgb, oklch, oklab, color(), color-mix) goes through a 1x1 canvas, which
+  // Chromium resolves to sRGB bytes; null when the browser rejects the color or it is transparent.
+  const pixel = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const rgbDe = (cor) => { if (!pixel) return null; pixel.clearRect(0, 0, 1, 1); pixel.fillStyle = '#010203'; pixel.fillStyle = String(cor); pixel.fillRect(0, 0, 1, 1); const d = pixel.getImageData(0, 0, 1, 1).data; return d[3] === 0 ? null : [d[0], d[1], d[2]]; };
+  const lum = (cor) => { const v = rgbDe(cor); if (!v) return null; const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(v[0]) + 0.7152 * f(v[1]) + 0.0722 * f(v[2]); };
+  const fundoDe = (el) => { let e = el; for (let k = 0; e && k < 10; k++) { const bg = getComputedStyle(e).backgroundColor; if (bg && bg !== 'transparent' && !/(rgba\([^)]*,\s*0\)|\/\s*0(\.0+)?%?\s*\))$/.test(bg)) return bg; e = e.parentElement; } return 'rgb(255, 255, 255)'; };
   let contrasteBaixo = 0;
   let textosMedidos = 0;
   for (const el of document.querySelectorAll('p, li, h1, h2, h3, h4, span, a, td, th, dt, dd, label, small, strong')) {
