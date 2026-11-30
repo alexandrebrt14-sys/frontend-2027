@@ -346,4 +346,4 @@ Skill: `skills/frontend-exuberante/SKILL.md`. Guias: `orientacoes/qualidade/`. R
 - `src/algoritmos/qualidade/clareza.mjs`: `refinementIntent`, `CLARITY_GUIDE`, `CLARITY_WAVES`, `clarityWavePlan`, `auditClarity`, `compareClarity`
 - `src/algoritmos/qualidade/continuidade.mjs`: `CONTINUATION_SOURCE`, `inspectDelivery`, `planNextCycle`, `continuationPrompt`, `inspectionToMarkdown`
 - `src/algoritmos/qualidade/cara-de-ia.mjs`: `FAIXAS_CARA_DE_IA`, `SINAIS_CARA_DE_IA`, `aiLookFromRender`
-- `src/algoritmos/qualidade/premissas.mjs`: `RUIDO_DA_NOTA`, `noiseOf`, `confidenceLabel`, `areaConfidence`, `overallGain`, `expectedGains`, `EFEITOS_CRUZADOS`, `MODOS_DA_WAVE`, `waveMode`, `wavePremises`, `checkPremises`, `rankDecisions`, `scoreNoise`
+- `src/algoritmos/qualidade/premissas.mjs`: `RUIDO_DA_NOTA`, `noiseOf`, `confidenceLabel`, `areaConfidence`, `effectiveGain`, `overallGain`, `expectedGains`, `EFEITOS_CRUZADOS`, `MODOS_DA_WAVE`, `waveMode`, `wavePremises`, `checkPremises`, `rankDecisions`, `scoreNoise`

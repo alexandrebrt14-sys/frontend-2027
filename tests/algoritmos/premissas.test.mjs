@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   areaConfidence, overallGain, expectedGains, waveMode, wavePremises, checkPremises, rankDecisions, scoreNoise,
-  RUIDO_DA_NOTA, noiseOf, MODOS_DA_WAVE, EFEITOS_CRUZADOS, confidenceLabel,
+  RUIDO_DA_NOTA, noiseOf, MODOS_DA_WAVE, EFEITOS_CRUZADOS, confidenceLabel, effectiveGain,
 } from '../../src/algoritmos/qualidade/premissas.mjs';
 import { scoreComposition } from '../../src/algoritmos/qualidade/tela.mjs';
 
@@ -32,6 +32,16 @@ test('ganho na nota geral: mesmos pesos e mesmo denominador da nota, com teto no
   assert.deepEqual(expectedGains([{ ganho: { identidade: 40 } }, { ganho: { identidade: 30, layout: 8 } }, { ganho: { consistencia: 9 } }], { notas }), { identidade: 60, layout: 8 });
 });
 
+test('nota no piso 0: o ganho real é o que tira a nota sem corte de baixo de zero, e as correções somam antes do corte', () => {
+  // Layout of 5 pages with horizontal scroll and overlapping blocks: unclamped -29, clamped 0.
+  const notas = { layout: 0 }, brutas = { layout: -29 };
+  assert.equal(effectiveGain('layout', 75, { notas, brutas }), 46, 'a rolagem corrigida leva o layout a 46, não a 75');
+  assert.equal(effectiveGain('layout', 15, { notas, brutas }), 0, 'sozinha, a correção de 15 pontos não sai do zero');
+  assert.deepEqual(expectedGains([{ ganho: { layout: 15 } }, { ganho: { layout: 15 } }, { ganho: { layout: 15 } }], { notas, brutas }), { layout: 16 }, 'três correções juntas tiram a nota do zero');
+  assert.equal(effectiveGain('layout', 30, { notas: { layout: 90 } }), 10, 'sem nota bruta, o teto de 100 continua valendo');
+  assert.equal(effectiveGain('layout', 30, { notas: { layout: null } }), 0);
+});
+
 test('modo da wave: medir primeiro, reconstruir, ampliar, polir e preservar, com o limite de decisões de cada um', () => {
   const base = { areas: ['movimento', 'profundidade'], pesos: PESOS, metas: { movimento: 80, profundidade: 80 } };
   const confia = { movimento: 1, profundidade: 1 };
@@ -43,6 +53,9 @@ test('modo da wave: medir primeiro, reconstruir, ampliar, polir e preservar, com
   assert.equal(waveMode({ ...meta, achados: [{ area: 'movimento', severidade: 1, ganho: {} }] }).modo, 'preservar');
   assert.equal(waveMode({ ...meta, achados: [{ area: 'movimento', severidade: 2, ganho: { movimento: 8 } }] }).modo, 'ampliar');
   assert.deepEqual(Object.fromEntries(Object.entries(MODOS_DA_WAVE).map(([k, m]) => [k, m.limite])), { 'medir-primeiro': 5, reconstruir: 7, ampliar: 6, polir: 4, preservar: 3 });
+  // 0.478 must not round to 0.5 before the cut.
+  const quase = waveMode({ areas: ['a', 'b'], pesos: { a: 1, b: 1 }, notas: { a: 60, b: 60 }, confiancas: { a: 0.5, b: 0.456 }, metas: {} });
+  assert.deepEqual([quase.modo, quase.confianca, quase.nivel], ['medir-primeiro', 0.48, 'baixa']);
 });
 
 test('premissas de uma wave: aposta pela fórmula, ganho fora da wave, distância sem lacuna, guardas com o ruído da área e perfil em dúvida só na wave 3', () => {
@@ -66,6 +79,8 @@ test('premissas de uma wave: aposta pela fórmula, ganho fora da wave, distânci
   for (const re of [/^- Modo: ampliar/m, /Dados de 60 para até 66/, /Efeito fora da wave: Layout \+9/, /faltam 14 em Dados até a meta/, /Sem peso na nota: 1 lacuna/, /Não deixar cair: Desempenho \(53, piso 48: biblioteca/, /Perfil em dúvida \(portal ou painel\)/, /Ruído da medida/]) assert.match(texto, re);
   assert.equal(wavePremises({ wave: 2, areas: ['layout'], achados: [], metasPorArea: [] }, diag, { pesos: PESOS }).perfilEmDuvida, null);
   assert.match(wavePremises({ wave: 2, areas: ['layout'], achados: [], metasPorArea: [] }, diag, { pesos: PESOS }).linhas.join('\n'), /nenhuma lacuna medida nesta etapa/);
+  assert.match(wavePremises({ wave: 5, areas: ['layout', 'desempenho'], achados: [], metasPorArea: [] }, diag, { pesos: PESOS }).linhas.at(-1), /de até 2 a 5 nas áreas desta wave/, 'faixa em ordem');
+  assert.match(wavePremises({ wave: 6, areas: [], achados: [], metasPorArea: [] }, diag, { pesos: PESOS }).linhas.at(-1), /^- Ruído da medida: variação de até 1 ponto\(s\) na nota geral conta como parada\.$/, 'sem área, a frase não quebra');
   assert.ok(Object.keys(EFEITOS_CRUZADOS).every((w) => EFEITOS_CRUZADOS[w].length === 2));
 });
 
@@ -83,6 +98,11 @@ test('conferência depois da wave: confirmada, parcial, refutada, sem efeito esp
   assert.deepEqual(c.rompidas.map((g) => g.area), ['movimento'], 'desempenho caiu 5, dentro do ruído medido; movimento caiu 3, acima do piso de 2');
   assert.equal(c.estado, 'parcial');
   assert.match(c.linhas.join('\n'), /Layout: esperado \+30, medido \+1 \(refutada\)/);
+  assert.match(c.linhas.join('\n'), /Fluxos: esperado \+2, medido 0 \(ganho esperado dentro do ruído\)/);
+  assert.match(c.linhas.join('\n'), /Dados: esperado \+10, sem medida antes e depois/);
+  assert.doesNotMatch(c.linhas.join('\n'), /nao-medida|sem-efeito-esperado/, 'identificador não vai para o texto');
+  assert.deepEqual([c.confirmadas, c.medidas], [1, 4]);
+  assert.equal(checkPremises({ ...premissas, aposta: { porArea: { dados: { titulo: 'Dados', ganho: 10 } } } }, antes, depois).estado, 'sem-medida');
   assert.equal(checkPremises(null, antes, depois), null);
 });
 
@@ -104,9 +124,9 @@ test('ruído da nota: amplitude por área entre diagnósticos repetidos e o limi
   const r = scoreNoise([d(66, 52, 69, 68), d(66, 50, 72, 70), d(66, 47, 72, 70)]);
   assert.equal(r.amostras, 3);
   assert.equal(r.geral.amplitude, 0);
-  assert.deepEqual(r.limiar, { geral: 1, area: 5, porArea: { desempenho: 5, consistencia: 3, conversao: 2 } });
+  assert.deepEqual(r.limiar, { geral: 1, area: 2, porArea: { desempenho: 5, consistencia: 3, conversao: 2 } }, 'mesma forma da constante: área sem faixa própria fica no piso de 2');
   assert.deepEqual(RUIDO_DA_NOTA.porArea, r.limiar.porArea);
-  assert.equal(RUIDO_DA_NOTA.geral, r.limiar.geral);
+  assert.deepEqual([RUIDO_DA_NOTA.geral, RUIDO_DA_NOTA.area], [r.limiar.geral, r.limiar.area]);
   assert.deepEqual([noiseOf('desempenho'), noiseOf('consistencia'), noiseOf('layout')], [5, 3, 2]);
   assert.equal(scoreNoise([d(66, 52, 69, 68)]).limiar, null, 'uma captura não mede ruído');
 });

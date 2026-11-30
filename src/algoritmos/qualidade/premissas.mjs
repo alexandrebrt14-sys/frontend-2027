@@ -35,20 +35,30 @@ export function areaConfidence(sinais = {}, { fatorCobertura = 1 } = {}) {
   }));
 }
 
+// What a raw formula term really gives back to an area: the score is clamped to 0..100, so an area whose
+// unclamped score (`bruta`) sits below zero only rises once the terms lift it past zero. Without the raw
+// score, the gain is capped by what is left to 100.
+export function effectiveGain(area, g, { notas = {}, brutas = {} } = {}) {
+  if (!finito(notas[area])) return 0;
+  const bruta = finito(brutas[area]) ? brutas[area] : notas[area];
+  return Math.max(0, Math.min(100, Math.max(0, bruta + Math.max(0, g))) - notas[area]);
+}
+
 // Area points of a finding in points of the overall score: same weights and same denominator (only the
-// measured areas) as the overall score. Each area gain is capped by what is left to 100.
-export function overallGain(ganho = {}, { notas = {}, pesos = {} } = {}) {
+// measured areas) as the overall score, each area gain made effective by effectiveGain.
+export function overallGain(ganho = {}, { notas = {}, pesos = {}, brutas = {} } = {}) {
   const medidas = Object.keys(pesos).filter((k) => finito(notas[k]));
   const soma = medidas.reduce((s, k) => s + pesos[k], 0);
   if (!soma) return 0;
-  return um(Object.entries(ganho).filter(([k]) => medidas.includes(k)).reduce((s, [k, g]) => s + Math.min(Math.max(0, g), 100 - notas[k]) * pesos[k], 0) / soma);
+  return um(Object.entries(ganho).filter(([k]) => medidas.includes(k)).reduce((s, [k, g]) => s + effectiveGain(k, g, { notas, brutas }) * pesos[k], 0) / soma);
 }
 
-// Expected points per area when a set of findings is resolved, capped by what is left to 100.
-export function expectedGains(achados = [], { notas = {} } = {}) {
+// Expected points per area when a set of findings is resolved together: the raw terms add up first and
+// the clamp applies once, so three fixes under a floor of zero are not three times nothing.
+export function expectedGains(achados = [], { notas = {}, brutas = {} } = {}) {
   const porArea = {};
   for (const a of achados) for (const [k, g] of Object.entries(a.ganho ?? {})) porArea[k] = (porArea[k] ?? 0) + g;
-  return Object.fromEntries(Object.entries(porArea).filter(([k]) => finito(notas[k])).map(([k, g]) => [k, Math.round(Math.min(g, 100 - notas[k]))]).filter(([, g]) => g > 0));
+  return Object.fromEntries(Object.entries(porArea).map(([k, g]) => [k, Math.round(effectiveGain(k, g, { notas, brutas }))]).filter(([, g]) => g > 0));
 }
 
 // What a wave usually moves outside its own areas. The guard is the score of that area before the wave,
@@ -76,17 +86,24 @@ export const MODOS_DA_WAVE = {
 export function waveMode({ areas = [], notas = {}, metas = {}, confiancas = {}, achados = [], pesos = {}, piso = 80 } = {}) {
   const peso = (k) => pesos[k] ?? 1;
   const somaPesos = areas.reduce((s, k) => s + peso(k), 0) || 1;
-  const confianca = um(areas.reduce((s, k) => s + (finito(notas[k]) ? confiancas[k] ?? 0 : 0) * peso(k), 0) / somaPesos);
+  // Decide on the unrounded value: 0.478 rounded to 0.5 would skip "medir primeiro".
+  const bruta = areas.reduce((s, k) => s + (finito(notas[k]) ? confiancas[k] ?? 0 : 0) * peso(k), 0) / somaPesos;
   const medidas = areas.filter((k) => finito(notas[k]));
   const deficit = medidas.length ? um(medidas.reduce((s, k) => s + Math.max(0, (metas[k] ?? piso) - notas[k]) * peso(k), 0) / medidas.reduce((s, k) => s + peso(k), 0)) : null;
   const graves = achados.filter((a) => a.severidade >= 3);
   const comGanho = achados.some((a) => areas.some((k) => (a.ganho?.[k] ?? 0) > 0));
-  const modo = confianca < 0.5 ? 'medir-primeiro'
+  const modo = bruta < 0.5 ? 'medir-primeiro'
     : deficit >= 30 || medidas.some((k) => notas[k] < 50 && graves.some((a) => a.area === k)) ? 'reconstruir'
       : medidas.some((k) => notas[k] < piso) || (deficit > 0 && comGanho) ? 'ampliar'
         : achados.some((a) => a.severidade >= 2) ? 'polir' : 'preservar';
-  return { modo, confianca, nivel: nivelDe(confianca), deficit, limite: MODOS_DA_WAVE[modo].limite, motivo: MODOS_DA_WAVE[modo].texto };
+  return { modo, confianca: Number(bruta.toFixed(2)), nivel: nivelDe(bruta), deficit, limite: MODOS_DA_WAVE[modo].limite, motivo: MODOS_DA_WAVE[modo].texto };
 }
+
+// Noise of a set of areas as text: "2", "2 a 5"; empty when there is no area.
+const faixaDeRuido = (areas, ruido) => {
+  const xs = [...new Set(areas.map((k) => noiseOf(k, ruido)))].sort((a, b) => a - b);
+  return !xs.length ? '' : xs.length === 1 ? `${xs[0]}` : `${xs[0]} a ${xs.at(-1)}`;
+};
 
 // The premises of one wave, written so the comparison after the wave can confirm or refute each one.
 // `w` carries wave, areas, achados and metasPorArea; `diag` carries the areas with nota, titulo and
@@ -94,15 +111,17 @@ export function waveMode({ areas = [], notas = {}, metas = {}, confiancas = {}, 
 export function wavePremises(w, diag, { pesos = {}, ruido = RUIDO_DA_NOTA } = {}) {
   const areasDiag = diag.areas ?? {};
   const notas = Object.fromEntries(Object.entries(areasDiag).map(([k, a]) => [k, a.nota]));
+  const brutas = Object.fromEntries(Object.entries(areasDiag).map(([k, a]) => [k, a.bruta]));
   const titulo = (k) => areasDiag[k]?.titulo ?? k;
   const metas = Object.fromEntries((w.metasPorArea ?? []).map((m) => [m.area, m.meta ?? 80]));
   const confiancas = Object.fromEntries(Object.entries(areasDiag).map(([k, a]) => [k, a.confianca ?? 1]));
   const achados = w.achados ?? [];
   const modo = waveMode({ areas: w.areas ?? [], notas, metas, confiancas, achados, pesos });
-  const ganhos = expectedGains(achados, { notas });
+  const ganhos = expectedGains(achados, { notas, brutas });
   const daWave = Object.entries(ganhos).filter(([k]) => (w.areas ?? []).includes(k));
   const foraDaWave = Object.entries(ganhos).filter(([k]) => !(w.areas ?? []).includes(k)).map(([area, ganho]) => ({ area, titulo: titulo(area), ganho }));
   const porArea = Object.fromEntries(daWave.map(([k, g]) => [k, { titulo: titulo(k), de: notas[k], para: Math.min(100, notas[k] + g), ganho: g, meta: metas[k] ?? null }]));
+  // The expected gains are already effective; overallGain only converts them to overall points.
   const geral = overallGain(ganhos, { notas, pesos });
   const semEfeito = achados.filter((a) => !Object.values(a.ganho ?? {}).some((g) => g > 0));
   // Distance to the target that no measured finding explains: the findings alone will not get there.
@@ -129,7 +148,7 @@ export function wavePremises(w, diag, { pesos = {}, ruido = RUIDO_DA_NOTA } = {}
     ...(medirAntes.length ? [`- Medir antes de prometer: ${medirAntes.join('; ')}${(w.areas ?? []).includes('conversao') && medirAntes.some((m) => m.startsWith(titulo('conversao'))) ? ' (eixo de conversão sem dado vale 50 na nota)' : ''}.`] : []),
     ...(guardas.length ? [`- Não deixar cair: ${guardas.map((g) => `${g.titulo} (${g.nota}, piso ${g.piso}: ${g.porque})`).join('; ')}.`] : []),
     ...(perfilEmDuvida ? [`- Perfil em dúvida (${perfilEmDuvida.perfil} ou ${perfilEmDuvida.alternativas.join(', ')}): confirme a tarefa principal da página antes de escolher dados, diagramas ou mídia.`] : []),
-    `- Ruído da medida: variação de até ${ruido.geral} ponto(s) na nota geral e de ${[...new Set((w.areas ?? []).map((k) => noiseOf(k, ruido)))].join(' a ')} nas áreas desta wave conta como parada.`,
+    `- Ruído da medida: variação de até ${ruido.geral} ponto(s) na nota geral${(w.areas ?? []).length ? ` e de até ${faixaDeRuido(w.areas, ruido)} nas áreas desta wave` : ''} conta como parada.`,
   ];
   return {
     wave: w.wave, ...modo,
@@ -162,16 +181,22 @@ export function checkPremises(premissas, antes, depois, { ruido = premissas?.rui
   });
   const refutadas = apostas.filter((a) => a.estado === 'refutada');
   const rompidas = guardas.filter((g) => g.rompida);
+  const medidas = apostas.filter((a) => a.estado !== 'nao-medida');
   const sinal = (n) => (n > 0 ? `+${n}` : `${n}`);
   return {
     apostas, guardas, refutadas, rompidas,
-    estado: !apostas.length ? 'sem-aposta' : refutadas.length === apostas.length ? 'refutada' : apostas.every((a) => ['confirmada', 'sem-efeito-esperado'].includes(a.estado)) ? 'confirmada' : 'parcial',
+    confirmadas: apostas.filter((a) => a.estado === 'confirmada').length, medidas: medidas.length,
+    estado: !apostas.length ? 'sem-aposta' : !medidas.length ? 'sem-medida' : refutadas.length === medidas.length ? 'refutada' : medidas.every((a) => ['confirmada', 'sem-efeito-esperado'].includes(a.estado)) ? 'confirmada' : 'parcial',
     linhas: [
-      ...apostas.map((a) => `${a.titulo}: esperado +${a.esperado}, medido ${a.medido == null ? 'não medido' : sinal(a.medido)} (${a.estado})`),
+      ...apostas.map((a) => (a.medido == null
+        ? `${a.titulo}: esperado +${a.esperado}, sem medida antes e depois`
+        : `${a.titulo}: esperado +${a.esperado}, medido ${sinal(a.medido)} (${ESTADO_DA_APOSTA[a.estado]})`)),
       ...rompidas.map((g) => `${g.titulo} caiu de ${g.antes} para ${g.depois}: ${g.porque}`),
     ],
   };
 }
+// The states are identifiers; the visible text carries words and accents.
+const ESTADO_DA_APOSTA = { confirmada: 'confirmada', parcial: 'parcial', refutada: 'refutada', 'sem-efeito-esperado': 'ganho esperado dentro do ruído', 'nao-medida': 'sem medida' };
 
 // Decisions of a wave ranked by value per hour: each finding is worth its overall gain plus half its
 // severity; a decision adds the value of the findings it answers and divides by their effort, crediting
@@ -219,14 +244,18 @@ export function scoreNoise(diagnosticos = []) {
     return [k, { notas: xs, amplitude: amplitude(xs), desvio: desvio(xs) }];
   }));
   const gerais = validos.map((d) => d.pontuacao);
-  const amplitudesArea = Object.values(areas).map((a) => a.amplitude).filter(finito);
+  // Same shape as RUIDO_DA_NOTA: areas that moved more than one point get their own range; the others
+  // share a floor of one point above the largest range among them (one of rounding, one of margin).
+  const proprias = Object.entries(areas).filter(([, a]) => a.amplitude > 1);
+  const quietas = Object.values(areas).filter((a) => finito(a.amplitude) && a.amplitude <= 1).map((a) => a.amplitude);
   return {
     amostras: validos.length,
     geral: { notas: gerais, amplitude: amplitude(gerais), desvio: desvio(gerais) },
     areas,
     limiar: validos.length < 2 ? null : {
-      geral: Math.max(1, amplitude(gerais)), area: Math.max(1, ...amplitudesArea),
-      porArea: Object.fromEntries(Object.entries(areas).filter(([, a]) => a.amplitude > 1).map(([k, a]) => [k, a.amplitude])),
+      geral: Math.max(1, amplitude(gerais)),
+      area: Math.max(2, 1 + Math.max(0, ...quietas)),
+      porArea: Object.fromEntries(proprias.map(([k, a]) => [k, a.amplitude])),
     },
     limite: 'Amplitude de poucas repetições no mesmo ambiente: limiar prático de ruído, não intervalo de confiança.',
   };

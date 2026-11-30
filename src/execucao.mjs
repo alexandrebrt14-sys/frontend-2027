@@ -8,7 +8,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync, statSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { diagnoseSite, planEvolution, compareDiagnoses, finalRound, diagnosisToMarkdown, wavePrompt, reviewPrompt, summarySkeleton, parseSummary, renderSummary, synthesizeFindings, finalReportToMarkdown, newSeed } from './evolucao.mjs';
+import { diagnoseSite, planEvolution, compareDiagnoses, finalRound, premisesForWave, diagnosisToMarkdown, wavePrompt, reviewPrompt, summarySkeleton, parseSummary, renderSummary, synthesizeFindings, finalReportToMarkdown, newSeed } from './evolucao.mjs';
 import { mapRepo, repoMapToMarkdown, readGit, filesChangedSince } from './adaptadores/repositorio.mjs';
 import { inspectDelivery, planNextCycle, continuationPrompt, inspectionToMarkdown } from './algoritmos/qualidade/continuidade.mjs';
 import { noiseOf } from './algoritmos/qualidade/premissas.mjs';
@@ -224,12 +224,14 @@ export async function runEvolution({
     waveAtual = w.wave;
     const shaAntes = repo ? readGit(repo)?.sha ?? null : null;
     const sentinela = `${w.wave}-${shaAntes ?? 'sem-sha'}`;
+    // Premises from the latest measure, not from the initial one: floors and bets start from what is on the air.
+    if (!w.final && w.premissas) { const premissas = premisesForWave(w, atual); w = { ...w, premissas, modo: premissas?.modo ?? w.modo }; }
     const prompt = wavePrompt(w, { url, repo, diag: inicial, mapa, parecer, passagem, licoes: lerLicoes(pasta), sentinela });
     const arquivo = join(pasta, `wave-${w.wave}.md`);
     writeFileSync(arquivo, prompt);
     const esqueleto = summarySkeleton(w.wave, w.titulo);
     writeFileSync(join(pasta, `resumo-wave-${w.wave}.md`), esqueleto);
-    const registro = { wave: w.wave, titulo: w.titulo, prompt: arquivo, sentinela, shaAntes, passos: [], modo: w.modo ?? null, funcoes: (w.decisoes ?? []).map((d) => d.funcao).filter(Boolean) };
+    const registro = { wave: w.wave, titulo: w.titulo, prompt: arquivo, sentinela, shaAntes, passos: [], modo: w.modo ?? null, funcoes: (w.decisoes ?? []).filter((d) => !d.extra).map((d) => d.funcao).filter(Boolean) };
     if (!executar) {
       registro.passos.push(`${comandoDe(AGENTES, agente)} < ${arquivo}`);
       if (comandos.build) registro.passos.push(comandos.build);

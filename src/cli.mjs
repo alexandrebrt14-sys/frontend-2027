@@ -353,7 +353,7 @@ async function main() {
       return imprimir([
         `Ruído da nota em ${r.amostras} diagnóstico(s): nota geral ${r.geral.notas.join(', ')} (amplitude ${sinal(r.geral.amplitude)}).`,
         ...Object.entries(r.areas).map(([k, a]) => `- ${k}: ${a.notas.join(', ')} (amplitude ${sinal(a.amplitude)})`),
-        r.limiar ? `Limiar sugerido: nota geral ${r.limiar.geral}; áreas ${r.limiar.area}${Object.keys(r.limiar.porArea).length ? ` (${Object.entries(r.limiar.porArea).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}. Em uso: nota geral ${RUIDO_DA_NOTA.geral}, áreas ${RUIDO_DA_NOTA.area}, ${Object.entries(RUIDO_DA_NOTA.porArea).map(([k, v]) => `${k} ${v}`).join(', ')}.` : 'Limiar: são precisos dois diagnósticos com nota.',
+        r.limiar ? `Limiar sugerido: nota geral ${r.limiar.geral}; ${Object.entries(r.limiar.porArea).map(([k, v]) => `${k} ${v}, `).join('')}demais áreas ${r.limiar.area}. Em uso (RUIDO_DA_NOTA): nota geral ${RUIDO_DA_NOTA.geral}; ${Object.entries(RUIDO_DA_NOTA.porArea).map(([k, v]) => `${k} ${v}, `).join('')}demais áreas ${RUIDO_DA_NOTA.area}.` : 'Limiar: são precisos dois diagnósticos com nota.',
         r.limite,
       ].join('\n') + '\n');
     }

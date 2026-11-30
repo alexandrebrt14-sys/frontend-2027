@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { diagnoseSite, planEvolution, compareDiagnoses, finalRound, diagnosisToMarkdown, evolutionToMarkdown, profileSite, refutedPremiseToFinding, PESOS_DAS_AREAS, AREAS } from '../src/evolucao.mjs';
+import { diagnoseSite, planEvolution, compareDiagnoses, finalRound, diagnosisToMarkdown, evolutionToMarkdown, profileSite, refutedPremiseToFinding, premisesForWave, PESOS_DAS_AREAS, AREAS } from '../src/evolucao.mjs';
 import { runEvolution } from '../src/execucao.mjs';
 import { MODOS_DA_WAVE } from '../src/algoritmos/qualidade/premissas.mjs';
 import { capturaFraca, capturaForte, inspecao, telaFraca } from './apoio/capturas.mjs';
@@ -160,8 +160,76 @@ test('execução simulada em que nada muda: cada wave fica parada, a aposta vira
   assert.match(readFileSync(join(pasta, 'wave-6.md'), 'utf8'), /aposta da wave 1 em Identidade e cor não se confirmou[^\n]*já tentado:/);
   assert.match(readFileSync(join(repo, 'RESUMO-WAVE-1.md'), 'utf8'), /aposta: Identidade e cor: esperado \+\d+, medido 0 \(refutada\)/);
   assert.match(readFileSync(join(repo, 'RESUMO-WAVE-1.md'), 'utf8'), /veredito parada: nota geral de \d+ para \d+; nenhuma área da wave passou do ruído medido/);
-  assert.match(readFileSync(join(pasta, 'RELATORIO-FINAL.md'), 'utf8'), /apostas: 0 de \d+ confirmadas/);
+  assert.match(readFileSync(join(pasta, 'RELATORIO-FINAL.md'), 'utf8'), /apostas: 0 de \d+ medidas confirmadas/);
   assert.ok(JSON.parse(readFileSync(join(pasta, 'plano.json'), 'utf8')).premissas.length === 5);
+});
+
+test('layout no piso 0: a lacuna promete o que a fórmula devolve, não o termo inteiro', () => {
+  const c = copia(capturaFraca);
+  c.paginas = [0, 1, 2, 3, 4].map((i) => ({ ...copia(capturaFraca.paginas[0]), url: `https://exemplo.com/p${i}` }));
+  for (const p of c.paginas) for (const t of p.telas) t.metricas.composicao = { sobrepostos: 2, titulos: 4, titulosLongos: 0, paragrafos: 0, justificados: 0, secoes: 4, palavras: 300, midiaVisivel: 1 };
+  const d = diagnoseSite(c);
+  assert.equal(d.areas.layout.nota, 0);
+  assert.ok(d.areas.layout.bruta < 0);
+  const rolagem = d.achados.find((a) => /rolagem horizontal/.test(a.gap));
+  assert.equal(rolagem.ganho.layout, 75, 'o termo da fórmula fica registrado');
+  const real = Math.min(100, Math.max(0, d.areas.layout.bruta + 75));
+  const soma = Object.entries(PESOS_DAS_AREAS).filter(([k]) => d.areas[k].nota != null).reduce((s, [, w]) => s + w, 0);
+  assert.equal(rolagem.ganhoGeral, Number(((real * PESOS_DAS_AREAS.layout) / soma).toFixed(1)), 'o ganho na nota geral usa o que a área realmente sobe');
+  const w2 = planEvolution(d, { semente: 1 }).waves[1];
+  assert.ok(w2.premissas.aposta.porArea.layout.para < 100);
+});
+
+test('veredito misto: uma área da wave passa do ruído para cima e outras oscilam; outra cai além do ruído dentro da própria wave', () => {
+  const d = diagnoseSite(capturaFraca);
+  const n = (k) => d.areas[k].nota;
+  const misto = compareDiagnoses(d, comNotas(d, { layout: n('layout') + 3, fluxos: n('fluxos') - 2, conversao: n('conversao') - 2 }), { areas: ['layout', 'fluxos', 'conversao'] });
+  assert.equal(misto.veredito, 'avancou', 'layout +3 passou do ruído de 2; as quedas de 2 ficaram dentro dele');
+  const queda = compareDiagnoses(d, comNotas(d, { consistencia: n('consistencia') - 4, identidade: n('identidade') + 2 }), { areas: ['identidade', 'tipografia', 'consistencia'] });
+  assert.equal(queda.veredito, 'regrediu');
+  assert.match(queda.motivoVeredito, /caiu além do ruído: Consistência entre páginas -4 \(ruído 3\)/);
+  const dois = compareDiagnoses(d, comNotas(d, { layout: n('layout') + 10, fluxos: n('fluxos') - 5 }), { areas: ['layout', 'fluxos', 'conversao'] });
+  assert.equal(dois.veredito, 'avancou');
+  assert.match(dois.motivoVeredito, /subiu além do ruído: Layout e grade \+10 \(ruído 2\); caiu além do ruído: Navegação e fluxos -5 \(ruído 2\)/);
+});
+
+test('wave sem área medida nos dois lados: o veredito cai na nota geral e diz por quê', () => {
+  const d = diagnoseSite(capturaFraca);
+  const semWave = comNotas(d, { cssModerno: null, desempenho: null });
+  const c = compareDiagnoses(semWave, comNotas(semWave, {}, semWave.pontuacao + 6), { areas: ['cssModerno', 'desempenho'] });
+  assert.equal(c.veredito, 'avancou');
+  assert.match(c.motivoVeredito, /nenhuma área da wave tem nota nos dois diagnósticos; veredito pela nota geral \(\+6, ruído 1\)/);
+});
+
+test('painel com contrato de decisão: a wave 3 não aposta pontos visuais', () => {
+  const c = copia(capturaFraca);
+  c.paginas[0].inspecao.estrutura.tabelas = 2;
+  const d = diagnoseSite(c);
+  assert.ok(d.dadosDecisao);
+  const p = planEvolution(d, { semente: 1 });
+  assert.equal(p.waves[2].premissas, null);
+  assert.doesNotMatch(p.waves[2].prompt, /## Premissas desta wave/);
+  assert.ok(p.waves[0].premissas, 'as outras waves seguem com aposta');
+});
+
+test('wave 6: a aposta cobre todas as áreas medidas que a rodada trabalha, as mesmas que o veredito compara', () => {
+  const d = diagnoseSite(capturaFraca);
+  const quase = comNotas(d, Object.fromEntries(Object.keys(d.areas).filter((k) => d.areas[k].nota != null).map((k) => [k, 81])));
+  const final = finalRound(d, quase);
+  const apostadas = final.premissas ? [...Object.keys(final.premissas.aposta.porArea), ...final.premissas.aposta.foraDaWave.map((f) => f.area)] : [];
+  assert.ok(apostadas.every((k) => final.areas.includes(k)), 'nenhum ganho aparece como fora da wave');
+  assert.notEqual(final.modo, 'medir-primeiro');
+  assert.doesNotMatch(final.prompt, /e de {2}nas áreas/);
+  assert.ok(final.decisoes.filter((x) => !x.extra).length <= Math.min(4, MODOS_DA_WAVE[final.modo].limite));
+});
+
+test('premissas recalculadas antes da wave: o piso parte da nota atual, não da inicial', () => {
+  const d = diagnoseSite(capturaFraca);
+  const w1 = planEvolution(d, { semente: 1 }).waves[0];
+  const depoisDaWave0 = comNotas(d, { layout: 50 });
+  const agora = premisesForWave(w1, depoisDaWave0);
+  assert.equal(agora.guardas.find((g) => g.area === 'layout').piso, 48);
+  assert.equal(w1.premissas.guardas.find((g) => g.area === 'layout').piso, d.areas.layout.nota - 2);
 });
 
 test('perfil ambíguo pela margem relativa: sinais pequenos e claros não são dúvida; vencedor por menos de 20% é', () => {
