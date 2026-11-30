@@ -37,34 +37,36 @@ export function pageProfile(m) {
 // and legibility. Each entry carries the message that becomes a problem on the audit.
 export function scoreComposition(m, { perfil = pageProfile(m), faixas = FAIXAS } = {}) {
   const c = m.composicao;
-  if (!c) return { pontos: 1, problemas: [], medido: false };
+  if (!c) return { pontos: 1, problemas: [], penalidades: {}, medido: false };
   const problemas = [];
+  // What each problem takes off the axis, by key: the diagnosis turns it into the points a fix gives back.
+  const penalidades = {};
   let perda = 0;
-  const pena = (valor, msg) => { perda += valor; problemas.push(msg); };
-  if (c.sobrepostos > 0) pena(Math.min(0.35, 0.15 + c.sobrepostos * 0.02), `${c.sobrepostos} par(es) de elementos sobrepostos: grade quebrada ou grid-area sem casar com o CSS gerado (bentoHtml garante o contrato)`);
+  const pena = (valor, msg, chave) => { perda += valor; problemas.push(msg); penalidades[chave] = Number(((penalidades[chave] ?? 0) + valor).toFixed(3)); };
+  if (c.sobrepostos > 0) pena(Math.min(0.35, 0.15 + c.sobrepostos * 0.02), `${c.sobrepostos} par(es) de elementos sobrepostos: grade quebrada ou grid-area sem casar com o CSS gerado (bentoHtml garante o contrato)`, 'sobrepostos');
   const razaoLongos = c.titulos ? c.titulosLongos / c.titulos : 0;
-  if (razaoLongos > 0.25) pena(Math.min(0.25, razaoLongos * 0.3), `${c.titulosLongos} de ${c.titulos} títulos passam de 2 linhas: título grande demais para a coluna (displayScale pela coluna, tipo leitura)`);
+  if (razaoLongos > 0.25) pena(Math.min(0.25, razaoLongos * 0.3), `${c.titulosLongos} de ${c.titulos} títulos passam de 2 linhas: título grande demais para a coluna (displayScale pela coluna, tipo leitura)`, 'titulosLongos');
   // Owner's rule (12/11/2026): every improved page justifies its paragraphs, so reading keeps a
   // regular rhythm. The penalty falls on paragraphs left ragged; hyphenation goes with justify.
   const razaoJust = c.paragrafos ? c.justificados / c.paragrafos : 1;
-  if (c.paragrafos >= 3 && razaoJust < 0.7) pena(0.1, `${c.paragrafos - c.justificados} de ${c.paragrafos} parágrafos sem justificar: text-align: justify com hyphens: auto e lang no html, para leitura regular (regra do dono)`);
-  if (c.fonteDeSistema) pena(0.15, `só fonte de sistema na tela (${c.familiaTitulo ?? c.familiaTexto}): fonte de marca para títulos e texto (fontPairing)`);
-  if (c.textoCortado > 0) pena(Math.min(0.1, c.textoCortado * 0.03), `${c.textoCortado} bloco(s) de texto cortados por overflow`);
-  if (c.blocosRolando > 3) pena(0.05, `${c.blocosRolando} blocos rolando na horizontal: código e tabelas largos demais para a coluna`);
+  if (c.paragrafos >= 3 && razaoJust < 0.7) pena(0.1, `${c.paragrafos - c.justificados} de ${c.paragrafos} parágrafos sem justificar: text-align: justify com hyphens: auto e lang no html, para leitura regular (regra do dono)`, 'justificados');
+  if (c.fonteDeSistema) pena(0.15, `só fonte de sistema na tela (${c.familiaTitulo ?? c.familiaTexto}): fonte de marca para títulos e texto (fontPairing)`, 'fonteDeSistema');
+  if (c.textoCortado > 0) pena(Math.min(0.1, c.textoCortado * 0.03), `${c.textoCortado} bloco(s) de texto cortados por overflow`, 'textoCortado');
+  if (c.blocosRolando > 3) pena(0.05, `${c.blocosRolando} blocos rolando na horizontal: código e tabelas largos demais para a coluna`, 'blocosRolando');
   const altura = m.alturaPagina ?? 0;
   // The same content is about 1.6 times taller in a 390 px column; the wall threshold follows the width.
   const fatorLargura = (m.largura ?? 1440) < 600 ? 1.6 : 1;
-  if (altura > faixas.alturaPx[1] * (perfil === 'leitura' ? 1.5 : 1) * fatorLargura) pena(Math.min(0.2, 0.05 + altura / 100000), `página de ${Math.round(altura / 1000)} mil px: as referências ficam entre ${Math.round(faixas.alturaPx[0] / 1000)} e ${Math.round(faixas.alturaPx[1] / 1000)} mil px; corte seções e tabelas, uma ideia por tela`);
-  if (c.secoes > faixas.secoes[1] * 1.3) pena(0.08, `${c.secoes} seções: as referências têm de ${faixas.secoes[0]} a ${faixas.secoes[1]}`);
-  if (c.paragrafoPx && (c.paragrafoPx < faixas.pPx[0] || c.paragrafoPx > faixas.pPx[1] + 2)) pena(0.05, `parágrafo de ${Math.round(c.paragrafoPx)} px: faixa das referências de ${faixas.pPx[0]} a ${faixas.pPx[1]} px`);
-  if (c.medidaMedianaPx && c.medidaMedianaPx > faixas.pMedidaPx[1] + 60) pena(0.05, `medida de linha de ${c.medidaMedianaPx} px: acima de ${faixas.pMedidaPx[1]} px cansa a leitura`);
+  if (altura > faixas.alturaPx[1] * (perfil === 'leitura' ? 1.5 : 1) * fatorLargura) pena(Math.min(0.2, 0.05 + altura / 100000), `página de ${Math.round(altura / 1000)} mil px: as referências ficam entre ${Math.round(faixas.alturaPx[0] / 1000)} e ${Math.round(faixas.alturaPx[1] / 1000)} mil px; corte seções e tabelas, uma ideia por tela`, 'altura');
+  if (c.secoes > faixas.secoes[1] * 1.3) pena(0.08, `${c.secoes} seções: as referências têm de ${faixas.secoes[0]} a ${faixas.secoes[1]}`, 'secoes');
+  if (c.paragrafoPx && (c.paragrafoPx < faixas.pPx[0] || c.paragrafoPx > faixas.pPx[1] + 2)) pena(0.05, `parágrafo de ${Math.round(c.paragrafoPx)} px: faixa das referências de ${faixas.pPx[0]} a ${faixas.pPx[1]} px`, 'paragrafoPx');
+  if (c.medidaMedianaPx && c.medidaMedianaPx > faixas.pMedidaPx[1] + 60) pena(0.05, `medida de linha de ${c.medidaMedianaPx} px: acima de ${faixas.pMedidaPx[1]} px cansa a leitura`, 'medida');
   // Owner's rule (12/11/2026): a visual element in every section (dados/visuais.mjs). When the capture
   // measured the coverage, it replaces the old "no media at all" check.
   const visual = scoreVisualCoverage(c);
-  if (visual.medido) { for (const pr of visual.problemas) pena(pr.includes('seções sem elemento visual') ? 0.12 : 0.04, pr); }
-  else if ((c.midiaVisivel ?? 0) < 1 && (c.palavras ?? 0) > 600) pena(0.1, 'nenhuma imagem, vídeo, canvas ou SVG grande na tela: só texto; as referências mostram produto, foto ou cena');
-  if ((c.contrasteBaixo ?? 0) > 5) pena(0.08, `${c.contrasteBaixo} textos quase da cor do fundo: ilegíveis como design, não como norma`);
-  return { pontos: Number(Math.max(0, 1 - perda).toFixed(2)), problemas, medido: true, perfil };
+  if (visual.medido) { for (const pr of visual.problemas) pena(pr.includes('seções sem elemento visual') ? 0.12 : 0.04, pr, pr.includes('seções sem elemento visual') ? 'visualSecoes' : pr.includes('ícones') ? 'visualIcones' : 'visualGraficos'); }
+  else if ((c.midiaVisivel ?? 0) < 1 && (c.palavras ?? 0) > 600) pena(0.1, 'nenhuma imagem, vídeo, canvas ou SVG grande na tela: só texto; as referências mostram produto, foto ou cena', 'semMidia');
+  if ((c.contrasteBaixo ?? 0) > 5) pena(0.08, `${c.contrasteBaixo} textos quase da cor do fundo: ilegíveis como design, não como norma`, 'contraste');
+  return { pontos: Number(Math.max(0, 1 - perda).toFixed(2)), problemas, penalidades, medido: true, perfil };
 }
 
 // Signature of motion on screen (guide 44): the techniques of the vanguard references that the

@@ -3,7 +3,8 @@
 // plan of five sequential, incremental waves for vibecoding (Codex or Claude Code), plus a final round
 // that covers the gaps left after review. Pure: no browser, no network, no disk writes ("Conselheiro não
 // executa"). Every number here is a target to push the site toward more power, never a gate.
-import { auditRenderedExuberance } from './algoritmos/qualidade/tela.mjs';
+import { auditRenderedExuberance, scoreComposition } from './algoritmos/qualidade/tela.mjs';
+import { areaConfidence, overallGain, wavePremises, checkPremises, rankDecisions, RUIDO_DA_NOTA, noiseOf, confidenceLabel } from './algoritmos/qualidade/premissas.mjs';
 import { scoreSharePreview } from './algoritmos/fundamentos/compartilhamento.mjs';
 import { signaturePlan } from './algoritmos/fundamentos/assinatura.mjs';
 import { navigationPlan } from './algoritmos/layout/navegabilidade.mjs';
@@ -43,8 +44,14 @@ export const AREAS = {
 // Always an estimate, marked as such on every finding.
 const ESFORCO = { identidade: 2, tipografia: 2, consistencia: 4, layout: 4, fluxos: 4, conversao: 2, dados: 8, movimento: 2, profundidade: 4, cssModerno: 2, desempenho: 4 };
 export const META = 80;
+// Weight of each area in the overall score; the same weights turn an area gain into overall points.
+export const PESOS_DAS_AREAS = { identidade: 13, tipografia: 11, consistencia: 5, layout: 11, fluxos: 9, conversao: 10, dados: 11, movimento: 11, profundidade: 9, cssModerno: 5, desempenho: 5 };
+const ROTULOS_CONVERSAO = { estrutura: 'estrutura', cta: 'CTA', prova: 'prova', oferta: 'oferta', objecoes: 'objeções', velocidade: 'velocidade', geo: 'GEO' };
 
-// Site profile decides what the third wave deepens: data, explanatory formats or media.
+// Site profile decides what the third wave deepens: data, explanatory formats or media. The signals have
+// different scales, so ambiguity is the margin of the winner relative to its own size: under 20% the
+// second profile is as plausible and wave 3 confirms the task before choosing (guide 48: confirm, do not
+// switch automatically).
 export function profileSite(paginas) {
   const ins = paginas.map((p) => p.inspecao).filter(Boolean);
   const soma = (f) => ins.reduce((s, i) => s + (f(i) || 0), 0);
@@ -55,15 +62,20 @@ export function profileSite(paginas) {
     portal: paginas.length + soma((i) => i.estrutura.secoes) / 10 + soma((i) => i.estrutura.links) / 150,
     landing: (paginas.length <= 2 ? 3 : 0) + soma((i) => i.estrutura.botoes) / 15 + soma((i) => i.estrutura.videos + i.estrutura.imagens / 10),
   };
-  const perfil = Object.entries(sinais).sort((a, b) => b[1] - a[1])[0][0];
   const ranking = Object.entries(sinais).sort((a, b) => b[1] - a[1]);
-  return { perfil, sinais: Object.fromEntries(Object.entries(sinais).map(([k, v]) => [k, Number(v.toFixed(1))])), perfilInferido: true, perfilAmbiguo: ranking[0][1] - ranking[1][1] < 2, alternativas: ranking.slice(1, 3).map(([k]) => k) };
+  const margemPerfil = ranking[0][1] > 0 ? Number(((ranking[0][1] - ranking[1][1]) / ranking[0][1]).toFixed(2)) : 0;
+  return { perfil: ranking[0][0], sinais: Object.fromEntries(Object.entries(sinais).map(([k, v]) => [k, Number(v.toFixed(1))])), perfilInferido: true, perfilAmbiguo: margemPerfil < 0.2, margemPerfil, alternativas: ranking.slice(1, 3).map(([k]) => k) };
 }
 
 const achado = (area, severidade, gap, recomendacao, funcoes = [], esforco = ESFORCO[area]) => ({ area, dominio: AREAS[area].dominio, wave: AREAS[area].wave, severidade, gap, recomendacao, funcoes, esforco, esforcoEstimado: true, fonte: 'tela' });
+// Points the diagnosis' own formula gives back, per area, when the finding's signal reaches the target
+// (0.8 of an axis, or the binary signal fixed). Findings without an entry do not move the score: their
+// proof is the observation going away.
+const comGanho = (a, mapa = {}) => ({ ...a, ganho: Object.fromEntries(Object.entries(mapa).map(([k, v]) => [k, Math.max(0, Math.round(v))]).filter(([, v]) => v > 0)) });
 
-// Full diagnosis of a captured site: per-area score, findings with severity, estimated effort and the
-// function that answers each one, rendered score per page and width, stack, profile and the synthesis.
+// Full diagnosis of a captured site: per-area score, findings with severity, estimated effort, the
+// function that answers each one and the points it gives back, confidence of each area score, rendered
+// score per page and width, stack, profile and the synthesis.
 export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDados = null } = {}) {
   const refinamento = refinementIntent(pedido, { modo });
   const clareza = auditClarity(captura);
@@ -74,8 +86,8 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
   const investigacoes = diagnosticProbePlan(captura);
   const paginas = (captura.paginas ?? []).filter((p) => p.inspecao).map((p) => ({ ...p, telas: (p.telas ?? []).filter((t) => cobertura.amostras.some((a) => a.pagina === p.url && a.largura === t.largura && a.valida)) })).filter((p) => p.telas.length);
   if (!paginas.length) return {
-    url: captura.url, data: captura.data, paginas: [], stack: [], perfil: 'desconhecido', sinais: {}, pontuacao: null,
-    areas: Object.fromEntries(Object.entries(AREAS).map(([k, a]) => [k, { titulo: a.titulo, wave: a.wave, nota: null, estado: 'nao-medido' }])),
+    url: captura.url, data: captura.data, paginas: [], stack: [], perfil: 'desconhecido', sinais: {}, pontuacao: null, confianca: 0,
+    areas: Object.fromEntries(Object.entries(AREAS).map(([k, a]) => [k, { titulo: a.titulo, wave: a.wave, nota: null, estado: 'nao-medido', confianca: 0, nivelConfianca: 'baixa', semMedida: ['nenhuma tela válida'] }])),
     telas: [], achados: [], lacunas: [], navegacao: null, sintese: synthesizeFindings([]), proximosPassos: [], cobertura, investigacoes, refinamento, clareza, pedido, dadosDecisao, analiseContextual,
   };
   const telas = paginas.flatMap((p) => p.telas.map((t) => ({ url: p.url, ...auditRenderedExuberance(t.metricas ?? {}), metricas: t.metricas ?? {} })));
@@ -85,6 +97,12 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
   const eixo = (k, lista = telas) => media(lista.map((t) => t.eixos?.[k] ?? 0));
   const qualquer = (f) => ins.some(f);
   const total = (f) => ins.reduce((s, i) => s + (f(i) || 0), 0);
+  // What each composition problem takes off the composition axis, averaged over the screens.
+  const penas = telas.map((t) => scoreComposition(t.metricas, { perfil: t.perfil }).penalidades ?? {});
+  const pen = (...chaves) => media(penas.map((p) => chaves.reduce((s, k) => s + (p[k] ?? 0), 0)));
+  const temMetrica = (k) => telas.every((t) => t.metricas[k] !== undefined && t.metricas[k] !== null);
+  const cssLido = !cobertura.cssParcial;
+  const comEstados = cobertura.amostras.some((a) => a.valida && a.estados.length);
   const achados = [];
   const notas = {};
 
@@ -92,23 +110,26 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
   // white page) leave the axis at 0.25 to 0.30, so the color has to come from the section surfaces.
   const cor = eixo('cor');
   const leitura = telas.some((t) => t.perfil === 'leitura');
-  notas.identidade = limitar(cor * 80 + (qualquer((i) => i.cssModerno.oklch) ? 10 : 0) + (qualquer((i) => i.cssModerno.colorMix) ? 10 : 0));
-  if (cor < 0.5) achados.push(leitura
+  const temOklch = qualquer((i) => i.cssModerno.oklch);
+  const temColorMix = qualquer((i) => i.cssModerno.colorMix);
+  notas.identidade = limitar(cor * 80 + (temOklch ? 10 : 0) + (temColorMix ? 10 : 0));
+  const ganhoCor = { identidade: Math.max(0, 0.8 - cor) * 80 };
+  if (cor < 0.5) achados.push(comGanho(leitura
     ? achado('identidade', 3, `pouca cor viva na tela (eixo ${cor.toFixed(2)} de 1)`, 'superfícies alternadas por seção com sectionSurfaces (base, tingida pela marca em 8 a 24%, invertida a cada 3 ou 4 seções e uma malha no herói), sobre a paleta no limite do gamut em oklch; acento só em título e chip não sai de 0,30', ['sectionSurfaces', 'vividPalette', 'designTokensToTheme'])
-    : achado('identidade', 3, `pouca cor viva na tela (eixo ${cor.toFixed(2)} de 1)`, 'paleta no limite do gamut em oklch, acentos em 25% da área visível, gradiente em malha no herói', ['vividPalette', 'designTokensToTheme']));
+    : achado('identidade', 3, `pouca cor viva na tela (eixo ${cor.toFixed(2)} de 1)`, 'paleta no limite do gamut em oklch, acentos em 25% da área visível, gradiente em malha no herói', ['vividPalette', 'designTokensToTheme']), ganhoCor));
   const partilhas = telas.map((t) => t.metricas.compartilhamento).filter(Boolean);
   if (partilhas.length) {
     const r = scoreSharePreview(partilhas[0]);
     notas.identidade = limitar(notas.identidade - Math.round((1 - r.pontos) * 20));
-    if (r.problemas.length) achados.push(achado('identidade', r.pontos < 0.7 ? 3 : 2, `thumb e favicon: ${r.problemas.slice(0, 3).join('; ')}`, 'thumb próprio da página em 1200 x 630 renderizado em 2x (2400 x 1260, JPEG 88, até 600 KB) com título, número e marca, e favicon completo em vetor: SVG com variante escura, PNG de 32, apple-touch-icon de 180, manifesto com 192, 512 e maskable (regra do dono)', ['thumbSvg', 'thumbTags', 'faviconPlan'], 2));
+    if (r.problemas.length) achados.push(comGanho(achado('identidade', r.pontos < 0.7 ? 3 : 2, `thumb e favicon: ${r.problemas.slice(0, 3).join('; ')}`, 'thumb próprio da página em 1200 x 630 renderizado em 2x (2400 x 1260, JPEG 88, até 600 KB) com título, número e marca, e favicon completo em vetor: SVG com variante escura, PNG de 32, apple-touch-icon de 180, manifesto com 192, 512 e maskable (regra do dono)', ['thumbSvg', 'thumbTags', 'faviconPlan'], 2), { identidade: (1 - r.pontos) * 20 }));
   }
-  if (!cobertura.cssParcial && !qualquer((i) => i.cssModerno.oklch)) achados.push(achado('identidade', 2, 'cores fora de oklch', 'tokens de cor em oklch com display-p3 e color-mix para variações', ['vividPalette', 'designTokensToTheme']));
+  if (cssLido && !temOklch) achados.push(comGanho(achado('identidade', 2, 'cores fora de oklch', 'tokens de cor em oklch com display-p3 e color-mix para variações', ['vividPalette', 'designTokensToTheme']), { identidade: 10 + (temColorMix ? 0 : 10) }));
   // The AI look on the rendered page (19/11/2026): up to 12 points off identity, 3 per signal, and one
   // finding with the replacements. Older captures without the signals stay unmeasured.
   const caraDeIa = aiLookFromRender(paginas.map((p) => ({ ...p.inspecao, url: p.url })));
   if (caraDeIa.medido && caraDeIa.sinais.length) {
     notas.identidade = limitar(notas.identidade - Math.min(12, caraDeIa.contagem * 3));
-    achados.push(achado('identidade', caraDeIa.faixa === 'alta' ? 3 : 2, `cara de IA na tela (${caraDeIa.contagem} sinal(is), faixa ${caraDeIa.faixa}): ${caraDeIa.sinais.slice(0, 4).map((x) => x.nome).join(', ')}`, caraDeIa.sinais.slice(0, 3).map((x) => x.troca).join('; '), ['aiLookFromRender', 'trendRadar', 'fontPairing'], 2));
+    achados.push(comGanho(achado('identidade', caraDeIa.faixa === 'alta' ? 3 : 2, `cara de IA na tela (${caraDeIa.contagem} sinal(is), faixa ${caraDeIa.faixa}): ${caraDeIa.sinais.slice(0, 4).map((x) => x.nome).join(', ')}`, caraDeIa.sinais.slice(0, 3).map((x) => x.troca).join('; '), ['aiLookFromRender', 'trendRadar', 'fontPairing'], 2), { identidade: Math.min(12, caraDeIa.contagem * 3) }));
   }
 
   // 2. Typography. A reading page (long text, many sections) is judged by the references' range
@@ -121,19 +142,19 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
   const justificados = comps.length ? media(comps.map((c) => (c.paragrafos ? c.justificados / c.paragrafos : 0))) : 0;
   const h1Ok = leitura ? h1 >= 34 && h1 <= 96 : h1 >= 96;
   notas.tipografia = limitar((leitura ? (h1Ok ? 1 : 0.4) : Math.min(1, h1 / 120)) * 50 + eixo('escala') * 20 + (soSistema ? 0 : 15) + (1 - titulosLongos) * 10 + justificados * 5);
-  if (!leitura && h1 < 96) achados.push(achado('tipografia', h1 < 60 ? 3 : 2, `título principal de ${Math.round(h1)} px`, 'escala display com herói de 120 a 168 px no desktop e tracking negativo', ['displayScale', 'textFitHero']));
-  if (leitura && !h1Ok) achados.push(achado('tipografia', 3, `título principal de ${Math.round(h1)} px numa página de leitura`, 'escala display de tipo leitura: título entre 48 e 96 px, demais passos até 48 px (faixa das referências: 34 a 64 px)', ['displayScale']));
-  if (titulosLongos > 0.25) achados.push(achado('tipografia', 3, `${Math.round(titulosLongos * 100)}% dos títulos passam de 2 linhas`, 'título dimensionado pela coluna (displayScale com coluna e tipo leitura) e frases de até 8 palavras', ['displayScale', 'headlineVariants']));
+  if (!leitura && h1 < 96) achados.push(comGanho(achado('tipografia', h1 < 60 ? 3 : 2, `título principal de ${Math.round(h1)} px`, 'escala display com herói de 120 a 168 px no desktop e tracking negativo', ['displayScale', 'textFitHero']), { tipografia: (1 - Math.min(1, h1 / 120)) * 50 }));
+  if (leitura && !h1Ok) achados.push(comGanho(achado('tipografia', 3, `título principal de ${Math.round(h1)} px numa página de leitura`, 'escala display de tipo leitura: título entre 48 e 96 px, demais passos até 48 px (faixa das referências: 34 a 64 px)', ['displayScale']), { tipografia: 30 }));
+  if (titulosLongos > 0.25) achados.push(comGanho(achado('tipografia', 3, `${Math.round(titulosLongos * 100)}% dos títulos passam de 2 linhas`, 'título dimensionado pela coluna (displayScale com coluna e tipo leitura) e frases de até 8 palavras', ['displayScale', 'headlineVariants']), { tipografia: titulosLongos * 10, layout: pen('titulosLongos') * 26 }));
   // Owner's rule (12/11/2026): improved pages justify every paragraph for a regular reading rhythm.
-  if (comps.some((c) => (c.paragrafos ?? 0) >= 3) && justificados < 0.7) achados.push(achado('tipografia', 2, `${Math.round((1 - justificados) * 100)}% dos parágrafos sem justificar`, 'parágrafos com text-align: justify, hyphens: auto e lang no html, medida de 60 a 75 caracteres: leitura regular (regra do dono)', ['displayScale'], 1));
-  if (soSistema) achados.push(achado('tipografia', 3, `só fontes de sistema (${(comps[0]?.familiaTitulo ?? familias[0] ?? 'sistema')})`, 'fonte de marca para títulos e texto, variável, carregada do projeto (fontPairing)', ['fontPairing', 'displayScale']));
-  if (!cobertura.cssParcial && !qualquer((i) => i.cssModerno.textWrap)) achados.push(achado('tipografia', 1, 'títulos sem text-wrap balance', 'text-wrap: balance nos títulos e pretty nos parágrafos', ['progressiveCss'], 1));
+  if (comps.some((c) => (c.paragrafos ?? 0) >= 3) && justificados < 0.7) achados.push(comGanho(achado('tipografia', 2, `${Math.round((1 - justificados) * 100)}% dos parágrafos sem justificar`, 'parágrafos com text-align: justify, hyphens: auto e lang no html, medida de 60 a 75 caracteres: leitura regular (regra do dono)', ['displayScale'], 1), { tipografia: (1 - justificados) * 5, layout: pen('justificados') * 26 }));
+  if (soSistema) achados.push(comGanho(achado('tipografia', 3, `só fontes de sistema (${(comps[0]?.familiaTitulo ?? familias[0] ?? 'sistema')})`, 'fonte de marca para títulos e texto, variável, carregada do projeto (fontPairing)', ['fontPairing', 'displayScale']), { tipografia: 15, layout: pen('fonteDeSistema') * 26 }));
+  if (cssLido && !qualquer((i) => i.cssModerno.textWrap)) achados.push(achado('tipografia', 1, 'títulos sem text-wrap balance', 'text-wrap: balance nos títulos e pretty nos parágrafos', ['progressiveCss'], 1));
 
   // 3. Consistency across pages
   const variacaoH1 = desvio(ins.map((i) => i.tipografia.h1Px ?? 0));
   const variacaoNota = desvio(desktop.map((t) => t.pontuacao));
   notas.consistencia = paginas.length < 2 ? null : limitar(100 - variacaoH1 * 2 - variacaoNota * 2 - Math.max(0, familias.length - 4) * 8);
-  if (paginas.length > 1 && (variacaoH1 > 12 || variacaoNota > 15)) achados.push(achado('consistencia', 2, `páginas com escalas e potência diferentes (desvio de ${Math.round(variacaoH1)} px no título e ${Math.round(variacaoNota)} pontos na tela)`, 'um só sistema de tokens e uma direção de arte em três decisões aplicada a todas as páginas', ['DECISOES_DIRECAO', 'designTokensToTheme']));
+  if (paginas.length > 1 && (variacaoH1 > 12 || variacaoNota > 15)) achados.push(comGanho(achado('consistencia', 2, `páginas com escalas e potência diferentes (desvio de ${Math.round(variacaoH1)} px no título e ${Math.round(variacaoNota)} pontos na tela)`, 'um só sistema de tokens e uma direção de arte em três decisões aplicada a todas as páginas', ['DECISOES_DIRECAO', 'designTokensToTheme']), { consistencia: variacaoH1 * 2 + variacaoNota * 2 }));
 
   // 4. Layout, including what the composition block of the capture saw: overlapping siblings,
   // clipped text, page length per section and media on screen.
@@ -148,12 +169,12 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
   const semMidia = comps.length > 0 && comps.every((c) => (c.midiaVisivel ?? 0) < 1 && (c.palavras ?? 0) > 600);
   const composicao = eixo('composicao');
   notas.layout = limitar(40 + gradeModerna * 8 + eixo('profundidade') * 10 + composicao * 26 - overflow * 15 - (sobrepostos ? 15 : 0) - (muro ? 10 : 0));
-  if (sobrepostos) achados.push(achado('layout', 3, `${sobrepostos} par(es) de elementos sobrepostos`, 'grade quebrada: marcação pelo contrato do CSS gerado (bentoHtml com data-id) e captura lida antes de publicar', ['bentoHtml', 'bentoLayout'], 2));
-  if (muro) achados.push(achado('layout', 2, `página-muro: ${Math.round(alturaMax / 1000)} mil px e ${secoesMax} seções`, 'cortar para 5 a 15 seções e 3 a 14 mil px como as referências: uma ideia por tela, tabelas viram cartões ou links', ['landingAnatomy', 'bentoLayout'], 4));
-  if (cortados) achados.push(achado('layout', 2, `${cortados} bloco(s) de texto cortados por overflow`, 'quebra de linha em código e rótulos, largura mínima das tabelas pela coluna', [], 1));
-  if (semMidia) achados.push(achado('layout', 2, 'nenhuma imagem, vídeo, canvas ou SVG grande na tela', 'uma peça visual na primeira tela (captura, diagrama, cena ou produto) e uma por grupo de seções', ['chooseVisualFormat', 'canvasTier'], 4));
-  if (overflow) achados.push(achado('layout', 3, `rolagem horizontal em ${overflow} página(s) no celular`, 'grade pelo contêiner e mídia com max-inline-size: 100%', ['bentoLayout'], 2));
-  if (gradeModerna < 2) achados.push(achado('layout', 2, 'grade sem container queries ou subgrid', 'bento de 12 colunas no painel e cartões que se adaptam ao contêiner', ['bentoLayout']));
+  if (sobrepostos) achados.push(comGanho(achado('layout', 3, `${sobrepostos} par(es) de elementos sobrepostos`, 'grade quebrada: marcação pelo contrato do CSS gerado (bentoHtml com data-id) e captura lida antes de publicar', ['bentoHtml', 'bentoLayout'], 2), { layout: 15 + pen('sobrepostos') * 26 }));
+  if (muro) achados.push(comGanho(achado('layout', 2, `página-muro: ${Math.round(alturaMax / 1000)} mil px e ${secoesMax} seções`, 'cortar para 5 a 15 seções e 3 a 14 mil px como as referências: uma ideia por tela, tabelas viram cartões ou links', ['landingAnatomy', 'bentoLayout'], 4), { layout: 10 + pen('altura', 'secoes') * 26 }));
+  if (cortados) achados.push(comGanho(achado('layout', 2, `${cortados} bloco(s) de texto cortados por overflow`, 'quebra de linha em código e rótulos, largura mínima das tabelas pela coluna', [], 1), { layout: pen('textoCortado', 'blocosRolando') * 26 }));
+  if (semMidia) achados.push(comGanho(achado('layout', 2, 'nenhuma imagem, vídeo, canvas ou SVG grande na tela', 'uma peça visual na primeira tela (captura, diagrama, cena ou produto) e uma por grupo de seções', ['chooseVisualFormat', 'canvasTier'], 4), { layout: pen('semMidia') * 26 }));
+  if (overflow) achados.push(comGanho(achado('layout', 3, `rolagem horizontal em ${overflow} página(s) no celular`, 'grade pelo contêiner e mídia com max-inline-size: 100%', ['bentoLayout'], 2), { layout: overflow * 15 }));
+  if (gradeModerna < 2) achados.push(comGanho(achado('layout', 2, 'grade sem container queries ou subgrid', 'bento de 12 colunas no painel e cartões que se adaptam ao contêiner', ['bentoLayout']), { layout: ['container', 'subgrid'].filter((k) => !qualquer((i) => i.cssModerno[k])).length * 8 }));
 
   // 5. Navigation and flows
   const navLinks = Math.max(0, ...ins.map((i) => i.navLinks?.length ?? 0));
@@ -162,37 +183,46 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
   // Measured navigation (layout/navegabilidade.mjs): the desktop capture decides what exists; missing
   // items and problems become findings of wave 2, and the plan keeps what works.
   const navMedida = [...desktop, ...telas].map((t) => t.navegacao).find((n) => n?.medido) ?? null;
+  const fatorNav = navMedida ? 0.5 : 1;
   if (navMedida) {
     notas.fluxos = limitar(notas.fluxos * 0.5 + navMedida.pontos * 50);
-    for (const pr of navMedida.problemas.slice(0, 3)) achados.push(achado('fluxos', 2, pr.split(':')[0], pr.includes(':') ? pr.slice(pr.indexOf(':') + 1).trim() : 'navigationPlan', ['navigationPlan', 'buttonStateTokens'], 1));
-    if (navMedida.faltam.length) achados.push(achado('fluxos', navMedida.pontos < 0.6 ? 3 : 2, `navegação sem ${navMedida.faltam.slice(0, 4).map((f) => f.nome.toLowerCase()).join(', ')}`, 'plano incremental: mantém o que funciona e acrescenta os próximos itens por peso a cada rodada (regra do dono)', ['navigationPlan', 'scrollSpyPick', 'ctaPlan'], 2));
+    const problemasNav = navMedida.problemas.slice(0, 3);
+    // The measured half of the score is shared by the navigation findings that pull it down.
+    const cotaNav = (Math.max(0, 0.8 - navMedida.pontos) * 50) / Math.max(1, problemasNav.length + (navMedida.faltam.length ? 1 : 0));
+    for (const pr of problemasNav) achados.push(comGanho(achado('fluxos', 2, pr.split(':')[0], pr.includes(':') ? pr.slice(pr.indexOf(':') + 1).trim() : 'navigationPlan', ['navigationPlan', 'buttonStateTokens'], 1), { fluxos: cotaNav }));
+    if (navMedida.faltam.length) achados.push(comGanho(achado('fluxos', navMedida.pontos < 0.6 ? 3 : 2, `navegação sem ${navMedida.faltam.slice(0, 4).map((f) => f.nome.toLowerCase()).join(', ')}`, 'plano incremental: mantém o que funciona e acrescenta os próximos itens por peso a cada rodada (regra do dono)', ['navigationPlan', 'scrollSpyPick', 'ctaPlan'], 2), { fluxos: cotaNav }));
   }
-  if (navLinks > 12) achados.push(achado('fluxos', 2, `${navLinks} destinos na navegação`, 'navegação por forma certa para o volume (mega menu ou paleta de comandos com estado na URL)', ['navForm', 'commandSearch']));
-  if (!viewTransition) achados.push(achado('fluxos', 2, 'troca de página sem transição', 'View Transitions entre páginas e entre estados do mesmo fluxo', ['progressiveCss'], 2));
+  if (navLinks > 12) achados.push(comGanho(achado('fluxos', 2, `${navLinks} destinos na navegação`, 'navegação por forma certa para o volume (mega menu ou paleta de comandos com estado na URL)', ['navForm', 'commandSearch']), { fluxos: 15 * fatorNav }));
+  if (!viewTransition) achados.push(comGanho(achado('fluxos', 2, 'troca de página sem transição', 'View Transitions entre páginas e entre estados do mesmo fluxo', ['progressiveCss'], 2), { fluxos: 15 * fatorNav }));
   if (total((i) => i.estrutura.botoes) > 0) achados.push(achado('fluxos', 1, 'botões e chamadas sem hierarquia medida', 'oito níveis de hierarquia, dez estados e rótulo com verbo e objeto', ['buttonElement'], 2));
 
-  // 5b. Conversion and communication (landing anatomy, CTAs, proof, speed as the audit sees it)
+  // 5b. Conversion and communication (landing anatomy, CTAs, proof, speed as the audit sees it). Axes
+  // without data score 50 by design: they lower the confidence of the area, not its score.
   const conv = ins.map((i) => conversionAudit(i));
   notas.conversao = limitar(media(conv.map((c) => c.pontuacao)));
   const sugConv = [...new Set(conv.flatMap((c) => c.sugestoes.map((x) => (typeof x === 'string' ? x : x.sugestao ?? x.mensagem ?? JSON.stringify(x)))))];
   const eixosFracos = [...new Set(conv.flatMap((c) => Object.entries(c.eixos).filter(([, e]) => !e.semDados && e.pontos < 60).map(([k]) => k)))];
-  if (eixosFracos.length) achados.push(achado('conversao', 2, `conversão fraca em ${eixosFracos.join(', ')}`, sugConv.slice(0, 3).join('; ') || 'anatomia da landing, CTAs posicionados e prova social', ['landingAnatomy', 'ctaPlan', 'socialProofPlan']));
+  const ganhoConv = media(conv.map((c) => Object.entries(c.eixos).filter(([, e]) => !e.semDados && e.pontos < 60).reduce((s, [k, e]) => s + ((80 - e.pontos) * (c.pesos?.[k] ?? 0)) / 100, 0)));
+  if (eixosFracos.length) achados.push(comGanho(achado('conversao', 2, `conversão fraca em ${eixosFracos.join(', ')}`, sugConv.slice(0, 3).join('; ') || 'anatomia da landing, CTAs posicionados e prova social', ['landingAnatomy', 'ctaPlan', 'socialProofPlan']), { conversao: ganhoConv }));
   achados.push(achado('conversao', 1, 'texto da tela sem auditoria de escrita', 'título com a promessa, botão com verbo e objeto, número amarrado; passar por auditCopy e headlineVariants', ['writingBrief', 'headlineVariants', 'ctaLabel'], 1));
   if (!qualquer((i) => i.estrutura.formularios > 0 || i.estrutura.botoes > 3)) achados.push(achado('conversao', 2, 'nenhum caminho claro de conversão', 'CTA primário repetido, formulário curto ou WhatsApp e página de agradecimento', ['ctaPlan', 'formPlan', 'postConversion']));
 
-  // 6. Data, charts and dashboards
+  // 6. Data, charts and dashboards. Visual coverage per section and icons score in the composition axis
+  // (layout), not in this area: their gain is booked where the formula counts it.
   const numeros = media(telas.map((t) => t.metricas.numerosVisiveis ?? 0));
   const graficos = total((i) => i.dados.canvas + i.dados.svgsGrafico);
   const linhas = Math.max(0, ...ins.map((i) => i.estrutura.linhasDeTabela));
-  notas.dados = limitar(40 + Math.min(30, graficos * 6) + eixo('densidade') * 20 + (qualquer((i) => i.stack.includes('echarts') || i.stack.includes('d3')) ? 10 : 0));
-  if (numeros > 15 && graficos < 2) achados.push(achado('dados', 3, `${Math.round(numeros)} números por tela e ${graficos} gráfico(s)`, 'gráfico pela pergunta de quem lê, KPI com denominador e sparkline, tema ECharts da paleta', ['chartForQuestion', 'echartsTheme']));
+  const temBibliotecaGrafico = qualquer((i) => i.stack.includes('echarts') || i.stack.includes('d3'));
+  notas.dados = limitar(40 + Math.min(30, graficos * 6) + eixo('densidade') * 20 + (temBibliotecaGrafico ? 10 : 0));
+  const poucosGraficos = numeros > 15 && graficos < 2;
+  if (poucosGraficos) achados.push(comGanho(achado('dados', 3, `${Math.round(numeros)} números por tela e ${graficos} gráfico(s)`, 'gráfico pela pergunta de quem lê, KPI com denominador e sparkline, tema ECharts da paleta', ['chartForQuestion', 'echartsTheme']), { dados: 12 - Math.min(30, graficos * 6) + (temBibliotecaGrafico ? 0 : 10), layout: pen('visualGraficos') * 26 }));
   if (linhas > 50) achados.push(achado('dados', 2, `tabela com até ${linhas} linhas`, 'estratégia pela quantidade de linhas (virtualização, filtro e coluna fixa)', ['tableStrategy']));
   const coberturas = comps.filter((c) => c.secoes && c.secoesComVisual != null).map((c) => c.secoesComVisual / c.secoes);
   const coberturaVisual = coberturas.length ? Math.min(...coberturas) : null;
-  if (coberturaVisual !== null && coberturaVisual < 0.8) achados.push(achado('dados', 3, `${Math.round((1 - coberturaVisual) * 100)}% das seções sem elemento visual`, 'um elemento visual em cada seção pelo conteúdo dela: fluxo, gráfico, grade de ícones, painel denso, diagrama, linha do tempo ou comparação (regra do dono)', ['visualPlan', 'chartForQuestion', 'chooseVisualFormat', 'iconDelivery'], 4));
+  if (coberturaVisual !== null && coberturaVisual < 0.8) achados.push(comGanho(achado('dados', 3, `${Math.round((1 - coberturaVisual) * 100)}% das seções sem elemento visual`, 'um elemento visual em cada seção pelo conteúdo dela: fluxo, gráfico, grade de ícones, painel denso, diagrama, linha do tempo ou comparação (regra do dono)', ['visualPlan', 'chartForQuestion', 'chooseVisualFormat', 'iconDelivery'], 4), { layout: pen('visualSecoes') * 26 }));
   const iconesMin = comps.some((c) => c.icones != null) ? Math.min(...comps.filter((c) => c.icones != null).map((c) => c.icones)) : null;
-  if (iconesMin !== null && iconesMin < 12) achados.push(achado('dados', 2, `${iconesMin} ícones na página`, 'ícone em títulos de seção, cartões e listas, num sprite único (iconDelivery, strokeForSize)', ['iconDelivery', 'visualPlan'], 2));
-  if (graficos === 0) achados.push(achado('dados', 1, 'nenhum gráfico no site', 'ao menos um painel denso com small multiples ou um número-herói animado', ['chartForQuestion', 'bentoLayout'], 4));
+  if (iconesMin !== null && iconesMin < 12) achados.push(comGanho(achado('dados', 2, `${iconesMin} ícones na página`, 'ícone em títulos de seção, cartões e listas, num sprite único (iconDelivery, strokeForSize)', ['iconDelivery', 'visualPlan'], 2), { layout: pen('visualIcones') * 26 }));
+  if (graficos === 0) achados.push(comGanho(achado('dados', 1, 'nenhum gráfico no site', 'ao menos um painel denso com small multiples ou um número-herói animado', ['chartForQuestion', 'bentoLayout'], 4), poucosGraficos ? {} : { dados: 6 }));
 
   // 7. Motion
   const mov = eixo('movimento');
@@ -202,24 +232,24 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
   const apoios = Math.max(0, ...comAssinatura.map((t) => t.assinatura.apoios.length));
   const faltamAssinatura = [...new Set(comAssinatura.flatMap((t) => t.assinatura.faltam.map((f) => f.nome)))].slice(0, 3);
   notas.movimento = limitar(mov * 55 + (scroll ? 20 : 0) + (qualquer((i) => i.stack.includes('gsap')) ? 10 : 0) + Math.min(15, total((i) => i.movimento.keyframes)) + (temAssinatura ? 10 : 0));
-  if (comAssinatura.length && !temAssinatura) achados.push(achado('movimento', 2, `nenhuma assinatura de movimento na tela (as referências de vanguarda usam ${faltamAssinatura.join(', ') || 'cena fixa, Rive, vídeo e narrativa fixa'})`, 'uma assinatura no herói escolhida por signaturePlan pelo perfil e pela ousadia, com reserva escrita (guia 44)', ['signaturePlan'], 4));
+  if (comAssinatura.length && !temAssinatura) achados.push(comGanho(achado('movimento', 2, `nenhuma assinatura de movimento na tela (as referências de vanguarda usam ${faltamAssinatura.join(', ') || 'cena fixa, Rive, vídeo e narrativa fixa'})`, 'uma assinatura no herói escolhida por signaturePlan pelo perfil e pela ousadia, com reserva escrita (guia 44)', ['signaturePlan'], 4), { movimento: 10 }));
   if (comAssinatura.length && temAssinatura && apoios < 2) achados.push(achado('movimento', 1, 'assinatura de movimento sem técnicas de apoio', 'duas a quatro técnicas das referências: fonte variável em movimento, transição de página, letreiro, máscaras (signaturePlan)', ['signaturePlan'], 2));
-  if (mov < 0.5) achados.push(achado('movimento', 2, `pouco movimento em curso (eixo ${mov.toFixed(2)})`, 'assinatura com mola via linear(), entrada escalonada e número que conta', ['springEasing', 'staggerCss']));
-  if (!cobertura.cssParcial && !scroll) achados.push(achado('movimento', 2, 'nenhuma animação guiada pela rolagem', 'revelação e parallax com animation-timeline: view()', ['scrollRevealCss']));
+  if (mov < 0.5) achados.push(comGanho(achado('movimento', 2, `pouco movimento em curso (eixo ${mov.toFixed(2)})`, 'assinatura com mola via linear(), entrada escalonada e número que conta', ['springEasing', 'staggerCss']), { movimento: Math.max(0, 0.8 - mov) * 55 }));
+  if (cssLido && !scroll) achados.push(comGanho(achado('movimento', 2, 'nenhuma animação guiada pela rolagem', 'revelação e parallax com animation-timeline: view()', ['scrollRevealCss']), { movimento: 20 }));
 
   // 8. Depth and immersion
   const prof = eixo('profundidade');
   const rico = eixo('render-rico');
   notas.profundidade = limitar(prof * 50 + rico * 40 + (qualquer((i) => i.stack.includes('three')) ? 10 : 0));
-  if (prof < 0.5) achados.push(achado('profundidade', 2, 'tela chapada', 'sombra colorida, vidro com backdrop-filter e camadas com perspectiva', ['vividPalette'], 2));
-  if (rico < 0.5) achados.push(achado('profundidade', 1, 'sem canvas nem WebGL', 'uma cena leve no herói com tier e orçamento de quadro, carregada sob demanda', ['canvasTier', 'chooseRenderBackend']));
+  if (prof < 0.5) achados.push(comGanho(achado('profundidade', 2, 'tela chapada', 'sombra colorida, vidro com backdrop-filter e camadas com perspectiva', ['vividPalette'], 2), { profundidade: Math.max(0, 0.8 - prof) * 50, layout: Math.max(0, 0.8 - prof) * 10 }));
+  if (rico < 0.5) achados.push(comGanho(achado('profundidade', 1, 'sem canvas nem WebGL', 'uma cena leve no herói com tier e orçamento de quadro, carregada sob demanda', ['canvasTier', 'chooseRenderBackend']), { profundidade: Math.max(0, 0.8 - rico) * 40 }));
 
   // 9. Modern CSS and platform
   const recursos = ins[0] ? Object.keys(ins[0].cssModerno) : [];
   const usados = recursos.filter((k) => qualquer((i) => i.cssModerno[k]));
   notas.cssModerno = cobertura.cssParcial ? null : limitar((usados.length / Math.max(1, recursos.length)) * 100);
   const faltam = recursos.filter((k) => !usados.includes(k));
-  if (!cobertura.cssParcial && faltam.length) achados.push({ ...achado('cssModerno', faltam.length > 6 ? 2 : 1, `recursos de CSS não detectados: ${faltam.join(', ')}`, 'selecionar pelo problema da tela, versão e selo Baseline; testar o valor exato com @supports e reserva', ['platformAdoption', 'progressiveCss', 'baselinePolicy']), tipo: 'oportunidade' });
+  if (cssLido && faltam.length) achados.push({ ...comGanho(achado('cssModerno', faltam.length > 6 ? 2 : 1, `recursos de CSS não detectados: ${faltam.join(', ')}`, 'selecionar pelo problema da tela, versão e selo Baseline; testar o valor exato com @supports e reserva', ['platformAdoption', 'progressiveCss', 'baselinePolicy']), { cssModerno: META - (notas.cssModerno ?? META) }), tipo: 'oportunidade' });
   // Platform of 19/11/2026: features of the catalog still absent, ranked by profile, and renamed syntax.
   const comPlataforma = ins.filter((i) => i.plataforma);
   const plataforma = comPlataforma.length ? platformOpportunities(comPlataforma.map((i) => i.plataforma), { perfil: profileSite(paginas).perfil }) : null;
@@ -245,19 +275,45 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
   const modernas = formatosConhecidos ? total((i) => i.estrutura.imagensModernas) / formatosConhecidos : 1;
   const fps = media(telas.map((t) => t.metricas.fps).filter(Boolean));
   notas.desempenho = limitar(100 - (lcp > 2500 ? Math.min(30, (lcp - 2500) / 100) : 0) - (cls > 0.1 ? 20 : 0) - (js > 400000 ? 15 : 0) - (modernas < 0.6 ? 15 : 0) - (fps && fps < 50 ? 15 : 0));
-  if (lcp > 2500) achados.push(achado('desempenho', 2, `maior conteúdo aparece em ${Math.round(lcp)} ms`, 'herói com imagem prioritária em AVIF e o pesado carregado sob demanda', []));
-  if (js > 400000) achados.push(achado('desempenho', 2, `${Math.round(js / 1024)} KB de JavaScript`, 'dividir por rota e carregar biblioteca pesada (3D, gráfico) só onde aparece', ['leakAudit']));
-  if (modernas < 0.6) achados.push(achado('desempenho', 1, `${Math.round(modernas * 100)}% das imagens de formato identificável em WebP, AVIF ou JPEG XL`, 'comparar qualidade e bytes por imagem; entregar no tamanho exibido e manter formato alternativo', [], 2));
-  if (cls > 0.1) achados.push(achado('desempenho', 2, `deslocamento de layout de ${cls}`, 'reservar espaço de mídia e fontes com size-adjust', [], 2));
+  if (lcp > 2500) achados.push(comGanho(achado('desempenho', 2, `maior conteúdo aparece em ${Math.round(lcp)} ms`, 'herói com imagem prioritária em AVIF e o pesado carregado sob demanda', []), { desempenho: Math.min(30, (lcp - 2500) / 100) }));
+  if (js > 400000) achados.push(comGanho(achado('desempenho', 2, `${Math.round(js / 1024)} KB de JavaScript`, 'dividir por rota e carregar biblioteca pesada (3D, gráfico) só onde aparece', ['leakAudit']), { desempenho: 15 }));
+  if (modernas < 0.6) achados.push(comGanho(achado('desempenho', 1, `${Math.round(modernas * 100)}% das imagens de formato identificável em WebP, AVIF ou JPEG XL`, 'comparar qualidade e bytes por imagem; entregar no tamanho exibido e manter formato alternativo', [], 2), { desempenho: 15 }));
+  if (cls > 0.1) achados.push(comGanho(achado('desempenho', 2, `deslocamento de layout de ${cls}`, 'reservar espaço de mídia e fontes com size-adjust', [], 2), { desempenho: 20 }));
   if (!desempenhos.some((i) => Number.isFinite(i.lcpMs) || Number.isFinite(i.cls))) notas.desempenho = null;
   achados.push(...diagnosticFindings(captura));
 
-  const PESOS = { identidade: 13, tipografia: 11, consistencia: 5, layout: 11, fluxos: 9, conversao: 10, dados: 11, movimento: 11, profundidade: 9, cssModerno: 5, desempenho: 5 };
+  // Confidence of each area score: the share of the formula's inputs the capture really measured. A
+  // baseline (navigation without the measured menu), a placeholder of 50 (conversion axes without data)
+  // or a default of zero (metric missing) counts as not measured.
+  const pesosConv = conv[0]?.pesos ?? {};
+  const eixoComDado = (k) => conv.some((c) => c.eixos[k] && !c.eixos[k].semDados);
+  const bytesParciais = desempenhos.some((d) => d.recursosSemTamanho > 0);
+  const sinais = {
+    identidade: [['cores computadas na tela', 70, telas.some((t) => (t.metricas.cores ?? []).length > 0)], ['CSS legível (oklch e color-mix)', 20, cssLido], ['thumb e favicon', 10, partilhas.length > 0], ['sinais de cara de IA', 10, Boolean(caraDeIa.medido)]],
+    tipografia: [['tamanho do título principal', 40, ins.every((i) => Number.isFinite(i.tipografia?.h1Px))], ['escala de fontes na tela', 20, temMetrica('fontesPx')], ['composição (títulos, parágrafos, fonte)', 30, comps.length > 0], ['CSS legível (text-wrap)', 10, cssLido]],
+    consistencia: [['segunda página', 60, paginas.length >= 2], ['terceira página ou mais', 40, paginas.length >= 3]],
+    layout: [['composição da tela', 35, comps.length > 0], ['captura no celular', 20, celular.length > 0], ['captura no desktop', 15, desktop.length > 0], ['CSS legível (container, subgrid, :has)', 20, cssLido], ['sombras e camadas', 10, temMetrica('sombras')]],
+    fluxos: [['navegação medida na tela', 50, Boolean(navMedida)], ['estados interativos (menu, modal)', 20, comEstados], ['CSS legível (View Transitions)', 15, cssLido], ['botões e links contados', 15, true]],
+    conversao: Object.entries(pesosConv).map(([k, w]) => [ROTULOS_CONVERSAO[k] ?? k, w, eixoComDado(k)]),
+    dados: [['gráficos, canvas e SVG', 30, ins.every((i) => i.dados)], ['números visíveis', 20, temMetrica('numerosVisiveis')], ['elemento visual por seção', 30, coberturas.length > 0], ['ícones', 10, iconesMin !== null], ['tabelas', 10, true]],
+    movimento: [['animações em curso', 45, temMetrica('animacoes')], ['CSS legível (scroll-timeline e keyframes)', 25, cssLido], ['assinatura de movimento', 15, comAssinatura.length > 0], ['estados interativos', 15, comEstados]],
+    profundidade: [['sombras, vidro e 3D', 50, temMetrica('sombras')], ['canvas e WebGL', 40, temMetrica('canvas')], ['stack detectada', 10, true]],
+    cssModerno: [['CSS legível', 80, cssLido], ['catálogo de plataforma de 2026', 20, comPlataforma.length > 0]],
+    desempenho: [['LCP', 30, desempenhos.some((d) => Number.isFinite(d.lcpMs))], ['CLS', 20, desempenhos.some((d) => Number.isFinite(d.cls))], ['bytes de JavaScript completos', 15, desempenhos.some((d) => Number.isFinite(d.bytesJs)) && !bytesParciais], ['formato das imagens', 15, imgs === 0 || formatosConhecidos > 0], ['quadros por segundo', 20, fps > 0]],
+  };
+  const confiancas = areaConfidence(sinais, { fatorCobertura: cobertura.telasSolicitadas ? cobertura.telasMedidas / cobertura.telasSolicitadas : 0 });
+
+  const PESOS = PESOS_DAS_AREAS;
   const medidos = Object.entries(PESOS).filter(([k]) => Number.isFinite(notas[k]));
   const pontuacao = limitar(medidos.reduce((s, [k, w]) => s + notas[k] * w, 0) / medidos.reduce((s, [, w]) => s + w, 0));
+  // Overall confidence: weighted by the area weights over all eleven areas, so an unmeasured area counts as zero.
+  const confianca = Number((medidos.reduce((s, [k, w]) => s + confiancas[k].confianca * w, 0) / Object.values(PESOS).reduce((s, w) => s + w, 0)).toFixed(2));
   // In a subtraction request, preference for more effects must not become a repair demand.
   const relevantes = achados.filter((a) => a.tipo === 'observacao' || (refinamento !== 'limpeza' && !(dadosDecisao && a.area === 'dados') && !(analiseContextual && ['conversao', 'movimento', 'profundidade'].includes(a.area))));
-  const ordenados = [...relevantes, ...clareza.achados].map((a) => ({ tipo: 'heuristica', confianca: 'inferida', ...a })).sort((a, b) => b.severidade - a.severidade);
+  const ordenados = [...relevantes, ...clareza.achados]
+    .map((a) => ({ tipo: 'heuristica', confianca: 'inferida', ganho: {}, ...a }))
+    .map((a) => ({ ...a, ganhoGeral: overallGain(a.ganho, { notas, pesos: PESOS }) }))
+    .sort((a, b) => b.severidade - a.severidade || b.ganhoGeral - a.ganhoGeral);
   const sintese = synthesizeFindings(ordenados);
   return {
     url: captura.url,
@@ -277,7 +333,12 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
     agentes,
     caraDeIa,
     pontuacao,
-    areas: Object.fromEntries(Object.keys(AREAS).map((k) => [k, { titulo: AREAS[k].titulo, nota: notas[k], wave: AREAS[k].wave, estado: notas[k] === null ? 'nao-medido' : 'heuristica', ...(k === 'cssModerno' ? { significado: 'Adoção do catálogo, não qualidade funcional nem obrigação de adotar todas as APIs.' } : {}) }])),
+    confianca,
+    areas: Object.fromEntries(Object.keys(AREAS).map((k) => [k, {
+      titulo: AREAS[k].titulo, nota: notas[k], wave: AREAS[k].wave, estado: notas[k] === null ? 'nao-medido' : 'heuristica',
+      confianca: notas[k] === null ? 0 : confiancas[k].confianca, nivelConfianca: notas[k] === null ? 'baixa' : confiancas[k].nivel, semMedida: confiancas[k].faltam,
+      ...(k === 'cssModerno' ? { significado: 'Adoção do catálogo, não qualidade funcional nem obrigação de adotar todas as APIs.' } : {}),
+    }])),
     telas: telas.map((t) => ({ url: t.url, largura: t.largura, pontuacao: t.pontuacao, nivel: t.nivel })),
     achados: ordenados,
     lacunas: ordenados,
@@ -343,6 +404,9 @@ export function synthesizeFindings(achados, { lacunasDoMapa = [] } = {}) {
     u.severidade = Math.max(u.severidade, a.severidade);
     u.funcoes = [...new Set([...u.funcoes, ...(a.funcoes ?? [])])];
     u.evidencias = [...(u.evidencias ?? []), ...(a.evidencias ?? [])];
+    // The same signal seen twice is still one fix: keep the larger gain per area, never the sum.
+    if (a.ganho) u.ganho = Object.fromEntries([...new Set([...Object.keys(u.ganho ?? {}), ...Object.keys(a.ganho)])].map((k) => [k, Math.max(u.ganho?.[k] ?? 0, a.ganho[k] ?? 0)]));
+    u.ganhoGeral = Math.max(u.ganhoGeral ?? 0, a.ganhoGeral ?? 0);
   }
   // 2. Common causes from the fixed catalog; what matches none goes to "outros".
   const especificas = [...new Map([...unicos.values()].filter((a) => a.id && (a.fonte === 'sistema' || a.tipo === 'observacao')).map((a) => [a.id, { id: a.id, titulo: a.gap, acao: a.recomendacao, funcoes: a.funcoes, achadoId: a.id }])).values()];
@@ -360,33 +424,38 @@ export function synthesizeFindings(achados, { lacunasDoMapa = [] } = {}) {
     const esforco = filhos.reduce((s, a) => s + (a.esforco ?? 2), 0);
     const ocorrencias = filhos.reduce((s, a) => s + a.ocorrencias, 0);
     const dosFilhos = [...new Set(filhos.flatMap((a) => a.funcoes))];
+    // Points of the overall score the cause gives back (sum of its findings, each already capped).
+    const ganhoGeral = Number(filhos.reduce((s, a) => s + (a.ganhoGeral ?? 0), 0).toFixed(1));
     return {
       id: c.id, titulo: c.titulo, acao: c.acao, achados: filhos, natureza: 'hipotese-de-causa',
       areas: [...new Set(filhos.map((a) => a.area))],
       waves: [...new Set(filhos.map((a) => a.wave))].sort((x, y) => x - y),
       wave: Math.min(...filhos.map((a) => a.wave)),
-      gravidade, esforco, esforcoEstimado: true, ocorrencias,
-      prioridade: Number(((gravidade * ocorrencias) / Math.max(1, esforco)).toFixed(2)),
+      gravidade, esforco, esforcoEstimado: true, ocorrencias, ganhoGeral,
+      // Ordinal rule: gravity times occurrences plus the overall points the formula gives back, per hour.
+      prioridade: Number(((gravidade * ocorrencias + ganhoGeral) / Math.max(1, esforco)).toFixed(2)),
       funcoes: dosFilhos.length ? dosFilhos : c.funcoes,
     };
   };
   // 3. Causes by priority, then gravity; "outros" closes the list.
   const causas = catalogo.filter((c) => grupos.get(c.id).length).map((c) => montar(c, grupos.get(c.id))).sort((a, b) => b.prioridade - a.prioridade || b.gravidade - a.gravidade);
   if (soltos.length) causas.push(montar(OUTROS, soltos));
-  const proximosPassos = causas.map((c, i) => ({ ordem: i + 1, causa: c.id, titulo: c.titulo, wave: c.wave, passo: c.acao, funcao: c.funcoes[0] ?? null, lacunas: c.achados.length, ocorrencias: c.ocorrencias, gravidade: c.gravidade, esforco: c.esforco, prioridade: c.prioridade }));
+  const proximosPassos = causas.map((c, i) => ({ ordem: i + 1, causa: c.id, titulo: c.titulo, wave: c.wave, passo: c.acao, funcao: c.funcoes[0] ?? null, lacunas: c.achados.length, ocorrencias: c.ocorrencias, gravidade: c.gravidade, esforco: c.esforco, ganhoGeral: c.ganhoGeral, prioridade: c.prioridade }));
   return { causas, total: unicos.size, repetidosJuntados: repetidos, fontes: { tela: achados.length, repositorio: lacunasDoMapa.length }, proximosPassos };
 }
 
 const tituloDaArea = (a) => (a.area === 'repositorio' ? 'Repositório' : AREAS[a.area]?.titulo ?? a.area);
-const linhaAchado = (a, prefixo = '- ') => `${prefixo}[${'!'.repeat(a.severidade)}] **${tituloDaArea(a)}:** ${a.gap}${a.recomendacao ? `. ${a.recomendacao}` : ''}${a.funcoes?.length ? ` (${a.funcoes.map((f) => `\`${f}\``).join(', ')})` : ''}${a.ocorrencias > 1 ? ` · ${a.ocorrencias} ocorrências${a.paginas?.length ? ` em ${a.paginas.join(', ')}` : ''}` : ''}`;
-const linhaCausa = (c, nivel = '###') => `${nivel} ${c.titulo} · gravidade ${c.gravidade} · cerca de ${c.esforco} h (estimativa) · ${c.ocorrencias} ocorrência(s) · wave${c.waves.length > 1 ? 's' : ''} ${c.waves.join(', ')}`;
-const linhaPasso = (p) => `${p.ordem}. [wave ${p.wave}] ${p.passo}${p.funcao ? ` — \`${p.funcao}\`` : ''} · resolve ${p.lacunas} lacuna(s), gravidade ${p.gravidade}, cerca de ${p.esforco} h (estimativa)`;
+const virgula = (n) => String(n).replace('.', ',');
+const textoGanho = (n) => (n > 0 ? `até +${virgula(n)} na nota geral` : 'não move a nota, prova pela observação');
+const linhaAchado = (a, prefixo = '- ') => `${prefixo}[${'!'.repeat(a.severidade)}] **${tituloDaArea(a)}:** ${a.gap}${a.recomendacao ? `. ${a.recomendacao}` : ''}${a.funcoes?.length ? ` (${a.funcoes.map((f) => `\`${f}\``).join(', ')})` : ''}${a.ganhoGeral != null ? ` · ${textoGanho(a.ganhoGeral)}` : ''}${a.ocorrencias > 1 ? ` · ${a.ocorrencias} ocorrências${a.paginas?.length ? ` em ${a.paginas.join(', ')}` : ''}` : ''}`;
+const linhaCausa = (c, nivel = '###') => `${nivel} ${c.titulo} · gravidade ${c.gravidade} · cerca de ${c.esforco} h (estimativa) · ${c.ocorrencias} ocorrência(s)${c.ganhoGeral > 0 ? ` · até +${virgula(c.ganhoGeral)} na nota geral` : ''} · wave${c.waves.length > 1 ? 's' : ''} ${c.waves.join(', ')}`;
+const linhaPasso = (p) => `${p.ordem}. [wave ${p.wave}] ${p.passo}${p.funcao ? ` — \`${p.funcao}\`` : ''} · resolve ${p.lacunas} lacuna(s), gravidade ${p.gravidade}, cerca de ${p.esforco} h (estimativa)${p.ganhoGeral > 0 ? `, até +${virgula(p.ganhoGeral)} na nota geral` : ''}`;
 
 export function synthesisToMarkdown(s) {
   return [
     '## Lacunas',
     '',
-    'Agrupadas por hipótese de causa comum, da maior prioridade (gravidade vezes ocorrências, dividido pelo esforço estimado) para a menor; confirmar a hipótese no código. Repetidos já juntados. A função que resolve vai entre crases.',
+    'Agrupadas por hipótese de causa comum, da maior prioridade (gravidade vezes ocorrências, mais os pontos que a fórmula devolve à nota geral, dividido pelo esforço estimado) para a menor; confirmar a hipótese no código. Repetidos já juntados. A função que resolve vai entre crases.',
     '',
     ...(s.causas.length ? s.causas.flatMap((c) => [linhaCausa(c), '', ...c.achados.map((a) => linhaAchado(a)), '']) : ['- Nenhuma lacuna.', '']),
     '## Próximos passos recomendados',
@@ -407,14 +476,33 @@ const WAVES = [
 
 const TERCEIRA = { painel: ['dados'], aplicativo: ['dados', 'layout'], portal: ['dados', 'diagramas'], landing: ['dados', 'midia'] };
 
-// Decisions of a wave: functions named by the findings first, then the domain's own, up to `limite`.
-// When the repository map already has a token file, wave 1 extends it instead of creating tokens anew.
+// Subject of each wave, matched against the text of the domain's own decisions: when no finding asks for
+// more, the free slots go to decisions about the wave's subject (wave 4 shares the fundamentos domain
+// with wave 1, and must not fill up with palette and typography).
+const TEMA_DA_WAVE = {
+  1: /\b(cor|paleta|tipograf|fonte|escala|token|tema|superfic|thumb|favicon|briefing|referenc|direcao|tendencia|radar|marca)/,
+  2: /\b(grade|bento|naveg|menu|botao|botoes|cta|landing|convers|prova|texto|headline|formul|sumario|layout|pagina|chamada)/,
+  3: /\b(grafico|painel|tabela|dado|visual|diagrama|formato|midia|imagem|video|icone|numero)/,
+  4: /\b(movimento|mola|anima|rolagem|escalon|assinatura|profundidade|cena|3d|webgl|canvas|render|fisica|particula|transic)/,
+  5: /\b(css|plataforma|baseline|stack|tsconfig|estado|vazamento|desempenho|carregamento|agente|depend|versao|tipos)/,
+};
+
+// Decisions of a wave: functions named by the findings first, ranked by what they answer (overall gain
+// plus severity, per hour, by rankDecisions), then the domain's own about the wave's subject, up to
+// `limite` (the wave's mode sets it). Named functions beyond the limit stay as `extra`, one line in the
+// prompt. When the repository map already has a token file, wave 1 extends it instead of creating tokens anew.
 function decisoesDaWave(dominios, achados, taxonomia, limite, { wave = null, mapa = null } = {}) {
   const todas = dominios.flatMap((d) => taxonomia.dominios[d].decisoes.map((x) => ({ ...x, dominio: d })));
-  const pedidas = new Set(achados.flatMap((a) => a.funcoes));
-  const primeiro = todas.filter((x) => pedidas.has(x.funcao));
-  const resto = todas.filter((x) => !pedidas.has(x.funcao));
-  const lista = [...primeiro, ...resto].slice(0, Math.max(limite, primeiro.length)).map((x) => ({ dominio: x.dominio, decisao: x.decisao, funcao: x.funcao ?? null, cli: x.cli ? `node src/cli.mjs ${x.cli}` : null }));
+  const ordenadas = rankDecisions(todas, achados);
+  const pedidas = ordenadas.filter((x) => x.responde);
+  const livres = ordenadas.filter((x) => !x.responde);
+  const tema = TEMA_DA_WAVE[wave];
+  const doTema = tema ? [...livres.filter((x) => tema.test(normalizar(x.decisao))), ...livres.filter((x) => !tema.test(normalizar(x.decisao)))] : livres;
+  const formatar = (x, extra = false) => ({
+    dominio: x.dominio, decisao: x.decisao, funcao: x.funcao ?? null, cli: x.cli ? `node src/cli.mjs ${x.cli}` : null,
+    ...(x.responde ? { responde: x.responde, ganhoMaior: x.ganhoMaior } : {}), ...(extra ? { extra: true } : {}),
+  });
+  const lista = [...[...pedidas, ...doTema].slice(0, limite).map((x) => formatar(x)), ...pedidas.slice(limite).map((x) => formatar(x, true))];
   const tokens = tokensDoMapa(mapa);
   if (wave === 1 && tokens) return lista.map((d) => (d.funcao === 'designTokensToTheme' ? { ...d, decisao: `Estender os tokens em \`${tokens}\` com a paleta de \`vividPalette\` e a escala de \`displayScale\`, sem criar outro arquivo` } : d));
   return lista;
@@ -588,7 +676,7 @@ export function wavePrompt(w, { url, repo, diag, mapa = null, parecer = null, li
     'Você executa o plano desta wave; não replaneje, não mude as metas nem as áreas. Quem julga a wave é o diagnóstico e, quando houver, o revisor.',
     `Biblioteca de decisões: ${frontend2027} (rode os comandos de lá com node src/cli.mjs; importe funções de src/algoritmos/index.mjs).`,
     '',
-    w.wave > 1 ? `Antes de começar, leia RESUMO-WAVE-${w.wave - 1}.md na raiz do projeto: preserve o que as waves anteriores entregaram e construa por cima.` : `Estado de partida: nota geral ${diag.pontuacao ?? 'não medida'} de 100, perfil ${diag.perfil}, stack ${diag.stack.join(', ') || 'não detectada'}. ${regraDaStack(mapa)}`,
+    w.wave > 1 ? `Antes de começar, leia RESUMO-WAVE-${w.wave - 1}.md na raiz do projeto: preserve o que as waves anteriores entregaram e construa por cima.` : `Estado de partida: nota geral ${diag.pontuacao ?? 'não medida'} de 100${diag.confianca != null ? ` (confiança da medida ${virgula(diag.confianca)})` : ''}, perfil ${diag.perfil}, stack ${diag.stack.join(', ') || 'não detectada'}. ${regraDaStack(mapa)}`,
     ...(w.wave === 2 && mapa ? [`Componentes: ${componentsRule(mapa)}.`] : []),
     ...(mapa ? ['', w.wave === 1 ? '## Mapa do repositório' : '## Mapa do repositório (resumo)', '', ...mapaNoPrompt] : []),
     ...(diag.dadosDecisao ? ['', decisionDataToMarkdown(diag.dadosDecisao, { wave: w.wave, limite: 4 }), ...(diag.analiseContextual ? ['Neste dashboard, perguntas e contratos dos dados governam a composição. Não sortear gráficos, trocar cores semânticas ou acrescentar uma cena para elevar a nota visual. A prova analítica e a tarefa do gestor permanecem pendentes até verificação na origem.'] : [])] : []),
@@ -606,6 +694,10 @@ export function wavePrompt(w, { url, repo, diag, mapa = null, parecer = null, li
       '- Registre URL, largura, estado, observado, esperado e prova antes/depois. Nova API é oportunidade; preserve o que já funciona.',
       '- Fontes e limites: orientacoes/qualidade/48-diagnostico-profundo-2026.md, pesquisa/2026-09-a-11/fontes.json e pesquisa/2026-11-radar/fontes.json.',
     ] : []),
+    ...(w.premissas?.linhas?.length ? ['', '## Premissas desta wave', '',
+      'O diagnóstico confere cada aposta depois da wave; aposta que não se confirma vira lição e muda a abordagem na rodada final.',
+      ...w.premissas.linhas,
+    ] : []),
     ...(passagem && (passagem.proxima?.length || passagem.naoFuncionou?.length) ? [
       '', '## Passagem da wave anterior', '',
       ...(passagem.proxima?.length ? ['O que ficou para a próxima:', ...passagem.proxima.slice(0, LIMITES.passagem).map((x) => `- ${x}`)] : []),
@@ -620,7 +712,8 @@ export function wavePrompt(w, { url, repo, diag, mapa = null, parecer = null, li
     '',
     '## Decisões, em ordem',
     '',
-    ...w.decisoes.map((d, i) => `${i + 1}. ${d.decisao}${d.funcao ? ` — \`${d.funcao}\`` : ''}${d.cli ? ` — \`${d.cli}\`` : ''}`),
+    ...w.decisoes.filter((d) => !d.extra).map((d, i) => `${i + 1}. ${d.decisao}${d.funcao ? ` — \`${d.funcao}\`` : ''}${d.cli ? ` — \`${d.cli}\`` : ''}${d.responde ? ` · responde a ${d.responde} lacuna(s)${d.ganhoMaior > 0 ? `, a maior vale até +${virgula(d.ganhoMaior)} na nota geral` : ''}` : ''}`),
+    ...(w.decisoes.some((d) => d.extra) ? [`Depois dessas, se sobrar fôlego, também respondem a lacunas: ${w.decisoes.filter((d) => d.extra).map((d) => `\`${d.funcao}\``).join(', ')}.`] : []),
     ...(!limpeza && escolhas?.linhas?.length ? [
       '', `## Escolhas livres desta wave (ousadia ${escolhas.ousadia}, semente ${escolhas.semente})`, '',
       ...escolhas.linhas,
@@ -740,6 +833,9 @@ export function planEvolution(diag, { repo = null, mapa = null, referencias = []
     const dominios = base.n === 3 ? TERCEIRA[diag.perfil] ?? ['dados'] : base.dominios;
     const achados = diag.achados.filter((a) => base.areas.includes(a.area) || (base.n === 3 && dominios.includes(a.dominio) && a.wave === 3));
     const metasPorArea = base.areas.map((a) => ({ area: a, titulo: AREAS[a].titulo, nota: diag.areas[a].nota, melhorReferencia: comparacao.melhorReferencia[a], meta: metaDaArea(diag.areas[a].nota, comparacao.melhorReferencia[a]) }));
+    // Premises before execution: mode, bet, guards and noise. Cleanup and decision dashboards are judged
+    // by clarity and by the manager's task, not by the visual score, so they carry no score bet.
+    const premissas = limpeza || diag.analiseContextual ? null : wavePremises({ wave: base.n, areas: base.areas, achados, metasPorArea }, diag, { pesos: PESOS_DAS_AREAS, ruido: RUIDO_DA_NOTA });
     let w = {
       wave: base.n,
       titulo: base.n === 3 && diag.perfil !== 'painel' ? `${base.titulo} (perfil ${diag.perfil})` : base.titulo,
@@ -747,8 +843,10 @@ export function planEvolution(diag, { repo = null, mapa = null, referencias = []
       areas: base.areas,
       investigacoes: (diag.investigacoes ?? []).filter((p) => p.wave === base.n).map((p) => ({ ...p, ...(p.id === 'tokens' && mapa ? { arquivo: tokensDoMapa(mapa) } : {}) })),
       achados,
+      premissas,
+      modo: premissas?.modo ?? null,
       sintese: synthesizeFindings(achados, { lacunasDoMapa: lacunasRepo.filter((l) => l.wave === base.n).map((l) => l.gap) }),
-      decisoes: decisoesDaWave(dominios, achados, taxonomia, limite, { wave: base.n, mapa }),
+      decisoes: decisoesDaWave(dominios, achados, taxonomia, premissas ? Math.min(limite, premissas.limite) : limite, { wave: base.n, mapa }),
       carregar: leituraDaWave(dominios, taxonomia, janela),
       entrega: base.entrega,
       metas: metasPorArea.map(linhaMeta),
@@ -780,6 +878,9 @@ export function planEvolution(diag, { repo = null, mapa = null, referencias = []
     waves,
     comparacao,
     metas: Object.fromEntries(waves.flatMap((w) => w.metasPorArea.map((m) => [m.area, m.meta]))),
+    confianca: diag.confianca ?? null,
+    premissas: waves.filter((w) => w.premissas).map((w) => ({ wave: w.wave, modo: w.premissas.modo, confianca: w.premissas.confianca, deficit: w.premissas.deficit, ganhoGeral: w.premissas.aposta.geral, foraDaWave: w.premissas.aposta.foraDaWave, guardas: w.premissas.guardas.map((g) => g.area) })),
+    ruido: RUIDO_DA_NOTA,
     sintese,
     lacunas: {
       total: sintese.total,
@@ -793,9 +894,13 @@ export function planEvolution(diag, { repo = null, mapa = null, referencias = []
 }
 
 // Before/after comparison per area, used in the review step of every wave. The verdict never comes
-// from the executor: "pronta" when every area of the wave reached the target, "avancou" when the score
-// rose, "regrediu" when it fell, "parada" when it stayed.
-export function compareDiagnoses(antes, depois, { areas: daWave = null } = {}) {
+// from the executor. With the wave's areas: "pronta" when every one reached its target (the plan's, or
+// 80), "avancou" when an area of the wave rose beyond its measured noise and the wave's weighted delta
+// is positive, "regrediu" when one fell beyond the noise with a negative weighted delta, or when the
+// overall score fell beyond its noise (the wave gained in its areas and lost more in the rest), "parada"
+// otherwise. Without areas, the overall score against its noise decides. Areas outside the wave that fell
+// beyond their noise come back as side effects; the wave's premises come back confirmed or refuted.
+export function compareDiagnoses(antes, depois, { areas: daWave = null, metas = null, premissas = null, ruido = RUIDO_DA_NOTA } = {}) {
   const amostra = compareDiagnosticSamples(antes, depois);
   if (Boolean(antes.analiseContextual) !== Boolean(depois.analiseContextual)) { amostra.comparavel = false; amostra.motivos.push('Protocolo de decisão analítica diferente.'); }
   const limpeza = antes.refinamento === 'limpeza' || depois.refinamento === 'limpeza';
@@ -809,17 +914,39 @@ export function compareDiagnoses(antes, depois, { areas: daWave = null } = {}) {
   const alvo = daWave?.length ? daWave : Object.keys(AREAS);
   const delta = amostra.comparavel && Number.isFinite(antes.pontuacao) && Number.isFinite(depois.pontuacao) ? depois.pontuacao - antes.pontuacao : null;
   const analisePendente = depois.analiseContextual || (depois.dadosDecisao && alvo.includes('dados'));
-  const pronta = !analisePendente && alvo.every((k) => depois.areas[k].nota >= META) && !depois.achados.some((a) => alvo.includes(a.area) && a.tipo === 'observacao' && a.severidade >= 2);
+  const metaDe = (k) => (Array.isArray(metas) ? metas.find((m) => m.area === k)?.meta : metas?.[k]) ?? META;
+  const pronta = !analisePendente && alvo.every((k) => depois.areas[k].nota >= metaDe(k)) && !depois.achados.some((a) => alvo.includes(a.area) && a.tipo === 'observacao' && a.severidade >= 2);
   const falhaNova = depois.achados.some((a) => a.tipo === 'observacao' && !anteriores.has(chave(a)));
+  // The wave's own movement: weighted delta over its measured areas, each area judged against its noise.
+  const daWaveMedidas = daWave?.length ? areas.filter((a) => alvo.includes(a.area) && a.delta != null) : [];
+  const somaPesos = daWaveMedidas.reduce((s, a) => s + PESOS_DAS_AREAS[a.area], 0);
+  const deltaDaWave = somaPesos ? Number((daWaveMedidas.reduce((s, a) => s + a.delta * PESOS_DAS_AREAS[a.area], 0) / somaPesos).toFixed(1)) : null;
+  const subiu = daWaveMedidas.some((a) => a.delta > noiseOf(a.area, ruido));
+  const caiu = daWaveMedidas.some((a) => a.delta < -noiseOf(a.area, ruido));
+  const colaterais = amostra.comparavel ? areas.filter((a) => !alvo.includes(a.area) && a.delta != null && a.delta < -noiseOf(a.area, ruido)).map((a) => ({ area: a.area, titulo: a.titulo, antes: a.antes, depois: a.depois, delta: a.delta })) : [];
+  const perdaGeral = delta !== null && delta < -ruido.geral;
+  // A wave that reaches its targets while the site as a whole loses beyond the noise did not finish well.
+  const visual = delta === null ? 'inconclusiva' : daWave?.length && perdaGeral ? 'regrediu' : pronta ? 'pronta'
+    : !daWave?.length ? delta > ruido.geral ? 'avancou' : perdaGeral ? 'regrediu' : 'parada'
+      : caiu && deltaDaWave < 0 ? 'regrediu' : subiu && deltaDaWave > 0 ? 'avancou' : 'parada';
+  const motivoVeredito = delta === null || limpeza ? null
+    : visual === 'regrediu' && perdaGeral && deltaDaWave > 0 ? `as áreas da wave subiram (${deltaDaWave > 0 ? '+' : ''}${deltaDaWave} ponderado), mas a nota geral caiu ${-delta}: ${colaterais.map((c) => `${c.titulo} ${c.delta}`).join(', ') || 'perda espalhada'}`
+      : visual === 'parada' ? `nenhuma área ${daWave?.length ? 'da wave ' : ''}passou do ruído medido (${daWave?.length ? alvo.map((k) => `${AREAS[k].titulo} ${noiseOf(k, ruido)}`).join(', ') : `nota geral ${ruido.geral}`})`
+        : null;
   return {
     antes: antes.pontuacao,
     depois: depois.pontuacao,
     delta,
-    veredito: !amostra.comparavel ? 'inconclusiva' : limpeza ? falhaNova ? 'regrediu' : clareza.veredito : delta === null ? 'inconclusiva' : pronta ? 'pronta' : delta > 0 ? 'avancou' : delta < 0 ? 'regrediu' : 'parada',
+    deltaDaWave,
+    veredito: !amostra.comparavel ? 'inconclusiva' : limpeza ? falhaNova ? 'regrediu' : clareza.veredito : visual,
+    ...(motivoVeredito ? { motivoVeredito } : {}),
     criterio: limpeza ? 'clareza-e-preservacao' : 'potencia-visual',
     ...(clareza ? { clareza } : {}),
     ...(analisePendente ? { analise: 'Comparação visual; contratos, consulta de origem e tarefa gerencial ainda exigem prova. Não é validação estatística.' } : {}),
     amostra,
+    ruido: { geral: ruido.geral, area: ruido.area, porArea: ruido.porArea ?? {} },
+    colaterais,
+    premissas: amostra.comparavel && !limpeza ? checkPremises(premissas, antes, depois, { ruido }) : null,
     areasDaWave: alvo,
     areas,
     resolvidos: amostra.comparavel ? antes.achados.filter((a) => depois.areas[a.area]?.nota != null && !depois.achados.some((b) => chave(b) === chave(a))).map((a) => a.gap) : [],
@@ -827,27 +954,46 @@ export function compareDiagnoses(antes, depois, { areas: daWave = null } = {}) {
   };
 }
 
+// A bet of a wave that did not hold (the area stayed within the noise) comes back to the final round as
+// a finding that asks for another approach instead of repeating the same functions.
+export function refutedPremiseToFinding(r) {
+  const tentadas = (r.funcoes ?? []).filter(Boolean).slice(0, 4);
+  return {
+    area: r.area, dominio: AREAS[r.area]?.dominio ?? 'qualidade', wave: r.wave, severidade: 2,
+    gap: `aposta da wave ${r.wave} em ${r.titulo ?? AREAS[r.area]?.titulo ?? r.area} não se confirmou (esperado +${r.esperado}, medido ${r.medido > 0 ? '+' : ''}${r.medido})`,
+    recomendacao: `conferir na página servida se a mudança chegou; se chegou, a causa era outra: trocar de abordagem${tentadas.length ? ` (já tentado: ${tentadas.join(', ')})` : ''}`,
+    funcoes: [], esforco: 2, esforcoEstimado: true, fonte: 'premissa', tipo: 'heuristica', confianca: 'inferida', ganho: {}, ganhoGeral: 0,
+  };
+}
+
 // Final round: whatever is still below the target after wave 5 becomes wave 6. A wave reverted for a
-// broken build brings its areas back here, with the lesson beside them.
-export function finalRound(inicial, atual, { repo = null, mapa = null, referencias = [], wavesRevertidas = [], janela = 28000, taxonomia = loadTaxonomy() } = {}) {
+// broken build brings its areas back here, with the lesson beside them; a refuted bet brings its area
+// back asking for a different approach.
+export function finalRound(inicial, atual, { repo = null, mapa = null, referencias = [], wavesRevertidas = [], premissasRefutadas = [], janela = 28000, taxonomia = loadTaxonomy() } = {}) {
   const limpeza = atual.refinamento === 'limpeza';
   const comparacao = compareReferences(referencias);
   const meta = (k) => metaDaArea(atual.areas[k].nota, comparacao.melhorReferencia[k], { semReferencia: () => META });
   const abaixo = limpeza || atual.analiseContextual ? [] : Object.keys(atual.areas).filter((k) => !(atual.dadosDecisao && k === 'dados') && atual.areas[k].nota < meta(k));
   const revertidos = wavesRevertidas.flatMap((r) => r.areas.map((area) => ({ area, dominio: AREAS[area].dominio, wave: r.wave, severidade: 2, gap: `wave ${r.wave} revertida: ${r.licao}`, recomendacao: `refazer a entrega da wave ${r.wave} em passos menores, com build a cada passo`, funcoes: [], esforco: 4, esforcoEstimado: true, fonte: 'reversao' })));
-  const achados = [...atual.achados.filter((a) => abaixo.includes(a.area) || a.severidade >= 2), ...revertidos];
+  const refutadas = limpeza || atual.analiseContextual ? [] : premissasRefutadas.filter((r) => AREAS[r.area] && atual.areas[r.area]?.nota < meta(r.area)).map(refutedPremiseToFinding);
+  const achados = [...atual.achados.filter((a) => abaixo.includes(a.area) || a.severidade >= 2), ...revertidos, ...refutadas];
   const dominios = [...new Set(achados.map((a) => a.dominio))];
   if (!dominios.includes('qualidade')) dominios.push('qualidade');
   const sintese = synthesizeFindings(achados, { lacunasDoMapa: limpeza || atual.analiseContextual ? [] : mapa?.lacunas ?? [] });
   const metasPorArea = abaixo.map((a) => ({ area: a, titulo: AREAS[a].titulo, nota: atual.areas[a].nota, melhorReferencia: comparacao.melhorReferencia[a], meta: meta(a) }));
+  const areasFinais = [...new Set([...abaixo, ...achados.map((a) => a.area), ...wavesRevertidas.flatMap((r) => r.areas)])].filter((k) => AREAS[k]);
+  const premissas = limpeza || atual.analiseContextual ? null : wavePremises({ wave: 6, areas: abaixo, achados, metasPorArea }, atual, { pesos: PESOS_DAS_AREAS, ruido: RUIDO_DA_NOTA });
   let w = {
     wave: 6,
     final: true,
     titulo: 'Rodada final: os gaps que sobraram',
     dominios,
-    areas: [...new Set([...abaixo, ...achados.map((a) => a.area), ...wavesRevertidas.flatMap((r) => r.areas)])],
+    areas: areasFinais,
     achados,
     wavesRevertidas,
+    premissasRefutadas,
+    premissas,
+    modo: premissas?.modo ?? null,
     lacunas: achados,
     sintese,
     proximosPassos: sintese.proximosPassos,
@@ -873,8 +1019,10 @@ export function reviewPrompt(w, { comparacao, diag, resumo = null }) {
     '',
     `# Revisão da wave ${w.wave}: ${w.titulo}`,
     '',
-    `Veredito do diagnóstico: ${comparacao.veredito} (nota geral de ${comparacao.antes} para ${comparacao.depois}, delta ${comparacao.delta > 0 ? '+' : ''}${comparacao.delta}).`,
+    `Veredito do diagnóstico: ${comparacao.veredito} (nota geral de ${comparacao.antes} para ${comparacao.depois}, delta ${comparacao.delta > 0 ? '+' : ''}${comparacao.delta}).${comparacao.motivoVeredito ? ` Motivo: ${comparacao.motivoVeredito}.` : ''}`,
     ...comparacao.areas.filter((a) => w.areas.includes(a.area)).map((a) => `- ${a.titulo}: de ${a.antes} para ${a.depois} (${a.delta >= 0 ? '+' : ''}${a.delta})`),
+    ...(comparacao.premissas?.linhas?.length ? ['', '## Apostas da wave conferidas', '', ...comparacao.premissas.linhas.map((l) => `- ${l}`)] : []),
+    ...(comparacao.colaterais?.length ? ['', '## Efeito fora da wave', '', ...comparacao.colaterais.map((c) => `- ${c.titulo}: de ${c.antes} para ${c.depois} (${c.delta})`)] : []),
     '',
     '## Lacunas das áreas desta wave depois da execução',
     '',
@@ -894,14 +1042,14 @@ export function diagnosisToMarkdown(d) {
   const linhas = [
     `# Diagnóstico: ${d.url}`,
     '',
-    `Nota geral **${d.pontuacao == null ? 'não medida' : `${d.pontuacao} de 100`}** · perfil ${d.perfil} · ${d.paginas.length} página(s) · stack ${d.stack.join(', ') || 'não detectada'}`,
+    `Nota geral **${d.pontuacao == null ? 'não medida' : `${d.pontuacao} de 100`}**${d.confianca != null ? ` · confiança da medida ${virgula(d.confianca)}` : ''} · perfil ${d.perfil}${d.perfilAmbiguo ? ` (em dúvida com ${(d.alternativas ?? []).join(', ')})` : ''} · ${d.paginas.length} página(s) · stack ${d.stack.join(', ') || 'não detectada'}`,
     ...(d.dadosDecisao ? ['', decisionDataToMarkdown(d.dadosDecisao)] : []),
     ...(d.clareza ? ['', '## Clareza e visão sistêmica', '', `Modo: ${d.refinamento}. ${d.clareza.criterio}`, `Inventário ${d.clareza.estado}: ${d.clareza.amostras.length} amostra(s), ${d.clareza.achados.length} sinal(is) a confirmar.`, ...d.clareza.pendencias.map((p) => `- ${p}`), ...(d.refinamento === 'limpeza' ? ['- A nota de exuberância abaixo é secundária; o veredito usa clareza e preservação de funções.'] : []), ...d.clareza.achados.flatMap((a) => [`- ${a.gap}`, ...a.evidencias.slice(0, 4).map((e) => `  - ${e.pagina} · ${e.largura} px · ${e.alvo ?? e.regiao ?? 'primeira tela'}`)])] : []),
     ...(d.cobertura ? ['', '## Cobertura e limites', '', `Estado: ${d.cobertura.estado}; ${d.cobertura.telasMedidas}/${d.cobertura.telasSolicitadas} telas medidas.`, ...[...d.cobertura.pendencias, ...d.cobertura.limites].map((p) => `- ${p}`)] : []),
     '',
-    '| Área | Nota | Wave |',
-    '|---|---|---|',
-    ...Object.values(d.areas).map((a) => `| ${a.titulo} | ${a.nota ?? 'não medida'} | ${a.wave} |`),
+    '| Área | Nota | Confiança | O que a medida não viu | Wave |',
+    '|---|---|---|---|---|',
+    ...Object.values(d.areas).map((a) => `| ${a.titulo} | ${a.nota ?? 'não medida'} | ${a.confianca == null ? '-' : `${virgula(a.confianca)} (${confidenceLabel(a.nivelConfianca)})`} | ${a.semMedida?.length ? a.semMedida.slice(0, 3).join('; ') : '-'} | ${a.wave} |`),
     ...(d.caraDeIa?.medido ? ['', '## Cara de IA na tela', '', ...d.caraDeIa.linhas] : []),
     ...(d.agentes ? ['', '## Site para agentes de IA', '', ...d.agentes.linhas] : []),
     ...(d.investigacoes ? ['', '## Investigações por subcategoria', '', ...d.investigacoes.map((p) => `- Wave ${p.wave} · ${p.titulo} (${p.estado}): ${p.prova} Aceite: ${p.criterio} [${p.fonte}]`)] : []),
@@ -941,7 +1089,7 @@ export function finalReportToMarkdown(r) {
     '',
     '| Wave | Etapa | Veredito | Decisões | Arquivos tocados | O que não funcionou |',
     '|---|---|---|---|---|---|',
-    ...h.map((x) => `| ${x.wave} | ${x.titulo} | ${x.revisao?.veredito ?? x.medida ?? (r.executado ? '-' : 'ensaio')}${x.revertido ? ' (revertida)' : ''}${x.aviso ? ` · ${x.aviso}` : ''} | ${x.resumo?.decisoes ?? '-'} | ${x.resumo?.arquivos ?? '-'} | ${x.resumo?.naoFuncionou?.join('; ') || '-'} |`),
+    ...h.map((x) => `| ${x.wave} | ${x.titulo} | ${x.revisao?.veredito ?? x.medida ?? (r.executado ? '-' : 'ensaio')}${x.revertido ? ' (revertida)' : ''}${x.revisao?.premissas?.apostas?.length ? ` · apostas: ${x.revisao.premissas.apostas.filter((a) => a.estado === 'confirmada').length} de ${x.revisao.premissas.apostas.length} confirmadas` : ''}${x.revisao?.colaterais?.length ? ` · efeito fora da wave: ${x.revisao.colaterais.map((c) => `${c.titulo} ${c.delta}`).join(', ')}` : ''}${x.aviso ? ` · ${x.aviso}` : ''} | ${x.resumo?.decisoes ?? '-'} | ${x.resumo?.arquivos ?? '-'} | ${x.resumo?.naoFuncionou?.join('; ') || '-'} |`),
     '',
     '## Lacunas',
     '',
@@ -964,8 +1112,18 @@ export function evolutionToMarkdown(p) {
   return [
     `# Plano de evolução: ${p.url}`,
     '',
-    `Nota inicial ${p.pontuacaoInicial} · perfil ${p.perfil} · ciclo de cada wave: ${p.ciclo.join(' > ')}`,
+    `Nota inicial ${p.pontuacaoInicial}${p.confianca != null ? ` (confiança da medida ${virgula(p.confianca)})` : ''} · perfil ${p.perfil} · ciclo de cada wave: ${p.ciclo.join(' > ')}`,
     '',
+    ...(p.premissas?.length ? [
+      '## Premissas das waves',
+      '',
+      `Modo pela confiança da medida e pelo déficit até as metas; aposta em pontos da nota geral pela fórmula do diagnóstico; ruído medido: ${p.ruido.geral} ponto(s) na nota geral, ${Object.entries(p.ruido.porArea ?? {}).map(([k, v]) => `${AREAS[k]?.titulo ?? k} ${v}`).join(', ')} e ${p.ruido.area} nas demais áreas.`,
+      '',
+      '| Wave | Modo | Confiança | Déficit até a meta | Aposta na nota geral | Ganho fora da wave | Não deixar cair |',
+      '|---|---|---|---|---|---|---|',
+      ...p.premissas.map((x) => `| ${x.wave} | ${x.modo} | ${virgula(x.confianca)} | ${x.deficit ?? 'não medido'} | +${virgula(x.ganhoGeral)} | ${x.foraDaWave.map((f) => `${f.titulo} +${f.ganho}`).join(', ') || '-'} | ${x.guardas.map((g) => AREAS[g]?.titulo ?? g).join(', ') || '-'} |`),
+      '',
+    ] : []),
     '## Lacunas',
     '',
     ...p.lacunas.porWave.map((w) => `- Wave ${w.wave} (${w.titulo}): ${w.lacunas} lacuna(s), ${w.graves} grave(s)${w.causas.length ? ` · causas: ${w.causas.join(', ')}` : ''}`),

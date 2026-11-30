@@ -7,3 +7,4 @@ export * from './diagnostico.mjs';
 export * from './clareza.mjs';
 export * from './continuidade.mjs';
 export * from './cara-de-ia.mjs';
+export * from './premissas.mjs';

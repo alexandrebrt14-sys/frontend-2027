@@ -1158,7 +1158,8 @@
         "qualidade/diagnostico.mjs",
         "qualidade/clareza.mjs",
         "qualidade/continuidade.mjs",
-        "qualidade/cara-de-ia.mjs"
+        "qualidade/cara-de-ia.mjs",
+        "qualidade/premissas.mjs"
       ],
       "decisoes": [
         {
@@ -1194,6 +1195,15 @@
         {
           "decisao": "Diagnosticar um site pelo link em onze áreas e montar o plano de cinco waves incrementais mais a rodada final",
           "cli": "evoluir <url>"
+        },
+        {
+          "decisao": "Escrever as premissas de cada wave antes de executar: confiança da medida por área, ganho de cada lacuna pela fórmula, modo da wave (medir primeiro, reconstruir, ampliar, polir ou preservar), guardas das áreas vizinhas e a conferência depois da wave",
+          "funcao": "wavePremises"
+        },
+        {
+          "decisao": "Medir o ruído da nota repetindo o diagnóstico do mesmo site sem mudança, para separar avanço de oscilação",
+          "funcao": "scoreNoise",
+          "cli": "ruido <diagnostico-1.json> <diagnostico-2.json>"
         },
         {
           "decisao": "Medir a composição da tela antes da cor: sobreposição, título com mais de duas linhas, parágrafo sem justificar, fonte de sistema, texto cortado, página-muro e mídia na tela",
