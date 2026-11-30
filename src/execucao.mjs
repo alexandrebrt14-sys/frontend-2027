@@ -8,9 +8,10 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync, statSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { diagnoseSite, planEvolution, compareDiagnoses, finalRound, diagnosisToMarkdown, wavePrompt, reviewPrompt, summarySkeleton, parseSummary, renderSummary, synthesizeFindings, finalReportToMarkdown, newSeed } from './evolucao.mjs';
+import { diagnoseSite, planEvolution, compareDiagnoses, finalRound, premisesForWave, diagnosisToMarkdown, wavePrompt, reviewPrompt, summarySkeleton, parseSummary, renderSummary, synthesizeFindings, finalReportToMarkdown, newSeed } from './evolucao.mjs';
 import { mapRepo, repoMapToMarkdown, readGit, filesChangedSince } from './adaptadores/repositorio.mjs';
 import { inspectDelivery, planNextCycle, continuationPrompt, inspectionToMarkdown } from './algoritmos/qualidade/continuidade.mjs';
+import { noiseOf } from './algoritmos/qualidade/premissas.mjs';
 
 // Also used after a manual five-wave execution: evidence remains explicit, never inferred from prose.
 export function saveClosure(inicial, final, { pasta, repo = null, ciclo = 2, concluidas = [], ...evidencias } = {}) {
@@ -223,12 +224,14 @@ export async function runEvolution({
     waveAtual = w.wave;
     const shaAntes = repo ? readGit(repo)?.sha ?? null : null;
     const sentinela = `${w.wave}-${shaAntes ?? 'sem-sha'}`;
+    // Premises from the latest measure, not from the initial one: floors and bets start from what is on the air.
+    if (!w.final && w.premissas) { const premissas = premisesForWave(w, atual); w = { ...w, premissas, modo: premissas?.modo ?? w.modo }; }
     const prompt = wavePrompt(w, { url, repo, diag: inicial, mapa, parecer, passagem, licoes: lerLicoes(pasta), sentinela });
     const arquivo = join(pasta, `wave-${w.wave}.md`);
     writeFileSync(arquivo, prompt);
     const esqueleto = summarySkeleton(w.wave, w.titulo);
     writeFileSync(join(pasta, `resumo-wave-${w.wave}.md`), esqueleto);
-    const registro = { wave: w.wave, titulo: w.titulo, prompt: arquivo, sentinela, shaAntes, passos: [] };
+    const registro = { wave: w.wave, titulo: w.titulo, prompt: arquivo, sentinela, shaAntes, passos: [], modo: w.modo ?? null, funcoes: (w.decisoes ?? []).filter((d) => !d.extra).map((d) => d.funcao).filter(Boolean) };
     if (!executar) {
       registro.passos.push(`${comandoDe(AGENTES, agente)} < ${arquivo}`);
       if (comandos.build) registro.passos.push(comandos.build);
@@ -301,8 +304,11 @@ export async function runEvolution({
         registro.revisao = { veredito: 'sem medida' };
       } else {
         const depois = await diagnosticar(urlMedida, `wave-${w.wave}`);
-        registro.revisao = compareDiagnoses(atual, depois, { areas: w.areas });
-        for (const a of registro.revisao.areas.filter((x) => x.delta <= -5)) licao({ tipo: 'regressao', texto: `${a.titulo} caiu de ${a.antes} para ${a.depois} depois da wave ${w.wave}`, prova: `${a.antes} para ${a.depois}` });
+        registro.revisao = compareDiagnoses(atual, depois, { areas: w.areas, metas: w.metasPorArea, premissas: w.premissas });
+        // A drop inside the measured noise of the area (desempenho swings 5 points unchanged) is not a lesson.
+        for (const a of registro.revisao.areas.filter((x) => x.delta <= -5 && -x.delta > noiseOf(x.area))) licao({ tipo: 'regressao', texto: `${a.titulo} caiu de ${a.antes} para ${a.depois} depois da wave ${w.wave}`, prova: `${a.antes} para ${a.depois}` });
+        // A refuted bet: the area did not move with these functions; the next wave and the final round know it.
+        for (const r of registro.revisao.premissas?.refutadas ?? []) licao({ tipo: 'premissa', texto: `a aposta em ${r.titulo} não se confirmou (esperado +${r.esperado}, medido ${r.medido > 0 ? '+' : ''}${r.medido}) com ${registro.funcoes.slice(0, 3).join(', ') || 'as decisões da wave'}`, prova: `${r.titulo}: ${r.medido > 0 ? '+' : ''}${r.medido}` });
         atual = depois;
         if (revisor) {
           const r = runner.leitor(revisor, reviewPrompt(w, { comparacao: registro.revisao, diag: depois, resumo: existsSync(arquivoResumo) ? readFileSync(arquivoResumo, 'utf8') : null }), repo);
@@ -322,7 +328,7 @@ export async function runEvolution({
     lido.arquivos = [...doAgente.map((a) => `${a} (agente)`), ...tocados().filter((f) => !doAgente.includes(f)).map((f) => `${f} (mtime)`)];
     const rev = registro.revisao;
     lido.medida = rev?.areas
-      ? [`veredito ${rev.veredito}: nota geral de ${rev.antes} para ${rev.depois}`, ...rev.areas.filter((a) => w.areas.includes(a.area)).map((a) => `${a.titulo}: ${a.antes} para ${a.depois}`)].join('\n')
+      ? [`veredito ${rev.veredito}: nota geral de ${rev.antes} para ${rev.depois}${rev.motivoVeredito ? `; ${rev.motivoVeredito}` : ''}`, ...rev.areas.filter((a) => w.areas.includes(a.area)).map((a) => `${a.titulo}: ${a.antes} para ${a.depois}`), ...(rev.premissas?.linhas ?? []).map((l) => `aposta: ${l}`)].join('\n')
       : registro.medida ?? rev?.veredito ?? '';
     const completo = renderSummary(w.wave, lido, w.titulo);
     writeFileSync(arquivoResumo, completo);
@@ -346,7 +352,9 @@ export async function runEvolution({
       if (chegada.chegou) atual = await diagnosticar(urlMedida, 'antes-da-rodada-final');
     }
   }
-  const fechamento = finalRound(inicial, atual, { repo, mapa, referencias: refs, wavesRevertidas: revertidas });
+  // Bets that did not hold come back to the final round asking for another approach, never the same functions.
+  const premissasRefutadas = historico.flatMap((h) => (h.revisao?.premissas?.refutadas ?? []).map((r) => ({ ...r, wave: h.wave, funcoes: h.funcoes ?? [] })));
+  const fechamento = finalRound(inicial, atual, { repo, mapa, referencias: refs, wavesRevertidas: revertidas, premissasRefutadas });
   await rodar(fechamento);
 
   // Production once, at the end, unless the owner chose production per wave.

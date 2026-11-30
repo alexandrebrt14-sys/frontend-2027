@@ -16,6 +16,7 @@ import { diagnoseSite, planEvolution, diagnosisToMarkdown, evolutionToMarkdown }
 import { runEvolution, saveClosure } from './execucao.mjs';
 import { decisionDataToMarkdown } from './dados-decisao.mjs';
 import { auditRenderedExuberance, combineAudits } from './algoritmos/qualidade/tela.mjs';
+import { scoreNoise, RUIDO_DA_NOTA } from './algoritmos/qualidade/premissas.mjs';
 import {
   vividPalette, vividPaletteToCss, ESQUEMAS, tonalScale, paletteToCss, categoricalSeries,
   fluidScale, displayScale, displayScaleToCss, springEasing, MOLAS, signaturePlan, techniquesTable, thumbSvg, thumbTags, faviconPlan,
@@ -34,8 +35,12 @@ const AJUDA = `frontend-2027: exuberância e profundidade tecnológica em visual
 
 Entrada normal: um link
   diagnosticar <url> [--paginas 5] [--larguras 390,1440] [--json]  abre a página ou portal no Chromium, segue os links e
-                                         diagnostica dez áreas (cor, tipografia, layout, fluxos, dados,
-                                         movimento, profundidade, CSS moderno, desempenho, consistência)
+                                         diagnostica onze áreas (cor, tipografia, consistência, layout, fluxos,
+                                         conversão, dados, movimento, profundidade, CSS moderno, desempenho),
+                                         com a confiança da medida por área e o ganho de cada lacuna
+  ruido <diag-1.json> <diag-2.json> [...] [--json]
+                                         ruído da nota: amplitude por área entre diagnósticos repetidos do
+                                         mesmo site sem mudança; abaixo do limiar, variação é parada
   mapa <pasta> [--json]                  mapa factual do código: stack, scripts, rotas, componentes, tokens,
                                          fontes, design system, git, lacunas e próximos passos (só leitura)
   vistoriar <inicial.json> <final.json> [--evidencias arquivo.json] [--saida pasta] [--repo pasta]
@@ -339,6 +344,18 @@ async function main() {
       const provas = values.evidencias ? ler(values.evidencias) : {};
       const r = saveClosure(inicial, final, { ...provas, pasta: values.saida ?? join('saida', 'vistoria'), repo: values.repo ?? null });
       return imprimir(values.json ? r : `Vistoria: ${r.vistoria.estado}. Prompt salvo em ${r.arquivoPrompt}\n\n${r.promptContinuacao}`);
+    }
+    case 'ruido': {
+      if (args.length < 2) throw new Error('Informe dois ou mais diagnósticos em JSON do mesmo site, sem mudança entre eles: node src/cli.mjs diagnosticar <url> --json > 1.json (repita).');
+      const r = scoreNoise(args.map((a) => JSON.parse(readFileSync(a, 'utf8'))));
+      if (values.json) return imprimir(r);
+      const sinal = (a) => (a == null ? '-' : a);
+      return imprimir([
+        `Ruído da nota em ${r.amostras} diagnóstico(s): nota geral ${r.geral.notas.join(', ')} (amplitude ${sinal(r.geral.amplitude)}).`,
+        ...Object.entries(r.areas).map(([k, a]) => `- ${k}: ${a.notas.join(', ')} (amplitude ${sinal(a.amplitude)})`),
+        r.limiar ? `Limiar sugerido: nota geral ${r.limiar.geral}; ${Object.entries(r.limiar.porArea).map(([k, v]) => `${k} ${v}, `).join('')}demais áreas ${r.limiar.area}. Em uso (RUIDO_DA_NOTA): nota geral ${RUIDO_DA_NOTA.geral}; ${Object.entries(RUIDO_DA_NOTA.porArea).map(([k, v]) => `${k} ${v}, `).join('')}demais áreas ${RUIDO_DA_NOTA.area}.` : 'Limiar: são precisos dois diagnósticos com nota.',
+        r.limite,
+      ].join('\n') + '\n');
     }
     case 'tela': {
       const { captureAndMeasure } = await import('./adaptadores/navegador.mjs');
