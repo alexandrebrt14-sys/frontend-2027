@@ -249,25 +249,48 @@ export async function scrollToEnd(pagina, { passoMs = 150, maxPassos = 60, tetoM
 
 // Runs inside the page: finds the first visible element for a selector, marks it with
 // data-fe-alvo so later steps can reach it, scrolls it into view when needed and returns its
-// centre and a short description. Null when nothing visible matches.
-const ACHAR = ({ seletor, marca, limite = 60 }) => {
+// centre and a short description. Null when nothing visible matches. "On screen" also means free:
+// the element (or a child) is what sits at its centre, so a target under a sticky header or a fixed
+// bar is scrolled to the middle first. After a scroll it waits two frames: a reveal driven by the
+// scroll (animation-timeline: view() with clip-path) only updates on the next frame. Both cases sent
+// the click elsewhere on brasilgeo.ai frontend2027 (30/11/2026): the twin-table summaries under the
+// sticky chapter map looked like a menu that did not open.
+// With `doMenu`, a trigger only counts when it belongs to the menu: inside the marked menu, controlling
+// a block with links, announcing itself as a menu, or a summary whose details holds the links. A
+// twin-table summary or a theme switch is not a menu. No free candidate gives null (state absent).
+const ACHAR = async ({ seletor, marca, limite = 60, doMenu = false }) => {
   const visivel = (el) => {
     const r = el.getBoundingClientRect();
     if (r.width < 4 || r.height < 4) return false;
     const s = getComputedStyle(el);
     return s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0;
   };
-  const lista = [...document.querySelectorAll(seletor)].slice(0, limite).filter(visivel);
-  const naTela = (el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; };
-  const el = lista.find(naTela) ?? lista[0];
-  if (!el) return null;
+  const comLinks = (bloco) => Boolean(bloco) && bloco.querySelectorAll('a[href]').length >= 3;
+  const doMenuMarcado = (el) => {
+    if (document.querySelector('[data-fe-alvo=menu]')?.contains(el)) return true;
+    const controla = el.getAttribute('aria-controls');
+    if (controla && comLinks(document.getElementById(controla))) return true;
+    if (/menu|navega/i.test(`${el.getAttribute('aria-label') ?? ''} ${typeof el.className === 'string' ? el.className : ''}`)) return true;
+    return el.tagName === 'SUMMARY' && comLinks(el.parentElement);
+  };
+  const lista = [...document.querySelectorAll(seletor)].slice(0, limite).filter(visivel).filter((el) => !doMenu || doMenuMarcado(el));
+  const centro = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + Math.min(r.height, innerHeight) / 2 }; };
+  const livre = (el) => { const c = centro(el); if (c.y < 0 || c.y > innerHeight || c.x < 0 || c.x > innerWidth) return false; const topo = document.elementFromPoint(c.x, c.y); return Boolean(topo) && (topo === el || el.contains(topo)); };
+  const quadros = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+  let el = lista.find(livre) ?? null;
   let rolou = false;
-  if (!naTela(el)) { el.scrollIntoView({ block: 'center', behavior: 'instant' }); rolou = true; }
-  const r = el.getBoundingClientRect();
+  for (const candidato of el ? [] : lista.slice(0, 6)) {
+    candidato.scrollIntoView({ block: 'center', behavior: 'instant' });
+    rolou = true;
+    await quadros();
+    if (livre(candidato)) { el = candidato; break; }
+  }
+  if (!el) return null;
+  const { x, y } = centro(el);
   el.setAttribute('data-fe-alvo', marca);
   const classe = (el.getAttribute('class') ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 2).join('.');
   const texto = (el.innerText ?? el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40);
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2, rolou, alvo: `${el.tagName.toLowerCase()}${classe ? `.${classe}` : ''}${texto ? ` "${texto}"` : ''}` };
+  return { x, y, rolou, alvo: `${el.tagName.toLowerCase()}${classe ? `.${classe}` : ''}${texto ? ` "${texto}"` : ''}` };
 };
 
 const ANIMACOES_EM_CURSO = () => (document.getAnimations ? document.getAnimations().filter((a) => a.playState === 'running').length : 0);
@@ -304,7 +327,7 @@ export async function captureStates(pagina, { largura, pasta = 'saida/diagnostic
   const ausentes = [];
   const restaurar = [];
 
-  const achar = (seletor, marca) => pagina.evaluate(ACHAR, { seletor, marca });
+  const achar = (seletor, marca, extra = {}) => pagina.evaluate(ACHAR, { seletor, marca, ...extra });
   const passar = async (ponto) => {
     await pagina.mouse.move(ponto.x, ponto.y);
     const emCurso = await pagina.evaluate(ANIMACOES_EM_CURSO).catch(() => 0);
@@ -339,7 +362,7 @@ export async function captureStates(pagina, { largura, pasta = 'saida/diagnostic
       const menuAchado = await pagina.evaluate(({ seletor, marca }) => { const el = document.querySelector(seletor); if (!el) return false; el.setAttribute('data-fe-alvo', marca); return true; }, { seletor: SELETORES.menu, marca: 'menu' });
       if (!menuAchado) return null;
       const antes = await pagina.evaluate(LINKS_VISIVEIS_NO_MENU).catch(() => 0);
-      const p = await achar(SELETORES.gatilhoMenu, 'gatilho-menu');
+      const p = await achar(SELETORES.gatilhoMenu, 'gatilho-menu', { doMenu: true });
       if (!p) return null;
       const animacoesEmCurso = await clicar(p);
       const depois = await pagina.evaluate(LINKS_VISIVEIS_NO_MENU).catch(() => 0);
