@@ -1,6 +1,6 @@
 ---
 name: sistema-visual
-description: Domínio fundamentos do frontend-2027, a base visual de todo plano. Gera paleta vibrante no limite do gamut, escala tipográfica display, tokens DTCG e @theme do Tailwind 4, movimento com mola e bezier em linear(), escalonamento único, rolagem com parallax e scrub, e ícones com traço, sprite e favicon. Use quando o pedido envolver cor, paleta, gradiente, tipografia, tokens, tema, Tailwind, CSS moderno, animação, movimento, rolagem, parallax, ícone, sprite ou favicon, e como base de qualquer página ou peça.
+description: Domínio fundamentos do frontend-2027, a base visual de todo plano. Gera paleta vibrante no limite do gamut, escala tipográfica display, tokens DTCG e @theme do Tailwind 4, movimento com mola e bezier em linear(), escalonamento único, rolagem com parallax e scrub, e ícones com traço, sprite e favicon. Inclui Color.js no build para levar P3 a sRGB, Paper Shaders para superfície da marca, Rive com view model, dotLottie e os plugins gratuitos do GSAP. Use quando o pedido envolver cor, paleta, gradiente, gamut, P3, tipografia, tokens, tema, Tailwind, CSS moderno, animação, movimento, rolagem, parallax, shader, gradiente animado, Rive, Lottie, ícone, sprite ou favicon, e como base de qualquer página ou peça.
 ---
 
 # Sistema visual
@@ -15,6 +15,8 @@ Domínio `fundamentos`. Módulos em `src/algoritmos/fundamentos/`: `cor`, `palet
    - neutros tingidos, malha de gradiente (`meshGradient`), conic-gradient e brilho (`glow`).
 
    Séries de gráfico usam `categoricalSeries` e são validadas com `paletteNeighbors`: distância OKLab de pelo menos 0,15. Estados usam `statusPalette`, e séries de peças usam `seriesHues`.
+
+   **Conferência no build com Color.js** (`colorjs.io` 0.7.1, devDependency do projeto alvo, nunca dentro de `src/algoritmos`): a escala sai em P3 e o build grava a versão sRGB com `new Color(c).toGamut({ space: 'srgb' })`, que segue o mapeamento do CSS Color 4. Esse mapeamento serve de segunda leitura para o `inSrgbGamut` do `cor.mjs`, porque quem escreve não corrige a própria prova. A razão de cada par de texto e fundo dos dois temas entra no relatório como dado (`Color.contrast(a, b, algoritmo)`, com o algoritmo de razão que o projeto adota).
 2. **Superfícies por seção** (`sectionSurfaces`, `sectionSurfacesCss`): página de leitura ganha cor pelo fundo de cada seção, não só pelos acentos (acento em título e chip sobre branco contínuo deixa o eixo de cor em 0,25 a 0,30). Quatro superfícies, como Stripe, Linear, Mercury e Supabase: `base`, `tingida` (8 a 24% da marca em `color-mix` sobre o fundo da página), `invertida` (quase-preto sobre página clara, ou o contrário, com a tinta trocada) e `malha` (só no herói, `meshGradient`). Ousadia 1 alterna base e tingida; 2 inverte uma seção a cada 4; 3 põe a malha no herói e inverte a cada 3. Nunca duas invertidas seguidas, a última antes do rodapé nunca inverte, e a semente decide onde o ritmo começa. Tokens por `[data-superficie="..."]` (`--superficie-fundo`, `--superficie-tinta`, `--superficie-acento`, `--superficie-borda`), transição de 320 ms só em fundo e cor, nenhum hex cru.
 3. **Tipografia** (`displayScale`; `node src/cli.mjs display --hero 168 --vars`):
    - herói de 120 a 168 px, com pelo menos 5 vezes o corpo no celular;
@@ -31,6 +33,9 @@ Domínio `fundamentos`. Módulos em `src/algoritmos/fundamentos/`: `cor`, `palet
    - curva por mola (`springEasing`, `MOLAS`) ou por bezier amostrado em `linear()` (`bezierToLinear`);
    - `durationCheck` aceita de 100 a 900 ms;
    - uma assinatura por página, no herói.
+
+   Escada de bibliotecas, do mais leve ao mais pesado: CSS e `animation-timeline`; Motion 14 (mola, `pinch`, `press`, `layout` com `mass: "auto"`); GSAP 3.15 com SplitText, ScrollTrigger, Flip, MorphSVG e DrawSVG, todos no pacote `gsap` e sem custo; Rive 4.41 com view model (`useViewModel`, `useViewModelInstanceNumber`) quando o dado real conduz a animação; dotLottie (`@lottiefiles/dotlottie-react`) para loop sem interação. Rive, dotLottie e GSAP entram por `import()` quando a peça chega na tela.
+   **Superfície em shader** (Paper Shaders, `@paper-design/shaders-react` 0.0.83 em versão exata): `MeshGradient`, `GrainGradient`, `LiquidMetal`, `Dithering` e mais 26 prontos, com `colors` vindos da paleta e `maxPixelCount` para limitar a GPU. Só com função: a superfície carrega a marca ou responde à rolagem, porque o radar marca o shader de fundo sem função como saturado. `StaticMeshGradient` com as mesmas cores é a reserva parada.
 6. **Escalonamento** (`stagger`): o perfil `interface` usa 40 ms com teto de 400 ms, e o perfil `painel` usa 60 a 90 ms com teto de 1.600 ms. A coreografia de grupos usa `choreograph`, e o painel de ação, `actionPanelMotion`.
 7. **Rolagem** (`fundamentos/rolagem.mjs`):
    - revelação (`scrollRevealCss`) e barra de progresso (`scrollProgressCss`), as duas com `animation-timeline`;

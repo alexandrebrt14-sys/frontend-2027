@@ -27,7 +27,7 @@ const ESCOPOS = [
 const PRESSA = ['rapido', 'rapida', 'so ', 'apenas', 'simples', 'enxuto', 'pequeno', 'urgente'];
 
 // Visual libraries worth naming when they already exist in the target (shared with the repository map).
-export const BIBLIOTECAS = ['next', 'react', 'tailwindcss', 'three', '@react-three/fiber', 'echarts', 'gsap', 'motion', 'framer-motion', 'd3', '@xyflow/react', 'sigma', 'pixi.js', 'remotion', 'astro', 'vue', 'svelte'];
+export const BIBLIOTECAS = ['next', 'react', 'tailwindcss', 'three', '@react-three/fiber', 'echarts', 'gsap', 'motion', 'framer-motion', 'd3', '@xyflow/react', 'elkjs', 'sigma', 'maplibre-gl', '@rive-app/react-canvas', '@paper-design/shaders-react', 'react-resizable-panels', 'storybook', 'pixi.js', 'remotion', 'astro', 'vue', 'svelte'];
 
 // "^16.4.1" and "~4.1.0" become "16.4.1" and "4.1.0"; ranges like "workspace:*" stay as written.
 export const cleanVersion = (v) => String(v).replace(/^[\^~]/, '');

@@ -1,6 +1,6 @@
 ---
 name: dados-e-paineis
-description: Domínio dados do frontend-2027. Diagnostica decisão, semântica das métricas e limites estatísticos; personaliza visuais acionáveis por público e horizonte. Escolhe o gráfico pela pergunta, a técnica de desenho pelo volume, reduz séries longas, confere marcas por pixel e orçamento de séries, decide pilha ou matriz, a estratégia de tabela pelo número de linhas, os estados do dado e o tema do ECharts, para painéis densos com acabamento de produto caro. Use quando o pedido for gráfico, painel, dashboard, KPI, indicador, métrica, tabela, planilha ou série de dados.
+description: Domínio dados do frontend-2027. Diagnostica decisão, semântica das métricas e limites estatísticos; personaliza visuais acionáveis por público e horizonte. Escolhe o gráfico pela pergunta, a técnica de desenho pelo volume, reduz séries longas, confere marcas por pixel e orçamento de séries, decide pilha ou matriz, a estratégia de tabela pelo número de linhas, os estados do dado e o tema do ECharts, para painéis densos com acabamento de produto caro. Use quando o pedido for gráfico, painel, dashboard, KPI, indicador, métrica, tabela, planilha, série de dados, mapa de dados ou comparação lado a lado.
 ---
 
 # Dados e painéis
@@ -59,6 +59,9 @@ Personalize prioridade e detalhe, preservando semântica e escalas comparáveis.
 - **Entrada:** `stagger(n, { perfil: 'painel' })`.
 - **ECharts:** importado sob demanda, com `dispose` ao sair e `echarts.connect` entre visões do mesmo eixo.
 - **Tela:** até 12 visões, com o índice de densidade acima de 0,25.
+- **Investigação lado a lado:** quando a pessoa compara a lista com o detalhe (fonte, série, resposta), os painéis se ajustam com `react-resizable-panels` 4.27 (layout em `layout-e-navegacao`, item 7).
+- **Linha de altura variável em tabela virtualizada:** a altura sai do `@chenglou/pretext` (`layout(preparado, largura, entrelinha).height`) antes de pintar, sem medir o DOM; em piloto desde 01/12/2026.
+- **Mapa:** quando a pergunta é "onde", `maplibre-gl` 6.20 com `pmtiles` no R2 e camada de calor do `deck.gl` 9.4, agregado por região; com um endereço só, imagem estática.
 
 ## Executar
 

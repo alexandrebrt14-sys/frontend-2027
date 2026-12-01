@@ -75,7 +75,7 @@ O plano sempre segue a mesma forma:
 | `orientacoes/<dominio>/` | 44 guias de seis cursos, oito guias de design e da pesquisa de plataforma e tendências de 2026, com índice gerado em cada pasta |
 | `receitas/<dominio>/` | 58 arquivos de código e prompts prontos, com índice gerado em cada pasta |
 | `stacks/exuberante.json` | Stack completa em 11 camadas, com versões |
-| `bibliotecas/` | Catálogo de 159 bibliotecas com nível de uso, e o guia das dez principais |
+| `bibliotecas/` | Catálogo de 171 bibliotecas com nível de uso, licença e forma de entrega, o guia das dez principais e o guia das bibliotecas novas de 01/12/2026 |
 | `tests/` | Testes por domínio em `tests/algoritmos/`, mais taxonomia, categorias, roteador e missão |
 
 ## Comandos

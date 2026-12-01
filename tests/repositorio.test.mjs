@@ -24,7 +24,7 @@ test('stack exuberante gera comandos por camada e recusa camada desconhecida', (
   const plano = installPlan(stack, ['base', 'componentes']);
   assert.ok(plano.dependencias.includes('next@16.4.6'));
   assert.ok(plano.comandos.includes('npx shadcn@latest init'));
-  assert.ok(installPlan(stack).dev.includes('sharp@0.35.5'));
+  assert.ok(installPlan(stack).dev.includes('sharp@0.35.6'));
   assert.throws(() => installPlan(stack, ['inexistente']));
 });
 

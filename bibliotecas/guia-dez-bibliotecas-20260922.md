@@ -4,6 +4,8 @@ Guia de instalação do time Brasil GEO, versão de 22/09/2026. Cópia governada
 
 Fonte de autoridade: curso [Frontends com Vibecoding](https://alexandrecaramaschi.com/educacao/frontends-com-vibecoding).
 
+Atualização de 01/12/2026: as versões novas dos blocos 1 a 10 (Motion 14, Base UI 1.9, shadcn 4.23, Lucide 1.85, sharp 0.35.6) e os blocos 12 a 23 (CSS nativo de 2026, plugins do GSAP, Rive e dotLottie, Paper Shaders, 3D narrativo, MapLibre com PMTiles, ELK com React Flow, painéis redimensionáveis, Color.js, Storybook e React Compiler) estão em [guia-bibliotecas-novas-20261201.md](guia-bibliotecas-novas-20261201.md). O aviso do bloco 10 sobre a tag `latest` do Vidstack deixou de valer: em 01/12 ela aponta para a 1.15.7.
+
 Estado nos repositórios (conferido em 22/09/2026):
 
 | Repositório | Hospedagem | Estado |

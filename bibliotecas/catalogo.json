@@ -1,9 +1,15 @@
 {
- "observacao": "146 recursos do curso Frontends com Vibecoding (pesquisa de 21/09/2026) mais 13 do guia das dez bibliotecas e do bônus de 25/09/2026. Versões conferidas no npm em 22/09/2026 e 25/09/2026; reconferir com npm view antes de fixar.",
+ "observacao": "146 recursos do curso Frontends com Vibecoding (pesquisa de 21/09/2026), 13 do guia das dez bibliotecas e do bônus de 25/09/2026 e 12 das bibliotecas novas de 01/12/2026 (171 no total). Versões dos pacotes da stack exuberante conferidas no npm em 01/12/2026; reconferir com npm view antes de fixar. Os campos licenca, entrega e nota são opcionais e aparecem nos recursos revisados desde 01/12/2026.",
  "niveis": {
   "nucleo": "entra em todo projeto da stack exuberante",
   "quando-a-tela-pedir": "entra quando a peça pede (painel pesado, mapa, cena, editor, offline)",
   "alternativa": "equivalente de outra família; escolha de projeto"
+ },
+ "entregas": {
+  "DIRETO": "recurso nativo ou ativo final incorporado (SVG exportado, CSS); funciona num HTML aberto por duplo clique",
+  "EMPACOTAR": "biblioteca ou ativo preparado localmente no build; WebAssembly e worker precisam ir junto para funcionar sem rede",
+  "SERVIDOR": "o uso proposto pressupõe origem HTTP(S) ou serviço (tiles, índice, leitura por intervalo de bytes)",
+  "OPCIONAL": "ferramenta de autoria, build ou conferência; não acompanha o arquivo final"
  },
  "recursos": [
   {
@@ -66,7 +72,7 @@
    "categoria": "Framework de interface",
    "url": "https://react.dev/",
    "pacote": "react",
-   "versao": "19.3",
+   "versao": "19.3.1",
    "nivel": "nucleo"
   },
   {
@@ -75,7 +81,7 @@
    "categoria": "Framework de aplicação",
    "url": "https://nextjs.org/docs/app/guides/static-exports",
    "pacote": "next",
-   "versao": "16.4.1",
+   "versao": "16.4.6",
    "nivel": "nucleo"
   },
   {
@@ -354,7 +360,7 @@
    "categoria": "Componentes e catálogo",
    "url": "https://ui.shadcn.com/docs",
    "pacote": "shadcn",
-   "versao": "4.21.0",
+   "versao": "4.23.1",
    "nivel": "nucleo"
   },
   {
@@ -363,7 +369,7 @@
    "categoria": "Componentes sem estilo",
    "url": "https://base-ui.com/react/overview/quick-start",
    "pacote": "@base-ui/react",
-   "versao": "1.8.0",
+   "versao": "1.9.0",
    "nivel": "nucleo"
   },
   {
@@ -426,7 +432,7 @@
    "categoria": "CSS e tokens",
    "url": "https://tailwindcss.com/docs/installation/using-vite",
    "pacote": "tailwindcss",
-   "versao": "4.3.3",
+   "versao": "4.3.5",
    "nivel": "nucleo"
   },
   {
@@ -543,8 +549,11 @@
    "categoria": "Qualidade e testes",
    "url": "https://storybook.js.org/docs",
    "pacote": "storybook",
-   "versao": null,
-   "nivel": "quando-a-tela-pedir"
+   "versao": "10.6.10",
+   "nivel": "quando-a-tela-pedir",
+   "licenca": "MIT",
+   "entrega": "OPCIONAL",
+   "nota": "Catálogo de componentes em todos os estados. A 11.0.0 saiu em 01/12/2026: o catálogo segue na 10.6.10 até 31/12."
   },
   {
    "id": "playwright",
@@ -552,7 +561,7 @@
    "categoria": "Qualidade e testes",
    "url": "https://playwright.dev/docs/intro",
    "pacote": "@playwright/test",
-   "versao": "1.61",
+   "versao": "1.65",
    "nivel": "nucleo"
   },
   {
@@ -768,8 +777,11 @@
    "categoria": "Diagramas e grafos",
    "url": "https://reactflow.dev/",
    "pacote": "@xyflow/react",
-   "versao": "12.11",
-   "nivel": "nucleo"
+   "versao": "12.12",
+   "nivel": "nucleo",
+   "licenca": "MIT",
+   "entrega": "EMPACOTAR",
+   "nota": "Layout automático em camadas pelo elkjs (flowLayout); a 13 fica em observação até 16/12/2026."
   },
   {
    "id": "cytoscape",
@@ -786,7 +798,7 @@
    "categoria": "Diagramas e grafos",
    "url": "https://www.sigmajs.org/docs/",
    "pacote": "sigma",
-   "versao": "3.0.3",
+   "versao": "4.0.6",
    "nivel": "nucleo"
   },
   {
@@ -813,8 +825,10 @@
    "categoria": "Mapas e 3D",
    "url": "https://maplibre.org/maplibre-gl-js/docs/",
    "pacote": "maplibre-gl",
-   "versao": null,
-   "nivel": "quando-a-tela-pedir"
+   "versao": "6.20.0",
+   "nivel": "quando-a-tela-pedir",
+   "licenca": "BSD-3-Clause; tiles e estilo com licença própria",
+   "entrega": "SERVIDOR"
   },
   {
    "id": "deckgl",
@@ -822,8 +836,10 @@
    "categoria": "Mapas e 3D",
    "url": "https://deck.gl/docs",
    "pacote": "deck.gl",
-   "versao": null,
-   "nivel": "quando-a-tela-pedir"
+   "versao": "9.4.2",
+   "nivel": "quando-a-tela-pedir",
+   "licenca": "MIT",
+   "entrega": "EMPACOTAR"
   },
   {
    "id": "openlayers",
@@ -840,7 +856,7 @@
    "categoria": "Mapas e 3D",
    "url": "https://github.com/mrdoob/three.js",
    "pacote": "three",
-   "versao": "0.184",
+   "versao": "0.187",
    "nivel": "nucleo"
   },
   {
@@ -849,7 +865,7 @@
    "categoria": "Animação",
    "url": "https://motion.dev/docs",
    "pacote": "motion",
-   "versao": "13.4.1",
+   "versao": "14.14.0",
    "nivel": "nucleo"
   },
   {
@@ -858,8 +874,10 @@
    "categoria": "Animação",
    "url": "https://gsap.com/docs/v3/",
    "pacote": "gsap",
-   "versao": "3.15.0",
-   "nivel": "nucleo"
+   "versao": "3.15.1",
+   "nivel": "nucleo",
+   "licenca": "licença própria da GSAP: uso comercial sem cobrança, com restrição a construtores visuais que concorram com o Webflow; não é MIT",
+   "entrega": "EMPACOTAR"
   },
   {
    "id": "animejs",
@@ -876,8 +894,11 @@
    "categoria": "Animação",
    "url": "https://rive.app/docs/runtimes/web/web-js",
    "pacote": "@rive-app/react-canvas",
-   "versao": null,
-   "nivel": "quando-a-tela-pedir"
+   "versao": "4.41.0",
+   "nivel": "quando-a-tela-pedir",
+   "licenca": "runtime MIT; editor e arquivo .riv com termos próprios",
+   "entrega": "EMPACOTAR",
+   "nota": "Data binding pelo view model (useViewModel, useViewModelInstance, useViewModelInstanceNumber): o dado real conduz a animação. Runtime em WebAssembly; em HTML aberto por file:// o WASM precisa ir junto."
   },
   {
    "id": "lottie",
@@ -886,7 +907,10 @@
    "url": "https://github.com/airbnb/lottie-web",
    "pacote": "lottie-web",
    "versao": null,
-   "nivel": "quando-a-tela-pedir"
+   "nivel": "quando-a-tela-pedir",
+   "licenca": "MIT; a animação tem os termos de quem a criou",
+   "entrega": "EMPACOTAR",
+   "nota": "Para loop sem interação, prefira o dotLottie (arquivo .lottie compactado)."
   },
   {
    "id": "lucide",
@@ -894,7 +918,7 @@
    "categoria": "Ícones",
    "url": "https://lucide.dev/",
    "pacote": "lucide-react",
-   "versao": "1.47.0",
+   "versao": "1.85.0",
    "nivel": "nucleo"
   },
   {
@@ -921,7 +945,7 @@
    "categoria": "Ícones",
    "url": "https://github.com/iconify/iconify",
    "pacote": "@iconify/react",
-   "versao": "6.0.2",
+   "versao": "6.0.4",
    "nivel": "nucleo"
   },
   {
@@ -1056,7 +1080,7 @@
    "categoria": "Preparação de mídia",
    "url": "https://sharp.pixelplumbing.com/",
    "pacote": "sharp",
-   "versao": "0.35.4",
+   "versao": "0.35.6",
    "nivel": "nucleo"
   },
   {
@@ -1344,7 +1368,7 @@
    "categoria": "Imagens e mídia",
    "url": "https://vidstack.io/",
    "pacote": "@vidstack/react",
-   "versao": "1.15.6",
+   "versao": "1.15.7",
    "nivel": "quando-a-tela-pedir"
   },
   {
@@ -1353,7 +1377,7 @@
    "categoria": "Mapas e 3D",
    "url": "https://r3f.docs.pmnd.rs/",
    "pacote": "@react-three/fiber",
-   "versao": "9.6",
+   "versao": "9.8",
    "nivel": "nucleo"
   },
   {
@@ -1407,7 +1431,7 @@
    "categoria": "Diagramas e grafos",
    "url": "https://cosmos.gl/",
    "pacote": "@cosmos.gl/graph",
-   "versao": "3.4.2",
+   "versao": "3.6.1",
    "nivel": "quando-a-tela-pedir"
   },
   {
@@ -1436,6 +1460,150 @@
    "pacote": "canvas-confetti",
    "versao": null,
    "nivel": "quando-a-tela-pedir"
+  },
+  {
+   "id": "elkjs",
+   "nome": "ELK (elkjs)",
+   "categoria": "Diagramas e grafos",
+   "url": "https://github.com/kieler/elkjs",
+   "pacote": "elkjs",
+   "versao": "0.12.2",
+   "nivel": "quando-a-tela-pedir",
+   "licenca": "EPL-2.0 ou GPL-3.0",
+   "entrega": "EMPACOTAR",
+   "nota": "Posição dos nós em camadas e traçado ortogonal das arestas para o React Flow (flowLayout). Medido em 01/12/2026: 30 ms com 60 nós e 56 ms com 120 num desktop; acima de 60 nós, ou quando o layout se refaz a cada mudança, roda em Web Worker. O elk.bundled.js funciona sem worker num HTML único."
+  },
+  {
+   "id": "react-resizable-panels",
+   "nome": "react-resizable-panels",
+   "categoria": "Interação e posicionamento",
+   "url": "https://react-resizable-panels.vercel.app/",
+   "pacote": "react-resizable-panels",
+   "versao": "4.27.0",
+   "nivel": "quando-a-tela-pedir",
+   "licenca": "MIT",
+   "entrega": "EMPACOTAR",
+   "nota": "Group, Panel e Separator (API da 4.x); tamanho em px, %, em, rem, vh ou vw; useDefaultLayout guarda o layout. Lista, visualização e detalhe ajustáveis; abas no celular. Base do componente Resizable do shadcn."
+  },
+  {
+   "id": "colorjs",
+   "nome": "Color.js",
+   "categoria": "CSS e tokens",
+   "url": "https://colorjs.io",
+   "pacote": "colorjs.io",
+   "versao": "0.7.1",
+   "nivel": "quando-a-tela-pedir",
+   "licenca": "MIT",
+   "entrega": "OPCIONAL",
+   "nota": "Só no build: toGamut leva a paleta OKLCH ou P3 a sRGB pelo método do CSS Color 4, e Color.contrast registra a razão de cada par de cor dos dois temas. Serve de referência para conferir o cor.mjs."
+  },
+  {
+   "id": "paper-shaders",
+   "nome": "Paper Shaders",
+   "categoria": "Animação",
+   "url": "https://github.com/paper-design/shaders",
+   "pacote": "@paper-design/shaders-react",
+   "versao": "0.0.83",
+   "nivel": "quando-a-tela-pedir",
+   "licenca": "Apache-2.0",
+   "entrega": "EMPACOTAR",
+   "nota": "Malha de gradiente, grão, metal líquido, pontilhado e outros 26 shaders prontos em WebGL, em React ou em JavaScript puro (@paper-design/shaders). Em 0.0.x qualquer versão pode quebrar: versão exata, sem ^. Superfície com função (marca ou rolagem), StaticMeshGradient de reserva."
+  },
+  {
+   "id": "dotlottie",
+   "nome": "dotLottie",
+   "categoria": "Animação",
+   "url": "https://github.com/LottieFiles/dotlottie-web",
+   "pacote": "@lottiefiles/dotlottie-react",
+   "versao": "0.22.3",
+   "nivel": "quando-a-tela-pedir",
+   "licenca": "MIT",
+   "entrega": "EMPACOTAR",
+   "nota": "Player do formato .lottie (compactado, com temas e várias animações por arquivo), com versão em worker. Runtime em WebAssembly: setWasmUrl aponta para o arquivo servido pelo próprio domínio."
+  },
+  {
+   "id": "pmtiles",
+   "nome": "PMTiles",
+   "categoria": "Mapas e 3D",
+   "url": "https://github.com/protomaps/pmtiles",
+   "pacote": "pmtiles",
+   "versao": "4.5.0",
+   "nivel": "quando-a-tela-pedir",
+   "licenca": "BSD-3-Clause",
+   "entrega": "SERVIDOR",
+   "nota": "O mapa inteiro num arquivo no R2, lido por intervalo de bytes: maplibregl.addProtocol(\"pmtiles\", new Protocol().tile). Sem chave e sem cobrança por visita."
+  },
+  {
+   "id": "lenis",
+   "nome": "Lenis",
+   "categoria": "Animação",
+   "url": "https://github.com/darkroomengineering/lenis",
+   "pacote": "lenis",
+   "versao": "1.3.30",
+   "nivel": "quando-a-tela-pedir",
+   "licenca": "MIT",
+   "entrega": "EMPACOTAR",
+   "nota": "Rolagem com inércia ligada ao ScrollTrigger, só em landing e vitrine; nunca em painel, aplicativo ou leitura."
+  },
+  {
+   "id": "sonner",
+   "nome": "Sonner",
+   "categoria": "Interação e posicionamento",
+   "url": "https://sonner.emilkowal.ski/",
+   "pacote": "sonner",
+   "versao": "2.0.8",
+   "nivel": "quando-a-tela-pedir",
+   "licenca": "MIT",
+   "entrega": "EMPACOTAR",
+   "nota": "Aviso de canto do trio padrão das telas shadcn (cmdk, Sonner e Vaul)."
+  },
+  {
+   "id": "vaul",
+   "nome": "Vaul",
+   "categoria": "Interação e posicionamento",
+   "url": "https://vaul.emilkowal.ski/",
+   "pacote": "vaul",
+   "versao": "1.1.2",
+   "nivel": "quando-a-tela-pedir",
+   "licenca": "MIT",
+   "entrega": "EMPACOTAR",
+   "nota": "Gaveta inferior no celular. O Drawer estável do Base UI cobre o mesmo papel sem pacote extra quando o projeto já usa Base UI."
+  },
+  {
+   "id": "nuqs",
+   "nome": "nuqs",
+   "categoria": "Estado de interface",
+   "url": "https://nuqs.dev",
+   "pacote": "nuqs",
+   "versao": "2.10.3",
+   "nivel": "nucleo",
+   "licenca": "MIT",
+   "entrega": "EMPACOTAR",
+   "nota": "Estado na URL com tipo: filtro e aba sobrevivem ao F5 e viram link compartilhável."
+  },
+  {
+   "id": "react-compiler",
+   "nome": "React Compiler",
+   "categoria": "Framework de interface",
+   "url": "https://react.dev/learn/react-compiler",
+   "pacote": "babel-plugin-react-compiler",
+   "versao": "1.0.0",
+   "nivel": "nucleo",
+   "licenca": "MIT",
+   "entrega": "EMPACOTAR",
+   "nota": "Memoiza componentes no build; no Next.js 16 entra com reactCompiler: true no next.config e o pacote como devDependency."
+  },
+  {
+   "id": "pretext",
+   "nome": "Pretext",
+   "categoria": "Layout e tipografia",
+   "url": "https://github.com/chenglou/pretext",
+   "pacote": "@chenglou/pretext",
+   "versao": "1.0.0",
+   "nivel": "quando-a-tela-pedir",
+   "licenca": "MIT",
+   "entrega": "EMPACOTAR",
+   "nota": "Mede altura e quebra de linha sem tocar no DOM (prepare uma vez, layout a cada largura): altura exata de linha em lista virtualizada, balão ajustado à linha mais larga e texto que contorna figura com layoutNextLine. 1.0 de 14/10/2026, em piloto no laboratório."
   }
  ]
 }

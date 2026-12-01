@@ -200,14 +200,15 @@ Skill: `skills/diagramas-e-formatos/SKILL.md`. Guias: `orientacoes/diagramas/`. 
 4. Montar o prompt visual em seis blocos — `buildVisualPrompt` — `node src/cli.mjs formato --id <formato>`
 5. Distribuir quadros e matrizes — `boardLayout`
 6. Escolher o motor de grafo pelo número de nós — `graphEngine` — `node src/cli.mjs decidir --nos <n>`
-7. Garantir letra legível no SVG — `effectiveFontPx`
+7. Organizar o editor de fluxo: posição da pessoa, dagre para árvore ou ELK em camadas, em Web Worker quando pesa — `flowLayout`
+8. Garantir letra legível no SVG — `effectiveFontPx`
 
 ### Módulos e funções
 
 - `src/algoritmos/diagramas/diagramas.mjs`: `LIMITES_DIAGRAMA`, `diagramLimitCheck`, `diagramTool`, `refuseConnection`, `incompletePath`
 - `src/algoritmos/diagramas/formatos.mjs`: `FORMATOS_VISUAIS`, `chooseVisualFormat`, `visualFormat`, `ESCALA_GALERIA`, `BLOCOS_PROMPT_VISUAL`, `buildVisualPrompt`
 - `src/algoritmos/diagramas/quadros.mjs`: `boardStates`, `QUADROS`, `CAMPOS_CARTAO`, `boardLayout`, `matrix2x2`, `weightedMatrix`, `validateTimeline`
-- `src/algoritmos/diagramas/grafos.mjs`: `graphEngine`, `sigmaSettings`, `nodeSize`
+- `src/algoritmos/diagramas/grafos.mjs`: `graphEngine`, `ELK_WORKER_ACIMA_DE_NOS`, `flowLayout`, `sigmaSettings`, `nodeSize`
 - `src/algoritmos/diagramas/svg-legivel.mjs`: `fontFixFactor`, `fixFontSize`, `resolveFontPx`, `transformScale`, `effectiveFontPx`, `wrapLabel`
 
 ### Categorias do pipeline

@@ -1,28 +1,30 @@
 {
   "nome": "exuberante-2027",
-  "descricao": "Stack completa e moderna para frontends exuberantes: base Next.js 16 com React 19 e Tailwind 4, movimento em três degraus, dados densos, 3D, grafos e mídia. Versões conferidas no registro npm em 19/11/2026; reconferir com npm view antes de fixar.",
-  "revisado": "2026-11-19",
+  "descricao": "Stack completa e moderna para frontends exuberantes: base Next.js 16 com React 19 e Tailwind 4, movimento em três degraus, dados densos, 3D, grafos e mídia. Versões conferidas no registro npm em 01/12/2026; reconferir com npm view antes de fixar.",
+  "revisado": "2026-12-01",
   "node": ">=22",
   "camadas": [
     {
       "camada": "base",
       "pacotes": { "next": "16.4.6", "react": "19.3.1", "react-dom": "19.3.1", "typescript": null },
-      "papel": "Framework de aplicação, React Server Components, View Transitions nativas do React 19.3"
+      "dev": { "babel-plugin-react-compiler": "1.0.0" },
+      "papel": "Framework de aplicação, React Server Components, View Transitions nativas do React 19.3; React Compiler ligado com reactCompiler: true no next.config, que memoiza sem useMemo à mão"
     },
     {
       "camada": "estilo-e-identidade",
       "pacotes": { "tailwindcss": "4.3.5", "@tailwindcss/postcss": "4.3.5", "class-variance-authority": null, "tailwind-merge": null, "@fontsource-variable/inter": null },
-      "papel": "Tokens em @theme, OKLCH, container queries, @layer; variantes por cva; fonte variável própria (troque Inter por uma display com personalidade)"
+      "dev": { "colorjs.io": "0.7.1" },
+      "papel": "Tokens em @theme, OKLCH, container queries, @layer; variantes por cva; fonte variável própria (troque Inter por uma display com personalidade); Color.js só no build, para levar a paleta P3 a sRGB com toGamut e registrar a razão de cada par de cor"
     },
     {
       "camada": "componentes",
-      "pacotes": { "shadcn": "4.23.0", "@base-ui/react": "1.9.0", "cmdk": "1.1.1", "@floating-ui/react": null, "sonner": null, "vaul": null },
-      "papel": "Registro shadcn sobre Base UI, paleta de comandos, popovers, toasts e gavetas"
+      "pacotes": { "shadcn": "4.23.1", "@base-ui/react": "1.9.0", "cmdk": "1.1.1", "@floating-ui/react": null, "sonner": null, "vaul": null, "react-resizable-panels": "4.27.0" },
+      "papel": "Registro shadcn sobre Base UI, paleta de comandos, popovers, toasts, gavetas e painéis redimensionáveis (Group, Panel e Separator na 4.x; lista, visualização e detalhe que a pessoa ajusta, com abas no celular)"
     },
     {
       "camada": "movimento",
-      "pacotes": { "motion": "14.14.0", "gsap": "3.15.1", "lenis": null, "@rive-app/react-canvas": null, "lottie-web": null },
-      "papel": "Escada: CSS e nativo, depois Motion (mola, gesto, pinça, presença), depois GSAP com ScrollTrigger (cinco ou mais peças amarradas à rolagem)"
+      "pacotes": { "motion": "14.14.0", "gsap": "3.15.1", "lenis": null, "@rive-app/react-canvas": "4.41.0", "@lottiefiles/dotlottie-react": "0.22.3", "@paper-design/shaders-react": "0.0.83" },
+      "papel": "Escada: CSS e nativo, depois Motion (mola, gesto, pinça, presença), depois GSAP com ScrollTrigger, SplitText, Flip, MorphSVG e DrawSVG (todos no pacote gsap); Rive com view model para animação dirigida por dado; dotLottie para loop sem interação; Paper Shaders em versão exata (0.0.x) para superfície da marca com função, com StaticMeshGradient de reserva"
     },
     {
       "camada": "dados-e-paineis",
@@ -31,8 +33,8 @@
     },
     {
       "camada": "grafos-e-fluxos",
-      "pacotes": { "@xyflow/react": "12.12", "sigma": "4.0.6", "graphology": "0.26.0", "graphology-layout-forceatlas2": "0.10.1", "@cosmos.gl/graph": "3.6.0" },
-      "papel": "Orquestrador com harness, grafo de conhecimento em WebGL e modo massivo na GPU"
+      "pacotes": { "@xyflow/react": "12.12", "elkjs": "0.12.2", "sigma": "4.0.6", "graphology": "0.26.0", "graphology-layout-forceatlas2": "0.10.1", "@cosmos.gl/graph": "3.6.1" },
+      "papel": "Orquestrador com harness, editor de fluxo organizado em camadas pelo ELK em Web Worker (flowLayout; licença EPL-2.0 ou GPL-3.0), grafo de conhecimento em WebGL e modo massivo na GPU"
     },
     {
       "camada": "3d-e-imersao",
@@ -41,8 +43,8 @@
     },
     {
       "camada": "mapas",
-      "pacotes": { "maplibre-gl": null, "deck.gl": null, "pmtiles": null },
-      "papel": "Mapa vetorial com PMTiles e camadas de centenas de milhares de pontos"
+      "pacotes": { "maplibre-gl": "6.20.0", "deck.gl": "9.4.2", "pmtiles": "4.5.0" },
+      "papel": "Mapa vetorial sem chave com PMTiles no R2 (maplibregl.addProtocol com o Protocol do pmtiles) ou tiles do OpenFreeMap, e camadas de centenas de milhares de pontos no deck.gl"
     },
     {
       "camada": "formularios",
@@ -51,14 +53,14 @@
     },
     {
       "camada": "icones-e-midia",
-      "pacotes": { "lucide-react": "1.76.0", "@iconify/react": "6.0.4", "@phosphor-icons/react": null, "@vidstack/react": "1.15.7" },
-      "dev": { "sharp": "0.35.5", "svgo": "4.1.0" },
+      "pacotes": { "lucide-react": "1.85.0", "@iconify/react": "6.0.4", "@phosphor-icons/react": null, "@vidstack/react": "1.15.7" },
+      "dev": { "sharp": "0.35.6", "svgo": "4.1.0" },
       "papel": "Uma família de ícones por projeto, Iconify para o que falta, vídeo com player próprio, esteira AVIF e SVG otimizado"
     },
     {
       "camada": "qualidade",
-      "dev": { "@playwright/test": "1.65", "vitest": null, "@biomejs/biome": null, "storybook": null },
-      "papel": "Captura em 390 e 1440 px, testes de peça e catálogo visual"
+      "dev": { "@playwright/test": "1.65", "vitest": null, "@biomejs/biome": null, "storybook": "10.6.10" },
+      "papel": "Captura em 390 e 1440 px, testes de peça e catálogo visual (Storybook na 10.6 enquanto a 11, de 01/12/2026, fica em observação; o mesmo catálogo de componentes serve de repertório para tela montada pelo agente)"
     }
   ],
   "migracoes": {
@@ -69,14 +71,16 @@
     "vitest": { "de": "4", "para": "5", "desde": "2026-09-03", "nota": "Major nova do executor de testes; ler o guia de migração antes de subir.", "url": "https://www.npmjs.com/package/vitest", "fonte": "N01" },
     "@tanstack/react-table": { "de": "8", "para": "9", "desde": "2026-08-04", "nota": "Major nova da tabela; conferir as APIs de coluna e de estado antes de subir.", "url": "https://www.npmjs.com/package/@tanstack/react-table", "fonte": "N01" },
     "three": { "de": "0.177", "para": "0.187", "desde": "2026-10-30", "nota": "O r187 remove o código obsoleto desde o r177; em 0.x cada minor pode quebrar.", "url": "https://github.com/mrdoob/three.js/releases", "fonte": "T01" },
-    "maplibre-gl": { "de": "5", "para": "6", "desde": "2026-07-22", "nota": "Major nova do mapa vetorial; ler as notas antes de subir.", "url": "https://www.npmjs.com/package/maplibre-gl", "fonte": "N01" }
+    "maplibre-gl": { "de": "5", "para": "6", "desde": "2026-07-22", "nota": "Major nova do mapa vetorial; ler as notas antes de subir.", "url": "https://www.npmjs.com/package/maplibre-gl", "fonte": "N01" },
+    "storybook": { "de": "10", "para": "11", "desde": "2026-12-01", "nota": "Major publicada em 01/12/2026; o catálogo segue na 10.6.10 até 31/12 e só sobe depois de ler as notas de migração.", "url": "https://www.npmjs.com/package/storybook", "fonte": "registro npm, leitura de 01/12/2026" },
+    "react-resizable-panels": { "de": "3", "para": "4", "desde": "2025-12-16", "nota": "A 4.x renomeou a API para Group, Panel e Separator, com tamanho em px, %, em, rem, vh ou vw e persistência por useDefaultLayout; receita antiga com PanelGroup e PanelResizeHandle não compila.", "url": "https://github.com/bvaughn/react-resizable-panels", "fonte": "registro npm, leitura de 01/12/2026" }
   },
   "previas": {
     "gsap": { "versao": "4.0.0-beta.4", "nota": "Beta desde 05/11; a estável segue 3.15.1. Não migrar antes das notas oficiais.", "fonte": "T05" },
     "@react-three/fiber": { "versao": "10.0.0-alpha.6", "nota": "Alpha com WebGPU por padrão e GLSL em @react-three/fiber/legacy; produção na 9.8, teste só em branch.", "fonte": "T04" },
     "typescript": { "versao": "7.1.0-beta", "nota": "Beta da 7.1; produção na 7.0.", "fonte": "N01" }
   },
-  "sob_demanda": ["three", "@react-three/fiber", "@react-three/drei", "@react-three/rapier", "@react-three/xr", "gsap", "echarts", "sigma", "@cosmos.gl/graph", "maplibre-gl", "deck.gl", "@xyflow/react"],
+  "sob_demanda": ["three", "@react-three/fiber", "@react-three/drei", "@react-three/rapier", "@react-three/xr", "gsap", "echarts", "sigma", "@cosmos.gl/graph", "maplibre-gl", "deck.gl", "pmtiles", "@xyflow/react", "elkjs", "@rive-app/react-canvas", "@lottiefiles/dotlottie-react", "@paper-design/shaders-react"],
   "regras": [
     "Tudo o que é pesado entra por import() ao chegar na tela, nunca no First Load.",
     "Uma assinatura de movimento por página, no herói.",
