@@ -14,8 +14,10 @@ import {
   diagramLimitCheck,
   diagramTool,
   echartsTheme,
+  ELK_WORKER_ACIMA_DE_NOS,
   effectiveFontPx,
   fixFontSize,
+  flowLayout,
   fontFixFactor,
   graphEngine,
   incompletePath,
@@ -40,6 +42,19 @@ test('tabela, grafo e tema do ECharts', () => {
   assert.equal(graphEngine(20000).motor, 'webgl');
   assert.equal(graphEngine(300000).motor, 'gpu');
   assert.equal(sigmaSettings(6000).renderer.labelRenderedSizeThreshold, 9);
+  const camadas = flowLayout({ nos: 40 });
+  assert.equal(camadas.motor, 'elk');
+  assert.deepEqual(camadas.bibliotecas, ['@xyflow/react', 'elkjs']);
+  assert.equal(camadas.worker, false);
+  assert.equal(camadas.opcoes['elk.algorithm'], 'layered');
+  assert.equal(flowLayout({ nos: ELK_WORKER_ACIMA_DE_NOS + 1 }).worker, true);
+  assert.equal(flowLayout({ nos: 12, refazAoMudar: true }).worker, true);
+  assert.equal(flowLayout({ nos: 30, aninhado: true }).opcoes['elk.hierarchyHandling'], 'INCLUDE_CHILDREN');
+  assert.equal(flowLayout({ nos: 30, arvore: true, direcao: 'DOWN' }).opcoes.rankdir, 'TB');
+  assert.equal(flowLayout({ nos: 30, arvore: true, aninhado: true }).motor, 'elk');
+  assert.equal(flowLayout({ nos: 30, manual: true }).motor, 'manual');
+  assert.equal(flowLayout({ nos: 5000 }).motor, 'grafo');
+  assert.equal(flowLayout({ nos: 5000 }).bibliotecas[0], 'cytoscape');
   assert.equal(sigmaSettings(3000).forceAtlas2.barnesHutOptimize, true);
   assert.equal(nodeSize(100, 100), 14);
   const tema = echartsTheme(vividPalette());

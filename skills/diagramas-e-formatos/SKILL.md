@@ -1,6 +1,6 @@
 ---
 name: diagramas-e-formatos
-description: Domínio diagramas do frontend-2027. Separa diagrama técnico mantido como código (Mermaid, D2, Graphviz, editor de fluxo) de peça de comunicação nos 18 formatos da galeria (blueprint, roadmap, matriz, fluxograma, infográfico, canvas, camadas, ciclo, iceberg, árvore, linha do tempo, funil, mapa mental, raias e outros) e de rede de nós (React Flow, Sigma, cosmos.gl), com quadros, matrizes 2x2 e SVG legível. Use quando o pedido for diagrama, fluxograma, arquitetura, C4, infográfico, roadmap, funil, matriz, canvas, linha do tempo, mapa mental, quadro, whiteboard, grafo ou rede.
+description: Domínio diagramas do frontend-2027. Separa diagrama técnico mantido como código (Mermaid, D2, Graphviz, editor de fluxo) de peça de comunicação nos 18 formatos da galeria (blueprint, roadmap, matriz, fluxograma, infográfico, canvas, camadas, ciclo, iceberg, árvore, linha do tempo, funil, mapa mental, raias e outros) e de rede de nós (React Flow com layout em camadas pelo ELK, Sigma, cosmos.gl), com quadros, matrizes 2x2 e SVG legível. Use quando o pedido for diagrama, fluxograma, arquitetura, C4, infográfico, roadmap, funil, matriz, canvas, linha do tempo, mapa mental, quadro, whiteboard, grafo, rede, editor de fluxo, simulador de processo ou layout automático de nós.
 ---
 
 # Diagramas e formatos
@@ -49,6 +49,8 @@ Domínio `diagramas`. Módulos em `src/algoritmos/diagramas/`: `diagramas`, `for
    - cosmos.gl na GPU acima disso.
 
    O layout de força roda em Web Worker.
+
+   **Layout do editor de fluxo** (`flowLayout`): quando o fluxo tem camadas (orquestrador, processo, arquitetura, simulador que se reorganiza quando a pessoa muda o cenário), o React Flow recebe posições e traçado do ELK (`elkjs` 0.12.2, `elk.algorithm: layered`, arestas ortogonais, `INCLUDE_CHILDREN` para grupos dentro de grupos). Árvore sem grupos vai para o dagre, e posição arrumada pela pessoa vence o automático. O ELK leva 30 ms com 60 nós e 56 ms com 120 num desktop (medido em 01/12/2026), por isso passa para Web Worker acima de 60 nós ou quando refaz o layout a cada mudança. O worker vem no pacote (`elkjs/lib/elk-worker.min.js` com `elkjs/lib/elk-api`); num HTML único sem rede, use `elk.bundled.js` e calcule uma vez. Licença EPL-2.0 ou GPL-3.0: registre no PR.
 7. **SVG legível** (`effectiveFontPx`, `fontFixFactor`, `wrapLabel`): letra efetiva de pelo menos 12 px na tela. O fator de correção é o teto de 12 dividido pela menor letra.
 
 Editor de fluxo: `refuseConnection` recusa ciclo, duplicata e par proibido, e `incompletePath` aponta os nós soltos.

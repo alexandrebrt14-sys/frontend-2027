@@ -738,6 +738,10 @@
           "cli": "decidir --nos <n>"
         },
         {
+          "decisao": "Organizar o editor de fluxo: posição da pessoa, dagre para árvore ou ELK em camadas, em Web Worker quando pesa",
+          "funcao": "flowLayout"
+        },
+        {
           "decisao": "Garantir letra legível no SVG",
           "funcao": "effectiveFontPx"
         }

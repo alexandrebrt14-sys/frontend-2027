@@ -100,7 +100,7 @@ const BIBLIOTECAS_DS = [
   [/^shadcn(-ui)?$/, 'shadcn'], [/^@radix-ui\//, 'Radix UI'], [/^@base-ui\/react$/, 'Base UI'], [/^@mui\//, 'MUI'], [/^@chakra-ui\//, 'Chakra UI'],
   [/^antd$/, 'Ant Design'], [/^@mantine\//, 'Mantine'], [/^@headlessui\//, 'Headless UI'], [/^react-aria(-components)?$/, 'React Aria'],
 ];
-const OUTRAS_VISUAIS = ['framer-motion', 'pixi.js', 'remotion', 'chart.js', 'recharts', 'lottie-react', '@lottiefiles/dotlottie-react', 'swiper', 'embla-carousel-react', 'leva', 'ogl', 'p5', 'konva'];
+const OUTRAS_VISUAIS = ['framer-motion', 'pixi.js', 'remotion', 'chart.js', 'recharts', 'lottie-react', '@lottiefiles/dotlottie-react', '@paper-design/shaders-react', '@paper-design/shaders', 'elkjs', 'react-resizable-panels', 'pmtiles', 'swiper', 'embla-carousel-react', 'leva', 'ogl', 'p5', 'konva'];
 
 function lerTypescript(raiz, deps) {
   const arquivo = primeiroArquivo(raiz, ['tsconfig.json', 'tsconfig.base.json', 'tsconfig.app.json']);
