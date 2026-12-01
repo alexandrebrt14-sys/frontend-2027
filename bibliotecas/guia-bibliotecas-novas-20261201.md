@@ -132,11 +132,11 @@ Critério de pronto: o mapa abre sem chave de API, a aba Rede mostra pedidos de 
 
 ## 19. ELK com React Flow (`elkjs` 0.12.2 e `@xyflow/react` 12.12)
 
-O que faz: o ELK calcula a posição dos nós em camadas e o traçado ortogonal das arestas; o React Flow desenha e deixa editar. Mapa de processo, arquitetura e simulador se reorganizam sozinhos quando a pessoa muda o cenário.
+O ELK calcula a posição dos nós em camadas e o traçado ortogonal das arestas. O React Flow pode desenhar o resultado e permitir edição numa aplicação React. Diagramas em HTML podem usar as mesmas coordenadas em SVG.
 
-Por que entrou: o repositório já usava ELK só no D2, para diagrama estático. A decisão `flowLayout` do frontend-2027 escolhe o caminho: posição arrumada pela pessoa vence o automático; árvore sem grupos vai para o dagre, mais leve; camadas e grupos dentro de grupos vão para o ELK. Como o ELK levou 56 ms com 120 nós num desktop, ele roda em Web Worker acima de 60 nós ou quando refaz o layout a cada mudança.
+O repositório já usava ELK no D2, para diagrama estático. A decisão `flowLayout` do frontend-2027 dá prioridade à posição ajustada pela pessoa, usa dagre para árvore sem grupos e escolhe ELK para camadas e grupos aninhados. Em 01/12/2026, o ELK levou 56 ms para calcular 120 nós num desktop. Use Web Worker para recalcular o fluxo quando entradas novas mudam nós ou arestas e para cálculo no navegador acima de 60 nós.
 
-Quando não usar: acima de 300 nós o editor vira rede, e o motor sai de `graphEngine` (Sigma ou cosmos.gl). Licença EPL-2.0 ou GPL-3.0: uso como dependência é tranquilo, mas registre no PR. O React Flow 13 saiu em 16/11 e fica em observação até 16/12; fique na 12.12.
+Acima de 300 nós, avalie o motor de rede com `graphEngine` (Sigma ou cosmos.gl). Registre no PR a versão, a origem e a licença do ELK (`EPL-2.0 OR GPL-3.0-or-later`) e preserve os avisos no arquivo distribuído. O React Flow 13 saiu em 16/11 e fica em observação até 16/12. Fique na 12.12.
 
 Instalar:
 
@@ -146,9 +146,11 @@ npm install elkjs@^0.12.2 @xyflow/react@~12.12
 
 Prompt para colar no agente de vibecoding:
 
-> Instale elkjs ^0.12.2 e @xyflow/react ~12.12. Crie src/components/exemplos/FluxoEmCamadas.tsx: o React Flow recebe nós e arestas sem posição, e um hook useLayoutElk calcula as posições com new ELK({ workerFactory: () => new Worker(new URL("elkjs/lib/elk-worker.min.js", import.meta.url)) }) importado de elkjs/lib/elk-api, com elk.algorithm layered, elk.direction RIGHT, elk.edgeRouting ORTHOGONAL, 40 px entre nós e 80 px entre camadas; grupos aninhados usam elk.hierarchyHandling INCLUDE_CHILDREN. Um seletor de cenário troca as arestas e o layout se refaz com transição de 300 ms. Nós arrastados pela pessoa mantêm a posição. Rode o typecheck e diga quanto tempo o layout leva com 120 nós.
+> Instale elkjs ^0.12.2 e @xyflow/react ~12.12. Crie src/components/exemplos/FluxoEmCamadas.tsx. Um hook useLayoutElk importa ELK de elkjs/lib/elk-api.js e recebe dados de nós e arestas. Quando a política de segurança permitir, publique elk-worker.min.js no próprio domínio em um caminho versionado e passe a URL da mesma origem em workerUrl. Use elk.algorithm layered, elk.direction RIGHT e elk.edgeRouting ORTHOGONAL, com 40 px entre nós, 80 px entre camadas e elk.hierarchyHandling INCLUDE_CHILDREN para grupos aninhados. Recalcule o layout quando a entrada mudar, com uma transição de 300 ms entre posições, e preserve as posições ajustadas pela pessoa. Se o Worker estiver indisponível, ofereça as etapas em lista interativa. Rode o typecheck e meça o tempo com 120 nós.
 
-Critério de pronto: ao trocar o cenário os nós se reorganizam sem travar a rolagem, as arestas saem em ângulo reto, e o painel Performance do DevTools não mostra tarefa longa na thread principal durante o layout.
+Num HTML único que abre por duplo clique, pré-calcule os layouts dos cenários conhecidos no build e embuta SVG ou coordenadas. Se novas entradas mudarem o grafo, use a abordagem validada no piloto de citações em 01/12/2026. Empacote a API `elkjs/lib/elk-api.js` com esbuild em IIFE e incorpore o código original de `elk-worker.min.js` no mesmo arquivo. Crie o Worker com uma URL de `Blob` passada a `workerFactory`. Libere a URL após a primeira mensagem ou em caso de erro e mantenha a lista interativa para navegadores que bloqueiem a execução. A página abre por `file://` com CSS e JavaScript clássico embutidos.
+
+Confira o traçado ortogonal e a troca de cenário. Na versão dinâmica, confirme que o layout roda no Worker enquanto a rolagem e os controles respondem. Na versão local, abra por `file://` com a rede desligada, force a indisponibilidade do Worker e confira a lista.
 
 ## 20. Painéis redimensionáveis (`react-resizable-panels` 4.27.0)
 
@@ -254,7 +256,7 @@ A coluna de entrega segue a legenda da pesquisa de 21/09/2026, agora no catálog
 | Paper Shaders | Apache-2.0 | EMPACOTAR |
 | MapLibre e PMTiles | BSD-3-Clause; dados do mapa com licença própria | SERVIDOR |
 | deck.gl | MIT | EMPACOTAR |
-| elkjs | EPL-2.0 ou GPL-3.0 | EMPACOTAR (o `elk.bundled.js` roda sem worker) |
+| elkjs | EPL-2.0 OR GPL-3.0-or-later | EMPACOTAR (posições no build para cenários conhecidos, Worker por `Blob` para cálculo dinâmico em arquivo único) |
 | react-resizable-panels | MIT | EMPACOTAR |
 | Color.js | MIT | OPCIONAL |
 | Storybook | MIT | OPCIONAL |

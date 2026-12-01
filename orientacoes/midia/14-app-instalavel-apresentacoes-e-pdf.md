@@ -33,7 +33,9 @@ Instalar o site como aplicativo e fazê-lo funcionar sem rede são duas conquist
 ### Apresentações, relatórios e PDF (capítulo 32)
 
 20. Um número corrigido uma vez sai certo na página, no PDF e no slide quando os três nascem do mesmo texto-fonte em git. A economia nasce da segunda correção em diante: para deck feito uma vez, quase não aparece; para material que volta todo mês, acumula.
-21. Escolha pelo destino: deck com código rodando ou hospedado: Slidev; deck que vira só arquivo (PDF ou PPTX): Marp; relatório e microsite trimestral com fonte própria e publicação em Cloudflare Workers: Astro 6 com MDX; relatório único auditável e offline, board mensal fechado, arquivo por e-mail que abre daqui a 5 anos: HTML puro com ES Modules e CSS de impressão.
+21. Escolha pelo destino. Para deck com código rodando ou hospedado, use Slidev. Para deck que vira só arquivo (PDF ou PPTX), use Marp. Para relatório e microsite trimestral com fonte própria e publicação em Cloudflare Workers, use Astro 6 com MDX. Para relatório auditável ou board mensal que precisa abrir por duplo clique, entregue um HTML autocontido, com CSS de impressão e JavaScript clássico embutidos. Quando houver dependências, empacote o JavaScript como IIFE com esbuild e valide o arquivo por `file://`, com a rede desligada.
+
+    Se o relatório alterna entre grafos conhecidos, calcule os layouts no build e incorpore o SVG ou as posições ao HTML. Quando novas entradas alterarem o grafo, use a [receita de ELK em Web Worker](../../bibliotecas/guia-bibliotecas-novas-20261201.md#19-elk-com-react-flow-elkjs-0122-e-xyflowreact-1212) com `Blob` e lista interativa de reserva.
 22. Confira a versão corrente do Astro antes de instalar (o curso cita Astro 6 com MDX e uma release 7.3.2 de 08/09/2026 do repositório). Armadilha: framework inteiro para página que muda 4 vezes ao ano.
 23. Exportação do Slidev: `npx slidev export` gera PDF com texto selecionável; `--format pptx` gera PPTX com os slides como imagem (texto deixa de ser selecionável); `npx slidev build` gera página hospedável na Vercel ou na Cloudflare. Quem precisa copiar texto recebe PDF.
 24. Cada `---` separa um slide; comentário HTML vira nota do apresentador; layouts `two-cols`, `center`; destaque de linhas com `{1|2-3|all}`. Marp é Markdown puro com `marp: true` e não tem componentes nem interatividade.
@@ -50,7 +52,7 @@ Instalar o site como aplicativo e fazê-lo funcionar sem rede são duas conquist
 35. Recibo de uma página no navegador: jsPDF 4.2.1 (corrige path traversal) e pdfMake 0.3.11 (`setUrlAccessPolicy()`): só as versões corrigidas. Relatório com norma volta ao Typst ou ao navegador com versão fixada.
 36. Nunca gere PDF dentro da requisição de produção: o pedido entra numa fila e um trabalhador separado produz o arquivo; sobem mais trabalhadores quando a fila cresce e um conjunto de navegadores já abertos atende os pedidos em vez de abrir um por vez. O arquivo já está pronto quando o cliente clica. Roda o navegador isolado da rede interna e limpa o HTML recebido antes de imprimir.
 37. Fonte do PDF hospedada no próprio servidor e embarcada. Buscar fonte no Google durante a geração entrega o endereço de rede de quem gera (sentença de Munique tratou como dado pessoal).
-38. CSS de impressão: dentro de `@media print`, esconda navegação e botões, remova posicionamento fixo, use a largura toda; `@page { size: A4; margin: 18mm; }`; `break-inside: avoid` em figuras pequenas; `thead` repete o cabeçalho em tabela longa; `window.print()` dispara. Bloco maior que a folha não fica inteiro só por `break-inside`. Resultado muda de motor para motor: valide no gerador do PDF final e olhe todas as páginas da prévia.
+38. CSS de impressão. Dentro de `@media print`, esconda navegação e botões, remova posicionamento fixo e use a largura toda. Use `@page { size: A4; margin: 18mm; }`, `break-inside: avoid` em figuras pequenas e `thead` para repetir o cabeçalho de tabelas longas. Preserve fontes e legendas dos dados na impressão. `window.print()` abre a prévia. Blocos maiores que uma folha precisam de quebras próprias. Confira todas as páginas no navegador ou no gerador de PDF da entrega. Para o HTML local, abra a prévia A4 a partir de `file://`.
 39. Skill `pdf` do repositório anthropics/skills (Python, source-available) para ler, preencher e montar PDF pelo agente: extrair a tabela do balancete antigo antes de compor o novo.
 
 ## Stack e bibliotecas
@@ -300,13 +302,14 @@ comentário HTML. Entregue o PDF (npx slidev export), o PPTX (--format pptx) e o
 Relatório mensal em HTML puro com CSS de impressão e painel denso:
 
 ```text
-Monte o relatório de <mês> em um único arquivo HTML, com ES Modules, sem chamar fonte
-nem gráfico de servidor externo (fonte e SVG embutidos). Painel denso de 12 a 20 números
-por tela: cartão com valor, variação e origem do dado; tabela de variação com
+Monte o relatório de <mês> em um único HTML autocontido. Incorpore CSS, fontes e SVG.
+Use JavaScript clássico embutido. Caso empacote dependências, gere IIFE com esbuild.
+Monte um painel de 12 a 20 números por tela. Use cartões com valor, variação e
+origem do dado e uma tabela de variação com
 font-variant-numeric: tabular-nums e coluna de números alinhada; título com clamp() e
 text-wrap: balance. CSS de impressão com @page A4 margem 18mm, thead repetido, figuras
-com break-inside: avoid e navegação escondida. Confira todas as páginas da prévia de
-impressão e liste o que quebrou.
+com break-inside: avoid e navegação escondida. Abra o arquivo por file:// com a rede
+desligada, confira as interações e revise todas as páginas da prévia A4.
 ```
 
 PWA instalável com banco local e fila de envio:
