@@ -50,7 +50,12 @@ Domínio `diagramas`. Módulos em `src/algoritmos/diagramas/`: `diagramas`, `for
 
    O layout de força roda em Web Worker.
 
-   **Layout do editor de fluxo** (`flowLayout`): quando o fluxo tem camadas (orquestrador, processo, arquitetura, simulador que se reorganiza quando a pessoa muda o cenário), o React Flow recebe posições e traçado do ELK (`elkjs` 0.12.2, `elk.algorithm: layered`, arestas ortogonais, `INCLUDE_CHILDREN` para grupos dentro de grupos). Árvore sem grupos vai para o dagre, e posição arrumada pela pessoa vence o automático. O ELK leva 30 ms com 60 nós e 56 ms com 120 num desktop (medido em 01/12/2026), por isso passa para Web Worker acima de 60 nós ou quando refaz o layout a cada mudança. O worker vem no pacote (`elkjs/lib/elk-worker.min.js` com `elkjs/lib/elk-api`); num HTML único sem rede, use `elk.bundled.js` e calcule uma vez. Licença EPL-2.0 ou GPL-3.0: registre no PR.
+   **Layout do editor de fluxo** (`flowLayout`). Para fluxos em camadas, o ELK (`elkjs` 0.12.2) calcula posições e arestas ortogonais (`elk.algorithm: layered`, `INCLUDE_CHILDREN` para grupos aninhados). O React Flow pode desenhar e editar o resultado. Árvore sem grupos vai para o dagre, e posição arrumada pela pessoa vence o automático. O ELK levou 30 ms com 60 nós e 56 ms com 120 num desktop em 01/12/2026.
+
+   - **Cenários conhecidos de antemão.** Calcule posições e arestas no build e incorpore o SVG ou as coordenadas ao HTML. O seletor troca entre resultados já calculados.
+   - **Grafo alterado por entradas novas.** Use `elkjs/lib/elk-api.js` com `elk-worker.min.js` em um Web Worker. Se o portal precisar calcular mais de 60 nós no navegador, use o Worker também. Hospede o script do Worker na mesma origem quando a política de segurança permitir. No piloto de HTML único, o script do Worker fica no próprio arquivo e vira uma URL de `Blob`. O bundle da página entra como script clássico. Se o Worker estiver indisponível, mostre uma lista interativa das etapas.
+
+   Registre no PR a versão, a origem e a licença do ELK (`EPL-2.0 OR GPL-3.0-or-later`). Inclua os avisos de licença do pacote no arquivo distribuído.
 7. **SVG legível** (`effectiveFontPx`, `fontFixFactor`, `wrapLabel`): letra efetiva de pelo menos 12 px na tela. O fator de correção é o teto de 12 dividido pela menor letra.
 
 Editor de fluxo: `refuseConnection` recusa ciclo, duplicata e par proibido, e `incompletePath` aponta os nós soltos.

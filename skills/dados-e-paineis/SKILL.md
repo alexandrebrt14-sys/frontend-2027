@@ -15,6 +15,8 @@ Confirme persona, nível executivo/tático/operacional, horizonte, cadência, or
 
 Personalize prioridade e detalhe, preservando semântica e escalas comparáveis. O caminho é sinal → explicação verificável → opções e ação. Filtros coordenados, drilldown, comparação e simulação entram quando servem à decisão; estados vazio/erro/defasado/parcial e retorno preservam contexto. Cada gráfico responde a uma pergunta; não há cota mínima de visuais. Densidade útil é preservada e repetição sem função é consolidada, inclusive no modo de limpeza.
 
+Para cada recorte ativo, gráfico, resumo, tabela e exportação, quando disponível, partem dos mesmos dados filtrados. Ao mudar filtro, período ou cenário, confira se valores, unidades e fonte acompanham a seleção em todas as representações. O resumo explica o resultado atual e a tabela permite conferir os dados sem abrir uma dica ou executar a animação. Quando houver exportação do conjunto completo, identifique o alcance dessa ação no rótulo. Veja o [guia de gráficos](../../orientacoes/dados/31-graficos-leadlovers.md).
+
 ## Sequência
 
 0. **Plano de decisão** (`planDecisionDashboard`, guia 50). Escolher as vistas pela tarefa e pelo contrato dos dados. Usar `visualPlan` como repertório opcional de composição; acrescentar visual ou ícone somente se ajudar a leitura ou a ação. Ausência de gráfico em uma seção não prova lacuna analítica.

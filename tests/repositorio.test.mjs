@@ -29,9 +29,17 @@ test('stack exuberante gera comandos por camada e recusa camada desconhecida', (
 });
 
 test('catálogo traz os 146 recursos do curso com nível', () => {
-  const { recursos } = JSON.parse(ler('bibliotecas/catalogo.json'));
+  const { recursos, entregas, casosDeTeste } = JSON.parse(ler('bibliotecas/catalogo.json'));
   assert.ok(recursos.length >= 146);
+  assert.equal(new Set(recursos.map(({ id }) => id)).size, recursos.length);
   assert.ok(recursos.every((r) => ['nucleo', 'quando-a-tela-pedir', 'alternativa'].includes(r.nivel)));
+  for (const { id, entrega, evidencia } of recursos) {
+    if (entrega !== undefined) assert.ok(Object.hasOwn(entregas, entrega), id);
+    if (evidencia) {
+      assert.ok(Object.hasOwn(casosDeTeste, evidencia.caso), id);
+      assert.ok(evidencia.pacote && evidencia.versao && evidencia.observacao, id);
+    }
+  }
 });
 
 test('cada guia de orientacoes/<dominio>/ abre com título e fonte', () => {
