@@ -1,13 +1,17 @@
 // Digital twin of the living system: the same simulation drives robots in a 3D warehouse (Three.js 0.187,
 // InstancedMesh). Three.js comes from the network only after the button; before it, an SVG poster stands in.
 // Runs inside the page function, next to the runtime (show, ESPEC, PALETA, COR_ESTADO, ACENTO, FERRAMENTAS).
-/* global show, ESPEC, PALETA, COR_ESTADO, ACENTO, FERRAMENTAS, INDICE_FERRAMENTA, NOME_FERRAMENTA, fmt, clamp, $ */
+/* global OPCOES, ABORTAR, observar, show, ESPEC, PALETA, COR_ESTADO, ACENTO, FERRAMENTAS, INDICE_FERRAMENTA, NOME_FERRAMENTA, fmt, clamp, $ */
 
 const gemeo = { ativo: false, carregando: false, visivel: false };
 const caixaGemeo = $('#gemeo-palco');
 const botaoGemeo = $('#gemeo-abrir');
 const avisoGemeo = $('#gemeo-aviso');
-if (caixaGemeo) new IntersectionObserver(([e]) => { gemeo.visivel = e.isIntersecting; }, { rootMargin: '80px' }).observe(caixaGemeo);
+if (caixaGemeo) observar(new IntersectionObserver(([e]) => { gemeo.visivel = e.isIntersecting; }, { rootMargin: '80px' })).observe(caixaGemeo);
+// The page resolves 'three' through its import map; an app hands its own loader in (OPCOES.three), so a
+// bundler never has to resolve a module the app did not install.
+const ESPECIFICADOR_THREE = 'three';
+const carregarThree = OPCOES.three ?? (() => import(/* @vite-ignore */ ESPECIFICADOR_THREE));
 
 botaoGemeo?.addEventListener('click', async () => {
   if (gemeo.ativo || gemeo.carregando) return;
@@ -15,7 +19,8 @@ botaoGemeo?.addEventListener('click', async () => {
   botaoGemeo.disabled = true;
   avisoGemeo.textContent = 'Baixando o Three.js 0.187 (cerca de 196 kB comprimidos)...';
   try {
-    const THREE = await import('three');
+    const THREE = await carregarThree();
+    if (parado) return;
     montarGemeo(THREE);
     gemeo.ativo = true;
     caixaGemeo.classList.add('aberto');
@@ -208,7 +213,7 @@ function montarGemeo(THREE) {
   const orbita = { az: -0.5, polar: 0.96, raio: 66, ocioso: 0 };
   let arrasto = null;
   cv.addEventListener('pointerdown', (e) => { arrasto = { x: e.clientX, y: e.clientY, toque: e.pointerType === 'touch' }; orbita.ocioso = 0; });
-  addEventListener('pointerup', () => { arrasto = null; });
+  addEventListener('pointerup', () => { arrasto = null; }, { signal: ABORTAR.signal });
   addEventListener('pointermove', (e) => {
     if (!arrasto) return;
     orbita.az -= (e.clientX - arrasto.x) * 0.006;
@@ -216,7 +221,7 @@ function montarGemeo(THREE) {
     arrasto.x = e.clientX;
     arrasto.y = e.clientY;
     orbita.ocioso = 0;
-  });
+  }, { signal: ABORTAR.signal });
   cv.addEventListener('wheel', (e) => { e.preventDefault(); orbita.raio = clamp(orbita.raio * (1 + Math.sign(e.deltaY) * 0.08), 34, 120); orbita.ocioso = 0; }, { passive: false });
 
   // Tiers: base (no shadows, dpr up to 1.5) and showcase (shadows, dpr up to 2) after 2 s above 57 fps.
@@ -234,6 +239,11 @@ function montarGemeo(THREE) {
   const d = new THREE.Object3D();
   const v = new THREE.Vector3();
   let tempo = 0;
+
+  gemeo.destruir = () => {
+    renderer.dispose();
+    renderer.forceContextLoss();
+  };
 
   gemeo.desenhar = (dt) => {
     if (!gemeo.visivel) return;

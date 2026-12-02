@@ -29,7 +29,25 @@ SIMPLE_ICONS_MODULE=/caminho/para/node_modules/simple-icons/index.mjs node src/c
 
 Confira o resultado abrindo o arquivo com dois cliques: a linha de quadros por segundo, no canto da arquitetura, fica em 55 ou mais com a frota no tamanho que você vai mostrar, e o botão "Gravar 10 s" devolve um vídeo para baixar.
 
-## 2. Benchmark das camadas de desenho
+## 2. Levar para um app React
+
+```bash
+node src/cli.mjs sistema-vivo --modulo src/sistema-vivo/sistema-vivo.mjs --espec meu-sistema.json
+cp receitas/imersivo/SistemaVivo.tsx src/sistema-vivo/
+```
+
+No app, use o componente com o módulo do PixiJS quando a frota passar de 3.000 robôs e com uma função que importa o Three.js para o gêmeo:
+
+```tsx
+import * as PIXI from 'pixi.js';
+import { SistemaVivo } from './sistema-vivo/SistemaVivo';
+
+<SistemaVivo espec={{ agentes: 9000, agentesMax: 12000 }} pixi={PIXI} three={() => import('three')} />
+```
+
+Confira desmontando e montando o componente: depois de desmontar não sobra nenhum canvas na página, e os quadros por segundo do app não caem a cada nova montagem.
+
+## 3. Benchmark das camadas de desenho
 
 Os dois arquivos abaixo ficam numa pasta própria do laboratório, ao lado de um `node_modules` com `playwright` e `pixi.js@8.23.0`. O HTML recebe o renderizador e a quantidade pela URL (`?r=canvas2d&n=3000`); o script percorre a grade de quantidades, para quando o quadro médio passa de 50 ms e grava o resultado em JSON. Com `SYNC=1`, o desenho na placa de vídeo espera a leitura de um pixel, para a medida incluir o trabalho da placa; `THROT=4` estrangula a CPU em 4x.
 

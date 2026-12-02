@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { livingSystemHtml, livingSystemPalette, oklchToHex, ESPEC_PADRAO } from '../src/sistema-vivo/pagina.mjs';
+import { livingSystemHtml, livingSystemPalette, livingSystemModule, oklchToHex, ESPEC_PADRAO } from '../src/sistema-vivo/pagina.mjs';
+import { cssSistemaVivo, partesDaCena, criarIcones } from '../src/sistema-vivo/marcacao.mjs';
 import { livingSystemPlanToMarkdown } from '../src/sistema-vivo/plano.mjs';
 import { livingSystemPlan } from '../src/algoritmos/index.mjs';
 
@@ -29,6 +30,35 @@ test('sistema vivo: página única, offline, em pt-BR e com o script que compila
   assert.match(scripts[0], /const \{ [^}]*stepWork[^}]*\} = \(function \(\) \{/);
   assert.doesNotMatch(r.html, /\p{Extended_Pictographic}/u, 'sem emoji');
   assert.equal(r.espec.agentes, ESPEC_PADRAO.agentes);
+});
+
+test('sistema vivo: módulo para apps com marcação, CSS escopado e runtime montável que se destrói', async () => {
+  const m = livingSystemModule({ agentes: 9000, agentesMax: 12000 });
+  assert.ok(m.bytes < 260 * 1024, `${Math.round(m.bytes / 1024)} KB`);
+  for (const nome of ['marcacao', 'montarSistemaVivo', 'cssSistemaVivoEscopado', 'ESPEC_PADRAO']) assert.match(m.js, new RegExp(`export (const|function) ${nome}\\b`), nome);
+  assert.match(m.js, /function destruir\(\)/);
+  assert.match(m.js, /function montarRuntime\(RAIZ, ESPEC, ICONES, PALETA, OPCOES = \{\}\)/);
+  assert.doesNotMatch(m.js, /import\(['"]three['"]\)/, 'nenhum import que o bundler precise resolver');
+  assert.match(m.dts, /export declare function montarSistemaVivo\(raiz: HTMLElement/);
+  const t = livingSystemPalette().css;
+  const escopado = cssSistemaVivo(t, { escopo: true });
+  assert.match(escopado, /@scope \(\.sistema-vivo\) \{/);
+  assert.doesNotMatch(escopado, /(^|\n)(html|body|:root)\{/, 'nada global no app');
+  assert.match(escopado, /\.barra\{position:relative/);
+  assert.doesNotMatch(escopado, /view-transition-name/);
+  assert.match(cssSistemaVivo(t), /@layer base, pagina;/);
+  const partes = partesDaCena({ ...ESPEC_PADRAO }, t, criarIcones({ 'circle-dot': 'M0 0' }));
+  assert.deepEqual(Object.keys(partes), ['topo', 'barra', 'letreiro', 'palco', 'roteiro', 'gemeo', 'dica']);
+  const url = new URL('../saida/teste-modulo-sistema-vivo.mjs', import.meta.url);
+  const { mkdirSync, writeFileSync } = await import('node:fs');
+  mkdirSync(new URL('../saida/', import.meta.url), { recursive: true });
+  writeFileSync(url, m.js);
+  const mod = await import(url.href);
+  const html = mod.marcacao({ titulo: 'Teste <b>' }, { partes: ['topo', 'palco'] });
+  assert.match(html, /Teste/);
+  assert.doesNotMatch(html, /<b>/, 'texto do app escapado na marcação');
+  assert.match(html, /id="p-arquitetura"/);
+  assert.doesNotMatch(html, /class="barra"/);
 });
 
 test('sistema vivo: logos do Simple Icons por slug, monograma na falta e frota limitada ao teto', () => {

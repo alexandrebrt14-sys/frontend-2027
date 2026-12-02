@@ -96,6 +96,10 @@ imersivo (sistemas vivos):
                                          WebGL2, órbita de integrações, UML de sequência e de estados,
                                          KPIs e roadmap); logos "si:<slug>" usam o pacote simple-icons
                                          quando instalado ou apontado em SIMPLE_ICONS_MODULE
+  sistema-vivo --modulo <arquivo.mjs> [--espec <arquivo.json>]
+                                         módulo ES para apps (React e outros): marcacao(), CSS escopado em
+                                         .sistema-vivo e montarSistemaVivo(raiz, { espec, pixi, three }) com
+                                         destruir(); gera também as tipagens .d.mts
 
 dados e diagramas:
   dashboard <contexto.json> [--json]   diagnóstico de métricas, estratégia e visuais acionáveis por decisão
@@ -146,7 +150,7 @@ const { positionals, values } = parseArgs({
     dominio: { type: 'string' },
     perfil: { type: 'string' }, tecnicas: { type: 'boolean' }, titulo: { type: 'string' }, subtitulo: { type: 'string' }, rotulo: { type: 'string' }, marca: { type: 'string' }, numeros: { type: 'string' }, url: { type: 'string' }, base: { type: 'string' },
     brief: { type: 'string' }, simular: { type: 'boolean' }, teto: { type: 'string' }, saida: { type: 'string' },
-    html: { type: 'string' }, espec: { type: 'string' }, agentes: { type: 'string' },
+    html: { type: 'string' }, espec: { type: 'string' }, agentes: { type: 'string' }, modulo: { type: 'string' },
   },
 });
 
@@ -273,6 +277,16 @@ async function main() {
     case 'sistema-vivo': {
       const pedido = args.join(' ').trim();
       const agentes = values.agentes ? Number(values.agentes) : null;
+      if (values.modulo) {
+        const { livingSystemModule } = await import('./sistema-vivo/pagina.mjs');
+        const espec = values.espec ? JSON.parse(readFileSync(values.espec, 'utf8').replace(/^﻿/, '')) : {};
+        if (agentes) espec.agentes = agentes;
+        const m = livingSystemModule(espec);
+        mkdirSync(dirname(values.modulo), { recursive: true });
+        writeFileSync(values.modulo, m.js);
+        writeFileSync(values.modulo.replace(/\.m?js$/, '.d.mts'), m.dts);
+        return imprimir(`módulo: ${values.modulo} (${(m.bytes / 1024).toFixed(0)} KB) e tipos em ${values.modulo.replace(/\.m?js$/, '.d.mts')}`);
+      }
       if (values.html) {
         const { livingSystemHtml } = await import('./sistema-vivo/pagina.mjs');
         const espec = values.espec ? JSON.parse(readFileSync(values.espec, 'utf8').replace(/^\uFEFF/, '')) : {};

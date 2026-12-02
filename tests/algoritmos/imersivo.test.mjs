@@ -107,6 +107,18 @@ test('sistema vivo: trabalho contínuo determinístico, Lei de Little e reprova�
   assert.ok(lenta.metricas.tempoMedioS > a.metricas.tempoMedioS * 1.5, `ferramenta lenta: ${lenta.metricas.tempoMedioS} s`);
 });
 
+test('sistema vivo: fila de prioridade preserva a ordem de eventos da varredura (métricas de 02/12/2026)', () => {
+  const m = continuousWork({ agentes: 9, segundos: 400, semente: 21, falha: 0.2 }).metricas;
+  assert.deepEqual(
+    { chegadas: m.chegadas, concluidas: m.concluidas, reprovacoes: m.reprovacoes, utilizacao: m.utilizacao, tempoMedioS: m.tempoMedioS, p95S: m.p95S, little: m.little },
+    { chegadas: 269, concluidas: 264, reprovacoes: 50, utilizacao: 0.739, tempoMedioS: 10.53, p95S: 20.31, little: { L: 7.06, lambdaW: 6.95 } },
+  );
+  let s = initWork({ agentes: 400, semente: 3 });
+  for (let i = 0; i < 300; i++) s = stepWork(s, 0.05);
+  assert.equal(s.ocupados, s.agentes.filter((a) => a.estado !== 'livre').length);
+  assert.ok(s.heap.length <= 3 * s.agentes.length + 64);
+});
+
 test('sistema vivo: a tarefa vira sequência UML válida e a máquina de estados fecha', () => {
   let s = initWork({ agentes: 3, semente: 5, falha: 0.6 });
   const eventos = [];

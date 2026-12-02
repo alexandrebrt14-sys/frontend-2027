@@ -23,6 +23,8 @@ Quando o pedido é mostrar uma plataforma funcionando (frota de agentes ou robô
 
 9. **Gêmeo digital** (pergunta espacial): a mesma simulação num armazém em Three.js 0.187 com robôs, visores e caixas em três `InstancedMesh`; Three.js só depois do botão, por import map com SRI (remapeando `three.core.js` para o mínimo), pôster isométrico em SVG antes; sombras só no tier vitrine.
 
+10. **App React**: `sistema-vivo --modulo <arquivo.mjs>` gera o módulo (marcação, CSS em `@scope (.sistema-vivo)` e `montarSistemaVivo(raiz, { espec, pixi, three })` com `destruir()`); o componente pronto está em `receitas/imersivo/SistemaVivo.tsx`. Com `pixi` e mais de 3.000 robôs, a frota vai para PixiJS (9.000 robôs a 60 quadros por segundo no teste).
+
 Prova: medidor de quadros dentro da cena (55 ou mais com a frota no tamanho mostrado), capturas de topo, meio e fim em 390 e 1440 px e o vídeo de 10 s do botão "Gravar".
 
 ## Sequência
