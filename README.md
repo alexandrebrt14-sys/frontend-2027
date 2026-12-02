@@ -87,7 +87,7 @@ O plano sempre segue a mesma forma:
 | `waves "<pedido>" [--wave n] [--repo pasta]` | Lê intenção, escopo e stack e divide o trabalho em waves que cabem na janela |
 | `plano "<pedido>" [--json]` | Plano completo de uma vez |
 | `taxonomia` e `dominio <id>` | Os 9 domínios; as decisões, módulos, guias e receitas de um domínio |
-| `sistema-vivo "<pedido>"` e `sistema-vivo --espec <json> --html <arquivo>` | Sistema funcionando com muitos elementos ao mesmo tempo: plano de camadas pela contagem medida, simulação contínua da frota, laços, atos e UML; e a página única e offline com robôs, pacotes, fluxo em WebGL2, UML de sequência e de estados, logos em órbita, KPIs, roadmap e gravação de 10 s |
+| `sistema-vivo "<pedido>"`, `sistema-vivo --espec <json> --html <arquivo>` e `--modulo <arquivo.mjs>` | Sistema funcionando com muitos elementos ao mesmo tempo: plano de camadas pela contagem medida, simulação contínua da frota, laços, atos e UML; e a página única e offline com robôs, pacotes, fluxo em WebGL2, UML de sequência e de estados, logos em órbita, KPIs, roadmap, gêmeo digital em 3D e gravação de 10 s; ou o módulo ES com o componente React em `receitas/imersivo/SistemaVivo.tsx` |
 | `vibrante`, `paleta`, `display`, `tipografia`, `mola` | Fundamentos: cor, escala e movimento |
 | `painel <itens.json>` | Bento de 12 colunas com densidade |
 | `decidir --pergunta --pontos --linhas --nos` | Gráfico, técnica de desenho, tabela e motor de grafo |

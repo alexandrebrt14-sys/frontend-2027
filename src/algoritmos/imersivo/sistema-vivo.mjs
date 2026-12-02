@@ -209,6 +209,8 @@ export function initWork({ agentes = 12, servicoMedioS = 8, utilizacaoAlvo = 0.7
     proximaChegada: -Math.log(1 - u) / lambda,
     proximoId: 1,
     cursor: 0,
+    ocupados: 0,
+    heap: [],
     fila: [],
     agentes: Array.from({ length: agentes }, (_, i) => ({ id: i, estado: 'livre', tarefa: null, desde: 0, fim: Infinity, ferramenta: null, tentativa: 0 })),
     tarefas: {},
@@ -216,6 +218,41 @@ export function initWork({ agentes = 12, servicoMedioS = 8, utilizacaoAlvo = 0.7
     acumulado: { areaSistema: 0, areaOcupados: 0, areaFila: 0, somaW: 0, somaEspera: 0, ultimosW: [] },
     eventos: [],
   };
+}
+
+// Next phase end among all agents: a binary min-heap of [end, agent] with lazy deletion (an entry whose end
+// no longer matches the agent is stale and is dropped when it reaches the top). Ties go to the lower index,
+// the same order as a scan from index 0, so results do not change; the cost per event drops from the fleet
+// size to its logarithm (20.000 agents: 44,5 ms per 1/60 s step with the scan).
+const antes = (a, b) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
+function empilhar(h, e) {
+  h.push(e);
+  let i = h.length - 1;
+  while (i > 0) {
+    const p = (i - 1) >> 1;
+    if (!antes(h[i], h[p])) break;
+    [h[i], h[p]] = [h[p], h[i]];
+    i = p;
+  }
+}
+function desempilhar(h) {
+  const topo = h[0];
+  const ultimo = h.pop();
+  if (h.length) {
+    h[0] = ultimo;
+    let i = 0;
+    for (;;) {
+      const l = 2 * i + 1;
+      const r = l + 1;
+      let m = i;
+      if (l < h.length && antes(h[l], h[m])) m = l;
+      if (r < h.length && antes(h[r], h[m])) m = r;
+      if (m === i) break;
+      [h[i], h[m]] = [h[m], h[i]];
+      i = m;
+    }
+  }
+  return topo;
 }
 
 // Advances the simulation by dt seconds and returns a new state. Agents that did not change keep the
@@ -254,10 +291,19 @@ export function stepWork(estado, dt) {
   };
   // A slow tool (opcoes.lentidao = { [tool]: factor }) stretches only the wait for its answer.
   const duracao = (fase, ferramenta) => FIXO_S[fase] ?? FRACAO_FASE[fase] * opcoes.servicoMedioS * fator() * (fase === 'aguardando' ? opcoes.lentidao?.[ferramenta] ?? 1 : 1);
+  // The heap is copied once per step (entries are never mutated), so the state stays a value.
+  const heap = estado.heap ? estado.heap.slice() : [];
+  if (!estado.heap) estado.agentes.forEach((a, i) => { if (a.fim !== Infinity) empilhar(heap, [a.fim, i]); });
+  let ocupadosN = estado.ocupados ?? estado.agentes.reduce((n, a) => n + (a.estado !== 'livre' ? 1 : 0), 0);
   const mudar = (i, para, t, extra = {}) => {
     const a = s.agentes[i];
     const novo = { ...a, ...extra, estado: para, desde: t, fim: Infinity };
-    if (para !== 'livre') novo.fim = t + duracao(para, novo.ferramenta);
+    if (para !== 'livre') {
+      novo.fim = t + duracao(para, novo.ferramenta);
+      empilhar(heap, [novo.fim, i]);
+    }
+    if (a.estado === 'livre' && para !== 'livre') ocupadosN++;
+    else if (a.estado !== 'livre' && para === 'livre') ocupadosN--;
     s.agentes[i] = novo;
     s.eventos.push({ t, tipo: 'transicao', agente: i, tarefa: novo.tarefa ?? a.tarefa, de: a.estado, para, ferramenta: novo.ferramenta ?? a.ferramenta });
   };
@@ -268,18 +314,14 @@ export function stepWork(estado, dt) {
     s.acumulado.somaEspera += t - tarefa.chegada;
     mudar(i, 'planejando', t, { tarefa: id, tentativa: 1, ferramenta: escolherFerramenta() });
   };
-  const ocupados = () => s.agentes.reduce((n, a) => n + (a.estado !== 'livre' ? 1 : 0), 0);
   let t = estado.t;
   for (;;) {
-    let iMin = -1;
-    let fimMin = Infinity;
-    for (let i = 0; i < s.agentes.length; i++) if (s.agentes[i].fim < fimMin) {
-      fimMin = s.agentes[i].fim;
-      iMin = i;
-    }
+    while (heap.length && s.agentes[heap[0][1]]?.fim !== heap[0][0]) desempilhar(heap);
+    const iMin = heap.length ? heap[0][1] : -1;
+    const fimMin = heap.length ? heap[0][0] : Infinity;
     const proximo = Math.min(fimMin, s.proximaChegada);
     const ate = Math.min(proximo, tFim);
-    const emSistema = s.fila.length + ocupados();
+    const emSistema = s.fila.length + ocupadosN;
     s.acumulado.areaSistema += emSistema * (ate - t);
     s.acumulado.areaOcupados += (emSistema - s.fila.length) * (ate - t);
     s.acumulado.areaFila += s.fila.length * (ate - t);
@@ -307,6 +349,7 @@ export function stepWork(estado, dt) {
       }
       continue;
     }
+    desempilhar(heap);
     const a = s.agentes[iMin];
     if (PROXIMA[a.estado]) mudar(iMin, PROXIMA[a.estado], t);
     else if (a.estado === 'verificando') {
@@ -328,9 +371,16 @@ export function stepWork(estado, dt) {
       if (s.fila.length) atribuir(iMin, t);
     }
   }
+  // Stale entries pile up; rebuild when the heap grows past three times the fleet.
+  if (heap.length > 3 * s.agentes.length + 64) {
+    const limpo = [];
+    s.agentes.forEach((a, i) => { if (a.fim !== Infinity) empilhar(limpo, [a.fim, i]); });
+    s.heap = limpo;
+  } else s.heap = heap;
   s.t = tFim;
   s.rng = rng;
-  s.contadores.emAndamento = ocupados();
+  s.ocupados = ocupadosN;
+  s.contadores.emAndamento = ocupadosN;
   return s;
 }
 

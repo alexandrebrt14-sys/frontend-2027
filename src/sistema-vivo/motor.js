@@ -2,7 +2,9 @@
 // packets on the architecture, the GPU data flow, the orbit of integrations, the UML sequence and state
 // machine, the KPIs and the roadmap. Plain browser JavaScript, no dependency. The page generator wraps
 // this file in one function together with the pure algorithms of the repository and the data below.
-/* global ESPEC, ICONES, PALETA, initWork, stepWork, workMetrics, sequenceFromWork, sequenceTimeline,
+// It runs inside montarRuntime(RAIZ, ESPEC, ICONES, PALETA, OPCOES): RAIZ is the document (page) or the
+// element an app hands in; destruir() stops the loop, observers, listeners and GPU contexts.
+/* global RAIZ, OPCOES, ESPEC, ICONES, PALETA, initWork, stepWork, workMetrics, sequenceFromWork, sequenceTimeline,
    fleetGrid, semanticZoom, orbitLayout, logoNormalize, liveSceneRenderer, keynoteActs, liveLoopPlan,
    ESTADOS_DE_TRABALHO, TRANSICOES_DE_TRABALHO, CAMADAS_DE_DESENHO */
 
@@ -10,8 +12,17 @@ const TAU = Math.PI * 2;
 const PHI = 0.6180339887;
 const fmt = new Intl.NumberFormat('pt-BR');
 const fmt1 = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const $ = (s, raiz = document) => raiz.querySelector(s);
-const $$ = (s, raiz = document) => [...raiz.querySelectorAll(s)];
+const $ = (s, raiz = RAIZ) => raiz.querySelector(s);
+const $$ = (s, raiz = RAIZ) => [...raiz.querySelectorAll(s)];
+const PAGINA = RAIZ === document;
+const OBSERVADORES = [];
+const observar = (o) => {
+  OBSERVADORES.push(o);
+  return o;
+};
+const ABORTAR = new AbortController();
+let parado = false;
+let idQuadro = 0;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const suave = (t) => t * t * (3 - 2 * t);
 const FONTE = '"Geist", "Segoe UI", sans-serif';
@@ -200,11 +211,11 @@ function ajustarFrota(n) {
 // Panels: each one is a box with its own canvas, measured by ResizeObserver and skipped off screen.
 const PAINEIS = [];
 function criarPainel(id, desenhar, aoMedir) {
-  const caixa = document.getElementById(id);
+  const caixa = $(`#${id}`);
   const canvas = $('canvas.c2d', caixa);
   const p = { id, caixa, canvas, ctx: canvas.getContext('2d'), w: 0, h: 0, dpr: 1, visivel: true, desenhar, aoMedir, relayout: true };
-  new ResizeObserver(() => medirPainel(p)).observe(caixa);
-  new IntersectionObserver(([e]) => { p.visivel = e.isIntersecting; }, { rootMargin: '120px' }).observe(caixa);
+  observar(new ResizeObserver(() => medirPainel(p))).observe(caixa);
+  observar(new IntersectionObserver(([e]) => { p.visivel = e.isIntersecting; }, { rootMargin: '120px' })).observe(caixa);
   medirPainel(p);
   PAINEIS.push(p);
   return p;
@@ -650,6 +661,85 @@ function spriteAgente(estado, nivel, lado, dpr) {
   });
 }
 
+// Fleet above 3.000 robots in PixiJS, when the app hands the module in (OPCOES.pixi): one ParticleContainer
+// with a white glyph tinted per state; positions are rewritten only when the grid changes and tints only for
+// the agents that changed. The 2D canvas keeps edges, nodes, packets and sparkles on top.
+const LIMIAR_PIXI = 3000;
+let frotaPixi = null;
+let frotaPixiCarregando = false;
+const TINTA = Object.fromEntries(Object.entries(COR_ESTADO).map(([k, h]) => [k, parseInt(h.slice(1), 16)]));
+async function prepararFrotaPixi() {
+  const PIXI = OPCOES.pixi;
+  if (!PIXI || frotaPixi || frotaPixiCarregando) return;
+  frotaPixiCarregando = true;
+  try {
+    const app = new PIXI.Application();
+    await app.init({ width: painelArq.w, height: painelArq.h, backgroundAlpha: 0, resolution: painelArq.dpr, autoDensity: true, antialias: false, preference: 'webgl', autoStart: false });
+    if (parado) {
+      app.destroy(true);
+      return;
+    }
+    app.canvas.className = 'cpixi';
+    painelArq.caixa.insertBefore(app.canvas, painelArq.canvas);
+    const glifo = document.createElement('canvas');
+    glifo.width = glifo.height = 32;
+    const g = glifo.getContext('2d');
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.roundRect(2, 2, 28, 28, 7);
+    g.fill();
+    const textura = PIXI.Texture.from(glifo);
+    const pc = new PIXI.ParticleContainer({ dynamicProperties: { position: true, vertex: true, color: true } });
+    app.stage.addChild(pc);
+    frotaPixi = {
+      PIXI, app, pc, textura, particulas: [], chave: '',
+      destruir() {
+        app.destroy(true, { children: true, texture: true });
+      },
+    };
+  } catch (e) {
+    console.warn('PixiJS indisponível para a frota:', e.message);
+    OPCOES.pixi = null;
+  } finally {
+    frotaPixiCarregando = false;
+  }
+}
+function desenharFrotaPixi(sujos, alfa) {
+  const { PIXI, app, pc, textura, particulas } = frotaPixi;
+  const { grade } = L;
+  const n = show.sim.agentes.length;
+  if (app.screen.width !== painelArq.w || app.screen.height !== painelArq.h) app.renderer.resize(painelArq.w, painelArq.h);
+  while (particulas.length < n) {
+    const p = new PIXI.Particle({ texture: textura, anchorX: 0.5, anchorY: 0.5 });
+    particulas.push(p);
+    pc.addParticle(p);
+  }
+  while (particulas.length > n) pc.removeParticle(particulas.pop());
+  const chave = `${grade.cols}|${grade.cel}|${grade.lado}|${n}`;
+  const tudo = chave !== frotaPixi.chave;
+  frotaPixi.chave = chave;
+  const escala = Math.max(0.05, grade.lado / 28);
+  const pintar = (i) => {
+    const ag = show.sim.agentes[i];
+    const p = particulas[i];
+    p.tint = TINTA[ag.estado];
+    p.alpha = ag.estado === 'livre' ? 0.38 : 1;
+  };
+  if (tudo) {
+    for (let i = 0; i < n; i++) {
+      const [x, y] = centroAgente(i);
+      const p = particulas[i];
+      p.x = x;
+      p.y = y;
+      p.scaleX = p.scaleY = escala;
+      pintar(i);
+    }
+  } else for (const i of sujos) if (i < n) pintar(i);
+  app.stage.alpha = alfa;
+  app.canvas.style.visibility = 'visible';
+  app.renderer.render(app.stage);
+}
+
 function desenharFrotaCache(sujos) {
   const { grade } = L;
   const n = show.sim.agentes.length;
@@ -963,9 +1053,18 @@ function desenharArquitetura(p, sujos) {
       desenharRobo(ctx, x, y, grade.lado * (0.6 + 0.4 * ri), show.sim.agentes[i], i, show.tReal, show.tSim);
     }
   } else {
-    desenharFrotaCache(sujos);
-    ctx.globalAlpha = rFrota * (emFalha ? 0.6 : 1);
-    ctx.drawImage(frotaCache.canvas, 0, 0, p.w, p.h);
+    const usarPixi = OPCOES.pixi && nAg > LIMIAR_PIXI;
+    if (usarPixi) prepararFrotaPixi();
+    if (frotaPixi && usarPixi) desenharFrotaPixi(sujos, rFrota * (emFalha ? 0.6 : 1));
+    else {
+      if (frotaPixi) {
+        frotaPixi.app.canvas.style.visibility = 'hidden';
+        frotaPixi.chave = '';
+      }
+      desenharFrotaCache(sujos);
+      ctx.globalAlpha = rFrota * (emFalha ? 0.6 : 1);
+      ctx.drawImage(frotaCache.canvas, 0, 0, p.w, p.h);
+    }
     // sparkle on agents that just changed state
     ctx.globalCompositeOperation = 'lighter';
     const vivos = [];
@@ -1009,7 +1108,7 @@ function desenharArquitetura(p, sujos) {
   const fps = show.medidor.fps ?? 0;
   const custo = show.medidor.custoMedio ?? 0;
   const linhas = [
-    `Canvas 2D: ${fmt.format(nAg)} robôs (${semanticZoomRotulo(grade.nivel)}), ${fmt.format(nPac)} pacotes`,
+    frotaPixi && frotaPixi.app.canvas.style.visibility === 'visible' ? `PixiJS: ${fmt.format(nAg)} robôs num ParticleContainer; Canvas 2D: ${fmt.format(nPac)} pacotes` : `Canvas 2D: ${fmt.format(nAg)} robôs (${semanticZoomRotulo(grade.nivel)}), ${fmt.format(nPac)} pacotes`,
     nGpu ? `WebGL2: ${fmt.format(nGpu)} pontos de dados, posição calculada na placa de vídeo` : 'WebGL2 desligado: fluxo de dados oculto',
     `${fmt.format(Math.round(fps))} quadros por segundo, ${fmt1.format(custo)} ms de trabalho por quadro`,
   ];
@@ -1584,7 +1683,7 @@ function atualizarAtosDom(forcar = false) {
     li.style.setProperty('--p', p.toFixed(3));
   });
   const t = narracao();
-  const el = $('#narracao');
+  const el = $('#narracao') ?? { dataset: {}, set textContent(_) {} };
   if (forcar || el.dataset.texto !== t) {
     const legenda = $('#monitor-legenda');
     const a = atoAtual();
@@ -1594,7 +1693,7 @@ function atualizarAtosDom(forcar = false) {
       if (legenda) legenda.textContent = a ? `Ato ${show.ato + 1} de ${show.atos.atos.length}: ${a.titulo}` : 'Operação contínua';
     };
     // Only named elements take part (the root has view-transition-name: none), so the canvases keep running.
-    if (forcar && document.startViewTransition && !document.hidden && show.tReal > 0.5) document.startViewTransition(trocar);
+    if (PAGINA && forcar && document.startViewTransition && !document.hidden && show.tReal > 0.5) document.startViewTransition(trocar);
     else trocar();
   }
 }
@@ -1634,12 +1733,12 @@ function alvoDaFrota() {
 const deslizador = $('#agentes');
 const nDoDeslizador = (v) => Math.round(12 * Math.pow(ESPEC.agentesMax / 12, v / 1000));
 const deslizadorDoN = (n) => Math.round((1000 * Math.log(n / 12)) / Math.log(ESPEC.agentesMax / 12));
-deslizador.value = deslizadorDoN(show.alvoAgentes);
 const rotuloAgentes = $('#agentes-valor');
-rotuloAgentes.textContent = fmt.format(show.alvoAgentes);
-deslizador.addEventListener('input', () => {
+if (deslizador) deslizador.value = deslizadorDoN(show.alvoAgentes);
+if (rotuloAgentes) rotuloAgentes.textContent = fmt.format(show.alvoAgentes);
+deslizador?.addEventListener('input', () => {
   show.alvoAgentes = nDoDeslizador(Number(deslizador.value));
-  rotuloAgentes.textContent = fmt.format(show.alvoAgentes);
+  if (rotuloAgentes) rotuloAgentes.textContent = fmt.format(show.alvoAgentes);
   if (show.ato < 2 && !show.continuo) {
     show.ato = 2;
     show.tAto = 0;
@@ -1665,7 +1764,7 @@ for (const b of $$('[data-acao]')) {
       b.setAttribute('aria-pressed', String(!show.fluxoGpu));
       $('.rotulo', b).textContent = show.fluxoGpu ? 'Ocultar o fluxo' : 'Mostrar o fluxo';
     } else if (acao === 'gravar') gravar(b);
-    else if (acao === 'tela-cheia') $('.palco').requestFullscreen?.();
+    else if (acao === 'tela-cheia') $('.palco')?.requestFullscreen?.();
   });
 }
 
@@ -1685,6 +1784,7 @@ function agenteNoPonto(ev) {
 }
 painelArq.canvas.addEventListener('pointermove', (ev) => {
   const i = agenteNoPonto(ev);
+  if (!dica) return;
   if (i < 0) {
     dica.hidden = true;
     return;
@@ -1696,7 +1796,7 @@ painelArq.canvas.addEventListener('pointermove', (ev) => {
   dica.textContent = `Agente ${nomeAgente(i)}: ${ESTADO_INFO[a.estado].rotulo}${a.ferramenta && a.estado !== 'livre' ? `, ${NOME_FERRAMENTA[a.ferramenta]}` : ''}${a.tarefa ? `, tarefa ${fmt.format(a.tarefa)}` : ''}${a.tentativa > 1 ? ', segunda tentativa' : ''}. Clique para seguir no UML.`;
 });
 painelArq.canvas.addEventListener('pointerleave', () => {
-  dica.hidden = true;
+  if (dica) dica.hidden = true;
 });
 painelArq.canvas.addEventListener('click', (ev) => {
   const i = agenteNoPonto(ev);
@@ -1728,6 +1828,7 @@ function gravar(botao) {
   rec.onstop = () => {
     const blob = new Blob(partes, { type: rec.mimeType });
     const a = $('#baixar-video');
+    if (!a) return;
     a.href = URL.createObjectURL(blob);
     a.download = `sistema-vivo.${/mp4/.test(rec.mimeType) ? 'mp4' : 'webm'}`;
     a.hidden = false;
@@ -1809,7 +1910,7 @@ function atualizarCamadas() {
   const nAg = show.sim.agentes.length;
   const inteiro = L && (L.grade.nivel === 'completo' || L.grade.nivel === 'cartao');
   const linhas = [
-    { tipo: 'Robôs', qtd: nAg, camada: inteiro ? 'Canvas 2D, desenhados inteiros a cada quadro' : `Canvas 2D, camada fora da tela: só ${fmt.format(Math.round(show.redesenhados ?? 0))} por quadro são redesenhados`, carga: (inteiro ? nAg * 4 : (show.redesenhados ?? 0) + 1) / cap('canvas-2d') },
+    frotaPixi && frotaPixi.app.canvas.style.visibility === 'visible' ? { tipo: 'Robôs', qtd: nAg, camada: 'PixiJS 8, um ParticleContainer com cor por robô', carga: nAg / cap('pixi') } : { tipo: 'Robôs', qtd: nAg, camada: inteiro ? 'Canvas 2D, desenhados inteiros a cada quadro' : `Canvas 2D, camada fora da tela: só ${fmt.format(Math.round(show.redesenhados ?? 0))} por quadro são redesenhados`, carga: (inteiro ? nAg * 4 : (show.redesenhados ?? 0) + 1) / cap('canvas-2d') },
     { tipo: 'Pacotes e rastros', qtd: show.leitura?.pacotes ?? 0, camada: 'Canvas 2D, um sprite e um traço em lote por cor', carga: (show.leitura?.pacotes ?? 0) / cap('canvas-2d') },
     { tipo: 'Pontos de dados', qtd: fluxo && show.fluxoGpu ? fluxo.n : 0, camada: fluxo ? 'WebGL2, posição calculada no shader' : 'WebGL2 indisponível neste navegador', carga: (fluxo && show.fluxoGpu ? fluxo.n : 0) / cap('webgl2-gpu') },
     { tipo: 'Painéis, UML e órbita', qtd: 5, camada: 'Canvas 2D, um por painel, pausado fora da tela', carga: 0.02 },
@@ -1839,6 +1940,7 @@ function atualizarCamadas() {
 // Main loop.
 let ultimo = performance.now();
 function quadro(agora) {
+  if (parado) return;
   const inicio = performance.now();
   show.quadro = (show.quadro ?? 0) + 1;
   const dtReal = Math.min(0.1, (agora - ultimo) / 1000);
@@ -1910,7 +2012,7 @@ function quadro(agora) {
     }
   }
   m.custoMedio = m.custo.reduce((a, b) => a + b, 0) / m.custo.length;
-  requestAnimationFrame(quadro);
+  idQuadro = requestAnimationFrame(quadro);
 }
 
 // Live ticker: newest events enter on the right while the strip runs left without stopping; hover pauses.
@@ -1951,7 +2053,7 @@ function leituraDoLetreiro() {
 const largurasLetreiro = [];
 let larguraTrilho = 0;
 let larguraJanela = trilho?.parentElement.clientWidth ?? 0;
-if (trilho) new ResizeObserver(() => { larguraJanela = trilho.parentElement.clientWidth; }).observe(trilho.parentElement);
+if (trilho) observar(new ResizeObserver(() => { larguraJanela = trilho.parentElement.clientWidth; })).observe(trilho.parentElement);
 function moverLetreiro(dtReal) {
   if (!trilho) return;
   let novos = 0;
@@ -1979,7 +2081,7 @@ function moverLetreiro(dtReal) {
 const monitor = $('#monitor canvas');
 const monitorCtx = monitor?.getContext('2d');
 let monitorVisivel = false;
-if (monitor) new IntersectionObserver(([en]) => { monitorVisivel = en.isIntersecting; }).observe(monitor);
+if (monitor) observar(new IntersectionObserver(([en]) => { monitorVisivel = en.isIntersecting; })).observe(monitor);
 const blocosAto = $$('.ato-bloco');
 function irParaAto(k) {
   const atual = show.continuo ? show.atos.atos.length : show.ato;
@@ -1990,9 +2092,9 @@ function irParaAto(k) {
   show.tAto = k === 0 ? 0 : Math.min(show.tAto, 1);
   aplicarAto();
 }
-const observadorAtos = new IntersectionObserver((entradas) => {
+const observadorAtos = observar(new IntersectionObserver((entradas) => {
   for (const en of entradas) if (en.isIntersecting) irParaAto(Number(en.target.dataset.ato));
-}, { rootMargin: '-45% 0px -45% 0px' });
+}, { rootMargin: '-45% 0px -45% 0px' }));
 for (const b of blocosAto) observadorAtos.observe(b);
 function desenharMonitor() {
   if (!monitorVisivel || !monitorCtx || !painelArq.w) return;
@@ -2024,16 +2126,17 @@ function desenharMonitor() {
   const y = (H - h) / 2;
   const k = painelArq.dpr;
   if (fluxo && show.fluxoGpu) monitorCtx.drawImage(glCanvas, 0, sy * k, pw * k, sh * k, x, y, w, h);
+  if (frotaPixi && frotaPixi.app.canvas.style.visibility === 'visible') monitorCtx.drawImage(frotaPixi.app.canvas, 0, sy * k, pw * k, sh * k, x, y, w, h);
   monitorCtx.drawImage(painelArq.canvas, 0, sy * k, pw * k, sh * k, x, y, w, h);
 }
 
 // Table of contents follows the section on screen.
 const linksSumario = $$('.sumario a');
-const observadorSecoes = new IntersectionObserver((entradas) => {
+const observadorSecoes = observar(new IntersectionObserver((entradas) => {
   for (const en of entradas) if (en.isIntersecting) for (const a of linksSumario) a.setAttribute('aria-current', String(a.getAttribute('href') === `#${en.target.id}`));
-}, { rootMargin: '-40% 0px -55% 0px' });
+}, { rootMargin: '-40% 0px -55% 0px' }));
 for (const a of linksSumario) {
-  const alvo = document.querySelector(a.getAttribute('href'));
+  const alvo = $(a.getAttribute('href'));
   if (alvo) observadorSecoes.observe(alvo);
 }
 
@@ -2048,5 +2151,18 @@ Promise.all([`600 12px "Geist"`, `600 12px "Geist Mono"`].map((f) => document.fo
 document.fonts?.ready.then(() => {
   for (const p of PAINEIS) p.relayout = true;
 });
-requestAnimationFrame(quadro);
-window.__sistemaVivo = show;
+idQuadro = requestAnimationFrame(quadro);
+if (PAGINA) window.__sistemaVivo = show;
+
+// Stops everything this scene started, so an app can mount and unmount it (React StrictMode mounts twice).
+function destruir() {
+  if (parado) return;
+  parado = true;
+  cancelAnimationFrame(idQuadro);
+  for (const o of OBSERVADORES) o.disconnect();
+  ABORTAR.abort();
+  if (gravacao?.rec.state === 'recording') gravacao.rec.stop();
+  fluxo?.gl.getExtension('WEBGL_lose_context')?.loseContext();
+  frotaPixi?.destruir();
+  gemeo.destruir?.();
+}

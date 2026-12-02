@@ -21,7 +21,7 @@ Medimos em 02/12/2026, num notebook com Intel Core i9-13900HX e NVIDIA RTX 4060 
 | 100.000 | | | | | 9,3 ms | 2,3 ms |
 | 1.000.000 | | | | | 119,4 ms | 5,6 ms |
 
-Daí saem os limites a 60 quadros por segundo (média até 16,7 ms e p95 até 25 ms) que `CAMADAS_DE_DESENHO` guarda: SVG e HTML seguram cerca de 300 elementos se movendo, Canvas 2D 3.000, PixiJS 100 mil e WebGL2 com a posição calculada no shader 1 milhão. O SVG despenca entre 300 e 1.000 elementos (um quadro chegou a 2,4 s com 1.000). Um rótulo de texto por elemento triplica o custo do Canvas 2D. O PixiJS fica preso ao JavaScript que reposiciona cada partícula: com 1 milhão, o JS gasta 87 ms por quadro. O WebGL2 com a posição no shader não atualiza nada por elemento no JS e por isso passa de 1 milhão com folga.
+Daí saem os limites a 60 quadros por segundo (média até 16,7 ms e p95 até 25 ms) que `CAMADAS_DE_DESENHO` guarda: SVG e HTML seguram cerca de 300 elementos se movendo, Canvas 2D 3.000, PixiJS 100 mil e WebGL2 com a posição calculada no shader 1 milhão. O SVG despenca entre 300 e 1.000 elementos (um quadro chegou a 2,4 s com 1.000). Uma medida independente do mesmo dia confirma o limite: a troca de agrupamento de 461 pontos em SVG por transição CSS de `transform` deu p95 de 33 ms e pior quadro de 50 ms (sessão do brasilgeo-worker, Chromium sem outro uso do navegador), aceitável para uma troca de 1 s e no limite. Um rótulo de texto por elemento triplica o custo do Canvas 2D. O PixiJS fica preso ao JavaScript que reposiciona cada partícula: com 1 milhão, o JS gasta 87 ms por quadro. O WebGL2 com a posição no shader não atualiza nada por elemento no JS e por isso passa de 1 milhão com folga.
 
 Com a CPU estrangulada em 4x, para imitar um celular fraco, os limites caem para 100 no SVG, 300 no HTML, 1.000 no Canvas 2D e 30 mil no PixiJS. O estrangulamento atrasa o script e o DOM e não a placa de vídeo, então o WebGL2 no celular continua sem medida: `liveSceneRenderer` avisa quando escolhe uma camada que não foi medida no dispositivo pedido.
 
@@ -90,10 +90,18 @@ Para medir num celular de verdade, abra `pesquisa/2026-12-sistemas-vivos/bench-c
 33. O Three.js desce só depois do botão, por import map com integridade (SRI), e o import map também remapeia o `three.core.js` que o `three.module.min.js` importa para o `three.core.min.js`: sem isso, o download sai de 196 kB para 380 kB comprimidos. Antes do clique, um pôster isométrico em SVG mostra o mesmo armazém sem custo, e fica no lugar se a rede ou o WebGL faltarem.
 34. Tier base sem sombras e com densidade 1,5; o vitrine liga sombras (`PCFShadowMap`; o `PCFSoftShadowMap` saiu na 0.187) e densidade 2 depois de 2 s acima de 57 quadros por segundo, e volta ao base abaixo de 45. Rótulos em HTML projetados da cena; o mais próximo da câmera vence e o que colidiria esmaece até a órbita liberar o espaço.
 
+### Levar a cena para um app React
+
+35. `node src/cli.mjs sistema-vivo --modulo src/sistema-vivo/sistema-vivo.mjs` gera um módulo ES de cerca de 200 KB com tipagens (`.d.mts`): `marcacao(espec, { partes })`, o CSS escopado (`cssSistemaVivoEscopado`) e `montarSistemaVivo(raiz, { espec, pixi, three })`, que devolve `destruir()`. A receita `receitas/imersivo/SistemaVivo.tsx` é o componente: injeta o CSS uma vez por `adoptedStyleSheets`, monta no `useEffect` e destrói na limpeza.
+36. O CSS do app vem todo dentro de `@scope (.sistema-vivo)`: `html`, `body` e `:root` viram `:scope`, a barra de controles deixa de grudar no topo (não cobre o cabeçalho do app) e as View Transitions ficam só na página, porque no app capturariam a raiz do host. Os `@keyframes` levam o prefixo `sv-`.
+37. `destruir()` para o laço de quadros, desliga os nove observadores, remove os ouvintes da `window` (por `AbortController`), perde os contextos WebGL do fluxo e do gêmeo e destrói o PixiJS. No teste de 02/12/2026 (Vite 8.3, React 19.3 com StrictMode), três ciclos de desmontar e montar deixaram 0 canvas depois de cada desmontagem e o host a 61 quadros por segundo.
+38. PixiJS e Three.js vêm do app (`pixi` com o módulo, `three` com uma função que importa), para o módulo não importar nada que o bundler precise resolver. Com `pixi` e mais de 3.000 robôs, a frota vai para um `ParticleContainer` com um glifo branco tingido por estado; o clique continua pela conta da grade. Medido no app de teste: 9.000 robôs, 623 pacotes e 192 mil pontos de dados a 60 quadros por segundo, 6,5 ms de trabalho por quadro.
+39. A simulação passou a achar o próximo agente a terminar por uma fila de prioridade (heap com remoção preguiçosa), com desempate pelo menor índice: as métricas saíram idênticas às da varredura, e o passo de 1/60 s caiu de 44,5 ms para 2,9 ms com 20.000 agentes (10.000: de 7,4 para 1,3 ms).
+
 ### Gravação e prova
 
-31. A gravação compõe todos os canvas do palco num só e grava 10 s com `captureStream(30)` e `MediaRecorder`, escolhendo o codec por `isTypeSupported` (MP4 com H.264 primeiro, depois AV1, VP9 e VP8).
-32. A prova da cena tem três partes: o medidor de quadros dentro da própria cena (55 quadros por segundo ou mais com a frota no tamanho mostrado), as capturas de topo, meio e fim em 390 e 1440 px lidas antes do PR e o vídeo de 10 s com o formato e o peso anotados.
+40. A gravação compõe todos os canvas do palco num só e grava 10 s com `captureStream(30)` e `MediaRecorder`, escolhendo o codec por `isTypeSupported` (MP4 com H.264 primeiro, depois AV1, VP9 e VP8).
+41. A prova da cena tem três partes: o medidor de quadros dentro da própria cena (55 quadros por segundo ou mais com a frota no tamanho mostrado), as capturas de topo, meio e fim em 390 e 1440 px lidas antes do PR e o vídeo de 10 s com o formato e o peso anotados.
 
 ## Gramática de demonstração
 
