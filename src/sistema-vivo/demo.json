@@ -1,0 +1,50 @@
+{
+  "titulo": "Agentes trabalhando ao mesmo tempo",
+  "subtitulo": "Cada robô recebe uma tarefa, chama uma ferramenta, passa pela verificação e entrega. Uma única simulação move os pacotes, o diagrama UML, os números e o roadmap, então tudo o que aparece na tela conta a mesma história.",
+  "semente": 2026,
+  "agentes": 480,
+  "agentesMax": 2000,
+  "servicoMedioS": 8,
+  "falha": 0.08,
+  "utilizacao": 0.78,
+  "duracaoS": 60,
+  "ferramentaLenta": "banco",
+  "roadmapInicio": 1.4,
+  "entradas": [
+    { "id": "portal", "nome": "Portal", "icone": "globe" },
+    { "id": "app", "nome": "Aplicativo", "icone": "smartphone" },
+    { "id": "api", "nome": "API", "icone": "webhook" },
+    { "id": "email", "nome": "E-mail", "icone": "mail" }
+  ],
+  "nucleo": { "id": "orquestrador", "nome": "Orquestrador", "icone": "workflow" },
+  "ferramentas": [
+    { "id": "busca", "nome": "Busca", "icone": "search", "peso": 3 },
+    { "id": "banco", "nome": "Banco de dados", "icone": "database", "peso": 3 },
+    { "id": "codigo", "nome": "Código", "icone": "code-xml", "peso": 2 },
+    { "id": "navegador", "nome": "Navegador", "icone": "globe", "peso": 2 },
+    { "id": "mensagens", "nome": "Agenda e e-mail", "icone": "calendar", "peso": 1 },
+    { "id": "arquivos", "nome": "Arquivos", "icone": "file-text", "peso": 1 }
+  ],
+  "integracoes": [
+    { "id": "crm", "nome": "CRM", "ferramenta": "banco", "logo": { "monograma": "CRM" } },
+    { "id": "erp", "nome": "ERP", "ferramenta": "banco", "logo": { "monograma": "ERP" } },
+    { "id": "pagamentos", "nome": "Pagamentos", "ferramenta": "navegador", "logo": { "monograma": "PAG" } },
+    { "id": "dados", "nome": "Data warehouse", "ferramenta": "banco", "logo": { "monograma": "DW" } },
+    { "id": "agenda", "nome": "Agenda", "ferramenta": "mensagens", "logo": { "monograma": "AG" } },
+    { "id": "atendimento", "nome": "Atendimento", "ferramenta": "mensagens", "logo": { "monograma": "AT" } },
+    { "id": "estoque", "nome": "Estoque", "ferramenta": "banco", "logo": { "monograma": "EST" } },
+    { "id": "marketing", "nome": "Marketing", "ferramenta": "mensagens", "logo": { "monograma": "MKT" } },
+    { "id": "bi", "nome": "BI", "ferramenta": "codigo", "logo": { "monograma": "BI" } },
+    { "id": "repositorio", "nome": "Repositório", "ferramenta": "codigo", "logo": { "monograma": "GIT" } },
+    { "id": "armazenamento", "nome": "Armazenamento", "ferramenta": "arquivos", "logo": { "monograma": "ARQ" } },
+    { "id": "assinatura", "nome": "Assinatura eletrônica", "ferramenta": "arquivos", "logo": { "monograma": "SIG" } }
+  ],
+  "roadmap": [
+    { "rotulo": "T3 2026", "marcos": [{ "nome": "Fila no orquestrador", "icone": "workflow" }, { "nome": "Verificação automática", "icone": "list-checks" }] },
+    { "rotulo": "T4 2026", "marcos": [{ "nome": "Frota de 100 agentes", "icone": "bot" }, { "nome": "Painel ao vivo", "icone": "layout-dashboard" }] },
+    { "rotulo": "T1 2027", "marcos": [{ "nome": "Integração com o ERP", "icone": "plug" }, { "nome": "Ferramenta de código", "icone": "code-xml" }] },
+    { "rotulo": "T2 2027", "marcos": [{ "nome": "Frota de 1.000 agentes", "icone": "users" }, { "nome": "Gravação das sessões", "icone": "video" }] },
+    { "rotulo": "T3 2027", "marcos": [{ "nome": "Segunda região", "icone": "server" }, { "nome": "Auditoria por tarefa", "icone": "shield-check" }] },
+    { "rotulo": "T4 2027", "marcos": [{ "nome": "Agentes por cliente", "icone": "user" }, { "nome": "Custo por tarefa", "icone": "chart-line" }] }
+  ]
+}

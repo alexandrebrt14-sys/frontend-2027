@@ -1,0 +1,59 @@
+{
+  "dominio": "imersivo",
+  "gatilhos": [
+    "sistema funcionando",
+    "sistema vivo",
+    "sistemas vivos",
+    "demonstracao de plataforma",
+    "demo de plataforma",
+    "keynote",
+    "frota",
+    "agentes trabalhando",
+    "robos trabalhando",
+    "trabalho continuo",
+    "simultane",
+    "ao mesmo tempo",
+    "muitos elementos",
+    "uml animad",
+    "uml que se mexe",
+    "logos de integra",
+    "integracoes",
+    "pacotes",
+    "fluxo de dados",
+    "sala de controle",
+    "linha do agora",
+    "gemeo digital"
+  ],
+  "titulo": "Sistemas vivos em escala",
+  "formato": "Página HTML única e offline gerada por `node src/cli.mjs sistema-vivo --espec <json> --html <arquivo>`, ou componente React com Canvas 2D, WebGL2 e, acima de 3.000 sprites com interação, PixiJS 8",
+  "extensao": "html",
+  "portoes": [
+    "exuberancia"
+  ],
+  "kits": [
+    "design react revisar"
+  ],
+  "ferramentas": [
+    "Canvas 2D com sprites e camada fora da tela",
+    "WebGL2 com posição no shader",
+    "pixi.js 8.23 e @pixi/react 9.0 (sob demanda)",
+    "@xyflow/react 12.12 com elkjs 0.12 (editor de fluxo)",
+    "simple-icons 16.39 (logos de marca, dados CC0)",
+    "lucide 1.x (ícones)",
+    "MediaRecorder com captureStream(30)"
+  ],
+  "criterios": [
+    "uma simulação determinística move tudo: frota, pacotes, UML, números e roadmap",
+    "camada de desenho escolhida pela contagem medida (liveSceneRenderer), com a carga somada abaixo de 1",
+    "zoom semântico troca robô por ícone, glifo e ponto pelo tamanho na tela",
+    "a reprovação aparece e volta ao agente antes da entrega",
+    "número na tela com rótulo medido ou cenário ilustrativo",
+    "logos com tamanho óptico igual e monocromáticos a partir de seis",
+    "55 quadros por segundo ou mais com a frota no tamanho mostrado, no medidor da própria cena"
+  ],
+  "tarefas": {
+    "planejar": "planejamento",
+    "gerar": "codigo",
+    "revisar": "revisao"
+  }
+}

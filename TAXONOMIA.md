@@ -17,8 +17,8 @@ Ordem dos domínios: `direcao` > `fundamentos` > `layout` > `dados` > `diagramas
 | `fundamentos` | Que cor, tipografia, tokens, movimento e ícones dão potência à peça? | `sistema-visual` | `tokens-tema`, `movimento`, `icones` | `fundamentos/cor.mjs`, `fundamentos/paleta.mjs`, `fundamentos/superficies.mjs`, `fundamentos/tipografia.mjs`, `fundamentos/tokens.mjs`, `fundamentos/movimento.mjs`, `fundamentos/rolagem.mjs`, `fundamentos/assinatura.mjs`, `fundamentos/icones.mjs`, `fundamentos/plataforma.mjs`, `fundamentos/compartilhamento.mjs` |
 | `layout` | Como a página se organiza, se navega e se adapta da tela larga ao celular? | `layout-e-navegacao` | `paginas`, `componentes-ui` | `layout/bento.mjs`, `layout/navegacao.mjs`, `layout/botoes.mjs`, `layout/conversao.mjs`, `layout/navegabilidade.mjs` |
 | `dados` | Que gráfico responde à pergunta, como desenhar o volume e como mostrar muitos números por tela? | `dados-e-paineis` | `graficos`, `paineis-densos` | `dados/visuais.mjs`, `dados/graficos.mjs`, `dados/tabelas.mjs`, `dados/estados.mjs`, `dados/diagnostico-decisao.mjs` |
-| `diagramas` | É um diagrama técnico mantido como código, uma peça visual de comunicação ou uma rede de nós? | `diagramas-e-formatos` | `diagramas`, `formatos-visuais`, `grafos-rede` | `diagramas/diagramas.mjs`, `diagramas/formatos.mjs`, `diagramas/quadros.mjs`, `diagramas/grafos.mjs`, `diagramas/svg-legivel.mjs` |
-| `imersivo` | Que cena 3D ou simulação mostra a máquina trabalhando e roda lisa? | `cenas-da-maquina` | `cenas-imersivas` | `imersivo/cena-3d.mjs`, `imersivo/renderizacao.mjs`, `imersivo/assets-3d.mjs` |
+| `diagramas` | É um diagrama técnico mantido como código, uma peça visual de comunicação ou uma rede de nós? | `diagramas-e-formatos` | `diagramas`, `formatos-visuais`, `grafos-rede` | `diagramas/diagramas.mjs`, `diagramas/formatos.mjs`, `diagramas/quadros.mjs`, `diagramas/grafos.mjs`, `diagramas/svg-legivel.mjs`, `diagramas/uml.mjs` |
+| `imersivo` | Que cena 3D ou sistema vivo mostra a máquina trabalhando, com quantos elementos ao mesmo tempo, e roda lisa? | `cenas-da-maquina` | `cenas-imersivas`, `sistemas-vivos` | `imersivo/cena-3d.mjs`, `imersivo/renderizacao.mjs`, `imersivo/assets-3d.mjs`, `imersivo/sistema-vivo.mjs` |
 | `midia` | Em que tamanho, ritmo e série a peça de mídia sai, e o que se deriva dela? | `video-e-pecas` | `video`, `pecas-sociais`, `apresentacoes`, `ilustracao-imagem` | `midia/tamanhos.mjs`, `midia/video.mjs`, `midia/legenda.mjs`, `midia/pecas.mjs` |
 | `codigo` | Com que stack, onde mora cada estado e como o código fica limpo? | `stack-moderna-2027` | - | `codigo/react.mjs`, `codigo/typescript.mjs`, `codigo/defasagem.mjs`, `codigo/agentes.mjs` |
 | `qualidade` | A peça ficou potente, sem cara de IA, e o código está limpo? (só sugere, nunca bloqueia) | `frontend-exuberante` | - | `qualidade/exuberancia.mjs`, `qualidade/css.mjs`, `qualidade/svg.mjs`, `qualidade/tela.mjs`, `qualidade/referencias.mjs`, `qualidade/diagnostico.mjs`, `qualidade/clareza.mjs`, `qualidade/continuidade.mjs`, `qualidade/cara-de-ia.mjs`, `qualidade/premissas.mjs` |
@@ -36,6 +36,8 @@ Ordem dos domínios: `direcao` > `fundamentos` > `layout` > `dados` > `diagramas
 | `pecas-sociais` e `apresentacoes` | Carrossel, card, capa e miniatura são pecas-sociais; deck de slides é apresentacoes. |
 | `ilustracao-imagem` e `pecas-sociais` | Imagem gerada ou ilustração isolada é ilustracao-imagem; a peça montada com texto, grade e tamanho de canal é pecas-sociais. |
 | `cenas-imersivas` e `grafos-rede` | Cena 3D, física e simulação são cenas-imersivas; grafo de conhecimento em WebGL é grafos-rede. |
+| `cenas-imersivas` e `sistemas-vivos` | Cena 3D, física e imersão são cenas-imersivas; sistema em operação com muitos elementos ao mesmo tempo (frota, pacotes, UML que se mexe, logos, roadmap, contadores) é sistemas-vivos. Gêmeo digital em 3D começa em cenas-imersivas e usa a simulação de sistemas-vivos. |
+| `diagramas` e `sistemas-vivos` | Diagrama UML mantido como código e visto parado é diagramas; UML que se mexe com os eventos de uma simulação ao vivo é sistemas-vivos. |
 
 ## Direção (`direcao`)
 
@@ -202,6 +204,9 @@ Skill: `skills/diagramas-e-formatos/SKILL.md`. Guias: `orientacoes/diagramas/`. 
 6. Escolher o motor de grafo pelo número de nós — `graphEngine` — `node src/cli.mjs decidir --nos <n>`
 7. Organizar o editor de fluxo: posição da pessoa, dagre para árvore ou ELK em camadas, em Web Worker quando pesa — `flowLayout`
 8. Garantir letra legível no SVG — `effectiveFontPx`
+9. Escolher o tipo UML pela pergunta de quem assiste, entre os 14 da UML 2.5, com o jeito de cada um se mover — `umlForQuestion`
+10. Montar a linha do tempo da sequência com ativações aninhadas e acusar retorno sem chamada — `sequenceTimeline`
+11. Conferir a máquina de estados: inalcançável, sem saída e evento ambíguo — `stateMachineCheck`
 
 ### Módulos e funções
 
@@ -210,6 +215,7 @@ Skill: `skills/diagramas-e-formatos/SKILL.md`. Guias: `orientacoes/diagramas/`. 
 - `src/algoritmos/diagramas/quadros.mjs`: `boardStates`, `QUADROS`, `CAMPOS_CARTAO`, `boardLayout`, `matrix2x2`, `weightedMatrix`, `validateTimeline`
 - `src/algoritmos/diagramas/grafos.mjs`: `graphEngine`, `ELK_WORKER_ACIMA_DE_NOS`, `flowLayout`, `sigmaSettings`, `nodeSize`
 - `src/algoritmos/diagramas/svg-legivel.mjs`: `fontFixFactor`, `fixFontSize`, `resolveFontPx`, `transformScale`, `effectiveFontPx`, `wrapLabel`
+- `src/algoritmos/diagramas/uml.mjs`: `UML_DIAGRAMAS`, `umlForQuestion`, `sequenceTimeline`, `stateMachineCheck`
 
 ### Categorias do pipeline
 
@@ -219,7 +225,7 @@ Skill: `skills/diagramas-e-formatos/SKILL.md`. Guias: `orientacoes/diagramas/`. 
 
 ## Cenas imersivas (`imersivo`)
 
-Que cena 3D ou simulação mostra a máquina trabalhando e roda lisa?
+Que cena 3D ou sistema vivo mostra a máquina trabalhando, com quantos elementos ao mesmo tempo, e roda lisa?
 
 Skill: `skills/cenas-da-maquina/SKILL.md`. Guias: `orientacoes/imersivo/`. Receitas: `receitas/imersivo/`.
 
@@ -233,16 +239,21 @@ Skill: `skills/cenas-da-maquina/SKILL.md`. Guias: `orientacoes/imersivo/`. Recei
 6. Dimensionar Gaussian Splatting por tier (1, 2, 4 ou 8 milhões de splats) — `gaussianSplatPlan`
 7. Comprimir malhas e texturas (Draco ou meshopt, KTX2 ETC1S ou UASTC) e caber no orçamento de VRAM — `gltfBudget`
 8. Usar HTML-in-Canvas e o elemento <model> onde o navegador já entrega — `htmlInCanvasPlan`
+9. Planejar o sistema vivo: padrões de keynote, contagem de elementos, simulação contínua da frota (stepWork), laços sem uníssono (liveLoopPlan), pacotes pela Lei de Little, zoom semântico, logos em órbita e cinco atos (keynoteActs) — `livingSystemPlan` — `node src/cli.mjs sistema-vivo "<pedido>"`
+10. Escolher a camada de desenho de cada grupo pela contagem medida em 02/12/2026 (HTML 300, Canvas 2D 3.000, PixiJS 100 mil, WebGL2 1 milhão), com a carga somada abaixo de 1 — `liveSceneRenderer`
+11. Gerar a página única e offline da cena viva a partir de um JSON — `node src/cli.mjs sistema-vivo --espec <json> --html <arquivo>`
 
 ### Módulos e funções
 
 - `src/algoritmos/imersivo/cena-3d.mjs`: `CAMPOS_FICHA_CENA_3D`, `validate3dSceneSpec`, `frameBudget`, `stageLayout`, `parallelTiming`, `workerPool`, `laneLayout`, `immersionRoute`, `canvasTier`, `explore3d`
 - `src/algoritmos/imersivo/renderizacao.mjs`: `chooseRenderBackend`, `postProcessingPlan`, `gaussianSplatPlan`, `htmlInCanvasPlan`, `linearColorTarget`
 - `src/algoritmos/imersivo/assets-3d.mjs`: `selectMeshCompression`, `textureTranscodeTarget`, `estimateVramBytes`, `gltfBudget`, `modelElementPlan`
+- `src/algoritmos/imersivo/sistema-vivo.mjs`: `MEDICAO_CAMADAS`, `CAMADAS_DE_DESENHO`, `liveSceneRenderer`, `ESTADOS_DE_TRABALHO`, `TRANSICOES_DE_TRABALHO`, `FERRAMENTAS_PADRAO`, `initWork`, `stepWork`, `workMetrics`, `continuousWork`, `sequenceFromWork`, `liveLoopPlan`, `packetFlowPlan`, `semanticZoom`, `fleetGrid`, `orbitLayout`, `logoNormalize`, `iconAtlasPlan`, `keynoteActs`, `GRAMATICA_DE_DEMO`, `livingSystemPlan`
 
 ### Categorias do pipeline
 
 - `cenas-imersivas`: Cenas imersivas 3D e WebGL. Gatilhos: 3d, webgl, imersiv, realidade virtual, robo, fisica, orquestrador, simulacao, blender, three, particula, showroom, vr , orbit, shader, cena 3d, cena imersiv.
+- `sistemas-vivos`: Sistemas vivos em escala. Gatilhos: sistema funcionando, sistema vivo, sistemas vivos, demonstracao de plataforma, demo de plataforma, keynote, frota, agentes trabalhando, robos trabalhando, trabalho continuo, simultane, ao mesmo tempo, muitos elementos, uml animad, uml que se mexe, logos de integra, integracoes, pacotes, fluxo de dados, sala de controle, linha do agora, gemeo digital.
 
 ## Mídia: vídeo, imagem e peças (`midia`)
 

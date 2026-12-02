@@ -1,0 +1,46 @@
+// Markdown of a living-system plan, for the `sistema-vivo` command.
+const fmt = (n) => Number(n).toLocaleString('pt-BR');
+
+export function livingSystemPlanToMarkdown(p) {
+  const l = [
+    `# Sistema vivo: ${p.pedido}`,
+    '',
+    `Sinais lidos no pedido: ${Object.entries(p.sinais).filter(([, v]) => v).map(([k]) => k).join(', ') || 'nenhum além do padrão'}.`,
+    '',
+    '## Padrões de demonstração',
+    '',
+    ...p.padroes.map((g) => `- **${g.nome}**: ${g.mostra}. Stack: ${g.stack}. Armadilha: ${g.armadilha}.`),
+    '',
+    '## Elementos na tela e camada de cada um',
+    '',
+    `Frota de ${fmt(p.elementos.agentes)} agentes em grade de ${p.frota.colunas} x ${p.frota.linhas}, célula de ${p.frota.celulaPx} px, desenho no nível "${p.frota.nivel}".`,
+    '',
+    ...p.desenho.atribuicoes.map((a) => `- ${a.tipo}: ${fmt(a.quantidade)} em ${a.camada} (${Math.round(a.carga * 100)}% da capacidade medida${a.medida ? '' : ', camada não medida neste dispositivo'})`),
+    '',
+    `Pilha de desenho, de baixo para cima: ${p.desenho.pilha.join(' > ')}. Carga somada ${p.desenho.cargaTotal} (limite 1). Orçamento de ${p.desenho.orcamentoMs} ms por quadro.`,
+    ...(p.desenho.pacotes.length ? ['', `Pacotes: ${p.desenho.pacotes.join(', ')}.`] : []),
+    ...p.desenho.sugestoes.map((s) => `- ${s}`),
+    '',
+    '## Simulação de trabalho contínuo (cenário ilustrativo)',
+    '',
+    `Com ${fmt(p.simulacao.opcoes.agentes)} agentes e ${fmt(p.simulacao.opcoes.lambdaPorMin)} tarefas por minuto: utilização ${Math.round(p.simulacao.metricas.utilizacao * 100)}%, tempo médio ${p.simulacao.metricas.tempoMedioS} s, p95 ${p.simulacao.metricas.p95S} s, ${fmt(p.simulacao.metricas.reprovacoes)} reprovações em ${fmt(p.simulacao.metricas.concluidas)} tarefas. Lei de Little: L ${p.simulacao.metricas.little.L} contra lambda W ${p.simulacao.metricas.little.lambdaW}.`,
+    '',
+    '## Laços e atos',
+    '',
+    `Laço mestre de ${p.loops.mestreS} s, ${p.loops.loops.length} laços, ${p.loops.emUnissono} pares em uníssono.`,
+    '',
+    ...p.atos.atos.map((a) => `- ${a.inicioS} a ${a.fimS} s, ${a.titulo}: ${a.entra}.`),
+    ...p.atos.sugestoes.map((s) => `- ${s}`),
+    '',
+    `## UML: ${p.uml.nome}`,
+    '',
+    `Pergunta: ${p.uml.pergunta}. Como se move: ${p.uml.anima}. Estático: ${p.uml.estatico.join(', ')}. Vivo: ${p.uml.vivo}.`,
+    '',
+    '## Critérios de aceite',
+    '',
+    ...p.criteriosDeAceite.map((c) => `- ${c}`),
+    '',
+    `Laboratório pronto: \`${p.laboratorio}\`.`,
+  ];
+  return l.join('\n');
+}

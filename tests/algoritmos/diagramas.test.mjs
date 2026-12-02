@@ -150,3 +150,51 @@ test('diagramas: tetos do catálogo, ferramenta e editor de fluxo', () => {
   assert.equal(refuseConnection(fluxo, 'a', 'c'), null);
   assert.deepEqual(incompletePath(fluxo, 'a', 'c'), { completo: false, inalcancaveis: ['d'], semSaida: ['d'] });
 });
+
+import { UML_DIAGRAMAS, umlForQuestion, sequenceTimeline, stateMachineCheck } from '../../src/algoritmos/diagramas/uml.mjs';
+
+test('UML: 14 tipos em três famílias, tipo pela pergunta e animação de cada um', () => {
+  assert.equal(UML_DIAGRAMAS.length, 14);
+  const familias = UML_DIAGRAMAS.reduce((m, d) => ({ ...m, [d.familia]: (m[d.familia] ?? 0) + 1 }), {});
+  assert.deepEqual(familias, { interacao: 4, comportamento: 3, estrutura: 7 });
+  assert.ok(UML_DIAGRAMAS.every((d) => d.anima && d.estatico.length && d.vivo));
+  assert.equal(umlForQuestion('mostrar a ordem das chamadas entre agentes').id, 'sequencia');
+  assert.equal(umlForQuestion('ciclo de vida do pedido').id, 'estados');
+  assert.equal(umlForQuestion('deploy em kubernetes por região').id, 'implantacao');
+  assert.equal(umlForQuestion('arquitetura da plataforma').id, 'componentes');
+  assert.equal(umlForQuestion('fork e join das etapas').id, 'atividade');
+  assert.equal(umlForQuestion('').porPadrao, true);
+  assert.equal(umlForQuestion('arquitetura').gatilho, undefined);
+});
+
+test('UML: linha do tempo da sequência com ativações aninhadas, assíncrona e retorno órfão', () => {
+  const r = sequenceTimeline([
+    { de: 'Cliente', para: 'API', texto: 'pede', tipo: 'sincrona' },
+    { de: 'API', para: 'API', texto: 'valida', tipo: 'propria' },
+    { de: 'API', para: 'API', texto: 'ok', tipo: 'retorno' },
+    { de: 'API', para: 'Fila', texto: 'publica', tipo: 'assincrona' },
+    { de: 'API', para: 'Cliente', texto: 'aceito', tipo: 'retorno' },
+  ], { msPorMensagem: 600, pausaMs: 100 });
+  assert.ok(r.ok, r.problemas.join('; '));
+  assert.deepEqual(r.participantes, ['Cliente', 'API', 'Fila']);
+  assert.equal(r.profundidadeMax, 1);
+  assert.equal(r.duracaoMs, 4 * 700 + 600);
+  assert.equal(r.mensagens[4].tracejada, true);
+  assert.equal(r.ativacoes.find((a) => a.participante === 'Fila').fimLinha, 3);
+  const orfao = sequenceTimeline([{ de: 'A', para: 'B', tipo: 'retorno' }]);
+  assert.equal(orfao.ok, false);
+  const aberta = sequenceTimeline([{ de: 'A', para: 'B', tipo: 'sincrona' }]);
+  assert.match(aberta.problemas[0], /sem retorno/);
+});
+
+test('UML: máquina de estados acusa estado inalcançável, sem saída e evento ambíguo', () => {
+  const r = stateMachineCheck({
+    estados: ['novo', 'pago', 'enviado', 'perdido', 'fim'],
+    transicoes: [['novo', 'pago', 'paga'], ['novo', 'fim', 'paga'], ['pago', 'enviado', 'envia'], ['enviado', 'fim', 'entrega']],
+    inicial: 'novo',
+    finais: ['fim'],
+  });
+  assert.deepEqual(r.inalcancaveis, ['perdido']);
+  assert.deepEqual(r.semSaida, ['perdido']);
+  assert.deepEqual(r.ambiguas, [{ estado: 'novo', evento: 'paga' }]);
+});

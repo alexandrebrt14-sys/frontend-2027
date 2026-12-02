@@ -13,3 +13,4 @@ Códigos e prompts prontos, copiados das fontes. Use quando a decisão já estiv
 | [lab-orquestrador-fluxo.txt](lab-orquestrador-fluxo.txt) | Laboratório ao vivo "orquestrador-fluxo" do curso Frontends com Vibecoding (capítulo bônus). | 34 KB |
 | [lab-paralelismo-corrida.txt](lab-paralelismo-corrida.txt) | Laboratório ao vivo "paralelismo-corrida" do curso Frontends com Vibecoding (capítulo bônus). | 37 KB |
 | [lab-robo-cena-3d.txt](lab-robo-cena-3d.txt) | Laboratório ao vivo "robo-cena-3d" do curso Frontends com Vibecoding (capítulo bônus). | 41 KB |
+| [lab-sistema-vivo.md](lab-sistema-vivo.md) | Laboratório de sistema vivo: gerar a cena, adaptar ao seu sistema e medir as camadas de desenho | 14 KB |

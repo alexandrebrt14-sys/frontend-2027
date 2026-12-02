@@ -42,6 +42,12 @@
       "papel": "Herói 3D, vitrine, física e realidade virtual, sempre sob demanda"
     },
     {
+      "camada": "sistemas-vivos",
+      "pacotes": { "pixi.js": "8.23.0" },
+      "dev": { "simple-icons": "16.39.0" },
+      "papel": "Sistema em operação com muitos elementos ao mesmo tempo: Canvas 2D e WebGL2 nativos cobrem até 3.000 sprites e 1 milhão de pontos sem biblioteca (medido em 02/12/2026); PixiJS entra acima de 3.000 sprites com clique por elemento, com @pixi/react 9.0 num produto React; simple-icons só no build, para logos de marca. Plano e página de referência em node src/cli.mjs sistema-vivo"
+    },
+    {
       "camada": "mapas",
       "pacotes": { "maplibre-gl": "6.20.0", "deck.gl": "9.4.2", "pmtiles": "4.5.0" },
       "papel": "Mapa vetorial sem chave com PMTiles no R2 (maplibregl.addProtocol com o Protocol do pmtiles) ou tiles do OpenFreeMap, e camadas de centenas de milhares de pontos no deck.gl"
@@ -80,7 +86,7 @@
     "@react-three/fiber": { "versao": "10.0.0-alpha.6", "nota": "Alpha com WebGPU por padrão e GLSL em @react-three/fiber/legacy; produção na 9.8, teste só em branch.", "fonte": "T04" },
     "typescript": { "versao": "7.1.0-beta", "nota": "Beta da 7.1; produção na 7.0.", "fonte": "N01" }
   },
-  "sob_demanda": ["three", "@react-three/fiber", "@react-three/drei", "@react-three/rapier", "@react-three/xr", "gsap", "echarts", "sigma", "@cosmos.gl/graph", "maplibre-gl", "deck.gl", "pmtiles", "@xyflow/react", "elkjs", "@rive-app/react-canvas", "@lottiefiles/dotlottie-react", "@paper-design/shaders-react"],
+  "sob_demanda": ["three", "@react-three/fiber", "@react-three/drei", "@react-three/rapier", "@react-three/xr", "gsap", "echarts", "sigma", "@cosmos.gl/graph", "maplibre-gl", "deck.gl", "pmtiles", "@xyflow/react", "elkjs", "@rive-app/react-canvas", "@lottiefiles/dotlottie-react", "@paper-design/shaders-react", "pixi.js"],
   "regras": [
     "Tudo o que é pesado entra por import() ao chegar na tela, nunca no First Load.",
     "Uma assinatura de movimento por página, no herói.",

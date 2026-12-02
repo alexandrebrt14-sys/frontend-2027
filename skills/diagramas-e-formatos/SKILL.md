@@ -1,11 +1,11 @@
 ---
 name: diagramas-e-formatos
-description: Domínio diagramas do frontend-2027. Separa diagrama técnico mantido como código (Mermaid, D2, Graphviz, editor de fluxo) de peça de comunicação nos 18 formatos da galeria (blueprint, roadmap, matriz, fluxograma, infográfico, canvas, camadas, ciclo, iceberg, árvore, linha do tempo, funil, mapa mental, raias e outros) e de rede de nós (React Flow com layout em camadas pelo ELK, Sigma, cosmos.gl), com quadros, matrizes 2x2 e SVG legível. Use quando o pedido for diagrama, fluxograma, arquitetura, C4, infográfico, roadmap, funil, matriz, canvas, linha do tempo, mapa mental, quadro, whiteboard, grafo, rede, editor de fluxo, simulador de processo ou layout automático de nós.
+description: Domínio diagramas do frontend-2027. Separa diagrama técnico mantido como código (Mermaid, D2, Graphviz, editor de fluxo) de peça de comunicação nos 18 formatos da galeria (blueprint, roadmap, matriz, fluxograma, infográfico, canvas, camadas, ciclo, iceberg, árvore, linha do tempo, funil, mapa mental, raias e outros) e de rede de nós (React Flow com layout em camadas pelo ELK, Sigma, cosmos.gl), com quadros, matrizes 2x2 e SVG legível. Inclui os 14 tipos da UML 2.5 escolhidos pela pergunta, com o jeito de cada um se mover, linha do tempo de sequência com ativações e checagem de máquina de estados. Use quando o pedido for diagrama, fluxograma, arquitetura, C4, UML, diagrama de sequência, máquina de estados, infográfico, roadmap, funil, matriz, canvas, linha do tempo, mapa mental, quadro, whiteboard, grafo, rede, editor de fluxo, simulador de processo ou layout automático de nós.
 ---
 
 # Diagramas e formatos
 
-Domínio `diagramas`. Módulos em `src/algoritmos/diagramas/`: `diagramas`, `formatos`, `quadros`, `grafos` e `svg-legivel`.
+Domínio `diagramas`. Módulos em `src/algoritmos/diagramas/`: `diagramas`, `formatos`, `quadros`, `grafos`, `svg-legivel` e `uml`.
 
 ## Sequência
 
@@ -59,6 +59,13 @@ Domínio `diagramas`. Módulos em `src/algoritmos/diagramas/`: `diagramas`, `for
 7. **SVG legível** (`effectiveFontPx`, `fontFixFactor`, `wrapLabel`): letra efetiva de pelo menos 12 px na tela. O fator de correção é o teto de 12 dividido pela menor letra.
 
 Editor de fluxo: `refuseConnection` recusa ciclo, duplicata e par proibido, e `incompletePath` aponta os nós soltos.
+
+8. **UML pela pergunta** (`umlForQuestion`, `UML_DIAGRAMAS`): os 14 tipos da UML 2.5 em três famílias, cada um com a pergunta que responde, o jeito de se mover com o sistema rodando, a ferramenta estática (Mermaid, D2, PlantUML) e a viva.
+   - sequência: quem chama quem e em que ordem; a mensagem percorre a seta e a barra de ativação cresce até o retorno (`sequenceTimeline` calcula ativações aninhadas, assíncronas e retornos, e acusa retorno sem chamada);
+   - máquina de estados: em que etapa algo está; com frota, conta quantos estão em cada estado (`stateMachineCheck` acusa estado inalcançável, sem saída e evento ambíguo);
+   - atividade, componentes e implantação: fichas e pacotes correm pelos passos e conectores.
+
+   UML que se mexe com os eventos de uma simulação ao vivo é da categoria `sistemas-vivos` (skill `cenas-da-maquina`, guia 55 de imersivo); UML mantido como código e visto parado fica aqui.
 
 ## Executar
 

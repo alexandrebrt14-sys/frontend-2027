@@ -1,11 +1,25 @@
 ---
 name: cenas-da-maquina
-description: Domínio imersivo do frontend-2027. Constrói cenas 3D e simulações que mostram a máquina trabalhando (orquestrador de agentes em React Flow, mil tarefas em Web Workers, corrida de tokens em GSAP, braço robótico com física e VR em Three.js/R3F, agentes em raias), com ficha de dez campos, formato 3D pela pergunta, tier de canvas e orçamento de quadro. Use quando o pedido for 3D, WebGL, Three.js, cena imersiva, herói animado 3D, realidade virtual, física, robô, orquestrador, agentes, simulação, partículas, personagem animado por dado (Rive) ou superfície em shader.
+description: Domínio imersivo do frontend-2027. Constrói cenas 3D e sistemas vivos que mostram a máquina trabalhando (frota de milhares de agentes e robôs com estado, pacotes correndo pela arquitetura, fluxo de dados em WebGL2, UML de sequência e de estados gerado da simulação, logos de integrações em órbita, roadmap com a linha do agora, orquestrador em React Flow, braço robótico com física e VR em Three.js/R3F), com camada de desenho pela contagem medida, simulação contínua determinística, ficha de dez campos e orçamento de quadro. Use quando o pedido for demonstrar um sistema funcionando, keynote, muitos elementos ao mesmo tempo, frota, agentes, robôs, trabalho contínuo, UML animado, logos de integração, 3D, WebGL, Three.js, cena imersiva, realidade virtual, física, orquestrador, simulação, partículas, Rive ou shader.
 ---
 
 # Cenas da máquina
 
-Domínio `imersivo`. Módulo: `src/algoritmos/imersivo/cena-3d.mjs`. Grafo de conhecimento em WebGL é do domínio `diagramas` (`graphEngine`).
+Domínio `imersivo`. Módulos: `cena-3d`, `renderizacao`, `assets-3d` e `sistema-vivo` em `src/algoritmos/imersivo/`. Grafo de conhecimento em WebGL é do domínio `diagramas` (`graphEngine`).
+
+## Sistema vivo: muitos elementos trabalhando ao mesmo tempo
+
+Quando o pedido é mostrar uma plataforma funcionando (frota de agentes ou robôs, pacotes, UML que se mexe, logos de integrações, roadmap, contadores), comece por `node src/cli.mjs sistema-vivo "<pedido>"` (`livingSystemPlan`) e gere a página de referência com `--espec <json> --html <arquivo>`. Categoria do pipeline: `sistemas-vivos`. Guia principal: 55.
+
+1. **Camada pela contagem** (`liveSceneRenderer`, medida em 02/12/2026 no Chromium com placa de vídeo): HTML e SVG seguram cerca de 300 elementos se movendo, Canvas 2D 3.000, PixiJS 8.23 100 mil, WebGL2 com a posição no shader 1 milhão. Cada grupo ocupa no máximo metade da camada; a carga somada fica abaixo de 1. Texto e botões no HTML, robôs e pacotes no Canvas 2D, fluxo de dados no WebGL2; vídeo gravado pede tudo o que se move em canvas.
+2. **Uma simulação move tudo** (`initWork`, `stepWork`, `workMetrics`): fila por ordem de chegada, rodízio entre agentes livres, etapas com duração sorteada, reprovação que volta ao planejamento, ferramenta lenta. Semente fixa repete a demonstração; número na tela com rótulo "cenário ilustrativo". A Lei de Little confere a contagem.
+3. **Frota** (`fleetGrid`, `semanticZoom`): ponto, glifo, ícone, cartão ou robô completo pelo tamanho na tela; frota grande numa camada fora da tela, redesenhada só na célula que mudou.
+4. **Pacotes e fluxo** (`packetFlowPlan`): pacotes por aresta pela Lei de Little, cor pelo assunto (entrada, chamada, resposta, verificação, reprovação, entrega) e legenda quando cada ponto vale várias mensagens.
+5. **Coreografia** (`liveLoopPlan`, `keynoteActs`): fases pela razão áurea, nenhum par em uníssono, laço mestre sem salto; cinco atos (monta, liga, escala, falha, prova com número) e depois operação contínua.
+6. **Logos** (`orbitLayout`, `logoNormalize`, `iconAtlasPlan`): anéis em volta do núcleo, tamanho óptico igual pela área, monocromáticos a partir de seis; kit da marca, Simple Icons ou monograma.
+7. **UML vivo** (`sequenceFromWork` com `sequenceTimeline` e `stateMachineCheck`, domínio diagramas): a sequência nasce dos eventos de uma tarefa real e a máquina de estados conta os agentes por estado.
+
+Prova: medidor de quadros dentro da cena (55 ou mais com a frota no tamanho mostrado), capturas de topo, meio e fim em 390 e 1440 px e o vídeo de 10 s do botão "Gravar".
 
 ## Sequência
 
@@ -38,7 +52,8 @@ Domínio `imersivo`. Módulo: `src/algoritmos/imersivo/cena-3d.mjs`. Grafo de co
 
 ## Executar
 
-`cenas-imersivas`: `node src/cli.mjs gerar cenas-imersivas --brief ...`.
+- `cenas-imersivas`: `node src/cli.mjs gerar cenas-imersivas --brief ...`.
+- `sistemas-vivos`: `node src/cli.mjs sistema-vivo --espec <json> --html <arquivo>` ou `node src/cli.mjs gerar sistemas-vivos --brief ...`.
 
 ## Boa escrita
 
@@ -46,4 +61,4 @@ Texto em cena é curto: uma ideia por quadro, resultado na frente, número em de
 
 ## Profundidade
 
-`orientacoes/imersivo/README.md`. O principal é o 15. Receitas: `receitas/imersivo/`, com os laboratórios completos de orquestrador, paralelismo, robô, raias, gravação e grafo.
+`orientacoes/imersivo/README.md`. Os principais são o 15 (cenas da máquina) e o 55 (sistemas vivos em escala). Receitas: `receitas/imersivo/`, com os laboratórios completos de orquestrador, paralelismo, robô, raias, gravação, grafo e sistema vivo (com o benchmark das camadas de desenho).
