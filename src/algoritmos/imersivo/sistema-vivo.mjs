@@ -68,6 +68,27 @@ export const CAMADAS_DE_DESENHO = [
 
 const ORDEM_CAMADAS = CAMADAS_DE_DESENHO.map((c) => c.id);
 
+// Capacities from the phone bench page (pesquisa/2026-12-sistemas-vivos/bench-celular.html): the largest
+// smooth count per renderer at the phone's own refresh rate, with DOM and SVG folded into one layer (the
+// smaller of the two). A renderer the phone could not run stays null, never a guess.
+export function phoneCapacities(resultado = {}) {
+  const m = resultado.maiorN ?? {};
+  const valor = (x) => (Number.isFinite(x) && x > 0 ? x : null);
+  const domSvg = [m.svg, m.dom].filter((x) => Number.isFinite(x));
+  return {
+    data: resultado.data ?? null,
+    aparelho: { gpu: resultado.gpu ?? null, hz: resultado.hz ?? null, tela: resultado.tela ?? null, dpr: resultado.dprUsado ?? null, nucleos: resultado.nucleos ?? null, userAgent: resultado.userAgent ?? null },
+    celular60: {
+      'dom-svg': valor(domSvg.length ? Math.min(...domSvg) : null),
+      'canvas-2d': valor(m.canvas2d),
+      pixi: valor(m.pixi),
+      'webgl2-gpu': valor(m['webgl2-gpu']),
+    },
+    rotulo: 'medido',
+    aviso: resultado.hz && resultado.hz !== 60 ? `tela a ${resultado.hz} Hz: o limite vale para o quadro dessa tela` : null,
+  };
+}
+
 // Which layers each kind of element accepts, from the cheapest up.
 const TIPOS_DE_ELEMENTO = {
   rotulos: { aceita: ['dom-svg', 'canvas-2d', 'pixi'], animado: false },

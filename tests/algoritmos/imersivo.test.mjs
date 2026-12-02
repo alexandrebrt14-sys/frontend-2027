@@ -61,7 +61,7 @@ test('assets 3D: compressão, KTX2, VRAM, tetos e elemento model', () => {
 import {
   CAMADAS_DE_DESENHO, liveSceneRenderer, initWork, stepWork, workMetrics, continuousWork, sequenceFromWork,
   ESTADOS_DE_TRABALHO, TRANSICOES_DE_TRABALHO, liveLoopPlan, packetFlowPlan, semanticZoom, fleetGrid,
-  orbitLayout, logoNormalize, iconAtlasPlan, keynoteActs, GRAMATICA_DE_DEMO, livingSystemPlan,
+  orbitLayout, logoNormalize, iconAtlasPlan, keynoteActs, GRAMATICA_DE_DEMO, livingSystemPlan, phoneCapacities,
 } from '../../src/algoritmos/imersivo/sistema-vivo.mjs';
 import { sequenceTimeline, stateMachineCheck } from '../../src/algoritmos/diagramas/uml.mjs';
 
@@ -156,6 +156,13 @@ test('sistema vivo: laços sem uníssono, pacotes por Little, zoom, frota, órbi
   assert.equal(k.atos[k.atos.length - 1].fimS, 60);
   assert.ok(keynoteActs({ duracaoS: 60, atos: [{ id: 'montar' }, { id: 'provar' }] }).sugestoes.some((s) => /falha/.test(s)));
   assert.equal(GRAMATICA_DE_DEMO.length, 8);
+});
+
+test('sistema vivo: capacidades do celular saem do resultado da página de medição, sem chute', () => {
+  const c = phoneCapacities({ data: '2026-12-02', gpu: 'Adreno 740', hz: 120, tela: '412x915', dprUsado: 1.5, maiorN: { svg: 100, dom: 300, canvas2d: 1000, 'canvas2d-texto': 300, 'webgl2-gpu': 300000, pixi: 0 } });
+  assert.deepEqual(c.celular60, { 'dom-svg': 100, 'canvas-2d': 1000, pixi: null, 'webgl2-gpu': 300000 });
+  assert.match(c.aviso, /120 Hz/);
+  assert.equal(phoneCapacities({}).celular60['canvas-2d'], null);
 });
 
 test('sistema vivo: plano lê sinais, conta elementos e escolhe camadas', () => {

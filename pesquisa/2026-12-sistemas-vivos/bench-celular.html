@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Medição no celular</title>
+<style>
+/* VOICE: instrumento de medição, direto. IDEA: bancada de teste. PICTURE: o próprio palco medindo.
+   COLOUR and TYPE: fundo azul-petróleo profundo, ciano e rosa da cena viva, Segoe/Roboto do aparelho.
+   LAYOUT: botão e progresso no topo, palco em tela cheia durante a medição, tabela no fim. */
+:root{color-scheme:dark;--fundo:#0b1622;--cartao:#122130;--tinta:#eef5fb;--tinta2:#a9bccb;--a1:#4fd6f0;--a2:#f45fb0;--ok:#3fd68a;--linha:rgba(140,170,200,.28)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--fundo);color:var(--tinta);font:16px/1.5 system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:30px;line-height:1.1;margin:4px 0 8px;letter-spacing:-.02em}
+p{color:var(--tinta2);margin:0 0 12px}
+button{font:inherit;font-weight:650;min-height:48px;padding:0 20px;border-radius:14px;border:0;cursor:pointer;background:linear-gradient(135deg,var(--a1),#9b8cff);color:#06121c}
+button.sec{background:var(--cartao);color:var(--tinta);border:1px solid var(--linha)}
+button:focus-visible{outline:2px solid var(--a1);outline-offset:2px}
+.linha{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.barra{height:8px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin:10px 0}
+.barra i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a1),var(--a2));transition:width .3s}
+#status{font-size:14px;color:var(--tinta2);min-height:1.5em}
+#palco{position:fixed;inset:0;z-index:5;background:#06080f;display:none}
+#palco.ativo{display:block}
+#palco canvas,#palco svg,#palco>div{position:absolute;left:0;top:0}
+#selo{position:fixed;z-index:6;left:12px;top:12px;right:12px;padding:10px 12px;border-radius:12px;background:rgba(11,22,34,.82);font-size:14px;display:none}
+#selo.ativo{display:block}
+.d{position:absolute;left:0;top:0;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle,rgba(120,200,255,1) 0,rgba(120,200,255,.5) 30%,rgba(120,200,255,0) 70%);mix-blend-mode:screen;will-change:transform}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0}
+th,td{padding:7px 6px;border-bottom:1px solid var(--linha);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td.ok{color:var(--ok);font-weight:650}
+.cartao{background:var(--cartao);border:1px solid var(--linha);border-radius:16px;padding:14px 16px;margin:12px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:240px;overflow:auto;background:#07111a;border-radius:12px;padding:12px;border:1px solid var(--linha)}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<main>
+  <p>frontend-2027, medição das camadas de desenho</p>
+  <h1>Quanto o seu celular aguenta se movendo</h1>
+  <p>Toque em começar, deixe a tela acesa e não troque de aba por cerca de 3 minutos. A página desenha pontos se movendo com cinco tecnologias, mede o tempo de cada quadro e mostra o maior número de elementos que mantém a animação lisa.</p>
+  <div class="linha"><button id="comecar" type="button">Começar a medição</button><button id="copiar" class="sec" type="button" hidden>Copiar o resultado</button></div>
+  <div class="barra"><i id="progresso"></i></div>
+  <p id="status">Pronto para medir.</p>
+  <div id="resumo"></div>
+  <div class="cartao" id="bruto" hidden><p>Resultado completo, para colar na conversa:</p><pre id="json"></pre></div>
+</main>
+<div id="palco"></div>
+<div id="selo"></div>
+<script src="https://cdn.jsdelivr.net/npm/pixi.js@8.23.0/dist/pixi.min.js" integrity="sha384-IGfYrdVH+mWT/lAfomOiw9gRIY0pOGCN3enQE3TBB6FWluTVVh4hlXDzNotZYUcv" crossorigin="anonymous" defer></script>
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const palco = $('#palco');
+const selo = $('#selo');
+const DPR = Math.min(devicePixelRatio || 1, 1.5);
+const W = innerWidth;
+const H = innerHeight;
+let s = 12345;
+const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+// 64 orthogonal paths of three segments, as in the desktop bench of 02/12/2026.
+const NP = 64;
+const P = new Float32Array(NP * 8);
+const LEN = new Float32Array(NP);
+for (let i = 0; i < NP; i++) {
+  const x0 = 20 + rnd() * (W - 40), y0 = 20 + rnd() * (H - 40), x1 = 20 + rnd() * (W - 40), y1 = 20 + rnd() * (H - 40);
+  const pts = [x0, y0, x1, y0, x1, y1, rnd() * (W - 40) + 20, y1];
+  P.set(pts, i * 8);
+  LEN[i] = Math.abs(pts[2] - pts[0]) + Math.abs(pts[5] - pts[3]) + Math.abs(pts[6] - pts[4]) + 1;
+}
+const pos = [0, 0];
+function prep(N) {
+  const ph = new Float32Array(N), sp = new Float32Array(N), pi = new Uint8Array(N);
+  for (let i = 0; i < N; i++) { pi[i] = i % 64; ph[i] = rnd(); sp[i] = 120 * (0.8 + rnd() * 0.4); }
+  return { ph, sp, pi };
+}
+function at(d, i, t) {
+  const p = d.pi[i], L = LEN[p];
+  const u = ((d.ph[i] + t * d.sp[i] / L) % 1) * L;
+  const b = p * 8;
+  const a = Math.abs(P[b + 2] - P[b]), c = Math.abs(P[b + 5] - P[b + 3]);
+  if (u < a) { pos[0] = P[b] + (P[b + 2] - P[b]) * (u / a); pos[1] = P[b + 1]; }
+  else if (u < a + c) { pos[0] = P[b + 2]; pos[1] = P[b + 3] + (P[b + 5] - P[b + 3]) * ((u - a) / c); }
+  else { const e = Math.abs(P[b + 6] - P[b + 4]) || 1; pos[0] = P[b + 4] + (P[b + 6] - P[b + 4]) * ((u - a - c) / e); pos[1] = P[b + 5]; }
+}
+function sprite() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 16;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(8, 8, 0, 8, 8, 8);
+  gr.addColorStop(0, 'rgba(120,200,255,1)'); gr.addColorStop(0.3, 'rgba(120,200,255,.5)'); gr.addColorStop(1, 'rgba(120,200,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 16, 16);
+  return c;
+}
+function canvasDoPalco() {
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  palco.append(cv);
+  return cv;
+}
+const rb = new Uint8Array(4);
+// Each renderer returns { desenhar(t), fim() }; the GPU ones wait for the card with a one-pixel read.
+const RENDERIZADORES = {
+  svg(N, d) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('width', W); svg.setAttribute('height', H);
+    svg.innerHTML = '<defs><radialGradient id="g"><stop offset="0" stop-color="#78c8ff"/><stop offset=".3" stop-color="#78c8ff" stop-opacity=".5"/><stop offset="1" stop-color="#78c8ff" stop-opacity="0"/></radialGradient></defs>';
+    const els = [];
+    for (let i = 0; i < N; i++) { const c = document.createElementNS(NS, 'circle'); c.setAttribute('r', 8); c.setAttribute('fill', 'url(#g)'); svg.append(c); els.push(c); }
+    palco.append(svg);
+    return { desenhar: (t) => { for (let i = 0; i < N; i++) { at(d, i, t); els[i].setAttribute('cx', pos[0]); els[i].setAttribute('cy', pos[1]); } } };
+  },
+  dom(N, d) {
+    const raiz = document.createElement('div');
+    const els = [];
+    for (let i = 0; i < N; i++) { const e = document.createElement('div'); e.className = 'd'; raiz.append(e); els.push(e); }
+    palco.append(raiz);
+    return { desenhar: (t) => { for (let i = 0; i < N; i++) { at(d, i, t); els[i].style.transform = `translate3d(${pos[0] - 8}px,${pos[1] - 8}px,0)`; } } };
+  },
+  canvas2d(N, d, texto = false) {
+    const cv = canvasDoPalco();
+    const g = cv.getContext('2d');
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const sp = sprite();
+    return { desenhar: (t) => {
+      g.globalCompositeOperation = 'source-over'; g.fillStyle = '#06080f'; g.fillRect(0, 0, W, H);
+      g.globalCompositeOperation = 'lighter';
+      if (texto) { g.font = '11px sans-serif'; g.fillStyle = '#9fd8ff'; }
+      for (let i = 0; i < N; i++) { at(d, i, t); g.drawImage(sp, pos[0] - 8, pos[1] - 8); if (texto) g.fillText('AG-' + String(i % 1000).padStart(3, '0'), pos[0] + 6, pos[1] + 3); }
+    } };
+  },
+  'canvas2d-texto'(N, d) { return RENDERIZADORES.canvas2d(N, d, true); },
+  'webgl2-gpu'(N) {
+    const cv = canvasDoPalco();
+    const gl = cv.getContext('webgl2', { antialias: false, alpha: false });
+    if (!gl) throw new Error('sem WebGL2');
+    const vs = `#version 300 es
+in float aI; uniform float uT; uniform vec4 uP[128]; uniform float uL[64]; uniform vec2 uTela;
+float h(float n){return fract(sin(n*12.9898)*43758.5453);}
+void main(){int p=int(mod(aI,64.0));float L=uL[p];float u=fract(h(aI)+uT*(96.0+48.0*h(aI+7.0))/L)*L;
+vec4 A=uP[p*2];vec4 B=uP[p*2+1];float a=abs(A.z-A.x),c=abs(B.y-A.w);vec2 r;
+if(u<a){r=vec2(A.x+(A.z-A.x)*(u/a),A.y);}else if(u<a+c){r=vec2(A.z,A.w+(B.y-A.w)*((u-a)/c));}else{float e=max(abs(B.z-B.x),1.0);r=vec2(B.x+(B.z-B.x)*((u-a-c)/e),B.y);}
+gl_Position=vec4(r.x/uTela.x*2.0-1.0,1.0-r.y/uTela.y*2.0,0,1);gl_PointSize=16.0*${DPR.toFixed(2)};}`;
+    const fs = `#version 300 es
+precision mediump float;out vec4 o;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,0.,d);o=vec4(vec3(.47,.78,1.)*a,a);}`;
+    const sh = (t, src) => { const x = gl.createShader(t); gl.shaderSource(x, src); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); gl.useProgram(pr);
+    const ids = new Float32Array(N); for (let i = 0; i < N; i++) ids[i] = i;
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, ids, gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, 'aI'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 1, gl.FLOAT, false, 0, 0);
+    gl.uniform4fv(gl.getUniformLocation(pr, 'uP'), P); gl.uniform1fv(gl.getUniformLocation(pr, 'uL'), LEN); gl.uniform2f(gl.getUniformLocation(pr, 'uTela'), W, H);
+    const uT = gl.getUniformLocation(pr, 'uT');
+    gl.viewport(0, 0, cv.width, cv.height); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+    return { desenhar: (t) => { gl.clearColor(0.02, 0.03, 0.06, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1f(uT, t); gl.drawArrays(gl.POINTS, 0, N); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, rb); } };
+  },
+  async pixi(N, d) {
+    if (!window.PIXI) throw new Error('PixiJS não carregou (sem rede?)');
+    const app = new PIXI.Application();
+    await app.init({ width: W, height: H, background: '#06080f', preference: 'webgl', antialias: false, resolution: DPR, autoDensity: true, autoStart: false });
+    palco.append(app.canvas);
+    const tex = PIXI.Texture.from(sprite());
+    const pc = new PIXI.ParticleContainer({ dynamicProperties: { position: true }, blendMode: 'add' });
+    const ps = [];
+    for (let i = 0; i < N; i++) { const p = new PIXI.Particle({ texture: tex, x: 0, y: 0, anchorX: 0.5, anchorY: 0.5 }); ps.push(p); pc.addParticle(p); }
+    app.stage.addChild(pc);
+    return { desenhar: (t) => { for (let i = 0; i < N; i++) { at(d, i, t); ps[i].x = pos[0]; ps[i].y = pos[1]; } app.renderer.render(app.stage); const gl = app.renderer.gl; if (gl) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, rb); }, fim: () => app.destroy(true) };
+  },
+};
+const GRADE = {
+  svg: [100, 300, 1000], dom: [100, 300, 1000], canvas2d: [300, 1000, 3000, 10000], 'canvas2d-texto': [300, 1000, 3000],
+  'webgl2-gpu': [10000, 100000, 300000, 1000000], pixi: [1000, 10000, 30000, 100000],
+};
+const quadros = (n) => new Promise((ok) => { const v = []; let ant = performance.now(); const f = (agora) => { v.push(agora - ant); ant = agora; if (v.length < n) requestAnimationFrame(f); else ok(v); }; requestAnimationFrame(f); });
+const estat = (a) => { const o = [...a].sort((x, y) => x - y); return { media: a.reduce((x, y) => x + y, 0) / a.length, p95: o[Math.min(o.length - 1, Math.floor(o.length * 0.95))] }; };
+async function medirUm(r, N, budget) {
+  palco.replaceChildren();
+  const d = prep(N);
+  const inst = await RENDERIZADORES[r](N, d);
+  const js = [];
+  let rodando = true;
+  const t0 = performance.now();
+  const laco = () => { if (!rodando) return; const a = performance.now(); inst.desenhar((a - t0) / 1000); js.push(performance.now() - a); requestAnimationFrame(laco); };
+  requestAnimationFrame(laco);
+  await quadros(20);
+  js.length = 0;
+  const iv = await quadros(60);
+  rodando = false;
+  inst.fim?.();
+  palco.replaceChildren();
+  const e = estat(iv);
+  const j = estat(js);
+  return { r, n: N, media: +e.media.toFixed(2), p95: +e.p95.toFixed(2), jsMedia: +j.media.toFixed(2), liso: e.media <= budget * 1.08 && e.p95 <= Math.max(25, budget * 1.6) };
+}
+function gpuNome() {
+  try { const g = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl'); const e = g && g.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : (g ? g.getParameter(g.RENDERER) : 'sem WebGL'); } catch { return 'desconhecida'; }
+}
+let resultado = null;
+$('#comecar').addEventListener('click', async () => {
+  $('#comecar').disabled = true;
+  palco.classList.add('ativo'); selo.classList.add('ativo');
+  selo.textContent = 'Medindo a taxa de atualização da tela';
+  const ociosa = estat(await quadros(90));
+  const budget = ociosa.media;
+  const hz = Math.round(1000 / budget);
+  const linhas = [];
+  const total = Object.values(GRADE).reduce((a, g) => a + g.length, 0);
+  let feitos = 0;
+  for (const [r, grade] of Object.entries(GRADE)) {
+    for (const N of grade) {
+      selo.textContent = `${r}: ${N.toLocaleString('pt-BR')} elementos (${feitos + 1} de ${total})`;
+      let x;
+      try { x = await medirUm(r, N, budget); } catch (err) { x = { r, n: N, erro: String(err.message || err) }; }
+      linhas.push(x);
+      feitos++;
+      $('#progresso').style.width = `${(feitos / total) * 100}%`;
+      if (x.erro || x.media > 50) { feitos += grade.length - grade.indexOf(N) - 1; break; }
+    }
+  }
+  palco.classList.remove('ativo'); selo.classList.remove('ativo');
+  const maior = {};
+  for (const r of Object.keys(GRADE)) maior[r] = linhas.filter((l) => l.r === r && l.liso).reduce((m, l) => Math.max(m, l.n), 0);
+  resultado = { data: new Date().toISOString().slice(0, 10), userAgent: navigator.userAgent, nucleos: navigator.hardwareConcurrency ?? null, memoriaGb: navigator.deviceMemory ?? null, dprUsado: DPR, dprAparelho: devicePixelRatio, tela: `${W}x${H}`, gpu: gpuNome(), hz, quadroMs: +budget.toFixed(2), criterio: 'média até 1,08 x o quadro da tela e p95 até 25 ms (ou 1,6 x o quadro)', maiorN: maior, linhas };
+  $('#status').textContent = `Tela a ${hz} Hz. Medição concluída em ${linhas.length} rodadas.`;
+  $('#resumo').innerHTML = '';
+  const tabela = document.createElement('table');
+  tabela.innerHTML = '<thead><tr><th>Tecnologia</th><th>Maior número liso</th></tr></thead>';
+  const corpo = document.createElement('tbody');
+  for (const [r, n] of Object.entries(maior)) {
+    const tr = document.createElement('tr');
+    const a = document.createElement('td'); a.textContent = r;
+    const b = document.createElement('td'); b.textContent = n ? n.toLocaleString('pt-BR') : 'abaixo do primeiro passo'; if (n) b.className = 'ok';
+    tr.append(a, b); corpo.append(tr);
+  }
+  tabela.append(corpo);
+  const caixa = document.createElement('div'); caixa.className = 'scroll'; caixa.append(tabela);
+  $('#resumo').append(caixa);
+  $('#json').textContent = JSON.stringify(resultado);
+  $('#bruto').hidden = false;
+  $('#copiar').hidden = false;
+  $('#comecar').disabled = false;
+  $('#comecar').textContent = 'Medir de novo';
+});
+$('#copiar').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(JSON.stringify(resultado)); $('#status').textContent = 'Resultado copiado. Cole na conversa com o agente.'; }
+  catch { $('#status').textContent = 'A cópia foi recusada; selecione o texto do quadro abaixo e copie à mão.'; }
+});
+}
+</script>
+</body>
+</html>
