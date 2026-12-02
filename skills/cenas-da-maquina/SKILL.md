@@ -19,6 +19,8 @@ Quando o pedido é mostrar uma plataforma funcionando (frota de agentes ou robô
 6. **Logos** (`orbitLayout`, `logoNormalize`, `iconAtlasPlan`): anéis em volta do núcleo, tamanho óptico igual pela área, monocromáticos a partir de seis; kit da marca, Simple Icons ou monograma.
 7. **UML vivo** (`sequenceFromWork` com `sequenceTimeline` e `stateMachineCheck`, domínio diagramas): a sequência nasce dos eventos de uma tarefa real e a máquina de estados conta os agentes por estado.
 
+8. **Narrativa com visual fixo**: os cinco atos em blocos de texto rolam ao lado de um monitor preso que espelha a cena ao vivo; o bloco no meio da tela leva a demonstração ao ato dele. Troca de ato com View Transitions só na narração (`:root { view-transition-name: none }`), para os canvas não congelarem.
+
 Prova: medidor de quadros dentro da cena (55 ou mais com a frota no tamanho mostrado), capturas de topo, meio e fim em 390 e 1440 px e o vídeo de 10 s do botão "Gravar".
 
 ## Sequência

@@ -1586,8 +1586,16 @@ function atualizarAtosDom(forcar = false) {
   const t = narracao();
   const el = $('#narracao');
   if (forcar || el.dataset.texto !== t) {
-    el.dataset.texto = t;
-    el.textContent = t;
+    const legenda = $('#monitor-legenda');
+    const a = atoAtual();
+    const trocar = () => {
+      el.dataset.texto = t;
+      el.textContent = t;
+      if (legenda) legenda.textContent = a ? `Ato ${show.ato + 1} de ${show.atos.atos.length}: ${a.titulo}` : 'Operação contínua';
+    };
+    // Only named elements take part (the root has view-transition-name: none), so the canvases keep running.
+    if (forcar && document.startViewTransition && !document.hidden && show.tReal > 0.5) document.startViewTransition(trocar);
+    else trocar();
   }
 }
 
@@ -1854,7 +1862,7 @@ function quadro(agora) {
     }
     atualizarLeituras(dtReal);
   }
-  if (painelArq.visivel || show.quadro % 20 === 0) {
+  if (painelArq.visivel || monitorVisivel || show.quadro % 20 === 0) {
     painelArq.desenhar(painelArq, sujos);
     if (fluxo) {
       const alfaGpu = show.fluxoGpu ? (show.ato === 0 && !show.continuo ? 0 : clamp((show.ato > 1 || show.continuo ? 1 : show.tAto / 3), 0, 1)) * (atoAtual()?.id === 'falhar' ? 0.5 : 1) : 0;
@@ -1862,6 +1870,7 @@ function quadro(agora) {
     }
   } else if (sujos.length) frotaCache.chave = '';
   for (const p of [painelOrbita, painelSeq, painelEstados, painelKpi, painelRoadmap]) if (p.visivel || show.quadro % 20 === 0) p.desenhar(p);
+  desenharMonitor();
   comporGravacao();
   moverLetreiro(dtReal);
   atualizarAtosDom();
@@ -1962,6 +1971,59 @@ function moverLetreiro(dtReal) {
     trilho.firstElementChild?.remove();
   }
   trilho.style.transform = `translateX(${-deslocamento}px)`;
+}
+
+// Sticky narrative: the monitor mirrors the live architecture while the reader scrolls the five acts, and
+// the block in the middle of the screen takes the show to its act.
+const monitor = $('#monitor canvas');
+const monitorCtx = monitor?.getContext('2d');
+let monitorVisivel = false;
+if (monitor) new IntersectionObserver(([en]) => { monitorVisivel = en.isIntersecting; }).observe(monitor);
+const blocosAto = $$('.ato-bloco');
+function irParaAto(k) {
+  const atual = show.continuo ? show.atos.atos.length : show.ato;
+  for (const b of blocosAto) b.toggleAttribute('data-ativo', Number(b.dataset.ato) === k);
+  if (k === atual) return;
+  show.continuo = false;
+  show.ato = k;
+  show.tAto = k === 0 ? 0 : Math.min(show.tAto, 1);
+  aplicarAto();
+}
+const observadorAtos = new IntersectionObserver((entradas) => {
+  for (const en of entradas) if (en.isIntersecting) irParaAto(Number(en.target.dataset.ato));
+}, { rootMargin: '-45% 0px -45% 0px' });
+for (const b of blocosAto) observadorAtos.observe(b);
+function desenharMonitor() {
+  if (!monitorVisivel || !monitorCtx || !painelArq.w) return;
+  const r = monitor.getBoundingClientRect();
+  const dpr = Math.min(devicePixelRatio || 1, 2, show.dprMax ?? 2);
+  const W = Math.round(r.width * dpr);
+  const H = Math.round(r.height * dpr);
+  if (monitor.width !== W || monitor.height !== H) {
+    monitor.width = W;
+    monitor.height = H;
+  }
+  monitorCtx.setTransform(1, 0, 0, 1, 0, 0);
+  monitorCtx.clearRect(0, 0, W, H);
+  // Similar shapes show the whole panel; a monitor much wider than the panel (phone) crops around the fleet.
+  const pw = painelArq.w;
+  const ph = painelArq.h;
+  const cobrir = W / H / (pw / ph) > 1.4 && L;
+  const s = cobrir ? W / pw : Math.min(W / pw, H / ph);
+  let sy = 0;
+  let sh = ph;
+  if (cobrir) {
+    sh = Math.min(ph, H / s);
+    const centro = L.frota.y + L.frota.h * 0.35;
+    sy = clamp(centro - sh / 2, 0, ph - sh);
+  }
+  const w = pw * s;
+  const h = sh * s;
+  const x = (W - w) / 2;
+  const y = (H - h) / 2;
+  const k = painelArq.dpr;
+  if (fluxo && show.fluxoGpu) monitorCtx.drawImage(glCanvas, 0, sy * k, pw * k, sh * k, x, y, w, h);
+  monitorCtx.drawImage(painelArq.canvas, 0, sy * k, pw * k, sh * k, x, y, w, h);
 }
 
 // Table of contents follows the section on screen.

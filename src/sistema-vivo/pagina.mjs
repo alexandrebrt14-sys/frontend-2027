@@ -135,6 +135,14 @@ export function livingSystemHtml(espec = {}, { simpleIcons = null, fontes = true
   for (const q of e.roadmap) for (const m of q.marcos) if (m.icone) usados.add(m.icone);
   const icones = Object.fromEntries([...usados].filter((n) => ICONES[n]).map((n) => [n, ICONES[n]]));
   const atos = ['Monta a arquitetura', 'Liga o fluxo', 'Escala a frota', 'Falha e recupera', 'Prova com número', 'Operação contínua'];
+  const lenta = e.ferramentas.find((f) => f.id === e.ferramentaLenta)?.nome ?? 'Uma ferramenta';
+  const roteiro = [
+    { icone: 'layers', titulo: 'Monta a arquitetura', texto: 'As colunas entram uma de cada vez: entrada, orquestração, frota e ferramentas. Quem assiste aprende onde cada peça mora antes de qualquer coisa se mexer, e por isso consegue seguir o primeiro pacote quando o fluxo liga.', olhar: 'a ordem em que as colunas aparecem' },
+    { icone: 'activity', titulo: 'Liga o fluxo', texto: 'Uma tarefa entra pelo canal, vai ao orquestrador, desce a um agente, chama uma ferramenta e volta para a verificação. O diagrama UML ao lado da frota desenha as mesmas setas, na mesma ordem, a partir dos eventos dessa tarefa.', olhar: 'o anel tracejado no agente seguido pelo UML' },
+    { icone: 'users', titulo: 'Escala a frota', texto: `A frota passa de 12 para ${e.agentes.toLocaleString('pt-BR')} agentes. O robô inteiro vira ícone, depois glifo e depois ponto, conforme o espaço que sobra, e a cor continua contando a etapa. O fluxo de dados passa para a placa de vídeo, que desenha centenas de milhares de pontos sem pesar o quadro.`, olhar: 'a contagem no título da frota e a linha de quadros por segundo' },
+    { icone: 'refresh-cw', titulo: 'Falha e recupera', texto: `${lenta} fica três vezes mais lenta e a verificação passa a reprovar mais. A fila do orquestrador cresce, a seta vermelha devolve a tarefa ao agente e ele refaz antes de entregar. Sem esse ato, a demonstração ensinaria que agente acerta sempre.`, olhar: 'a ferramenta em vermelho e as setas que voltam' },
+    { icone: 'chart-line', titulo: 'Prova com número', texto: 'Os contadores do alto vêm da própria simulação: tarefas concluídas, vazão por minuto, tempo por tarefa com p95, utilização da frota e reprovações. A semente fica ao lado de cada número, e a mesma semente repete a mesma demonstração.', olhar: 'os contadores que pulsam no alto da cena' },
+  ];
   const capacidades = CAMADAS_DE_DESENHO.filter((c) => c.capacidade.desktop60);
   const maxLog = Math.log10(Math.max(...capacidades.map((c) => c.capacidade.desktop60)));
   const corMensagem = [
@@ -171,7 +179,8 @@ ${fontesCss}
 --linha:oklch(0.45 0.04 235 / 0.42);--raio:18px;--mola:linear(0,0.03 2%,0.16 6%,0.6 18%,0.93 30%,1.03 40%,1.01 55%,1);
 --fonte:"Geist","Segoe UI",sans-serif;--mono:"Geist Mono","Cascadia Mono",monospace}
 *{box-sizing:border-box}
-html{scroll-padding-top:72px}
+html{scroll-padding-top:72px;scroll-snap-type:y proximity}
+:root{view-transition-name:none}
 }
 @layer pagina{
 [hidden]{display:none!important}
@@ -208,7 +217,7 @@ h1 em .word:nth-child(3)>span{background-image:linear-gradient(90deg in oklch,va
 .controles:has(.botao[aria-pressed=true]) .botao[data-acao=ato]{box-shadow:0 0 0 2px color-mix(in oklch,var(--a2) 60%,transparent)}
 .sumario{display:flex;gap:4px;flex:none}
 .sumario a{display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;color:var(--tinta-2);text-decoration:none;font-size:13px;font-weight:560}
-@media (max-width:1599px){.sumario a span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.sumario a{padding:9px}}
+@media (max-width:1599px){.sumario a span{display:none}.sumario a{padding:9px}}
 .sumario a:hover,.sumario a[aria-current=true]{color:var(--tinta);background:color-mix(in oklch,var(--a1) 12%,transparent)}
 .botao{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 13px;border-radius:12px;border:1px solid var(--linha);background:linear-gradient(180deg,var(--cartao-claro),var(--cartao));color:var(--tinta);font-family:inherit;font-size:13.5px;font-weight:580;cursor:pointer;transition:transform .35s var(--mola),border-color .2s,background .2s}
 .botao:hover{border-color:oklch(0.82 0.14 205 / 0.7);transform:translateY(-1px)}
@@ -221,7 +230,7 @@ h1 em .word:nth-child(3)>span{background-image:linear-gradient(90deg in oklch,va
 .deslizador input{accent-color:var(--a2);width:140px}
 .deslizador output{font-family:var(--mono);font-weight:650;min-width:5ch;text-align:right}
 #baixar-video{font-weight:600}
-.letreiro{max-width:1424px;margin:10px auto 0;height:34px;overflow:hidden;position:relative;border-radius:12px;border:1px solid var(--linha);background:color-mix(in oklch,var(--cartao) 80%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.letreiro{max-width:1424px;margin:10px auto 0;height:34px;contain:paint;position:relative;border-radius:12px;border:1px solid var(--linha);background:color-mix(in oklch,var(--cartao) 80%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
 .letreiro-trilho{position:absolute;left:0;top:0;height:100%;display:flex;align-items:center;gap:28px;white-space:nowrap;will-change:transform;font-size:13px;color:var(--tinta-2)}
 .letreiro-trilho span{display:inline-flex;align-items:center;gap:8px}
 .letreiro-trilho b{font-family:var(--mono);font-weight:620;color:var(--tinta)}
@@ -266,6 +275,26 @@ h1 em .word:nth-child(3)>span{background-image:linear-gradient(90deg in oklch,va
 .cartoes h3{font-size:16px;margin:0;display:flex;gap:8px;align-items:center;font-weight:640}
 .cartoes h3 .ic{color:var(--a4)}
 .cartoes p{font-size:14px;margin:0}
+.roteiro{max-width:1480px;margin:72px auto 0;padding:0 28px;display:grid;grid-template-columns:minmax(0,0.85fr) minmax(0,1.15fr);gap:0 48px;align-items:start}
+.roteiro-titulo{font-size:clamp(28px,2.6vw,40px);line-height:1.1;letter-spacing:-0.02em;font-weight:660;margin:0 0 10px;display:flex;gap:12px;align-items:center;text-wrap:balance}
+.roteiro-titulo .ic{color:var(--a2);width:.9em;height:.9em}
+.roteiro-intro{color:var(--tinta-2);font-size:16.5px;margin:0 0 8vh}
+.ato-bloco{min-height:72vh;display:flex;flex-direction:column;justify-content:center;scroll-snap-align:center;padding:24px 0;opacity:.42;transition:opacity .5s ease,transform .6s var(--mola);transform:translateX(-6px)}
+.ato-bloco[data-ativo]{opacity:1;transform:none}
+.ato-bloco h3{font-size:clamp(22px,1.9vw,30px);line-height:1.15;margin:0 0 12px;display:flex;gap:10px;align-items:center;font-weight:650}
+.ato-bloco h3 .ic{color:var(--a1)}
+.ato-bloco p{color:var(--tinta-2);font-size:16.5px}
+.ato-numero{font-family:var(--mono);font-size:13px;color:var(--a1);margin:0 0 8px}
+.ato-olhar{display:flex;gap:8px;align-items:center;color:var(--tinta);font-weight:560}
+.ato-olhar .ic{color:var(--a3)}
+.monitor{position:sticky;top:76px;height:min(68vh,620px);margin:0;border-radius:22px;overflow:hidden;border:1px solid var(--linha);background:radial-gradient(circle at 1px 1px,oklch(0.6 0.04 230 / 0.14) 1px,transparent 1.4px) 0 0/22px 22px,linear-gradient(180deg,oklch(0.2 0.04 240),oklch(0.16 0.035 240));box-shadow:0 50px 120px -60px color-mix(in oklch,var(--a1) 55%,transparent),0 0 0 1px oklch(1 0 0 / 0.04) inset}
+.monitor canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.monitor figcaption{position:absolute;left:14px;top:12px;padding:7px 12px;border-radius:10px;background:color-mix(in oklch,var(--fundo) 72%,transparent);backdrop-filter:blur(10px);font-size:13.5px;font-weight:600;view-transition-name:legenda-monitor}
+#narracao{view-transition-name:narracao}
+::view-transition-old(narracao),::view-transition-old(legenda-monitor){animation:.22s ease-in both vt-sai}
+::view-transition-new(narracao),::view-transition-new(legenda-monitor){animation:.5s var(--mola) both vt-entra}
+@keyframes vt-sai{to{opacity:0;transform:translateY(-6px)}}
+@keyframes vt-entra{from{opacity:0;transform:translateY(10px)}}
 .pilha{width:100%;height:auto;margin:8px 0 18px;overflow:visible}
 .pilha .placa{animation:flutua 7s ease-in-out infinite alternate;animation-delay:calc(var(--k)*-1.6s)}
 .pilha text{font-family:var(--fonte)}
@@ -285,6 +314,9 @@ pre .c{color:var(--a3)}
 .letreiro{margin:10px 12px 0}
 .topo{grid-template-columns:minmax(0,1fr);padding:20px 16px 4px}
 .barra-dentro{padding:0 16px}
+.roteiro{grid-template-columns:minmax(0,1fr);padding:0 16px;margin-top:56px}
+.monitor{grid-row:1;top:58px;height:44vh;z-index:2;box-shadow:0 -14px 0 16px var(--fundo),0 30px 60px -30px color-mix(in oklch,var(--a1) 55%,transparent)}
+.ato-bloco{min-height:60vh}
 .sumario{display:none}
 .palco{padding:0 12px;grid-template-columns:minmax(0,1fr);grid-template-areas:"kpi" "arq" "orb" "seq" "est" "road";grid-template-rows:300px 1040px 380px 440px 420px 440px}
 .secao{grid-template-columns:minmax(0,1fr);margin:64px auto;padding:0 16px}
@@ -328,11 +360,12 @@ pre .c{color:var(--a3)}
     <a id="baixar-video" class="botao" hidden>Baixar o vídeo</a>
   </div>
   <nav class="sumario" aria-label="Seções da página">
-    <a href="#palco" aria-current="true" title="Cena">${svgIcone('activity')}<span>Cena</span></a>
-    <a href="#como-ler" title="Como ler">${svgIcone('eye')}<span>Como ler</span></a>
-    <a href="#camadas" title="Camadas">${svgIcone('layers')}<span>Camadas</span></a>
-    <a href="#uml" title="UML">${svgIcone('workflow')}<span>UML</span></a>
-    <a href="#gerar" title="Gerar">${svgIcone('rocket')}<span>Gerar</span></a>
+    <a href="#palco" aria-current="true" title="Cena" aria-label="Cena">${svgIcone('activity')}<span>Cena</span></a>
+    <a href="#roteiro"None title="Roteiro" aria-label="Roteiro">${svgIcone('flag')}<span>Roteiro</span></a>
+    <a href="#como-ler"None title="Como ler" aria-label="Como ler">${svgIcone('eye')}<span>Como ler</span></a>
+    <a href="#camadas"None title="Camadas" aria-label="Camadas">${svgIcone('layers')}<span>Camadas</span></a>
+    <a href="#uml"None title="UML" aria-label="UML">${svgIcone('workflow')}<span>UML</span></a>
+    <a href="#gerar"None title="Gerar" aria-label="Gerar">${svgIcone('rocket')}<span>Gerar</span></a>
   </nav>
   </div>
 </div>
@@ -345,6 +378,15 @@ pre .c{color:var(--a3)}
   <div class="painel" id="p-sequencia"><canvas class="c2d"></canvas></div>
   <div class="painel" id="p-estados"><canvas class="c2d"></canvas></div>
   <div class="painel" id="p-roadmap"><canvas class="c2d"></canvas></div>
+</section>
+
+<section class="roteiro" id="roteiro" aria-label="Os cinco atos da demonstração">
+  <div class="roteiro-textos">
+    <h2 class="roteiro-titulo">${svgIcone('flag')}<span>${dividir('Os cinco atos, um por rolagem')}</span></h2>
+    <p class="roteiro-intro">Role devagar: cada bloco leva a cena para o ato que ele explica, e o monitor ao lado mostra a mesma simulação ao vivo.</p>
+    ${roteiro.map((a, k) => `<article class="ato-bloco" data-ato="${k}"><p class="ato-numero">Ato ${k + 1} de 5</p><h3>${svgIcone(a.icone)}${a.titulo}</h3><p>${escapar(a.texto)}</p><p class="ato-olhar">${svgIcone('eye')}Olhe para ${escapar(a.olhar)}.</p></article>`).join('')}
+  </div>
+  <figure class="monitor" id="monitor"><canvas></canvas><figcaption id="monitor-legenda">Ato 1 de 5</figcaption></figure>
 </section>
 
 <section class="secao" id="como-ler">

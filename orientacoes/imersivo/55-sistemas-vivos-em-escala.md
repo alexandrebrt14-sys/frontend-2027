@@ -78,11 +78,13 @@ Com a CPU estrangulada em 4x, para imitar um celular fraco, os limites caem para
 26. `keynoteActs` divide a demonstração em monta a arquitetura, liga o fluxo, escala a frota, falha e recupera, e prova com número, cada ato entre 6 e 20 s. Sem o ato de falha, a cena ensina que agente acerta sempre.
 27. O número do último ato vem da própria simulação, com a fonte ao lado. Depois dos atos, a cena entra em operação contínua: a simulação segue e nada se repete em laço.
 28. Durante a falha, o resto da cena esmaece e a ferramenta lenta fica vermelha; o olho vai para onde a história está.
+29. A página ganha uma narrativa com visual fixo: cinco blocos de texto, um por ato, rolam ao lado de um monitor preso na tela que espelha a arquitetura ao vivo (um `drawImage` do canvas da cena por quadro, sem segundo desenho). O bloco que cruza o meio da tela leva a demonstração ao ato dele, então ler e assistir andam juntos. No celular o monitor fica no alto e recorta em volta da frota, porque a arquitetura inteira, reduzida a 40% da altura, vira textura.
+30. A troca de ato usa View Transitions só na narração e na legenda do monitor (`:root { view-transition-name: none }`): sem isso, o navegador congela a página inteira numa imagem durante a transição e os canvas param por meio segundo.
 
 ### Gravação e prova
 
-29. A gravação compõe todos os canvas do palco num só e grava 10 s com `captureStream(30)` e `MediaRecorder`, escolhendo o codec por `isTypeSupported` (MP4 com H.264 primeiro, depois AV1, VP9 e VP8).
-30. A prova da cena tem três partes: o medidor de quadros dentro da própria cena (55 quadros por segundo ou mais com a frota no tamanho mostrado), as capturas de topo, meio e fim em 390 e 1440 px lidas antes do PR e o vídeo de 10 s com o formato e o peso anotados.
+31. A gravação compõe todos os canvas do palco num só e grava 10 s com `captureStream(30)` e `MediaRecorder`, escolhendo o codec por `isTypeSupported` (MP4 com H.264 primeiro, depois AV1, VP9 e VP8).
+32. A prova da cena tem três partes: o medidor de quadros dentro da própria cena (55 quadros por segundo ou mais com a frota no tamanho mostrado), as capturas de topo, meio e fim em 390 e 1440 px lidas antes do PR e o vídeo de 10 s com o formato e o peso anotados.
 
 ## Gramática de demonstração
 

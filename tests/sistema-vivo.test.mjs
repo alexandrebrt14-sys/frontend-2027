@@ -13,6 +13,9 @@ test('sistema vivo: página única, offline, em pt-BR e com o script que compila
   assert.ok(r.bytes < 400 * 1024, `${Math.round(r.bytes / 1024)} KB`);
   for (const id of ['p-kpi', 'p-arquitetura', 'p-orbita', 'p-sequencia', 'p-estados', 'p-roadmap']) assert.match(r.html, new RegExp(`id="${id}"`));
   assert.match(r.html, /class="cgl"/);
+  assert.equal((r.html.match(/class="ato-bloco"/g) ?? []).length, 5, 'narrativa fixa com um bloco por ato');
+  assert.match(r.html, /id="monitor"/);
+  assert.match(r.html, /:root\{view-transition-name:none\}/, 'transição sem congelar os canvas');
   const scripts = [...r.html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
   assert.equal(scripts.length, 1);
   assert.doesNotThrow(() => new vm.Script(scripts[0]));
