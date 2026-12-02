@@ -248,7 +248,7 @@ Skill: `skills/cenas-da-maquina/SKILL.md`. Guias: `orientacoes/imersivo/`. Recei
 - `src/algoritmos/imersivo/cena-3d.mjs`: `CAMPOS_FICHA_CENA_3D`, `validate3dSceneSpec`, `frameBudget`, `stageLayout`, `parallelTiming`, `workerPool`, `laneLayout`, `immersionRoute`, `canvasTier`, `explore3d`
 - `src/algoritmos/imersivo/renderizacao.mjs`: `chooseRenderBackend`, `postProcessingPlan`, `gaussianSplatPlan`, `htmlInCanvasPlan`, `linearColorTarget`
 - `src/algoritmos/imersivo/assets-3d.mjs`: `selectMeshCompression`, `textureTranscodeTarget`, `estimateVramBytes`, `gltfBudget`, `modelElementPlan`
-- `src/algoritmos/imersivo/sistema-vivo.mjs`: `MEDICAO_CAMADAS`, `CAMADAS_DE_DESENHO`, `liveSceneRenderer`, `ESTADOS_DE_TRABALHO`, `TRANSICOES_DE_TRABALHO`, `FERRAMENTAS_PADRAO`, `initWork`, `stepWork`, `workMetrics`, `continuousWork`, `sequenceFromWork`, `liveLoopPlan`, `packetFlowPlan`, `semanticZoom`, `fleetGrid`, `orbitLayout`, `logoNormalize`, `iconAtlasPlan`, `keynoteActs`, `GRAMATICA_DE_DEMO`, `livingSystemPlan`
+- `src/algoritmos/imersivo/sistema-vivo.mjs`: `MEDICAO_CAMADAS`, `CAMADAS_DE_DESENHO`, `phoneCapacities`, `liveSceneRenderer`, `ESTADOS_DE_TRABALHO`, `TRANSICOES_DE_TRABALHO`, `FERRAMENTAS_PADRAO`, `initWork`, `stepWork`, `workMetrics`, `continuousWork`, `sequenceFromWork`, `liveLoopPlan`, `packetFlowPlan`, `semanticZoom`, `fleetGrid`, `orbitLayout`, `logoNormalize`, `iconAtlasPlan`, `keynoteActs`, `GRAMATICA_DE_DEMO`, `livingSystemPlan`
 
 ### Categorias do pipeline
 

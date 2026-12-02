@@ -25,6 +25,8 @@ Daí saem os limites a 60 quadros por segundo (média até 16,7 ms e p95 até 25
 
 Com a CPU estrangulada em 4x, para imitar um celular fraco, os limites caem para 100 no SVG, 300 no HTML, 1.000 no Canvas 2D e 30 mil no PixiJS. O estrangulamento atrasa o script e o DOM e não a placa de vídeo, então o WebGL2 no celular continua sem medida: `liveSceneRenderer` avisa quando escolhe uma camada que não foi medida no dispositivo pedido.
 
+Para medir num celular de verdade, abra `pesquisa/2026-12-sistemas-vivos/bench-celular.html` no aparelho (por link publicado ou servidor local), toque em começar e deixe a tela acesa por cerca de 3 minutos. A página usa a mesma cena de pontos, a densidade de pixels 1,5 da cena viva e o quadro da própria tela como orçamento, e devolve um JSON; `phoneCapacities` transforma esse JSON na coluna `celular60`, com o aparelho, a GPU e a taxa de atualização ao lado.
+
 ## Regras de construção
 
 ### Camadas de desenho
