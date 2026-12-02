@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Command line of frontend-2027, grouped by domain. Agents start with `plano`.
 import { readFileSync, statSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { listCategories, loadCategory } from './categorias.mjs';
 import { Orquestrador } from './orquestrador.mjs';
@@ -17,6 +18,7 @@ import { runEvolution, saveClosure } from './execucao.mjs';
 import { decisionDataToMarkdown } from './dados-decisao.mjs';
 import { auditRenderedExuberance, combineAudits } from './algoritmos/qualidade/tela.mjs';
 import { scoreNoise, RUIDO_DA_NOTA } from './algoritmos/qualidade/premissas.mjs';
+import { livingSystemPlanToMarkdown } from './sistema-vivo/plano.mjs';
 import {
   vividPalette, vividPaletteToCss, ESQUEMAS, tonalScale, paletteToCss, categoricalSeries,
   fluidScale, displayScale, displayScaleToCss, springEasing, MOLAS, signaturePlan, techniquesTable, thumbSvg, thumbTags, faviconPlan,
@@ -29,6 +31,7 @@ import {
   stackDrift, catalogFromStack,
   refinementIntent,
   planDecisionDashboard,
+  livingSystemPlan,
 } from './algoritmos/index.mjs';
 
 const AJUDA = `frontend-2027: exuberância e profundidade tecnológica em visual, layout e design.
@@ -84,6 +87,16 @@ fundamentos:
 layout:
   painel <itens.json> [--largura 1440]   bento de 12 colunas, CSS e densidade
 
+imersivo (sistemas vivos):
+  sistema-vivo "<pedido>" [--agentes n] [--json]   plano de demonstração com muitos elementos ao mesmo tempo:
+                                         padrões de keynote, camada de desenho por contagem (medida em
+                                         02/12/2026), simulação contínua da frota, laços, atos e UML
+  sistema-vivo ["<pedido>"] --html <arquivo.html> [--espec <arquivo.json>]
+                                         página única e offline com a cena viva (robôs, pacotes, fluxo em
+                                         WebGL2, órbita de integrações, UML de sequência e de estados,
+                                         KPIs e roadmap); logos "si:<slug>" usam o pacote simple-icons
+                                         quando instalado ou apontado em SIMPLE_ICONS_MODULE
+
 dados e diagramas:
   dashboard <contexto.json> [--json]   diagnóstico de métricas, estratégia e visuais acionáveis por decisão
                                       (metadados até 256 KiB; sem consulta a banco ou perfilamento de linhas)
@@ -133,6 +146,7 @@ const { positionals, values } = parseArgs({
     dominio: { type: 'string' },
     perfil: { type: 'string' }, tecnicas: { type: 'boolean' }, titulo: { type: 'string' }, subtitulo: { type: 'string' }, rotulo: { type: 'string' }, marca: { type: 'string' }, numeros: { type: 'string' }, url: { type: 'string' }, base: { type: 'string' },
     brief: { type: 'string' }, simular: { type: 'boolean' }, teto: { type: 'string' }, saida: { type: 'string' },
+    html: { type: 'string' }, espec: { type: 'string' }, agentes: { type: 'string' },
   },
 });
 
@@ -255,6 +269,37 @@ async function main() {
       return imprimir(FORMATOS_VISUAIS.map((f) => `${f.id.padEnd(16)} ${f.uso}`).join('\n'));
     }
 
+    // imersivo: living systems
+    case 'sistema-vivo': {
+      const pedido = args.join(' ').trim();
+      const agentes = values.agentes ? Number(values.agentes) : null;
+      if (values.html) {
+        const { livingSystemHtml } = await import('./sistema-vivo/pagina.mjs');
+        const espec = values.espec ? JSON.parse(readFileSync(values.espec, 'utf8').replace(/^\uFEFF/, '')) : {};
+        if (agentes) espec.agentes = agentes;
+        else if (pedido && !espec.agentes) espec.agentes = livingSystemPlan(pedido).elementos.agentes;
+        if (espec.agentes && !espec.agentesMax) espec.agentesMax = Math.max(2000, espec.agentes);
+        const precisaLogos = (espec.integracoes ?? []).some((i) => typeof i.logo === 'string' && i.logo.startsWith('si:'));
+        let simpleIcons = null;
+        if (precisaLogos) {
+          const alvo = process.env.SIMPLE_ICONS_MODULE;
+          try {
+            simpleIcons = await import(alvo ? pathToFileURL(alvo).href : 'simple-icons');
+          } catch {
+            simpleIcons = null;
+          }
+        }
+        const r = livingSystemHtml(espec, { simpleIcons });
+        mkdirSync(dirname(values.html), { recursive: true });
+        writeFileSync(values.html, r.html);
+        const linhas = [`página: ${values.html} (${(r.bytes / 1024).toFixed(0)} KB, offline, ${r.espec.agentes} agentes, até ${r.espec.agentesMax})`];
+        return imprimir(linhas.concat(r.avisos.map((a) => `aviso: ${a}`)).join(String.fromCharCode(10)));
+      }
+      if (!pedido) throw new Error('Informe o pedido: node src/cli.mjs sistema-vivo "frota de 800 agentes com UML e 20 integrações"');
+      const p = livingSystemPlan(pedido, { agentes });
+      return imprimir(values.json ? p : livingSystemPlanToMarkdown(p));
+    }
+
     // midia
     case 'video': {
       const formato = values.formato ?? '9:16';
@@ -275,7 +320,7 @@ async function main() {
       return imprimir(installPlan(loadStack(), values.camadas ? values.camadas.split(',') : []));
     case 'defasagem': {
       const pasta = values.repo ?? '.';
-      const pkg = JSON.parse(readFileSync(join(pasta, 'package.json'), 'utf8').replace(/^﻿/, ''));
+      const pkg = JSON.parse(readFileSync(join(pasta, 'package.json'), 'utf8').replace(/^\uFEFF/, ''));
       const r = stackDrift({ ...(pkg.dependencies ?? {}), ...(pkg.devDependencies ?? {}) }, catalogFromStack(loadStack()), { hoje: new Date().toISOString().slice(0, 10) });
       const comandos = r.ordem.filter((l) => l.comando).map((l) => `\n\`${l.comando}\``);
       return imprimir(values.json ? r : [`# Defasagem de ${pkg.name ?? pasta}`, '', ...r.linhas, ...comandos].join('\n'));

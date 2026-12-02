@@ -700,14 +700,19 @@
         "layout de forca",
         "mapa de conexoes",
         "swimlane",
-        "blueprint"
+        "blueprint",
+        "uml animado",
+        "diagrama de sequencia",
+        "maquina de estados",
+        "diagrama de estados"
       ],
       "modulos": [
         "diagramas/diagramas.mjs",
         "diagramas/formatos.mjs",
         "diagramas/quadros.mjs",
         "diagramas/grafos.mjs",
-        "diagramas/svg-legivel.mjs"
+        "diagramas/svg-legivel.mjs",
+        "diagramas/uml.mjs"
       ],
       "decisoes": [
         {
@@ -744,6 +749,18 @@
         {
           "decisao": "Garantir letra legível no SVG",
           "funcao": "effectiveFontPx"
+        },
+        {
+          "decisao": "Escolher o tipo UML pela pergunta de quem assiste, entre os 14 da UML 2.5, com o jeito de cada um se mover",
+          "funcao": "umlForQuestion"
+        },
+        {
+          "decisao": "Montar a linha do tempo da sequência com ativações aninhadas e acusar retorno sem chamada",
+          "funcao": "sequenceTimeline"
+        },
+        {
+          "decisao": "Conferir a máquina de estados: inalcançável, sem saída e evento ambíguo",
+          "funcao": "stateMachineCheck"
         }
       ],
       "categorias": [
@@ -773,7 +790,7 @@
     },
     "imersivo": {
       "titulo": "Cenas imersivas",
-      "pergunta": "Que cena 3D ou simulação mostra a máquina trabalhando e roda lisa?",
+      "pergunta": "Que cena 3D ou sistema vivo mostra a máquina trabalhando, com quantos elementos ao mesmo tempo, e roda lisa?",
       "gatilhos": [
         "3d",
         "three",
@@ -798,12 +815,25 @@
         "particula",
         "three.js",
         "threejs",
-        "cenario 3d"
+        "cenario 3d",
+        "sistema funcionando",
+        "sistema vivo",
+        "frota",
+        "keynote",
+        "demonstracao de plataforma",
+        "ao mesmo tempo",
+        "simultane",
+        "trabalho continuo",
+        "sala de controle",
+        "gemeo digital",
+        "pacotes",
+        "logos de integra"
       ],
       "modulos": [
         "imersivo/cena-3d.mjs",
         "imersivo/renderizacao.mjs",
-        "imersivo/assets-3d.mjs"
+        "imersivo/assets-3d.mjs",
+        "imersivo/sistema-vivo.mjs"
       ],
       "decisoes": [
         {
@@ -837,10 +867,24 @@
         {
           "decisao": "Usar HTML-in-Canvas e o elemento <model> onde o navegador já entrega",
           "funcao": "htmlInCanvasPlan"
+        },
+        {
+          "decisao": "Planejar o sistema vivo: padrões de keynote, contagem de elementos, simulação contínua da frota (stepWork), laços sem uníssono (liveLoopPlan), pacotes pela Lei de Little, zoom semântico, logos em órbita e cinco atos (keynoteActs)",
+          "funcao": "livingSystemPlan",
+          "cli": "sistema-vivo \"<pedido>\""
+        },
+        {
+          "decisao": "Escolher a camada de desenho de cada grupo pela contagem medida em 02/12/2026 (HTML 300, Canvas 2D 3.000, PixiJS 100 mil, WebGL2 1 milhão), com a carga somada abaixo de 1",
+          "funcao": "liveSceneRenderer"
+        },
+        {
+          "decisao": "Gerar a página única e offline da cena viva a partir de um JSON",
+          "cli": "sistema-vivo --espec <json> --html <arquivo>"
         }
       ],
       "categorias": [
-        "cenas-imersivas"
+        "cenas-imersivas",
+        "sistemas-vivos"
       ],
       "skill": "cenas-da-maquina",
       "orientacoes": [
@@ -859,6 +903,10 @@
         {
           "arquivo": "orientacoes/imersivo/37-webgpu-splats-e-assets-3d.md",
           "papel": "complementar"
+        },
+        {
+          "arquivo": "orientacoes/imersivo/55-sistemas-vivos-em-escala.md",
+          "papel": "principal"
         }
       ]
     },
@@ -1352,6 +1400,20 @@
         "grafos-rede"
       ],
       "regra": "Cena 3D, física e simulação são cenas-imersivas; grafo de conhecimento em WebGL é grafos-rede."
+    },
+    {
+      "entre": [
+        "cenas-imersivas",
+        "sistemas-vivos"
+      ],
+      "regra": "Cena 3D, física e imersão são cenas-imersivas; sistema em operação com muitos elementos ao mesmo tempo (frota, pacotes, UML que se mexe, logos, roadmap, contadores) é sistemas-vivos. Gêmeo digital em 3D começa em cenas-imersivas e usa a simulação de sistemas-vivos."
+    },
+    {
+      "entre": [
+        "diagramas",
+        "sistemas-vivos"
+      ],
+      "regra": "Diagrama UML mantido como código e visto parado é diagramas; UML que se mexe com os eventos de uma simulação ao vivo é sistemas-vivos."
     }
   ]
 }

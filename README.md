@@ -49,7 +49,7 @@ Tudo se organiza em nove domínios. Cada domínio tem a mesma pasta em `src/algo
 | `layout` | Como a página se organiza, se navega e se adapta? | `layout-e-navegacao` | paginas, componentes-ui | 5 e 9 |
 | `dados` | Que gráfico, que técnica e quantos números por tela? | `dados-e-paineis` | graficos, paineis-densos | 3 e 4 |
 | `diagramas` | Diagrama técnico, peça de comunicação ou rede de nós? | `diagramas-e-formatos` | diagramas, formatos-visuais, grafos-rede | 4 e 5 |
-| `imersivo` | Que cena 3D mostra a máquina trabalhando e roda lisa? | `cenas-da-maquina` | cenas-imersivas | 3 e 7 |
+| `imersivo` | Que cena 3D ou sistema vivo mostra a máquina trabalhando, com quantos elementos ao mesmo tempo? | `cenas-da-maquina` | cenas-imersivas, sistemas-vivos | 5 e 8 |
 | `midia` | Em que tamanho, ritmo e série sai a mídia? | `video-e-pecas` | video, pecas-sociais, apresentacoes, ilustracao-imagem | 8 e 5 |
 | `codigo` | Que stack, onde mora o estado, código limpo? | `stack-moderna-2027` | (stack por camada) | 2 e 10 |
 | `qualidade` | Ficou potente e sem cara de IA? | `frontend-exuberante` | (fecha todo plano) | 1 e 3 |
@@ -67,15 +67,15 @@ O plano sempre segue a mesma forma:
 | `AGENTS.md` | Protocolo para qualquer agente e regras do repositório; `CLAUDE.md` importa este arquivo |
 | `MISSAO.md` | O que é e o que não é função do repositório |
 | `taxonomia.json` e `TAXONOMIA.md` | O mapa: domínios, decisões com função, módulos, categorias, skills, guias, receitas e fronteiras entre categorias |
-| `src/algoritmos/<dominio>/` | 38 módulos e 334 funções puras, sem dependência, exportadas por `src/algoritmos/index.mjs` |
+| `src/algoritmos/<dominio>/` | 55 módulos com 463 exportações (323 funções puras e as tabelas que elas consultam), sem dependência, exportadas por `src/algoritmos/index.mjs` |
 | `src/waves.mjs` | O planejador de waves: lê intenção, escopo, arquivos, stack e pressa, e fatia o trabalho por etapa dentro da janela de contexto |
 | `src/taxonomia.mjs` | O roteador: pedido vira domínios, categoria, skills, decisões, guias e comandos (120 pedidos de avaliação em `avaliacoes/`, acerto de 0,99) |
 | `skills/` | 9 skills: o orquestrador `frontend-exuberante` e uma por domínio |
-| `categorias/` | 15 categorias do pipeline, cada uma com domínio, gatilhos, método, critérios e três prompts |
-| `orientacoes/<dominio>/` | 44 guias de seis cursos, oito guias de design e da pesquisa de plataforma e tendências de 2026, com índice gerado em cada pasta |
-| `receitas/<dominio>/` | 58 arquivos de código e prompts prontos, com índice gerado em cada pasta |
-| `stacks/exuberante.json` | Stack completa em 11 camadas, com versões |
-| `bibliotecas/` | Catálogo de 173 recursos com nível de uso, forma de entrega recomendada e licença quando registrada. Os recursos testados registram a evidência e o ambiente. Inclui o guia das dez principais e o guia de 01/12/2026. |
+| `categorias/` | 16 categorias do pipeline, cada uma com domínio, gatilhos, método, critérios e três prompts |
+| `orientacoes/<dominio>/` | 55 guias de seis cursos, oito guias de design, da pesquisa de plataforma e tendências de 2026 e da medição das camadas de desenho de 02/12/2026, com índice gerado em cada pasta |
+| `receitas/<dominio>/` | 61 arquivos de código e prompts prontos, com índice gerado em cada pasta |
+| `stacks/exuberante.json` | Stack completa em 12 camadas, com versões |
+| `bibliotecas/` | Catálogo de 175 recursos com nível de uso, forma de entrega recomendada e licença quando registrada. Os recursos testados registram a evidência e o ambiente. Inclui o guia das dez principais e o guia de 01/12/2026. |
 | `tests/` | Testes por domínio em `tests/algoritmos/`, mais taxonomia, categorias, roteador e missão |
 
 ## Comandos
@@ -87,6 +87,7 @@ O plano sempre segue a mesma forma:
 | `waves "<pedido>" [--wave n] [--repo pasta]` | Lê intenção, escopo e stack e divide o trabalho em waves que cabem na janela |
 | `plano "<pedido>" [--json]` | Plano completo de uma vez |
 | `taxonomia` e `dominio <id>` | Os 9 domínios; as decisões, módulos, guias e receitas de um domínio |
+| `sistema-vivo "<pedido>"` e `sistema-vivo --espec <json> --html <arquivo>` | Sistema funcionando com muitos elementos ao mesmo tempo: plano de camadas pela contagem medida, simulação contínua da frota, laços, atos e UML; e a página única e offline com robôs, pacotes, fluxo em WebGL2, UML de sequência e de estados, logos em órbita, KPIs, roadmap e gravação de 10 s |
 | `vibrante`, `paleta`, `display`, `tipografia`, `mola` | Fundamentos: cor, escala e movimento |
 | `painel <itens.json>` | Bento de 12 colunas com densidade |
 | `decidir --pergunta --pontos --linhas --nos` | Gráfico, técnica de desenho, tabela e motor de grafo |

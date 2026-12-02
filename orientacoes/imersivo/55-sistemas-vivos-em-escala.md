@@ -1,0 +1,129 @@
+# Sistemas vivos em escala: frota, pacotes, UML que se mexe, logos e roadmap na mesma cena
+
+Fonte: pesquisa documental e medição própria no Chromium em 02/12/2026 (laboratório frontend-2027-lab), com as versões conferidas no registro npm na mesma data.
+
+## Essência
+
+Um sistema vivo é a cena que mostra uma plataforma funcionando: dezenas ou milhares de agentes trabalhando ao mesmo tempo, mensagens correndo entre as peças, um diagrama UML que acompanha uma tarefa de verdade, logos das integrações acendendo quando são chamados, contadores que sobem e um roadmap com a linha do agora andando. As demonstrações de plataforma nos keynotes de empresas grandes funcionam por três decisões que este guia transforma em funções: cada grupo de elementos fica na tecnologia de desenho que aguenta a quantidade dele, uma única simulação move tudo (por isso a cena conta uma história só) e o movimento contínuo nunca pisca em uníssono. A página de referência sai pronta do comando `node src/cli.mjs sistema-vivo --html <arquivo>` e roda offline com dois cliques.
+
+Pense numa central de despacho de uma transportadora com 2.000 motoristas: o painel da parede mostra cada caminhão como um ponto colorido, a rota de um caminhão escolhido em detalhe e os números do dia no alto. Ninguém desenha os 2.000 caminhões inteiros; o detalhe vai para quem está em foco. A comparação deixa de valer quando a pessoa precisa clicar em cada elemento: aí a interação por elemento muda a camada (seção "Camadas de desenho").
+
+## O que a medição mostrou
+
+Medimos em 02/12/2026, num notebook com Intel Core i9-13900HX e NVIDIA RTX 4060 Laptop (ANGLE D3D11), Chromium 156 em modo headless com placa de vídeo, DPR 1 e palco de 1440 x 900 px. Cada elemento é um ponto de 6 px que muda de posição a cada quadro ao longo de um caminho ortogonal. O quadro médio é o intervalo entre quadros sem o teto de 60 Hz; nas tecnologias de placa de vídeo, a medida esperou a placa terminar (leitura de um pixel depois do desenho).
+
+| Elementos | SVG | HTML com transform | Canvas 2D | Canvas 2D com rótulo | PixiJS 8.23 | WebGL2, posição no shader |
+|---|---|---|---|---|---|---|
+| 300 | 5,2 ms | 6,4 ms | 1,0 ms | 2,1 ms | | |
+| 1.000 | 61,1 ms | 35,1 ms | 4,3 ms | 12,0 ms | | |
+| 3.000 | | 170,5 ms | 10,2 ms | 42,5 ms | | |
+| 10.000 | | | 38,9 ms | 142,3 ms | | |
+| 100.000 | | | | | 9,3 ms | 2,3 ms |
+| 1.000.000 | | | | | 119,4 ms | 5,6 ms |
+
+Daí saem os limites a 60 quadros por segundo (média até 16,7 ms e p95 até 25 ms) que `CAMADAS_DE_DESENHO` guarda: SVG e HTML seguram cerca de 300 elementos se movendo, Canvas 2D 3.000, PixiJS 100 mil e WebGL2 com a posição calculada no shader 1 milhão. O SVG despenca entre 300 e 1.000 elementos (um quadro chegou a 2,4 s com 1.000). Um rótulo de texto por elemento triplica o custo do Canvas 2D. O PixiJS fica preso ao JavaScript que reposiciona cada partícula: com 1 milhão, o JS gasta 87 ms por quadro. O WebGL2 com a posição no shader não atualiza nada por elemento no JS e por isso passa de 1 milhão com folga.
+
+Com a CPU estrangulada em 4x, para imitar um celular fraco, os limites caem para 100 no SVG, 300 no HTML, 1.000 no Canvas 2D e 30 mil no PixiJS. O estrangulamento atrasa o script e o DOM e não a placa de vídeo, então o WebGL2 no celular continua sem medida: `liveSceneRenderer` avisa quando escolhe uma camada que não foi medida no dispositivo pedido.
+
+## Regras de construção
+
+### Camadas de desenho
+
+1. Conte os elementos que se movem ao mesmo tempo por grupo (nós, rótulos, logos, agentes, pacotes, partículas) e passe a contagem a `liveSceneRenderer`. Cada grupo vai para a camada mais barata em que ocupa no máximo metade da capacidade medida, porque vários grupos dividem o mesmo quadro; a carga somada das camadas fica abaixo de 1.
+2. A pilha de desenho vai do mais pesado ao mais leve: fundo, WebGL2, PixiJS, Canvas 2D e, por cima, o HTML com texto e botões. Texto que a pessoa lê e botão que ela clica ficam no HTML, nítidos e selecionáveis.
+3. Vídeo gravado pede tudo o que se move dentro de canvas (`gravarVideo: true`): `captureStream` só enxerga canvas, e o HTML fica de fora do arquivo.
+4. Interação por elemento (clicar num robô, arrastar um nó) tira o WebGL2 puro da lista, porque a posição mora no shader. A conta do clique pode ser feita pela grade, como na página de referência: coluna e linha saem da posição do ponteiro.
+5. Grupo grande que muda pouco vai para uma camada fora da tela, redesenhada só na célula que mudou. A frota de 2.000 robôs da página de referência redesenha em média algumas dezenas por quadro e custa 6 ms com 1.057 pacotes e 271 mil pontos de dados.
+
+### Uma simulação move tudo
+
+6. A cena inteira lê o mesmo estado de `stepWork`: a tarefa chega por um processo de Poisson (intervalos sorteados como os de clientes entrando numa loja), espera numa fila por ordem de chegada, vai para o próximo agente livre em rodízio e passa por planejamento, chamada de ferramenta, espera, verificação e entrega. A verificação reprova uma parte e devolve ao planejamento, e uma ferramenta pode ficar lenta (`lentidao`). O mesmo estado alimenta a frota, os pacotes, o UML, os contadores e o roadmap.
+7. A simulação é determinística pela semente: a mesma semente repete a mesma demonstração, e a pessoa que revisa vê o que o autor viu. Os números ganham o rótulo "cenário ilustrativo" com a semente ao lado.
+8. Confira a simulação pela Lei de Little (Little, 1961): o número médio de tarefas no sistema é igual à vazão vezes o tempo médio de cada uma. Em 30 minutos simulados com 24 agentes, L deu 17,21 e lambda vezes W deu 17,16; diferença acima de 10% numa janela longa indica erro de contagem.
+9. Agente que não mudou mantém o mesmo objeto entre os passos, então uma frota de milhares avança a cada quadro sem copiar tudo. A simulação de 2.000 agentes avança 10 s em 150 ms no Node.
+
+### Coreografia de trabalho contínuo
+
+10. Laço contínuo (respiração da frota, piscar dos robôs, varredura do radar, troca de trimestre) entra em `liveLoopPlan`: os períodos se ajustam a divisores de um laço mestre, para o vídeo fechar sem salto, e as fases seguem a razão áurea, para nenhum par piscar junto (`emUnissono` igual a 0).
+11. Só um laço de foco fala por vez: a sequência UML e o roadmap dividem o laço mestre em turnos. O resto é ambiente, com amplitude baixa.
+12. Cada agente tem o próprio movimento pela etapa (`ESTADOS_DE_TRABALHO`): respira quando livre, pulsa ao planejar, gira o anel ao chamar ferramenta, varre o visor ao verificar, treme quando é reprovado e brilha ao entregar.
+
+### Frota e zoom semântico
+
+13. `fleetGrid` acha a maior célula quadrada que cabe a frota na área, e `semanticZoom` decide o desenho pelo tamanho na tela: ponto abaixo de 3 px, glifo até 10 px, ícone até 22 px, cartão até 48 px e robô completo acima disso, com nome, ferramenta em uso e progresso da etapa. A cor da etapa continua em todos os níveis.
+14. Distribua o trabalho pela frota inteira (rodízio entre os livres). Com "o primeiro livre", a metade de baixo da grade fica parada e a cena mente sobre a utilização.
+
+### Pacotes e fluxo de dados
+
+15. Cada mensagem da simulação vira um pacote com cor pelo assunto: entrada, chamada de ferramenta, resposta, verificação, reprovação e entrega. `packetFlowPlan` calcula quantos ficam em trânsito por aresta pela Lei de Little (vazão vezes tempo de travessia) e, acima do teto, cada ponto passa a valer várias mensagens, com a legenda na tela.
+16. Pacote desenhado custa um sprite e um traço; os rastros da mesma cor saem num único traço por quadro. A página de referência limita a cerca de 1.200 inícios de pacote por segundo no desktop e amostra por tarefa, para a história de uma tarefa aparecer inteira ou não aparecer.
+17. O volume vem do fluxo de dados no WebGL2: os pontos guardam caminho, fase e velocidade em atributos fixos, e o vertex shader calcula a posição pelo tempo. Até 32 caminhos de 4 pontos cabem em uniforms; a quantidade sobe em meias oitavas com a frota, para o buffer ser refeito só de vez em quando.
+
+### Logos e ícones
+
+18. Logos lado a lado se igualam pela área (`logoNormalize`), e nunca pela largura: um logotipo largo e um símbolo quadrado ficam com o mesmo peso visual. A partir de seis, ficam monocromáticos no palco e ganham a cor da marca só quando são chamados.
+19. Fonte do logo, nesta ordem: kit oficial da marca, Simple Icons (dados em CC0; a marca continua de quem a registrou) e monograma. O uso é nominativo: mostrar que o sistema conversa com a ferramenta, sem sugerir parceria. No gerador, `"logo": "si:github"` resolve pelo pacote `simple-icons` 16.39 quando ele está instalado ou apontado em `SIMPLE_ICONS_MODULE`.
+20. Logos em volta de um núcleo ficam em anéis de `orbitLayout`: cada anel comporta o perímetro dividido pelo tamanho do logo mais o vão, e os anéis ímpares deslocam meio passo para os logos não se alinharem em raios.
+21. Ícone desenhado em canvas usa o caminho vetorial do Lucide numa grade de 24 (`Path2D`), em traço. Para placa de vídeo, `iconAtlasPlan` monta o atlas em potência de dois até 4.096 px e pede MSDF quando o mesmo ícone aparece em tamanhos mais de duas vezes diferentes.
+22. Cor de canvas e WebGL sai em hex ou rgb, resolvida antes: canvas e shader não leem `var()`, e bibliotecas de gráfico também falham com oklch (no kit do /admin, em 02/12/2026, o visualMap do ECharts pintou de preto as cores de tema em oklch). O gerador converte os tokens oklch para hex no Node (`oklchToHex`).
+
+### UML que se mexe
+
+23. Escolha o diagrama pela pergunta de quem assiste com `umlForQuestion`, entre os 14 tipos da UML 2.5. Os mais usados em demonstração são sequência (quem chama quem e em que ordem), máquina de estados (em que etapa cada um está), atividade (passo a passo com divisão e espera conjunta), componentes (por onde passam os pacotes) e implantação (onde cada peça roda).
+24. A sequência nasce dos eventos de uma tarefa real: `sequenceFromWork` traduz as transições em mensagens, e `sequenceTimeline` calcula as barras de ativação aninhadas, as mensagens assíncronas e os retornos. A seta nova anda da linha de vida de origem até a de destino em cerca de 450 ms e as anteriores esmaecem. A reprovação aparece em vermelho e volta ao agente.
+25. A máquina de estados da frota mostra quantos agentes estão em cada estado e acende a transição a cada passagem. `stateMachineCheck` confere antes da cena: estado inalcançável, estado sem saída e evento que leva a dois destinos.
+
+### Roteiro em cinco atos
+
+26. `keynoteActs` divide a demonstração em monta a arquitetura, liga o fluxo, escala a frota, falha e recupera, e prova com número, cada ato entre 6 e 20 s. Sem o ato de falha, a cena ensina que agente acerta sempre.
+27. O número do último ato vem da própria simulação, com a fonte ao lado. Depois dos atos, a cena entra em operação contínua: a simulação segue e nada se repete em laço.
+28. Durante a falha, o resto da cena esmaece e a ferramenta lenta fica vermelha; o olho vai para onde a história está.
+
+### Gravação e prova
+
+29. A gravação compõe todos os canvas do palco num só e grava 10 s com `captureStream(30)` e `MediaRecorder`, escolhendo o codec por `isTypeSupported` (MP4 com H.264 primeiro, depois AV1, VP9 e VP8).
+30. A prova da cena tem três partes: o medidor de quadros dentro da própria cena (55 quadros por segundo ou mais com a frota no tamanho mostrado), as capturas de topo, meio e fim em 390 e 1440 px lidas antes do PR e o vídeo de 10 s com o formato e o peso anotados.
+
+## Gramática de demonstração
+
+`GRAMATICA_DE_DEMO` guarda os oito padrões que aparecem em roadmaps e demonstrações de plataforma. `livingSystemPlan` escolhe os padrões pelos sinais do pedido.
+
+| Padrão | Quando usar | Armadilha |
+|---|---|---|
+| Montagem em camadas | explicar uma arquitetura nova | tudo aparecer de uma vez, sem ordem de leitura |
+| Hub e raios | mostrar integrações em volta da plataforma | logos de tamanhos desiguais competindo com o dado |
+| Frota trabalhando | provar trabalho simultâneo e contínuo | todos piscando juntos ou fila reta de tarefas paralelas |
+| Gêmeo digital | pergunta espacial: fábrica, armazém, datacenter | filme de robô sem dado nem estado |
+| Roadmap com linha do agora | mostrar o entregue, o em curso e o que vem | roadmap parado, com datas sem estado |
+| Sala de controle | dar a sensação de operação com números | número inventado sem rótulo |
+| Zoom semântico | ir do sistema inteiro ao detalhe de um agente | encolher tudo até virar pó ilegível |
+| Antes e depois | provar ganho de paralelismo ou automação | comparar números de execuções diferentes |
+
+## Como usar o gerador
+
+Quem só precisa da cena pode parar aqui. Copie `src/sistema-vivo/demo.json`, troque entradas, núcleo, ferramentas, integrações e marcos do roadmap pelos do sistema que vai aparecer e rode:
+
+```bash
+node src/cli.mjs sistema-vivo "frota de 800 agentes com UML e 20 integrações"
+node src/cli.mjs sistema-vivo --espec meu-sistema.json --html saida/meu-sistema.html
+```
+
+O primeiro comando devolve o plano: padrões, contagem de elementos, camada de cada grupo, simulação, laços, atos e critérios. O segundo grava um HTML de cerca de 250 KB que abre sem internet, com os algoritmos deste repositório embutidos, os ícones usados e as fontes Geist. Confira no canto da cena a linha de quadros por segundo e, na seção "Quanto cada tecnologia de desenho aguenta", a carga de cada grupo contra a capacidade medida.
+
+Para levar a cena a um produto em React, mantenha as mesmas funções e troque só o desenho: a frota e os pacotes num `<canvas>` controlado por `useEffect`, o fluxo de dados no mesmo shader e, acima de 3.000 sprites com clique por elemento, PixiJS 8.23 com `@pixi/react` 9.0. Editor de fluxo em que a pessoa arrasta nós continua em React Flow com o ELK (`flowLayout`).
+
+## Critérios de aceite
+
+- Cada número da tela vem da simulação ou de fonte com data e carrega o rótulo medido ou cenário ilustrativo.
+- Nenhum par de laços pisca junto e o laço mestre fecha sem salto.
+- A reprovação aparece e volta ao planejamento antes da entrega.
+- Quadro médio dentro do orçamento com a frota no tamanho pedido, conferido no medidor da própria cena.
+- O zoom semântico troca o desenho pelo tamanho na tela, sem texto abaixo de 10 px.
+- Logos com tamanho óptico igual e monocromáticos quando são seis ou mais.
+
+## Fontes
+
+- Medição de 02/12/2026: `pesquisa/2026-12-sistemas-vivos/medicao-camadas-de-desenho.json` e o laboratório reproduzível em `receitas/imersivo/lab-sistema-vivo.md`.
+- Versões conferidas no registro npm em 02/12/2026: pixi.js 8.23.0, @pixi/react 9.0.0, simple-icons 16.39.0, mermaid 12.4.1, @xyflow/react 13.0.3 (a 12.12 segue na stack até a 13 sair da observação), lucide-static 1.86.0, gsap 3.15.1, three 0.187.0, animejs 5.0.0 (major de 01/12/2026, em observação).
+- Lei de Little: John D. C. Little, "A Proof for the Queuing Formula: L = λW", Operations Research 9(3), 1961.
+- UML 2.5.1, Object Management Group, dezembro de 2017: 14 tipos de diagrama em três famílias (estrutura, comportamento e interação).

@@ -1,5 +1,5 @@
 {
- "observacao": "146 recursos da pesquisa Recursos de Frontend Moderno (21/09/2026), 13 do guia das dez bibliotecas e do bônus de 25/09/2026, 12 bibliotecas catalogadas em 01/12/2026 e duas ferramentas opcionais de build (173 no total). Versões dos pacotes da stack exuberante conferidas no npm em 01/12/2026. Confira a versão da dependência antes de fixá-la.",
+ "observacao": "146 recursos da pesquisa Recursos de Frontend Moderno (21/09/2026), 13 do guia das dez bibliotecas e do bônus de 25/09/2026, 12 bibliotecas catalogadas em 01/12/2026 duas ferramentas opcionais de build e duas bibliotecas de desenho em massa medidas em 02/12/2026 (175 no total). Versões dos pacotes da stack exuberante conferidas no npm em 01/12/2026. Confira a versão da dependência antes de fixá-la.",
  "niveis": {
   "nucleo": "entra em todo projeto da stack exuberante",
   "quando-a-tela-pedir": "entra quando a peça pede (painel pesado, mapa, cena, editor, offline)",
@@ -27,6 +27,15 @@
    "htmlBytes": 1717663,
    "requisicoesHttpNaAbertura": 0,
    "licencas": "O HTML incorpora o LICENSE e o NOTICE de Paper Shaders e o LICENSE.md do elkjs a partir dos pacotes usados no build."
+  },
+  "bench-camadas-2026-12-02": {
+   "nome": "Benchmark das camadas de desenho para sistemas vivos",
+   "data": "2026-12-02",
+   "protocolo": "file://",
+   "navegador": "Chromium/156.0.8078.4 headless com GPU (RTX 4060 Laptop, ANGLE D3D11)",
+   "navegadoresAdicionaisTestados": [],
+   "medida": "maior quantidade de elementos se movendo a cada quadro com média até 16,7 ms e p95 até 25 ms",
+   "dados": "pesquisa/2026-12-sistemas-vivos/medicao-camadas-de-desenho.json"
   }
  },
  "recursos": [
@@ -848,9 +857,10 @@
    "categoria": "Diagramas e grafos",
    "url": "https://mermaid.js.org/",
    "pacote": "mermaid",
-   "versao": null,
+   "versao": "12.4.1",
    "nivel": "quando-a-tela-pedir",
-   "entrega": "DIRETO"
+   "entrega": "DIRETO",
+   "nota": "Major 12 conferida no npm em 02/12/2026; ler as notas de versão antes de subir da 11. Diagrama UML parado (sequenceDiagram, stateDiagram-v2, classDiagram); UML que se mexe com a simulação sai do sistema vivo."
   },
   {
    "id": "d2",
@@ -967,6 +977,36 @@
    "entrega": "EMPACOTAR"
   },
   {
+   "id": "pixijs",
+   "nome": "PixiJS",
+   "categoria": "Mapas e 3D",
+   "url": "https://pixijs.com/8.x/guides",
+   "pacote": "pixi.js",
+   "versao": "8.23.0",
+   "nivel": "quando-a-tela-pedir",
+   "licenca": "MIT",
+   "entrega": "EMPACOTAR",
+   "nota": "Camada 2D na placa de vídeo para dezenas de milhares de sprites com interação: 100 mil a 60 Hz com ParticleContainer; acima disso o JavaScript que reposiciona cada partícula domina e o WebGL2 com a posição no shader assume (liveSceneRenderer).",
+   "evidencia": {
+    "caso": "bench-camadas-2026-12-02",
+    "pacote": "pixi.js",
+    "versao": "8.23.0",
+    "observacao": "100.000 partículas em 9,3 ms e 1.000.000 em 119,4 ms com a GPU sincronizada; carregou de dist/pixi.min.js em file:// sem erro."
+   }
+  },
+  {
+   "id": "pixi-react",
+   "nome": "@pixi/react",
+   "categoria": "Mapas e 3D",
+   "url": "https://react.pixijs.io/",
+   "pacote": "@pixi/react",
+   "versao": "9.0.0",
+   "nivel": "alternativa",
+   "licenca": "MIT",
+   "entrega": "EMPACOTAR",
+   "nota": "PixiJS dentro de React, para a frota ou os pacotes de um sistema vivo num produto React. Major de 25/11/2026: conferir a compatibilidade com React 19.3 antes de fixar."
+  },
+  {
    "id": "motion",
    "nome": "Motion",
    "categoria": "Animação",
@@ -993,9 +1033,10 @@
    "categoria": "Animação",
    "url": "https://animejs.com/documentation/",
    "pacote": "animejs",
-   "versao": null,
+   "versao": "5.0.0",
    "nivel": "quando-a-tela-pedir",
-   "entrega": "EMPACOTAR"
+   "entrega": "EMPACOTAR",
+   "nota": "Major de 01/12/2026, em observação: ler as notas antes de adotar em produção."
   },
   {
    "id": "rive",
@@ -1067,9 +1108,11 @@
    "categoria": "Ícones",
    "url": "https://github.com/simple-icons/simple-icons",
    "pacote": "simple-icons",
-   "versao": null,
-   "nivel": "alternativa",
-   "entrega": "DIRETO"
+   "versao": "16.39.0",
+   "nivel": "quando-a-tela-pedir",
+   "entrega": "EMPACOTAR",
+   "licenca": "CC0-1.0 nos dados; cada marca continua de quem a registrou",
+   "nota": "Logos de marca para hub de integrações e arquitetura: no gerador de sistema vivo, \"logo\": \"si:<slug>\". Uso nominativo, monocromático a partir de seis logos (logoNormalize). 16 MB descompactado: instalar só no projeto que usa."
   },
   {
    "id": "undraw",
