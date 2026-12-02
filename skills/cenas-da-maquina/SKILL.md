@@ -21,6 +21,8 @@ Quando o pedido é mostrar uma plataforma funcionando (frota de agentes ou robô
 
 8. **Narrativa com visual fixo**: os cinco atos em blocos de texto rolam ao lado de um monitor preso que espelha a cena ao vivo; o bloco no meio da tela leva a demonstração ao ato dele. Troca de ato com View Transitions só na narração (`:root { view-transition-name: none }`), para os canvas não congelarem.
 
+9. **Gêmeo digital** (pergunta espacial): a mesma simulação num armazém em Three.js 0.187 com robôs, visores e caixas em três `InstancedMesh`; Three.js só depois do botão, por import map com SRI (remapeando `three.core.js` para o mínimo), pôster isométrico em SVG antes; sombras só no tier vitrine.
+
 Prova: medidor de quadros dentro da cena (55 ou mais com a frota no tamanho mostrado), capturas de topo, meio e fim em 390 e 1440 px e o vídeo de 10 s do botão "Gravar".
 
 ## Sequência

@@ -83,6 +83,13 @@ Para medir num celular de verdade, abra `pesquisa/2026-12-sistemas-vivos/bench-c
 29. A página ganha uma narrativa com visual fixo: cinco blocos de texto, um por ato, rolam ao lado de um monitor preso na tela que espelha a arquitetura ao vivo (um `drawImage` do canvas da cena por quadro, sem segundo desenho). O bloco que cruza o meio da tela leva a demonstração ao ato dele, então ler e assistir andam juntos. No celular o monitor fica no alto e recorta em volta da frota, porque a arquitetura inteira, reduzida a 40% da altura, vira textura.
 30. A troca de ato usa View Transitions só na narração e na legenda do monitor (`:root { view-transition-name: none }`): sem isso, o navegador congela a página inteira numa imagem durante a transição e os canvas param por meio segundo.
 
+### Gêmeo digital em 3D
+
+31. Quando a pergunta é espacial (armazém, fábrica, datacenter), a mesma simulação move robôs num armazém em Three.js 0.187: docas de entrada, torre do orquestrador, pátio da frota, estantes das ferramentas e portal de verificação, na mesma ordem da cena 2D. Cada robô vai para o lugar que a etapa pede (estante ao chamar ferramenta, portal ao verificar, vaga ao entregar) com velocidade limitada, sem teleporte, e leva a caixa da estante até voltar à vaga.
+32. Robôs, visores e caixas são três `InstancedMesh` com cor por instância: uma chamada de desenho por tipo, até para 2.000 robôs. Com 480 robôs, a cena medida em 02/12/2026 usou 80 chamadas de desenho e 24 mil triângulos no tier base, a 58 a 60 quadros por segundo.
+33. O Three.js desce só depois do botão, por import map com integridade (SRI), e o import map também remapeia o `three.core.js` que o `three.module.min.js` importa para o `three.core.min.js`: sem isso, o download sai de 196 kB para 380 kB comprimidos. Antes do clique, um pôster isométrico em SVG mostra o mesmo armazém sem custo, e fica no lugar se a rede ou o WebGL faltarem.
+34. Tier base sem sombras e com densidade 1,5; o vitrine liga sombras (`PCFShadowMap`; o `PCFSoftShadowMap` saiu na 0.187) e densidade 2 depois de 2 s acima de 57 quadros por segundo, e volta ao base abaixo de 45. Rótulos em HTML projetados da cena; o mais próximo da câmera vence e o que colidiria esmaece até a órbita liberar o espaço.
+
 ### Gravação e prova
 
 31. A gravação compõe todos os canvas do palco num só e grava 10 s com `captureStream(30)` e `MediaRecorder`, escolhendo o codec por `isTypeSupported` (MP4 com H.264 primeiro, depois AV1, VP9 e VP8).
