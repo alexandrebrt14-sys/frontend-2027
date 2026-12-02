@@ -105,6 +105,56 @@ const semComentarios = (codigo) => codigo.replace(/^[ \t]*\/\/.*$\n?/gm, '');
 // Words wrapped for the reveal by mask: each word clips its own inner span, staggered by --i.
 const dividir = (texto, inicio = 0) => escapar(texto).split(' ').map((p, k) => `<span class="word" style="--i:${inicio + k}"><span>${p}</span></span>`).join(' ');
 
+// Three.js for the digital twin: pinned on jsDelivr, loaded by the import map only after the button.
+export const THREE_CDN = {
+  versao: '0.187.0',
+  modulo: 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js',
+  nucleo: 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js',
+  // three.module.min.js imports "./three.core.js" (290 kB gzip); the map sends it to the minified core (106 kB).
+  nucleoImportado: 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js',
+  integridade: {
+    'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js': 'sha384-9bdc/m98xZLhaPIxVG2gNC2aYWzhRmURsrQYkzArHqsLSVeeqWmrumq2FsPRnJEB',
+    'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js': 'sha384-3j9YQEXY3lwfCB0T8j+4Y3dnA7/9TTX6SzmSRyT9wMgAxNYsftvmGtTZt1QQVmyH',
+  },
+  kbComprimidos: 196,
+};
+
+// Isometric poster of the twin: the same places as the 3D scene, drawn once in SVG; it stands in before
+// the button and whenever WebGL or the network is missing.
+const posterGemeoSvg = (t, e) => {
+  const K = 6.2;
+  const iso = (x, y, z) => [400 + (x - z) * 0.866 * K, 232 + (x + z) * 0.5 * K - y * K];
+  const pt = (p) => p.map((v) => v.toFixed(1)).join(',');
+  const caixa = (x, z, w, d, h, cor, opac = 1) => {
+    const a = iso(x - w / 2, h, z - d / 2), b = iso(x + w / 2, h, z - d / 2), c = iso(x + w / 2, h, z + d / 2), dd = iso(x - w / 2, h, z + d / 2);
+    const b0 = iso(x + w / 2, 0, z - d / 2), c0 = iso(x + w / 2, 0, z + d / 2), d0 = iso(x - w / 2, 0, z + d / 2);
+    return `<g opacity="${opac}"><polygon points="${[a, b, c, dd].map(pt).join(' ')}" fill="${cor}"/><polygon points="${[dd, c, c0, d0].map(pt).join(' ')}" fill="${cor}" fill-opacity=".62"/><polygon points="${[c, b, b0, c0].map(pt).join(' ')}" fill="${cor}" fill-opacity=".4"/></g>`;
+  };
+  const chao = [iso(-38, 0, -25), iso(38, 0, -25), iso(38, 0, 25), iso(-38, 0, 25)];
+  const nE = e.entradas.length;
+  const nF = e.ferramentas.length;
+  const estados = ['livre', 'planejando', 'ferramenta', 'aguardando', 'verificando', 'concluido', 'livre', 'planejando'];
+  const robos = [];
+  for (let i = 0; i < 96; i++) {
+    const x = -12 + (i % 12) * 2.5 + 1.2;
+    const z = -16 + Math.floor(i / 12) * 3.6 + 1.6;
+    robos.push(caixa(x, z, 1.1, 1.1, 0.9, t[estados[Math.floor(((i * 0.618) % 1) * estados.length)]]));
+  }
+  const torre = iso(-20, 0, 0);
+  const torreTopo = iso(-20, 7.5, 0);
+  const portal = iso(4, 0, 19);
+  return `<svg class="gemeo-poster" viewBox="0 0 800 470" role="img" aria-label="Desenho do armazém: docas, torre do orquestrador, frota no pátio, estantes das ferramentas e portal de verificação">
+<polygon points="${chao.map(pt).join(' ')}" fill="${t.cartao}" stroke="${t.tinta2}" stroke-opacity=".18"/>
+${Array.from({ length: 19 }, (_, k) => `<line x1="${pt(iso(-38 + k * 4.2, 0, -25)).split(',')[0]}" y1="${pt(iso(-38 + k * 4.2, 0, -25)).split(',')[1]}" x2="${pt(iso(-38 + k * 4.2, 0, 25)).split(',')[0]}" y2="${pt(iso(-38 + k * 4.2, 0, 25)).split(',')[1]}" stroke="${t.tinta2}" stroke-opacity=".07"/>`).join('')}
+${Array.from({ length: nE }, (_, k) => caixa(-32, -13.5 + (27 / Math.max(1, nE - 1)) * k, 4, 4.6, 0.5, t.planejando, 0.85)).join('')}
+<line x1="${torre[0].toFixed(1)}" y1="${torre[1].toFixed(1)}" x2="${torreTopo[0].toFixed(1)}" y2="${torreTopo[1].toFixed(1)}" stroke="${t.planejando}" stroke-width="22" stroke-linecap="round" stroke-opacity=".55"/>
+<ellipse cx="${torreTopo[0].toFixed(1)}" cy="${(torreTopo[1] + 12).toFixed(1)}" rx="26" ry="10" fill="none" stroke="${t.planejando}" stroke-width="2.5"/>
+${robos.join('')}
+${Array.from({ length: nF }, (_, k) => caixa(30, -17 + (34 / Math.max(1, nF - 1)) * k, 2.6, 4.2, 4.4, t.ferramenta, 0.9)).join('')}
+<path d="M${(portal[0] - 24).toFixed(1)} ${portal[1].toFixed(1)} a24 22 0 0 1 48 0" fill="none" stroke="${t.verificando}" stroke-width="5"/>
+</svg>`;
+};
+
 // Layer stack drawn in SVG for the section on draw layers.
 const pilhaSvg = (t) => {
   const camadas = [
@@ -130,7 +180,7 @@ export function livingSystemHtml(espec = {}, { simpleIcons = null, fontes = true
   e.agentes = Math.min(e.agentes, e.agentesMax);
   const paleta = livingSystemPalette();
   const { css: t } = paleta;
-  const usados = new Set(['circle-dot', 'bot', 'plug', 'workflow', 'list-checks', 'inbox', 'wrench', 'flag', 'git-branch', 'circle-check', 'activity', 'zap', 'timer', 'gauge', 'refresh-cw']);
+  const usados = new Set(['boxes', 'circle-dot', 'bot', 'plug', 'workflow', 'list-checks', 'inbox', 'wrench', 'flag', 'git-branch', 'circle-check', 'activity', 'zap', 'timer', 'gauge', 'refresh-cw']);
   for (const x of [...e.entradas, e.nucleo, ...e.ferramentas, ...ESTADOS_DE_TRABALHO]) usados.add(x.icone);
   for (const q of e.roadmap) for (const m of q.marcos) if (m.icone) usados.add(m.icone);
   const icones = Object.fromEntries([...usados].filter((n) => ICONES[n]).map((n) => [n, ICONES[n]]));
@@ -168,6 +218,7 @@ export function livingSystemHtml(espec = {}, { simpleIcons = null, fontes = true
 <meta name="generator" content="frontend-2027 sistema-vivo">
 <meta name="theme-color" content="${paleta.canvas.fundo}">
 <link rel="icon" href="${favicon}">
+<script type="importmap">${JSON.stringify({ imports: { three: THREE_CDN.modulo, [THREE_CDN.nucleoImportado]: THREE_CDN.nucleo }, integrity: THREE_CDN.integridade })}</script>
 <style>
 ${fontesCss}
 @property --p{syntax:"<number>";inherits:true;initial-value:0}
@@ -295,6 +346,15 @@ h1 em .word:nth-child(3)>span{background-image:linear-gradient(90deg in oklch,va
 ::view-transition-new(narracao),::view-transition-new(legenda-monitor){animation:.5s var(--mola) both vt-entra}
 @keyframes vt-sai{to{opacity:0;transform:translateY(-6px)}}
 @keyframes vt-entra{from{opacity:0;transform:translateY(10px)}}
+.gemeo{align-items:center}
+.gemeo-palco{position:relative;aspect-ratio:16/10;border-radius:22px;border:1px solid var(--linha);contain:paint;background:linear-gradient(180deg,oklch(0.2 0.04 240),oklch(0.15 0.035 240));box-shadow:0 50px 110px -60px color-mix(in oklch,var(--a2) 50%,transparent)}
+.gemeo-poster{position:absolute;inset:0;width:100%;height:100%;transition:opacity .5s ease}
+.gemeo-palco.aberto .gemeo-poster{opacity:0;pointer-events:none}
+.gemeo-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+.gemeo-rotulos span{position:absolute;left:0;top:0;padding:3px 8px;border-radius:8px;background:color-mix(in oklch,var(--fundo) 78%,transparent);border:1px solid var(--linha);font-size:11.5px;font-weight:600;white-space:nowrap;pointer-events:none;transition:opacity .2s}
+.gemeo-leitura{position:absolute;left:12px;bottom:10px;margin:0;padding:6px 10px;border-radius:10px;background:color-mix(in oklch,var(--fundo) 76%,transparent);font-family:var(--mono);font-size:11.5px;color:var(--tinta-2);text-align:left}
+.linha-botao{margin:6px 0 4px}
+.gemeo-aviso{font-size:14px;min-height:1.4em}
 .pilha{width:100%;height:auto;margin:8px 0 18px;overflow:visible}
 .pilha .placa{animation:flutua 7s ease-in-out infinite alternate;animation-delay:calc(var(--k)*-1.6s)}
 .pilha text{font-family:var(--fonte)}
@@ -361,11 +421,12 @@ pre .c{color:var(--a3)}
   </div>
   <nav class="sumario" aria-label="Seções da página">
     <a href="#palco" aria-current="true" title="Cena" aria-label="Cena">${svgIcone('activity')}<span>Cena</span></a>
-    <a href="#roteiro"None title="Roteiro" aria-label="Roteiro">${svgIcone('flag')}<span>Roteiro</span></a>
-    <a href="#como-ler"None title="Como ler" aria-label="Como ler">${svgIcone('eye')}<span>Como ler</span></a>
-    <a href="#camadas"None title="Camadas" aria-label="Camadas">${svgIcone('layers')}<span>Camadas</span></a>
-    <a href="#uml"None title="UML" aria-label="UML">${svgIcone('workflow')}<span>UML</span></a>
-    <a href="#gerar"None title="Gerar" aria-label="Gerar">${svgIcone('rocket')}<span>Gerar</span></a>
+    <a href="#roteiro" title="Roteiro" aria-label="Roteiro">${svgIcone('flag')}<span>Roteiro</span></a>
+    <a href="#gemeo" title="Gêmeo 3D" aria-label="Gêmeo 3D">${svgIcone('boxes')}<span>Gêmeo 3D</span></a>
+    <a href="#como-ler" title="Como ler" aria-label="Como ler">${svgIcone('eye')}<span>Como ler</span></a>
+    <a href="#camadas" title="Camadas" aria-label="Camadas">${svgIcone('layers')}<span>Camadas</span></a>
+    <a href="#uml" title="UML" aria-label="UML">${svgIcone('workflow')}<span>UML</span></a>
+    <a href="#gerar" title="Gerar" aria-label="Gerar">${svgIcone('rocket')}<span>Gerar</span></a>
   </nav>
   </div>
 </div>
@@ -387,6 +448,17 @@ pre .c{color:var(--a3)}
     ${roteiro.map((a, k) => `<article class="ato-bloco" data-ato="${k}"><p class="ato-numero">Ato ${k + 1} de 5</p><h3>${svgIcone(a.icone)}${a.titulo}</h3><p>${escapar(a.texto)}</p><p class="ato-olhar">${svgIcone('eye')}Olhe para ${escapar(a.olhar)}.</p></article>`).join('')}
   </div>
   <figure class="monitor" id="monitor"><canvas></canvas><figcaption id="monitor-legenda">Ato 1 de 5</figcaption></figure>
+</section>
+
+<section class="secao gemeo" id="gemeo">
+  <div>
+    <h2>${svgIcone('boxes')}<span>${dividir('Gêmeo digital: a mesma frota num armazém em 3D')}</span></h2>
+    <p>A cena em 3D lê a mesma simulação da cena acima. Cada robô sai da vaga para a estante da ferramenta que está chamando, leva a caixa até o portal de verificação e volta; quando a verificação reprova, o portal pisca em vermelho e o robô espera ali para refazer. As estantes acendem conforme a fila de espera, e os cubos azuis são as tarefas chegando pelas docas.</p>
+    <p>O Three.js ${THREE_CDN.versao} só desce depois do botão, porque pesa cerca de ${THREE_CDN.kbComprimidos} kB comprimidos; antes disso, o desenho ao lado mostra o mesmo armazém sem custo. Robôs, visores e caixas são três malhas instanciadas, uma chamada de desenho por tipo, e as sombras só ligam quando a tela passa de 57 quadros por segundo.</p>
+    <div class="linha-botao"><button class="botao primario" id="gemeo-abrir" type="button">${svgIcone('boxes')}<span class="rotulo">Abrir o gêmeo digital em 3D</span></button></div>
+    <p class="gemeo-aviso" id="gemeo-aviso" aria-live="polite"></p>
+  </div>
+  <div class="gemeo-palco" id="gemeo-palco">${posterGemeoSvg(t, e)}</div>
 </section>
 
 <section class="secao" id="como-ler">
@@ -471,6 +543,7 @@ const ICONES = ${json(icones)};
 const PALETA = ${json(paleta.canvas)};
 ${algoritmosEmbutidos()}
 ${ler('./motor.js')}
+${semComentarios(ler('./gemeo.js'))}
 })();
 </script>
 </body>

@@ -16,6 +16,13 @@ test('sistema vivo: página única, offline, em pt-BR e com o script que compila
   assert.equal((r.html.match(/class="ato-bloco"/g) ?? []).length, 5, 'narrativa fixa com um bloco por ato');
   assert.match(r.html, /id="monitor"/);
   assert.match(r.html, /:root\{view-transition-name:none\}/, 'transição sem congelar os canvas');
+  const mapa = JSON.parse(r.html.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
+  assert.match(mapa.imports.three, /three@0\.187\.0\/build\/three\.module\.min\.js$/);
+  assert.match(mapa.imports['https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js'], /three\.core\.min\.js$/, 'núcleo mínimo');
+  assert.ok(Object.values(mapa.integrity).every((h) => /^sha384-/.test(h)) && Object.keys(mapa.integrity).length === 2);
+  assert.match(r.html, /id="gemeo-abrir"/);
+  assert.match(r.html, /class="gemeo-poster"/);
+  assert.doesNotMatch(r.html, /None title=/, 'sumário sem atributo solto');
   const scripts = [...r.html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
   assert.equal(scripts.length, 1);
   assert.doesNotThrow(() => new vm.Script(scripts[0]));

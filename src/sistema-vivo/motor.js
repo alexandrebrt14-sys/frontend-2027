@@ -1871,6 +1871,7 @@ function quadro(agora) {
   } else if (sujos.length) frotaCache.chave = '';
   for (const p of [painelOrbita, painelSeq, painelEstados, painelKpi, painelRoadmap]) if (p.visivel || show.quadro % 20 === 0) p.desenhar(p);
   desenharMonitor();
+  if (gemeo.ativo) gemeo.desenhar(dtReal);
   comporGravacao();
   moverLetreiro(dtReal);
   atualizarAtosDom();
