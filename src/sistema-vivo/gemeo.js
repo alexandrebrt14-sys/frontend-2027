@@ -1,7 +1,7 @@
 // Digital twin of the living system: the same simulation drives robots in a 3D warehouse (Three.js 0.187,
 // InstancedMesh). Three.js comes from the network only after the button; before it, an SVG poster stands in.
 // Runs inside the page function, next to the runtime (show, ESPEC, PALETA, COR_ESTADO, ACENTO, FERRAMENTAS).
-/* global OPCOES, ABORTAR, observar, show, ESPEC, PALETA, COR_ESTADO, ACENTO, FERRAMENTAS, INDICE_FERRAMENTA, NOME_FERRAMENTA, fmt, clamp, $ */
+/* global OPCOES, ABORTAR, observar, ouvir, show, ESPEC, PALETA, COR_ESTADO, ACENTO, FERRAMENTAS, INDICE_FERRAMENTA, NOME_FERRAMENTA, fmt, clamp, $ */
 
 const gemeo = { ativo: false, carregando: false, visivel: false };
 const caixaGemeo = $('#gemeo-palco');
@@ -13,7 +13,7 @@ if (caixaGemeo) observar(new IntersectionObserver(([e]) => { gemeo.visivel = e.i
 const ESPECIFICADOR_THREE = 'three';
 const carregarThree = OPCOES.three ?? (() => import(/* @vite-ignore */ ESPECIFICADOR_THREE));
 
-botaoGemeo?.addEventListener('click', async () => {
+ouvir(botaoGemeo, 'click', async () => {
   if (gemeo.ativo || gemeo.carregando) return;
   gemeo.carregando = true;
   botaoGemeo.disabled = true;
@@ -212,7 +212,7 @@ function montarGemeo(THREE) {
   // Camera: slow orbit, drag to turn, wheel to approach; horizontal drag only on touch, so the page still scrolls.
   const orbita = { az: -0.5, polar: 0.96, raio: 66, ocioso: 0 };
   let arrasto = null;
-  cv.addEventListener('pointerdown', (e) => { arrasto = { x: e.clientX, y: e.clientY, toque: e.pointerType === 'touch' }; orbita.ocioso = 0; });
+  ouvir(cv, 'pointerdown', (e) => { arrasto = { x: e.clientX, y: e.clientY, toque: e.pointerType === 'touch' }; orbita.ocioso = 0; });
   addEventListener('pointerup', () => { arrasto = null; }, { signal: ABORTAR.signal });
   addEventListener('pointermove', (e) => {
     if (!arrasto) return;
@@ -222,7 +222,7 @@ function montarGemeo(THREE) {
     arrasto.y = e.clientY;
     orbita.ocioso = 0;
   }, { signal: ABORTAR.signal });
-  cv.addEventListener('wheel', (e) => { e.preventDefault(); orbita.raio = clamp(orbita.raio * (1 + Math.sign(e.deltaY) * 0.08), 34, 120); orbita.ocioso = 0; }, { passive: false });
+  ouvir(cv, 'wheel', (e) => { e.preventDefault(); orbita.raio = clamp(orbita.raio * (1 + Math.sign(e.deltaY) * 0.08), 34, 120); orbita.ocioso = 0; }, { passive: false });
 
   // Tiers: base (no shadows, dpr up to 1.5) and showcase (shadows, dpr up to 2) after 2 s above 57 fps.
   let tier = 'base';

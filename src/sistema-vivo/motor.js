@@ -21,6 +21,8 @@ const observar = (o) => {
   return o;
 };
 const ABORTAR = new AbortController();
+// Every listener of the scene leaves with destruir(), so a remount never doubles a button's action.
+const ouvir = (alvo, tipo, fn, extra = {}) => alvo?.addEventListener(tipo, fn, { ...extra, signal: ABORTAR.signal });
 let parado = false;
 let idQuadro = 0;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -1693,8 +1695,17 @@ function atualizarAtosDom(forcar = false) {
       if (legenda) legenda.textContent = a ? `Ato ${show.ato + 1} de ${show.atos.atos.length}: ${a.titulo}` : 'Operação contínua';
     };
     // Only named elements take part (the root has view-transition-name: none), so the canvases keep running.
-    if (PAGINA && forcar && document.startViewTransition && !document.hidden && show.tReal > 0.5) document.startViewTransition(trocar);
-    else trocar();
+    // One transition at a time: a quick second act change updates the text directly, and the skipped
+    // transition's promises are handled so they never surface as page errors.
+    if (PAGINA && forcar && document.startViewTransition && !document.hidden && show.tReal > 0.5 && !show.transicao) {
+      const vt = document.startViewTransition(trocar);
+      show.transicao = vt;
+      vt.ready.catch(() => {});
+      vt.updateCallbackDone.catch(() => {});
+      vt.finished.catch(() => {}).finally(() => {
+        if (show.transicao === vt) show.transicao = null;
+      });
+    } else trocar();
   }
 }
 
@@ -1736,7 +1747,7 @@ const deslizadorDoN = (n) => Math.round((1000 * Math.log(n / 12)) / Math.log(ESP
 const rotuloAgentes = $('#agentes-valor');
 if (deslizador) deslizador.value = deslizadorDoN(show.alvoAgentes);
 if (rotuloAgentes) rotuloAgentes.textContent = fmt.format(show.alvoAgentes);
-deslizador?.addEventListener('input', () => {
+ouvir(deslizador, 'input', () => {
   show.alvoAgentes = nDoDeslizador(Number(deslizador.value));
   if (rotuloAgentes) rotuloAgentes.textContent = fmt.format(show.alvoAgentes);
   if (show.ato < 2 && !show.continuo) {
@@ -1747,7 +1758,7 @@ deslizador?.addEventListener('input', () => {
 });
 
 for (const b of $$('[data-acao]')) {
-  b.addEventListener('click', () => {
+  ouvir(b, 'click', () => {
     const acao = b.dataset.acao;
     if (acao === 'pausar') {
       show.pausado = !show.pausado;
@@ -1782,7 +1793,7 @@ function agenteNoPonto(ev) {
   const i = l * grade.cols + c;
   return i < show.sim.agentes.length ? i : -1;
 }
-painelArq.canvas.addEventListener('pointermove', (ev) => {
+ouvir(painelArq.canvas, 'pointermove', (ev) => {
   const i = agenteNoPonto(ev);
   if (!dica) return;
   if (i < 0) {
@@ -1795,10 +1806,10 @@ painelArq.canvas.addEventListener('pointermove', (ev) => {
   dica.style.top = `${ev.clientY + 14}px`;
   dica.textContent = `Agente ${nomeAgente(i)}: ${ESTADO_INFO[a.estado].rotulo}${a.ferramenta && a.estado !== 'livre' ? `, ${NOME_FERRAMENTA[a.ferramenta]}` : ''}${a.tarefa ? `, tarefa ${fmt.format(a.tarefa)}` : ''}${a.tentativa > 1 ? ', segunda tentativa' : ''}. Clique para seguir no UML.`;
 });
-painelArq.canvas.addEventListener('pointerleave', () => {
+ouvir(painelArq.canvas, 'pointerleave', () => {
   if (dica) dica.hidden = true;
 });
-painelArq.canvas.addEventListener('click', (ev) => {
+ouvir(painelArq.canvas, 'click', (ev) => {
   const i = agenteNoPonto(ev);
   const a = show.sim.agentes[i];
   if (!a?.tarefa || !show.logTarefas.has(a.tarefa)) return;
@@ -1810,6 +1821,9 @@ painelArq.canvas.addEventListener('click', (ev) => {
 });
 
 // ---------------------------------------------------------------------------------------------------
+// The artifact viewer's downloads capability, when this page runs inside it; null anywhere else.
+const capacidadeDownloads = typeof window !== 'undefined' && window.claude?.use ? Promise.resolve(window.claude.use('downloads')).catch(() => null) : Promise.resolve(null);
+
 // Recording: composes every canvas of the stage into one and records 10 s.
 let gravacao = null;
 function gravar(botao) {
@@ -1825,16 +1839,39 @@ function gravar(botao) {
   const rec = new MediaRecorder(cv.captureStream(30), { mimeType: mime, videoBitsPerSecond: 8000000 });
   const partes = [];
   rec.ondataavailable = (e) => e.data.size && partes.push(e.data);
-  rec.onstop = () => {
+  rec.onstop = async () => {
     const blob = new Blob(partes, { type: rec.mimeType });
-    const a = $('#baixar-video');
-    if (!a) return;
-    a.href = URL.createObjectURL(blob);
-    a.download = `sistema-vivo.${/mp4/.test(rec.mimeType) ? 'mp4' : 'webm'}`;
-    a.hidden = false;
-    a.textContent = `Baixar o vídeo (${fmt1.format(blob.size / 1048576)} MB, ${/mp4/.test(rec.mimeType) ? 'MP4' : 'WebM'})`;
+    const ext = /mp4/.test(rec.mimeType) ? 'mp4' : 'webm';
+    const nome = `sistema-vivo.${ext}`;
     $('.rotulo', botao).textContent = 'Gravar 10 s';
     gravacao = null;
+    const a = $('#baixar-video');
+    if (!a) return;
+    a.hidden = false;
+    a.textContent = `Baixar o vídeo (${fmt1.format(blob.size / 1048576)} MB, ${ext.toUpperCase()})`;
+    // Inside the Claude artifact viewer a page cannot start a download: the downloads capability asks the
+    // viewer to confirm. Opened from disk or inside an app, the plain link does the job.
+    const downloads = await capacidadeDownloads;
+    if (downloads) {
+      a.removeAttribute('href');
+      a.onclick = async (ev) => {
+        ev.preventDefault();
+        try {
+          await downloads.save({ filename: nome, data: blob });
+          a.textContent = 'Vídeo salvo';
+        } catch (e) {
+          if (e?.code === 'declined') a.textContent = 'Download recusado; toque de novo para tentar';
+          else if (e?.code === 'rate_limited') a.textContent = 'Há uma confirmação aberta; responda a ela e tente de novo';
+          else {
+            a.textContent = 'Download indisponível nesta visualização';
+            a.onclick = null;
+          }
+        }
+      };
+    } else {
+      a.href = URL.createObjectURL(blob);
+      a.download = nome;
+    }
   };
   rec.start(500);
   gravacao = { cv, cx: cv.getContext('2d'), esc, r, fim: performance.now() + 10000, rec };
@@ -2020,8 +2057,8 @@ const trilho = $('#letreiro');
 const filaLetreiro = [];
 let deslocamento = 0;
 let pausaLetreiro = false;
-trilho?.parentElement.addEventListener('pointerenter', () => { pausaLetreiro = true; });
-trilho?.parentElement.addEventListener('pointerleave', () => { pausaLetreiro = false; });
+ouvir(trilho?.parentElement, 'pointerenter', () => { pausaLetreiro = true; });
+ouvir(trilho?.parentElement, 'pointerleave', () => { pausaLetreiro = false; });
 function letreiroNovo(html, cor) {
   if (filaLetreiro.length < 30) filaLetreiro.push({ html, cor });
 }
