@@ -113,6 +113,9 @@ return { show, destruir };
 // Full-line comments leave the inlined code: the page carries only what runs.
 const semComentarios = (codigo) => codigo.replace(/^[ \t]*\/\/.*$\n?/gm, '');
 
+// Table of contents links of the page sections that only the page has.
+const LINKS_PAGINA = [['como-ler', 'Como ler', 'eye'], ['camadas', 'Camadas', 'layers'], ['uml', 'UML', 'workflow'], ['gerar', 'Montar', 'sliders-horizontal']];
+
 // Layer stack drawn in SVG for the section on draw layers.
 const pilhaSvg = (t) => {
   const camadas = [
@@ -156,7 +159,7 @@ export function livingSystemHtml(espec = {}, { simpleIcons = null, fontes = true
     : '';
   const favicon = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${paleta.canvas.fundo}"/><g transform="translate(4 4)" fill="none" stroke="${paleta.canvas.acentos.entrada}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONES.bot}"/></g></svg>`)}`;
   const licencas = ler('./LICENCAS.txt');
-  const cena = partesDaCena(e, t, svgIcone, { linksExtras: [['como-ler', 'Como ler', 'eye'], ['camadas', 'Camadas', 'layers'], ['uml', 'UML', 'workflow'], ['gerar', 'Gerar', 'rocket']] });
+  const cena = partesDaCena(e, t, svgIcone, { linksExtras: LINKS_PAGINA });
 
   const html = `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -225,33 +228,36 @@ ${cena.gemeo}
   <div class="cartoes">${UML_DIAGRAMAS.map((d) => `<article><h3>${svgIcone(familia[d.familia])}${d.nome}</h3><p>Responde ${escapar(d.pergunta)}.</p><p class="anima">${escapar(d.anima.charAt(0).toUpperCase() + d.anima.slice(1))}.</p></article>`).join('')}</div>
 </section>
 
-<section class="secao" id="gerar">
+<section class="secao editor" id="gerar">
   <div>
-    <h2>${svgIcone('rocket')}<span>${dividir('Monte a cena do seu sistema')}</span></h2>
-    <p>A página sai de um arquivo JSON com as entradas, as ferramentas, as integrações e o roadmap. Troque os nomes pelos do seu sistema, gere de novo e abra o arquivo com dois cliques: ele roda sem internet e sem instalar nada.</p>
-    <ol class="passos">
-      <li>${svgIcone('file-text')}<span>Copie <code>src/sistema-vivo/demo.json</code> e troque entradas, ferramentas, integrações e marcos do roadmap.</span></li>
-      <li>${svgIcone('terminal')}<span>Gere a página com o comando ao lado.</span></li>
-      <li>${svgIcone('gauge')}<span>Confira no canto da cena: 55 quadros por segundo ou mais com a frota no tamanho que você vai mostrar.</span></li>
-      <li>${svgIcone('video')}<span>Grave 10 s pelo botão e use o vídeo onde a pessoa só assiste.</span></li>
-    </ol>
+    <h2>${svgIcone('sliders-horizontal')}<span>${dividir('Monte a cena do seu sistema')}</span></h2>
+    <p>Troque os nomes pelos do seu sistema e aplique: a cena acima remonta com a mesma simulação, agora com as suas entradas, ferramentas, integrações e marcos. O JSON ao lado é o que os comandos usam para gerar a página offline ou o componente React.</p>
+    <form id="editor" class="editor-form" novalidate>
+      <fieldset><legend>Título e frota</legend>
+        <label class="campo">Título<input name="titulo" type="text" maxlength="90" value="${escapar(e.titulo)}"></label>
+        <label class="campo">Subtítulo<textarea name="subtitulo" maxlength="320">${escapar(e.subtitulo)}</textarea></label>
+        <div class="duas">
+          <label class="campo">Agentes no ato de escala<input name="agentes" type="number" min="12" max="2000" step="1" value="${e.agentes}"></label>
+          <label class="campo">Máximo no controle<input name="agentesMax" type="number" min="12" max="2000" step="1" value="${e.agentesMax}"></label>
+        </div>
+      </fieldset>
+      <fieldset><legend>Entradas</legend><div class="linhas" data-lista="entradas"></div><button class="botao pequeno" type="button" data-mais="entradas">${svgIcone('inbox')}Acrescentar entrada</button></fieldset>
+      <fieldset><legend>Ferramentas</legend><div class="linhas" data-lista="ferramentas"></div><button class="botao pequeno" type="button" data-mais="ferramentas">${svgIcone('wrench')}Acrescentar ferramenta</button></fieldset>
+      <fieldset><legend>Integrações</legend><div class="linhas" data-lista="integracoes"></div><button class="botao pequeno" type="button" data-mais="integracoes">${svgIcone('plug')}Acrescentar integração</button></fieldset>
+      <fieldset><legend>Roadmap</legend><div class="linhas" data-lista="roadmap"></div><button class="botao pequeno" type="button" data-mais="roadmap">${svgIcone('flag')}Acrescentar trimestre</button></fieldset>
+      <div class="linha-botao"><button class="botao primario" type="submit">${svgIcone('play')}Aplicar na cena</button> <button class="botao" type="button" data-acao-editor="exemplo">${svgIcone('refresh-cw')}Voltar ao exemplo</button></div>
+      <p class="editor-aviso" id="editor-aviso" aria-live="polite"></p>
+    </form>
   </div>
-  <pre><span class="c"># plano de camadas, simulação e atos para o pedido</span>
-node src/cli.mjs sistema-vivo "frota de 800 agentes com UML e 20 integrações"
-
-<span class="c"># página única, offline, a partir do seu JSON</span>
+  <div class="editor-saida">
+    <div class="linha-botao"><button class="botao" type="button" id="copiar-json">${svgIcone('file-text')}Copiar o JSON</button> <button class="botao" type="button" id="baixar-json">${svgIcone('package')}Baixar o JSON</button></div>
+    <pre id="json-saida" aria-label="JSON da cena"></pre>
+    <pre><span class="c"># página única, offline, a partir do JSON</span>
 node src/cli.mjs sistema-vivo --espec meu-sistema.json --html saida/meu-sistema.html
 
-<span class="c"># trecho do JSON</span>
-{
-  "titulo": "${escapar(e.titulo)}",
-  "agentes": ${e.agentes},
-  "ferramentaLenta": "${escapar(e.ferramentaLenta)}",
-  "integracoes": [
-    { "id": "crm", "nome": "CRM", "ferramenta": "banco", "logo": { "monograma": "CRM" } },
-    { "id": "github", "nome": "GitHub", "logo": "si:github" }
-  ]
-}</pre>
+<span class="c"># módulo e componente para um app React</span>
+node src/cli.mjs sistema-vivo --espec meu-sistema.json --modulo src/sistema-vivo/sistema-vivo.mjs</pre>
+  </div>
 </section>
 </main>
 <footer class="rodape">
@@ -263,8 +269,15 @@ ${cena.dica}
 (function () {
 'use strict';
 ${algoritmosEmbutidos()}
+${semComentarios(ler('./marcacao.mjs')).replace(/^export /gm, '')}
 ${runtimeMontavel()}
-montarRuntime(document, ${json(e)}, ${json(icones)}, ${json(paleta.canvas)});
+const ESPEC_INICIAL = ${json(e)};
+const ICONES = ${json(ICONES)};
+const PALETA = ${json(paleta.canvas)};
+const PALETA_CSS = ${json(t)};
+const LINKS_EXTRAS = ${json(LINKS_PAGINA)};
+window.__vivo = montarRuntime(document, ESPEC_INICIAL, ICONES, PALETA, {});
+${semComentarios(ler('./editor.js'))}
 })();
 </script>
 </body>

@@ -14,7 +14,11 @@ test('sistema vivo: página única, offline, em pt-BR e com o script que compila
   assert.ok(r.bytes < 400 * 1024, `${Math.round(r.bytes / 1024)} KB`);
   for (const id of ['p-kpi', 'p-arquitetura', 'p-orbita', 'p-sequencia', 'p-estados', 'p-roadmap']) assert.match(r.html, new RegExp(`id="${id}"`));
   assert.match(r.html, /class="cgl"/);
-  assert.equal((r.html.match(/class="ato-bloco"/g) ?? []).length, 5, 'narrativa fixa com um bloco por ato');
+  const marcacaoDaPagina = r.html.slice(0, r.html.lastIndexOf('<script>'));
+  assert.equal((marcacaoDaPagina.match(/class="ato-bloco"/g) ?? []).length, 5, 'narrativa fixa com um bloco por ato');
+  assert.match(marcacaoDaPagina, /<form id="editor"/);
+  for (const lista of ['entradas', 'ferramentas', 'integracoes', 'roadmap']) assert.match(marcacaoDaPagina, new RegExp(`data-lista="${lista}"`));
+  assert.match(r.html, /claude\.use\('downloads'\)/, 'vídeo e JSON pela capacidade de download no artefato');
   assert.match(r.html, /id="monitor"/);
   assert.match(r.html, /:root\{view-transition-name:none\}/, 'transição sem congelar os canvas');
   const mapa = JSON.parse(r.html.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
@@ -61,6 +65,32 @@ test('sistema vivo: módulo para apps com marcação, CSS escopado e runtime mon
   assert.doesNotMatch(html, /class="barra"/);
 });
 
+test('sistema vivo: editor vira especificação válida, com ids únicos, limites e avisos', async () => {
+  const { especDoEditor, LIMITES_EDITOR } = await import('../src/sistema-vivo/marcacao.mjs');
+  const base = { ...ESPEC_PADRAO };
+  const { espec, avisos } = especDoEditor({
+    titulo: '  Clínica  Bem   Viver ', agentes: 5000,
+    entradas: [{ nome: 'WhatsApp', icone: 'message-square' }, { nome: '' }],
+    ferramentas: [{ nome: 'Agenda', icone: 'calendar', peso: 9 }, { nome: 'Prontuário', icone: 'nao-existe', lenta: true }, { nome: 'Agenda' }],
+    integracoes: [{ nome: 'Google Agenda', monograma: 'si:googlecalendar', ferramenta: 'Agenda' }, { nome: 'Laboratório', ferramenta: 'xyz' }],
+    roadmap: [{ rotulo: 'T1 2027', marcos: ['Robô de triagem', '', 'Confirmação por voz', 'Quarto marco'] }],
+  }, { base, icones: ['message-square', 'calendar', 'wrench', 'inbox'] });
+  assert.equal(espec.titulo, 'Clínica Bem Viver');
+  assert.deepEqual(espec.entradas.map((e) => e.id), ['whatsapp']);
+  assert.deepEqual(espec.ferramentas.map((f) => [f.id, f.icone, f.peso]), [['agenda', 'calendar', 5], ['prontuario', 'wrench', 1], ['agenda-2', 'wrench', 1]]);
+  assert.equal(espec.ferramentaLenta, 'prontuario');
+  assert.equal(espec.integracoes[0].ferramenta, 'agenda', 'o primeiro de mesmo nome vence');
+  assert.equal(espec.integracoes[0].logo, 'si:googlecalendar');
+  assert.deepEqual(espec.integracoes[1].logo, { monograma: 'LAB' });
+  assert.equal(espec.integracoes[1].ferramenta, undefined);
+  assert.equal(espec.roadmap[0].marcos.length, LIMITES_EDITOR.marcos);
+  assert.equal(espec.agentes, 2000);
+  assert.ok(avisos.some((a) => /PixiJS/.test(a)));
+  const vazio = especDoEditor({}, { base });
+  assert.deepEqual(vazio.espec.ferramentas, base.ferramentas);
+  assert.ok(vazio.avisos.length >= 2);
+});
+
 test('sistema vivo: logos do Simple Icons por slug, monograma na falta e frota limitada ao teto', () => {
   const simpleIcons = { siGithub: { title: 'GitHub', hex: '181717', path: 'M0 0h24v24H0z' } };
   const r = livingSystemHtml({ agentes: 5000, agentesMax: 1200, integracoes: [{ id: 'gh', nome: 'GitHub', logo: 'si:github' }, { id: 'x', nome: 'Xis', logo: 'si:naoexiste' }] }, { simpleIcons });
@@ -70,6 +100,15 @@ test('sistema vivo: logos do Simple Icons por slug, monograma na falta e frota l
   assert.deepEqual(x.logo, { monograma: 'XIS' });
   assert.equal(r.avisos.length, 1);
   assert.equal(r.espec.agentes, 1200);
+});
+
+test('sistema vivo: ícones com vários traços mantêm o desenho do Lucide (moveto relativo convertido)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { icones } = JSON.parse(readFileSync(new URL('../src/sistema-vivo/icones-lucide.json', import.meta.url), 'utf8'));
+  assert.equal(icones['circle-x'], 'M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M15 9l-6 6M9 9l6 6');
+  assert.match(icones.search, /^M21 21l-4\.34-4\.34M3 11/);
+  // Every icon path opens with an absolute moveto, so it never depends on where the previous one ended.
+  for (const [nome, d] of Object.entries(icones)) assert.match(d, /^M/, nome);
 });
 
 test('sistema vivo: tokens oklch viram hex para canvas e WebGL, dentro do gamut', () => {

@@ -98,10 +98,17 @@ Para medir num celular de verdade, abra `pesquisa/2026-12-sistemas-vivos/bench-c
 38. PixiJS e Three.js vêm do app (`pixi` com o módulo, `three` com uma função que importa), para o módulo não importar nada que o bundler precise resolver. Com `pixi` e mais de 3.000 robôs, a frota vai para um `ParticleContainer` com um glifo branco tingido por estado; o clique continua pela conta da grade. Medido no app de teste: 9.000 robôs, 623 pacotes e 192 mil pontos de dados a 60 quadros por segundo, 6,5 ms de trabalho por quadro.
 39. A simulação passou a achar o próximo agente a terminar por uma fila de prioridade (heap com remoção preguiçosa), com desempate pelo menor índice: as métricas saíram idênticas às da varredura, e o passo de 1/60 s caiu de 44,5 ms para 2,9 ms com 20.000 agentes (10.000: de 7,4 para 1,3 ms).
 
+### Editor da cena e download no artefato
+
+40. A seção "Monte a cena do seu sistema" é um editor: título, frota, entradas, ferramentas (com a que fica lenta no ato de falha), integrações com monograma ou `si:slug` e marcos do roadmap. `especDoEditor` (função pura em `src/sistema-vivo/marcacao.mjs`) limpa os nomes, gera ids sem acento e sem repetição, limita as listas ao que a cena desenha bem (6 entradas, 8 ferramentas, 24 integrações, 8 trimestres de até 3 marcos, frota até 2.000 na página) e devolve avisos em português. O JSON ao lado é o mesmo que `--espec` aceita.
+41. "Aplicar na cena" chama o `destruir()` da cena em uso, reconstrói as partes da página com canvas novos e monta de novo com o sistema editado. Todo ouvinte da cena entra com o sinal do `AbortController`; sem isso, cada remontagem dobraria a ação dos botões. Duas trocas de ato seguidas usam View Transition uma de cada vez e tratam as promessas da que foi pulada.
+42. No visualizador de artefatos do Claude, a página não pode iniciar download. O vídeo gravado e o JSON saem pela capacidade `downloads` (`claude.use('downloads')`, depois `save({ filename, data })` com o Blob), declarada no artefato; a pessoa confirma ou recusa. Fora do artefato (arquivo aberto do disco ou dentro de um app) a mesma página usa o link comum de download.
+43. Ícones com vários traços: cada elemento do Lucide começa com um `m` minúsculo que só vale como posição absoluta no início de um caminho próprio. Ao juntar os traços num caminho só, o `m` inicial vira `M` e as coordenadas seguintes ganham um `l` relativo (`m15 9-6 6` vira `M15 9l-6 6`); trocar só a letra desenha a segunda parte fora do quadro. `scripts/extrair-icones-lucide.mjs` faz a conversão, e um teste crava o `circle-x` e a `search`.
+
 ### Gravação e prova
 
-40. A gravação compõe todos os canvas do palco num só e grava 10 s com `captureStream(30)` e `MediaRecorder`, escolhendo o codec por `isTypeSupported` (MP4 com H.264 primeiro, depois AV1, VP9 e VP8).
-41. A prova da cena tem três partes: o medidor de quadros dentro da própria cena (55 quadros por segundo ou mais com a frota no tamanho mostrado), as capturas de topo, meio e fim em 390 e 1440 px lidas antes do PR e o vídeo de 10 s com o formato e o peso anotados.
+44. A gravação compõe todos os canvas do palco num só e grava 10 s com `captureStream(30)` e `MediaRecorder`, escolhendo o codec por `isTypeSupported` (MP4 com H.264 primeiro, depois AV1, VP9 e VP8).
+45. A prova da cena tem três partes: o medidor de quadros dentro da própria cena (55 quadros por segundo ou mais com a frota no tamanho mostrado), as capturas de topo, meio e fim em 390 e 1440 px lidas antes do PR e o vídeo de 10 s com o formato e o peso anotados.
 
 ## Gramática de demonstração
 

@@ -191,7 +191,27 @@ pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;padding:18px 20px;borde
 pre .c{color:var(--a3)}
 .rodape{max-width:1220px;margin:60px auto 40px;padding:24px 28px 0;border-top:1px solid var(--linha);color:var(--tinta-2);font-size:14px}
 .rodape details{margin-top:10px}.rodape summary{cursor:pointer;color:var(--tinta)}
-.rodape pre{white-space:pre-wrap;font-size:11.5px;max-height:320px}`;
+.rodape pre{white-space:pre-wrap;font-size:11.5px;max-height:320px}
+.editor{align-items:start}
+.editor-form{display:grid;gap:14px;margin-top:8px}
+.editor-form fieldset{border:1px solid var(--linha);border-radius:16px;padding:12px 14px 14px;margin:0;background:color-mix(in oklch,var(--cartao) 70%,transparent);min-width:0}
+.editor-form legend{padding:0 6px;font-weight:640;font-size:14.5px;color:var(--tinta)}
+.campo{display:grid;gap:4px;font-size:13px;color:var(--tinta-2);margin:0 0 8px}
+.editor-form input,.editor-form textarea,.editor-form select{font:inherit;font-size:14px;color:var(--tinta);background:oklch(0.15 0.03 240);border:1px solid var(--linha);border-radius:10px;padding:7px 10px;min-height:38px;width:100%}
+.editor-form textarea{min-height:76px;resize:vertical}
+.editor-form input:focus-visible,.editor-form select:focus-visible,.editor-form textarea:focus-visible{outline:2px solid var(--a1);outline-offset:1px}
+.duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.linhas{display:grid;gap:8px;margin:4px 0 10px}
+.linha-ed{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.linha-ed>label{flex:1 1 130px;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--tinta-2)}
+.linha-ed>label.estreito{flex:0 1 92px}
+.linha-ed .previa{display:inline-flex;width:30px;height:30px;flex:none;align-items:center;justify-content:center;border-radius:9px;background:color-mix(in oklch,var(--a1) 14%,transparent);color:var(--a1)}
+.linha-ed .opcao{flex:0 0 auto;white-space:nowrap}
+.linha-ed .opcao input{width:auto;min-height:0}
+.botao.pequeno{min-height:34px;padding:0 10px;font-size:13px}
+.editor-saida{display:grid;gap:12px;position:sticky;top:76px}
+.editor-saida pre{max-height:440px}
+.editor-aviso{font-size:14px;color:var(--a3);min-height:1.4em;margin:0}`;
   const dica = '.dica{position:fixed;z-index:9;max-width:320px;padding:8px 11px;border-radius:10px;background:oklch(0.24 0.04 238 / 0.96);border:1px solid var(--linha);font-size:13px;pointer-events:none;box-shadow:0 12px 30px -10px #000}';
   const estreito = `@media (max-width:1099px){
 .letreiro{margin:10px 12px 0}
@@ -296,5 +316,80 @@ export function partesDaCena(e, t, icone, { linksExtras = [], marca = 'frontend-
   <div class="gemeo-palco" id="gemeo-palco">${posterGemeoSvg(t, e)}</div>
 </section>`,
     dica: '<div id="dica" class="dica" hidden></div>',
+  };
+}
+
+
+// Spec from the editor form: names trimmed, ASCII ids made from the names and kept unique, counts within what
+// the scene draws well, the slow tool and each integration tied to a real tool id. Returns the spec and the
+// notes the form shows next to the button.
+export const LIMITES_EDITOR = { entradas: 6, ferramentas: 8, integracoes: 24, trimestres: 8, marcos: 3, agentesMin: 12 };
+
+export function especDoEditor(dados = {}, { base = {}, icones = [], tetoAgentes = 2000 } = {}) {
+  const avisos = [];
+  const texto = (v, max = 80) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+  const slug = (v) => texto(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'item';
+  const ids = () => {
+    const usados = new Set();
+    return (v) => {
+      const b = slug(v);
+      let id = b;
+      for (let k = 2; usados.has(id); k++) id = `${b}-${k}`;
+      usados.add(id);
+      return id;
+    };
+  };
+  const icone = (v, padrao) => (v && (!icones.length || icones.includes(v)) ? v : padrao);
+  const lista = (v, max, nome, chave = 'nome') => {
+    const l = (Array.isArray(v) ? v : []).filter((x) => texto(x?.[chave]));
+    if (l.length > max) avisos.push(`${nome}: ficaram as ${max} primeiras de ${l.length}.`);
+    return l.slice(0, max);
+  };
+  const idE = ids();
+  let entradas = lista(dados.entradas, LIMITES_EDITOR.entradas, 'Entradas').map((e) => ({ id: idE(e.nome), nome: texto(e.nome, 28), icone: icone(e.icone, 'inbox') }));
+  if (!entradas.length) {
+    entradas = base.entradas ?? [];
+    avisos.push('Nenhuma entrada com nome: a cena usa as do exemplo.');
+  }
+  const idF = ids();
+  const ferramentas0 = lista(dados.ferramentas, LIMITES_EDITOR.ferramentas, 'Ferramentas');
+  let ferramentas = ferramentas0.map((f) => ({ id: idF(f.nome), nome: texto(f.nome, 28), icone: icone(f.icone, 'wrench'), peso: Math.min(5, Math.max(1, Math.round(Number(f.peso) || 1))) }));
+  let ferramentaLenta = ferramentas[ferramentas0.findIndex((f) => f.lenta)]?.id ?? ferramentas[0]?.id;
+  if (!ferramentas.length) {
+    ferramentas = base.ferramentas ?? [];
+    ferramentaLenta = base.ferramentaLenta;
+    avisos.push('Nenhuma ferramenta com nome: a cena usa as do exemplo.');
+  }
+  // The first tool with a name wins when two share it.
+  const porNome = {};
+  for (const f of ferramentas) for (const k of [f.id, f.nome.toLowerCase()]) if (!(k in porNome)) porNome[k] = f.id;
+  const idI = ids();
+  const integracoes = lista(dados.integracoes, LIMITES_EDITOR.integracoes, 'Integrações').map((it) => {
+    const marca = texto(it.monograma, 40);
+    const ferramenta = porNome[texto(it.ferramenta).toLowerCase()];
+    return {
+      id: idI(it.nome), nome: texto(it.nome, 28),
+      ...(ferramenta ? { ferramenta } : {}),
+      logo: /^si:[a-z0-9]+$/i.test(marca) ? marca.toLowerCase() : { monograma: (marca || texto(it.nome)).slice(0, 3).toUpperCase() },
+    };
+  });
+  let roadmap = lista(dados.roadmap, LIMITES_EDITOR.trimestres, 'Roadmap', 'rotulo').map((q) => ({
+    rotulo: texto(q.rotulo, 14),
+    marcos: (q.marcos ?? []).map((m) => texto(m, 26)).filter(Boolean).slice(0, LIMITES_EDITOR.marcos).map((nome) => ({ nome, icone: 'flag' })),
+  }));
+  if (!roadmap.length) roadmap = base.roadmap ?? [];
+  const pedidos = Math.round(Number(dados.agentes) || base.agentes || 48);
+  const agentes = Math.min(tetoAgentes, Math.max(LIMITES_EDITOR.agentesMin, pedidos));
+  if (pedidos > tetoAgentes) avisos.push(`Acima de ${tetoAgentes.toLocaleString('pt-BR')} robôs a página perde quadros; para frotas maiores, use o componente React com PixiJS.`);
+  const agentesMax = Math.min(tetoAgentes, Math.max(agentes, Math.round(Number(dados.agentesMax) || base.agentesMax || agentes)));
+  return {
+    espec: {
+      ...base,
+      titulo: texto(dados.titulo, 90) || base.titulo,
+      subtitulo: texto(dados.subtitulo, 320) || base.subtitulo,
+      agentes, agentesMax, entradas, ferramentas, ferramentaLenta, integracoes, roadmap,
+      roadmapInicio: Math.min(base.roadmapInicio ?? 1.4, Math.max(0, roadmap.length - 1)),
+    },
+    avisos,
   };
 }
