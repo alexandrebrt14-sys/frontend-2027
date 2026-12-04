@@ -1211,7 +1211,8 @@
         "qualidade/clareza.mjs",
         "qualidade/continuidade.mjs",
         "qualidade/cara-de-ia.mjs",
-        "qualidade/premissas.mjs"
+        "qualidade/premissas.mjs",
+        "qualidade/duas-leituras.mjs"
       ],
       "decisoes": [
         {
@@ -1305,6 +1306,11 @@
         {
           "decisao": "Encerrar com prompt de continuidade estruturado por contexto, tarefa e provas",
           "funcao": "continuationPrompt"
+        },
+        {
+          "decisao": "Separar a tela para gente do arquivo para agentes de IA e medir seções, títulos, peso e o par .md e .json",
+          "funcao": "twoReadingsAudit",
+          "cli": "node src/cli.mjs duas-leituras <arquivo.html|url> --antes <versão anterior>"
         }
       ],
       "categorias": [],
@@ -1333,6 +1339,10 @@
         {
           "arquivo": "orientacoes/qualidade/54-cara-de-ia-medida-na-tela.md",
           "papel": "complementar"
+        },
+        {
+          "arquivo": "orientacoes/qualidade/56-duas-leituras-tela-e-arquivo.md",
+          "papel": "principal"
         }
       ]
     }

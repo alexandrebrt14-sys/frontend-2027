@@ -31,6 +31,15 @@ Leia também a confiança de cada área (`confianca`, `semMedida`) e as premissa
 
 Quando houver painel, métricas ou analytics, obter o contexto de decisão e usar `--contexto-dados <contexto.json>` em `waves`, `diagnosticar` ou `evoluir`; `dashboard <contexto.json>` gera a proposta sem navegador. Ler `dadosDecisao`: lacunas estatísticas não são inferidas de screenshots. Persona, horizonte e tarefa orientam prioridade, detalhamento e interação; taxa, base, período e atualização acompanham o visual. As cinco waves recebem provas próprias, com aprofundamento na wave 3. A [skill de dados](../dados-e-paineis/SKILL.md) e o [guia 50](../../orientacoes/dados/50-dashboards-decisao-contextual.md) prevalecem sobre cotas de gráficos: cada vista precisa ajudar uma decisão, preservando densidade útil e coerência do conjunto.
 
+## Duas leituras por página
+
+Regra do dono de 03/12/2026: a tela para visitante, aluno e gestor é fácil de entender, boa de navegar e de baixo atrito; a profundidade longa mora num par `.md` e `.json` ao lado da página, para agentes de IA. Vale em todo pedido de página, portal ou painel, em qualquer modo. Leia [o guia 56](../../orientacoes/qualidade/56-duas-leituras-tela-e-arquivo.md).
+
+- **Tela:** a primeira dobra diz o que é, para quem e o que fazer; cada seção acrescenta uma coisa que a anterior não disse; de 5 a 15 seções; detalhe de parte do público atrás de aba ou dobra, com o texto no HTML servido.
+- **Arquivo:** gerado da mesma fonte da tela, com revisão por conteúdo, declarado com `<link rel="alternate">` e citado na página. Detalhe novo vai primeiro para ele.
+- **Nada único se apaga.** O retrato antigo vai inteiro para subpágina datada, e a âncora antiga redireciona.
+- **Medida:** `node src/cli.mjs duas-leituras <arquivo.html|url> --antes <versão anterior>` antes e depois; o veredito `cortou-sem-guardar` pede o arquivo antes de publicar.
+
 ## Vistoria recursiva obrigatória
 
 Ao concluir a implementação, capture a entrega real e compare com a linha de base: regressões, achados persistentes, funções perdidas, cobertura, dados e custo. Leia os prints de topo, meio e fim; uma imagem salva não conta como leitura. Entrega sem versão confirmada permanece inconclusiva. Use o [guia 51](../../orientacoes/qualidade/51-vistoria-e-continuidade-recursiva.md); `evoluir --executar` produz a vistoria automaticamente, e execução manual fecha com `vistoriar <inicial.json> <final.json> --evidencias <arquivo.json>`.

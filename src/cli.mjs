@@ -18,6 +18,7 @@ import { runEvolution, saveClosure } from './execucao.mjs';
 import { decisionDataToMarkdown } from './dados-decisao.mjs';
 import { auditRenderedExuberance, combineAudits } from './algoritmos/qualidade/tela.mjs';
 import { scoreNoise, RUIDO_DA_NOTA } from './algoritmos/qualidade/premissas.mjs';
+import { twoReadingsAudit, compareTwoReadings } from './algoritmos/qualidade/duas-leituras.mjs';
 import { livingSystemPlanToMarkdown } from './sistema-vivo/plano.mjs';
 import {
   vividPalette, vividPaletteToCss, ESQUEMAS, tonalScale, paletteToCss, categoricalSeries,
@@ -122,6 +123,9 @@ qualidade (só sugere, nunca bloqueia):
   exuberancia <arquivo>
   auditar-css <arquivo>
   auditar-svg <arquivo>
+  duas-leituras <arquivo.html|url> [--antes <arquivo.html|url>] [--json]
+                                         a tela para gente e o arquivo para agentes: seções, títulos, peso,
+                                         primeira tela e o par .md e .json; com --antes, compara as versões
   tela <arquivo.html|url> [--larguras 390,1440]   captura no Chromium e mede o que foi pintado
                                          (Playwright opcional; PLAYWRIGHT_MODULE aponta outra pasta)
 
@@ -147,6 +151,7 @@ const { positionals, values } = parseArgs({
     modo: { type: 'string' }, pedido: { type: 'string' },
     'contexto-dados': { type: 'string' },
     evidencias: { type: 'string' },
+    antes: { type: 'string' },
     dominio: { type: 'string' },
     perfil: { type: 'string' }, tecnicas: { type: 'boolean' }, titulo: { type: 'string' }, subtitulo: { type: 'string' }, rotulo: { type: 'string' }, marca: { type: 'string' }, numeros: { type: 'string' }, url: { type: 'string' }, base: { type: 'string' },
     brief: { type: 'string' }, simular: { type: 'boolean' }, teto: { type: 'string' }, saida: { type: 'string' },
@@ -352,6 +357,14 @@ async function main() {
       return imprimir(auditCss(readFileSync(args[0], 'utf8')));
     case 'auditar-svg':
       return imprimir(auditSvg(readFileSync(args[0], 'utf8')));
+    case 'duas-leituras': {
+      // The HTML as the server sends it: a file on disk or a URL fetched without running scripts.
+      const ler = async (alvo) => (alvo.startsWith('http://') || alvo.startsWith('https://') ? (await fetch(alvo, { headers: { accept: 'text/html' } })).text() : readFileSync(alvo, 'utf8'));
+      const depois = twoReadingsAudit(await ler(args[0]), { url: args[0] });
+      if (!values.antes) return imprimir(values.json ? depois : depois.linhas.join(String.fromCharCode(10)));
+      const antes = twoReadingsAudit(await ler(values.antes), { url: values.antes });
+      return imprimir({ antes: antes.medidas, depois: depois.medidas, ...compareTwoReadings(antes, depois), avisos: { tela: depois.tela, arquivo: depois.arquivo } });
+    }
 
     case 'diagnosticar': {
       const modo = refinementIntent(values.pedido ?? '', { modo: values.modo ?? 'auto' });

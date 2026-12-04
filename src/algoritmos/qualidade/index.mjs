@@ -8,3 +8,4 @@ export * from './clareza.mjs';
 export * from './continuidade.mjs';
 export * from './cara-de-ia.mjs';
 export * from './premissas.mjs';
+export * from './duas-leituras.mjs';
