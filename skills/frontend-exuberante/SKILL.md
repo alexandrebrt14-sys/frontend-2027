@@ -106,7 +106,7 @@ As fronteiras ficam em `TAXONOMIA.md`. As mais comuns:
 
 ## Referências
 
-Duas famílias medidas no Chromium em 12/11/2026. Produto (Linear, Stripe, Anthropic, Vercel, Apple, Mercury, Supabase, Figma, A24, Booking) dá as faixas de composição: título de 34 a 64 px, 5 a 15 seções, 3 a 14 mil px, nenhuma tabela, fonte de marca. Vanguarda (Lusion, Unseen, basement.studio, Rive, Runway, Framer, Arc, Daylight, Dropbox Brand e Linear de novo) dá as 18 técnicas de assinatura e apoio de `TECNICAS`, com uso contado por referência. Uma página gerada fica dentro das faixas da primeira família e usa uma assinatura e dois a quatro apoios da segunda (`signaturePlan`, guia 44 de fundamentos); a wave 4 do `evoluir` recebe esse plano sorteado pela semente.
+Duas famílias medidas no Chromium em 12/11/2026 orientam a composição e o catálogo das 18 técnicas. Para transformar esse repertório em uma decisão, `signaturePlan` parte da tarefa (`demonstrar`, `narrar`, `explorar`, `investigar` ou `operar`), preserva os efeitos observados no destino e usa a semente entre técnicas que servem ao mesmo objetivo. A direção traz uma reserva funcional e um teste do gesto. Na wave 4, `evoluir --objetivo <id>` explicita a tarefa. Com contexto de dados, `investigar` e `operar` acrescentam sua prova à tarefa do gestor. [Guia 44](../../orientacoes/fundamentos/44-assinatura-pelas-referencias-de-vanguarda.md) · [Benchmarking de dezembro](../../pesquisa/2026-12-ousadia/RELATORIO.md)
 
 ## Conversão
 

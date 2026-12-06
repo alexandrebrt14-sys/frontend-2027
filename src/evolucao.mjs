@@ -85,12 +85,13 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
   const cobertura = diagnosticCoverage(captura);
   const investigacoes = diagnosticProbePlan(captura);
   const paginas = (captura.paginas ?? []).filter((p) => p.inspecao).map((p) => ({ ...p, telas: (p.telas ?? []).filter((t) => cobertura.amostras.some((a) => a.pagina === p.url && a.largura === t.largura && a.valida)) })).filter((p) => p.telas.length);
+  const paginaEntrada = captura.url?.split('#')[0] ?? null;
   if (!paginas.length) return {
     url: captura.url, data: captura.data, paginas: [], stack: [], perfil: 'desconhecido', sinais: {}, pontuacao: null, confianca: 0,
     areas: Object.fromEntries(Object.entries(AREAS).map(([k, a]) => [k, { titulo: a.titulo, wave: a.wave, nota: null, estado: 'nao-medido', confianca: 0, nivelConfianca: 'baixa', semMedida: ['nenhuma tela válida'] }])),
-    telas: [], achados: [], lacunas: [], navegacao: null, sintese: synthesizeFindings([]), proximosPassos: [], cobertura, investigacoes, refinamento, clareza, pedido, dadosDecisao, analiseContextual,
+    telas: [], assinatura: { pagina: paginaEntrada, larguras: [], presentes: [], medido: false }, achados: [], lacunas: [], navegacao: null, sintese: synthesizeFindings([]), proximosPassos: [], cobertura, investigacoes, refinamento, clareza, pedido, dadosDecisao, analiseContextual,
   };
-  const telas = paginas.flatMap((p) => p.telas.map((t) => ({ url: p.url, ...auditRenderedExuberance(t.metricas ?? {}), metricas: t.metricas ?? {} })));
+  const telas = paginas.flatMap((p) => p.telas.map((t) => ({ url: p.url, ...auditRenderedExuberance(t.metricas ?? {}), largura: t.largura, metricas: t.metricas ?? {} })));
   const desktop = telas.filter((t) => t.largura >= 1000);
   const celular = telas.filter((t) => t.largura < 600);
   const ins = paginas.map((p) => p.inspecao);
@@ -231,6 +232,13 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
   const mov = eixo('movimento');
   const scroll = qualquer((i) => i.cssModerno.scrollTimeline);
   const comAssinatura = telas.filter((t) => t.assinatura?.medido);
+  const assinaturasDaEntrada = comAssinatura.filter((t) => t.url === paginaEntrada);
+  const assinatura = {
+    pagina: paginaEntrada,
+    larguras: [...new Set(assinaturasDaEntrada.map((t) => t.largura))].sort((a, b) => a - b),
+    presentes: [...new Set(assinaturasDaEntrada.flatMap((t) => t.assinatura.presentes))].sort(),
+    medido: assinaturasDaEntrada.length > 0,
+  };
   const temAssinatura = comAssinatura.some((t) => t.assinatura.assinaturas.length > 0);
   const apoios = Math.max(0, ...comAssinatura.map((t) => t.assinatura.apoios.length));
   const faltamAssinatura = [...new Set(comAssinatura.flatMap((t) => t.assinatura.faltam.map((f) => f.nome)))].slice(0, 3);
@@ -343,6 +351,7 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
       ...(k === 'cssModerno' ? { significado: 'Adoção do catálogo, não qualidade funcional nem obrigação de adotar todas as APIs.' } : {}),
     }])),
     telas: telas.map((t) => ({ url: t.url, largura: t.largura, pontuacao: t.pontuacao, nivel: t.nivel })),
+    assinatura,
     achados: ordenados,
     lacunas: ordenados,
     navegacao: navMedida ? { pontos: navMedida.pontos, presentes: navMedida.presentes, faltam: navMedida.faltam } : null,
@@ -473,7 +482,7 @@ const WAVES = [
   { n: 1, titulo: 'Fundação visual: direção, cor e tipografia', dominios: ['direcao', 'fundamentos'], areas: ['identidade', 'tipografia', 'consistencia'], entrega: 'direção de arte em três decisões, tokens em oklch, escala display e fonte de marca aplicados ao site inteiro, thumb de compartilhamento em 2x e favicon completo em vetor' },
   { n: 2, titulo: 'Estrutura, navegação, fluxos e conversão', dominios: ['layout', 'direcao'], areas: ['layout', 'fluxos', 'conversao'], entrega: 'grade nova, navegação pela forma certa, anatomia de conversão com CTAs, prova e texto de tela reescrito, transições entre páginas' },
   { n: 3, titulo: 'Dados, gráficos e conteúdo visual', dominios: ['dados'], areas: ['dados'], entrega: 'um elemento visual em cada seção (fluxo, gráfico, grade de ícones, painel denso, diagrama, linha do tempo ou comparação) pelo visualPlan, painéis e gráficos densos com o tema da paleta' },
-  { n: 4, titulo: 'Movimento e profundidade', dominios: ['fundamentos', 'imersivo'], areas: ['movimento', 'profundidade'], entrega: 'assinatura de movimento, rolagem animada, camadas e uma cena no herói' },
+  { n: 4, titulo: 'Movimento e profundidade', dominios: ['fundamentos', 'imersivo'], areas: ['movimento', 'profundidade'], entrega: 'interação orientada à tarefa, com composição própria, reserva funcional e prova no destino' },
   { n: 5, titulo: 'Código moderno, desempenho e acabamento', dominios: ['codigo', 'qualidade'], areas: ['cssModerno', 'desempenho'], entrega: 'CSS e plataforma de 2026 com reserva, carregamento sob demanda, auditoria da tela e publicação' },
 ];
 
@@ -605,7 +614,7 @@ const OPCOES = {
 
 // The free choices of a wave, drawn by seed and boldness (1 to 3). They vary the work without touching
 // what is fixed: areas, targets and gaps.
-export function freeChoices(wave, { ousadia = 2, semente = 0, perfil = 'landing', navegacao = null } = {}) {
+export function freeChoices(wave, { ousadia = 2, semente = 0, perfil = 'landing', navegacao = null, assinatura = null, stack = [], objetivoCriativo = null, orcamentoCriativoKb } = {}) {
   const o = Math.min(3, Math.max(1, Math.round(ousadia)));
   const rnd = seededRandom((semente + wave * 7919) >>> 0);
   const sorteio = (lista) => lista[Math.floor(rnd() * lista.length)];
@@ -629,10 +638,18 @@ export function freeChoices(wave, { ousadia = 2, semente = 0, perfil = 'landing'
     escolhas = { grafico: de('graficos'), formato: de('formatos') };
     linhas = [`- Forma de gráfico alternativa a experimentar: ${escolhas.grafico} (\`chartForQuestion\`)`, `- Formato visual para um conteúdo explicativo: \`${escolhas.formato}\` (\`node src/cli.mjs formato --id ${escolhas.formato}\`)`];
   } else if (wave === 4) {
-    // The hero signature and its supports come from the vanguard catalog (guide 44), by profile and seed.
-    const plano = signaturePlan({ perfil, ousadia: o, semente: (semente + 4 * 7919) >>> 0 });
-    escolhas = { mola: de('molas'), assinatura: plano.assinatura?.id ?? 'movimento-funcional', apoios: plano.apoios.map((a) => a.id) };
-    linhas = [`- Mola: \`${escolhas.mola}\` (\`node src/cli.mjs mola --tipo ${escolhas.mola}\`)`, ...plano.linhas, `- Plano completo: \`node src/cli.mjs assinatura --perfil ${plano.perfil} --ousadia ${o} --semente ${plano.semente}\``];
+    const presentes = assinatura?.medido ? assinatura.presentes ?? [] : [];
+    const plano = signaturePlan({ perfil, ousadia: o, semente: (semente + 4 * 7919) >>> 0, presentes, stack, objetivo: objetivoCriativo, orcamentoKb: orcamentoCriativoKb });
+    escolhas = { mola: de('molas'), assinatura: plano.assinatura?.id ?? 'movimento-funcional', apoios: plano.apoios.map((a) => a.id), direcaoCriativa: plano.direcaoCriativa?.id ?? null };
+    const opcoes = [
+      ['objetivo', objetivoCriativo], ['presentes', presentes.join(',')], ['stack', stack.join(',')],
+    ].filter(([, valor]) => valor && /^[\w@/.,-]+$/.test(valor)).map(([chave, valor]) => ` --${chave} ${valor}`).join('');
+    linhas = [
+      `- Mola: \`${escolhas.mola}\` (\`node src/cli.mjs mola --tipo ${escolhas.mola}\`)`,
+      ...(assinatura?.medido ? [linhaAssinaturaMedida(assinatura)] : []),
+      ...plano.linhas,
+      `- Reproduza as escolhas com \`node src/cli.mjs assinatura --perfil ${plano.perfil} --ousadia ${o} --semente ${plano.semente} --orcamento-kb ${plano.orcamentoKb}${opcoes}\`.`,
+    ];
   } else if (wave === 5) {
     const lista = [...OPCOES.plataforma[o]];
     const a = lista.splice(Math.floor(rnd() * lista.length), 1)[0];
@@ -641,6 +658,19 @@ export function freeChoices(wave, { ousadia = 2, semente = 0, perfil = 'landing'
     linhas = [`- Dois recursos de plataforma para experimentar com reserva (@supports): ${a} e ${b} (\`progressiveCss\`)`];
   }
   return { wave, ousadia: o, semente, escolhas, linhas };
+}
+
+export function freeChoicesForDiagnosis(wave, diag, { mapa = null, ...opcoes } = {}) {
+  const { framework, estilo } = mapa?.stack ?? {};
+  const stack = [...new Set([...(diag.stack ?? []), framework?.pacote, estilo?.pacote].filter(Boolean))];
+  return freeChoices(wave, { perfil: diag.perfil, navegacao: diag.navegacao, assinatura: diag.assinatura, stack, ...opcoes });
+}
+
+function linhaAssinaturaMedida({ larguras, presentes }) {
+  const recorte = `na rota de entrada em ${larguras.join(' e ')} px`;
+  return presentes.length
+    ? `- Em pelo menos uma das larguras medidas ${recorte}, apareceram sinais compatíveis com ${presentes.join(', ')}.`
+    : `- A medição ${recorte} não detectou técnicas do catálogo.`;
 }
 
 const LIMITES = { lacunas: 8, licoes: 5, parecer: 20, mapaCurto: 6, mapaCompleto: 40, passagem: 5 };
@@ -814,15 +844,17 @@ function cleanupWave(w) {
     carregar: { ler, tokens: ler.reduce((n, f) => n + tokensOf(f), 0) } };
 }
 
-function decisionWave(w, plano) {
+function decisionWave(w, plano, objetivoCriativo = null) {
   const stage = plano.waves.find((s) => s.wave === w.wave);
   const permitidas = new Set(['designTokensToTheme', 'tokensRule', 'fontPairing', 'buttonElement', 'buttonStateTokens', 'navForm', 'commandSearch', 'bentoLayout', 'chartForQuestion', 'renderTechnique', 'tableStrategy', 'minMaxAggregate', 'chartState', 'echartsTheme', 'springEasing', 'leakAudit', 'baselinePolicy', 'auditClarity']);
   const guia = 'orientacoes/dados/50-dashboards-decisao-contextual.md';
   const ler = [...new Set([...w.carregar.ler, guia])];
+  const direcao = w.wave === 4 && ['investigar', 'operar'].includes(objetivoCriativo)
+    ? signaturePlan({ objetivo: objetivoCriativo }).direcaoCriativa : null;
   return { ...w, escolhas: null, entrega: stage?.objetivo ?? 'Conferir as provas pendentes e a tarefa completa do gestor',
     decisoes: [{ decisao: 'Diagnosticar contratos e implementar as vistas pela pergunta e ação do gestor', funcao: 'planDecisionDashboard', cli: null }, ...w.decisoes.filter((d) => permitidas.has(d.funcao))],
     metasPorArea: w.metasPorArea.map((m) => ({ ...m, meta: null })),
-    metas: [...(stage?.provas ?? plano.aceite), 'A nota visual não comprova correção estatística; reconciliar origem e tarefa antes de declarar o dashboard pronto.'],
+    metas: [...(stage?.provas ?? plano.aceite), ...(direcao ? [direcao.gesto, direcao.reserva, direcao.prova] : []), 'A nota visual não comprova correção estatística; reconciliar origem e tarefa antes de declarar o dashboard pronto.'],
     carregar: { ler, tokens: ler.reduce((n, f) => n + tokensOf(f), 0) },
   };
 }
@@ -840,7 +872,7 @@ export function premisesForWave(w, diag) {
   return wavePremises({ wave: w.wave, areas: w.areas, achados: w.final ? w.achados : achadosDaWave(w, diag), metasPorArea: w.metasPorArea }, diag, { pesos: PESOS_DAS_AREAS, ruido: RUIDO_DA_NOTA });
 }
 
-export function planEvolution(diag, { repo = null, mapa = null, referencias = [], ousadia = 2, semente = null, janela = 28000, limite = 7, taxonomia = loadTaxonomy() } = {}) {
+export function planEvolution(diag, { repo = null, mapa = null, referencias = [], ousadia = 2, semente = null, objetivoCriativo = null, orcamentoCriativoKb, janela = 28000, limite = 7, taxonomia = loadTaxonomy() } = {}) {
   const limpeza = diag.refinamento === 'limpeza';
   const comparacao = compareReferences(referencias);
   const lacunasRepo = (limpeza || diag.analiseContextual ? [] : mapa?.lacunas ?? []).map(repoGapToFinding);
@@ -866,11 +898,11 @@ export function planEvolution(diag, { repo = null, mapa = null, referencias = []
       entrega: base.entrega,
       metas: metasPorArea.map(linhaMeta),
       metasPorArea,
-      escolhas: limpeza || diag.analiseContextual ? null : freeChoices(base.n, { ousadia, semente: seed, perfil: diag.perfil, navegacao: diag.navegacao }),
+      escolhas: limpeza || diag.analiseContextual ? null : freeChoicesForDiagnosis(base.n, diag, { mapa, ousadia, semente: seed, objetivoCriativo, orcamentoCriativoKb }),
       foco: achados.reduce((s, a) => s + a.severidade, 0),
     };
     if (limpeza) w = cleanupWave(w);
-    if (diag.analiseContextual && !limpeza) w = decisionWave(w, diag.dadosDecisao);
+    if (diag.analiseContextual && !limpeza) w = decisionWave(w, diag.dadosDecisao, objetivoCriativo);
     if (diag.dadosDecisao && base.n === 3) {
       if (!limpeza) w = decisionWave(w, diag.dadosDecisao);
       const guide = 'orientacoes/dados/50-dashboards-decisao-contextual.md';
@@ -1086,6 +1118,7 @@ export function diagnosisToMarkdown(d) {
     '## Telas',
     '',
     ...d.telas.map((t) => `- ${t.url} em ${t.largura} px: ${t.pontuacao} (${t.nivel})`),
+    ...(d.assinatura?.medido ? [linhaAssinaturaMedida(d.assinatura)] : []),
   ];
   return linhas.join('\n') + '\n';
 }

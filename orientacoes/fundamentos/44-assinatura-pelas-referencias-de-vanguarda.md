@@ -6,20 +6,20 @@ Complementa `07-movimento-assinatura-e-rolagem.md` (escada de custo, utilidade, 
 
 ## Essência
 
-A primeira família de referências (Linear, Stripe, Anthropic, Vercel, Apple, Mercury, Supabase, Figma, A24, Booking) diz como uma página se compõe: título de 34 a 64 px, 5 a 15 seções, 3 a 14 mil px, fonte de marca, nenhuma tabela. A segunda família diz como ela se move: estúdios e produtos que empurram o navegador com cena WebGL que responde ao cursor, vetor com máquina de estados, vídeo em loop, narrativa presa à rolagem, tema que vai do dia à noite, tipografia brutal, fonte variável em movimento, título revelado por linha, transição entre páginas, seções que encaixam, cursor próprio, abertura com progresso, letreiro, máscaras, som e atalhos. Dezoito técnicas, cada uma com o sinal que a tela mede, o peso, os perfis que a recebem, a ousadia mínima e a reserva. Uma página do repositório fica dentro das faixas da primeira família e usa uma assinatura e dois a quatro apoios da segunda. `signaturePlan` escolhe por perfil, ousadia e semente; `scoreSignature` mede o que a tela tem e lista o que as referências usam e a página não.
+A primeira família de referências oferece as faixas de composição. A segunda fornece as dezoito técnicas de movimento e profundidade da tabela, cada uma com sinal de tela, custo estimado, perfis, ousadia mínima e reserva. `scoreSignature` reconhece esses sinais na tela. Em `signaturePlan`, o objetivo e o perfil orientam a escolha, e a semente varia os efeitos que servem à mesma tarefa. [Benchmarking de dezembro](../../pesquisa/2026-12-ousadia/RELATORIO.md)
 
 ## Regras de construção
 
-1. **Uma assinatura, no herói.** Entre cena WebGL fixa, Rive, vídeo cinematográfico, narrativa fixa, tema por rolagem e tipografia brutal, uma só. Duas dividem a atenção e dobram o peso (guia 07, regra 5).
-2. **Dois a quatro apoios, pela ousadia.** Ousadia 1 leva dois (transição de página, snap, atalhos), 2 leva três (fonte variável em movimento, título por linha, letreiro, máscaras, perspectiva 3D), 3 leva quatro (cursor próprio, rolagem com inércia, abertura com progresso, som).
-3. **O perfil filtra antes do sorteio.** Painel e aplicativo não recebem rolagem virtual, cursor próprio, abertura com progresso nem letreiro; leitura recebe narrativa fixa e fonte variável, nunca tipografia brutal (a composição derruba a nota). Vitrine recebe tudo.
-4. **O que a tela já tem fica.** A assinatura presente é mantida e aprofundada; os apoios presentes continuam; o sorteio só preenche o que falta, dentro do orçamento de peso (700 KB novos por padrão).
+1. **Comece pelo gesto e pelo resultado.** Para `demonstrar`, manipule um atributo real. Para `narrar`, sincronize capítulos e cena. Para `explorar`, dê caminhos pelo acervo. Para `investigar`, mantenha a mesma seleção e base entre vistas. Para `operar`, ligue a ação ao resultado, à confirmação e à reversão.
+2. **Dê protagonismo a uma interação.** O motor escolhe até uma assinatura do catálogo. Quando a tarefa cabe em controles de página, ela vira a própria assinatura da experiência. A proposta inclui composição, reserva e prova.
+3. **Acrescente os apoios que servem à tarefa.** O teto para apoios novos é dois, três ou quatro conforme a ousadia, descontando os apoios já presentes. A rolagem virtual e o encaixe de seções disputam o mesmo gesto, portanto o plano propõe apenas um deles.
+4. **Use a medição e some o peso novo.** A wave 4 usa os sinais de pelo menos uma largura válida da rota de entrada. Confira o mecanismo antes de consolidá-lo. A assinatura e os apoios novos dividem o limite padrão de 700 KB pelas estimativas superiores do catálogo. Efeitos já observados ficam fora dessa soma.
 5. **Toda técnica nasce com reserva escrita.** Poster no lugar da cena, SVG parado no lugar do Rive, seções soltas no lugar da narrativa fixa, tema fixo, cursor do sistema, faixa parada no lugar do letreiro (hosts que vetam animação sem fim), silêncio. A reserva é a versão sem o recurso, com a mesma informação.
 6. **Escuro é a regra da vanguarda, não a lei da página.** Oito dos dez sites são escuros; a família de produto é dividida. O tema sai da direção de arte; a técnica funciona nos dois.
 7. **Fonte variável em movimento é o apoio mais barato e mais usado** (8 dos 10): 0 KB quando a fonte já é variável, 150 a 300 ms, só nos eixos que a fonte tem.
 8. **Título revelado por linha, nunca letra por letra.** Sete dos dez dividem o texto; nenhum faz máquina de escrever. A linha entra por máscara em 400 a 900 ms, com `opacity: 0` só dentro do `@keyframes`.
 9. **Snap em `proximity`, só em seções de uma tela.** Cinco dos dez usam; `mandatory` prende a rolagem em página longa.
-10. **Abertura com progresso só com cena acima de 2 MB**, teto de 2,5 s, nunca em landing de conversão: o LCP paga a conta.
+10. **Abertura com progresso só em vitrine com cena de peso declarado acima de 2.000 KB.** Passe `--peso-cena-kb` e ajuste o orçamento se for uma cena nova. Confira o teto de 2,5 s no destino.
 11. **Cursor próprio só em vitrine**, sob `@media (pointer: fine)`, nunca em pagamento ou formulário (guia 07, regra 23).
 12. **Som desligado até a pessoa ligar**, sintetizado pela Web Audio (0 KB), destravado no primeiro gesto, com botão visível.
 13. **Meça antes e depois.** `node src/cli.mjs tela <url>` devolve o eixo `assinatura` (0,5 pela assinatura, 0,5 pelos apoios até quatro) e a lista `faltam` ordenada pelo uso nas referências. Lighthouse com a cena ligada e desligada, como no guia 07.
@@ -73,8 +73,8 @@ O código de cada técnica está em `receitas/fundamentos/assinatura-de-vanguard
 Plano por linha de comando:
 
 ```text
-node src/cli.mjs assinatura --perfil landing --ousadia 3 --semente 7
-node src/cli.mjs assinatura --perfil painel --ousadia 1
+node src/cli.mjs assinatura --perfil landing --objetivo demonstrar --ousadia 3 --semente 7 --orcamento-kb 100
+node src/cli.mjs assinatura --perfil painel --objetivo investigar --json
 node src/cli.mjs assinatura --tecnicas
 ```
 
@@ -83,7 +83,7 @@ Plano por função, com o que a tela já tem:
 ```js
 import { signaturePlan, techniquesOnScreen } from './src/algoritmos/index.mjs';
 const presentes = techniquesOnScreen(captura.tecnicas, { maiorFontePx: 64, transform3d: 2, perfil: 'landing' });
-const plano = signaturePlan({ perfil: 'landing', ousadia: 3, semente: 42, presentes, stack: ['next'] });
+const plano = signaturePlan({ perfil: 'landing', objetivo: 'narrar', ousadia: 3, semente: 42, presentes, stack: ['next'] });
 console.log(plano.linhas.join('\n'));
 ```
 
@@ -92,7 +92,7 @@ console.log(plano.linhas.join('\n'));
 Assinatura e apoios na wave 4:
 
 ```text
-Implemente na página a assinatura e os apoios abaixo, saídos de signaturePlan (perfil {perfil}, ousadia {ousadia}, semente {semente}). Para cada técnica: a versão exuberante, a reserva escrita no mesmo lugar (poster, SVG parado, seções soltas, tema fixo, faixa parada, silêncio) e o cuidado do guia 44. Uma assinatura só, no herói; apoios onde o guia indica (títulos, navegação, prova social, cartões). Anime só transform, opacity e font-variation-settings. Meça com node src/cli.mjs tela antes e depois e cole o eixo assinatura e a lista faltam.
+Implemente a interação proposta por signaturePlan para o objetivo {objetivo}. Confirme os efeitos já observados e aplique os apoios que servem à tarefa. Preserve o resultado com a versão leve. Execute a prova da interação em duas larguras e registre o resultado. Use node src/cli.mjs tela antes e depois para medir os efeitos do catálogo.
 ```
 
 Diagnóstico de vanguarda de um site:

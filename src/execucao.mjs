@@ -8,7 +8,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync, statSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { diagnoseSite, planEvolution, compareDiagnoses, finalRound, premisesForWave, diagnosisToMarkdown, wavePrompt, reviewPrompt, summarySkeleton, parseSummary, renderSummary, synthesizeFindings, finalReportToMarkdown, newSeed } from './evolucao.mjs';
+import { diagnoseSite, planEvolution, compareDiagnoses, finalRound, premisesForWave, diagnosisToMarkdown, wavePrompt, reviewPrompt, summarySkeleton, parseSummary, renderSummary, synthesizeFindings, finalReportToMarkdown, freeChoicesForDiagnosis, newSeed } from './evolucao.mjs';
 import { mapRepo, repoMapToMarkdown, readGit, filesChangedSince } from './adaptadores/repositorio.mjs';
 import { inspectDelivery, planNextCycle, continuationPrompt, inspectionToMarkdown } from './algoritmos/qualidade/continuidade.mjs';
 import { noiseOf } from './algoritmos/qualidade/premissas.mjs';
@@ -152,6 +152,8 @@ export async function runEvolution({
   referencias = [],
   executar = false,
   ousadia = 2,
+  objetivoCriativo = null,
+  orcamentoCriativoKb,
   modoRefinamento = 'auto',
   pedido = '',
   contextoDados = null,
@@ -210,7 +212,7 @@ export async function runEvolution({
   for (const [i, r] of referencias.slice(0, 3).entries()) refs.push(await diagnosticar(r, `referencia-${i + 1}`));
   const inicial = await diagnosticar(url, 'inicial');
   const seed = semente ?? newSeed();
-  const plano = planEvolution(inicial, { repo, mapa, referencias: refs, ousadia, semente: seed });
+  const plano = planEvolution(inicial, { repo, mapa, referencias: refs, ousadia, semente: seed, objetivoCriativo, orcamentoCriativoKb });
   writeFileSync(join(pasta, 'plano.json'), JSON.stringify(plano, null, 2));
   const historico = [];
   const revertidas = [];
@@ -226,6 +228,10 @@ export async function runEvolution({
     const sentinela = `${w.wave}-${shaAntes ?? 'sem-sha'}`;
     // Premises from the latest measure, not from the initial one: floors and bets start from what is on the air.
     if (!w.final && w.premissas) { const premissas = premisesForWave(w, atual); w = { ...w, premissas, modo: premissas?.modo ?? w.modo }; }
+    if (w.wave === 4 && w.escolhas && atual !== inicial) {
+      const perfil = atual.perfil === 'desconhecido' ? inicial.perfil : atual.perfil;
+      w = { ...w, escolhas: freeChoicesForDiagnosis(4, atual, { mapa, perfil, ousadia, semente: seed, objetivoCriativo, orcamentoCriativoKb }) };
+    }
     const prompt = wavePrompt(w, { url, repo, diag: inicial, mapa, parecer, passagem, licoes: lerLicoes(pasta), sentinela });
     const arquivo = join(pasta, `wave-${w.wave}.md`);
     writeFileSync(arquivo, prompt);

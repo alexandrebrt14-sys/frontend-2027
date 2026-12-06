@@ -2,7 +2,7 @@
 // and seed, the detection on screen and the signature axis of the rendered audit.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TECNICAS, PERFIS_ASSINATURA, signaturePlan, techniquesOnScreen, compareTechniques, techniqueUsage, eligibleTechniques, techniquesTable } from '../../src/algoritmos/fundamentos/assinatura.mjs';
+import { TECNICAS, PERFIS_ASSINATURA, OBJETIVOS_CRIATIVOS, signaturePlan, techniquesOnScreen, compareTechniques, techniqueUsage, eligibleTechniques, techniquesTable } from '../../src/algoritmos/fundamentos/assinatura.mjs';
 import { REFERENCIAS, familiaDe, FAIXAS } from '../../src/algoritmos/qualidade/referencias.mjs';
 import { auditRenderedExuberance, scoreSignature } from '../../src/algoritmos/qualidade/tela.mjs';
 import { freeChoices } from '../../src/evolucao.mjs';
@@ -47,8 +47,8 @@ test('plano: painel com ousadia 1 fica sem WebGL, cursor e letreiro; landing com
   assert.ok(ids.size >= 3, `a semente varia a assinatura: ${[...ids]}`);
   assert.ok(eligibleTechniques({ perfil: 'leitura', ousadia: 3 }).every((t) => t.id !== 'tipografia-brutal'));
   const orcado = signaturePlan({ perfil: 'landing', ousadia: 2, semente: 2, orcamentoKb: 50 });
-  assert.ok(orcado.pesoKbMax <= 50 + (orcado.assinatura?.pesoKb[1] ?? 0));
-  assert.ok(signaturePlan({ perfil: 'vitrine', ousadia: 3, semente: 42 }).apoios.length === 4, 'o peso da assinatura não bloqueia os apoios');
+  assert.ok(orcado.pesoKbMax <= 50);
+  assert.ok(signaturePlan({ perfil: 'vitrine', ousadia: 3, semente: 42 }).apoios.length === 4);
 });
 
 test('plano mantém a assinatura e os apoios que a tela já tem', () => {
@@ -57,6 +57,52 @@ test('plano mantém a assinatura e os apoios que a tela já tem', () => {
   assert.ok(p.assinaturaMantida);
   assert.ok(p.apoios.some((a) => a.id === 'letreiro'));
   assert.ok(p.linhas[0].includes('já existe'));
+  const contido = signaturePlan({ perfil: 'landing', objetivo: 'investigar', ousadia: 1, orcamentoKb: 0, presentes: ['cena-webgl-fixa', 'letreiro'] });
+  assert.equal(contido.assinatura.id, 'cena-webgl-fixa');
+  assert.ok(contido.apoios.some((a) => a.id === 'letreiro'));
+  assert.equal(contido.pesoKbMax, 0);
+  assert.doesNotMatch(contido.linhas[0], /three|ogl/i);
+});
+
+test('cada objetivo tem uma interação, composição, reserva, referência e prova próprias', () => {
+  const planos = OBJETIVOS_CRIATIVOS.map((objetivo) => signaturePlan({ perfil: 'landing', objetivo, ousadia: 3, semente: 7 }));
+  assert.equal(new Set(planos.map((p) => p.direcaoCriativa.prova)).size, OBJETIVOS_CRIATIVOS.length);
+  for (const { direcaoCriativa: d } of planos) assert.ok(d.gesto && d.composicao && d.reserva && d.url.startsWith('https://'));
+  const investigar = planos.find((p) => p.direcaoCriativa.id === 'investigar');
+  assert.equal(investigar.assinatura, null);
+  assert.deepEqual(investigar.apoios.map((t) => t.id), ['transicao-de-pagina']);
+  assert.match(investigar.direcaoCriativa.prova, /período, denominador e fonte/);
+  assert.equal(signaturePlan({ perfil: 'painel' }).direcaoCriativa.id, 'operar');
+  assert.equal(signaturePlan({ perfil: 'portal' }).direcaoCriativa.id, 'explorar');
+});
+
+test('planos por semente respeitam o orçamento total e evitam controles de rolagem concorrentes', () => {
+  for (const perfil of PERFIS_ASSINATURA) {
+    for (const objetivo of OBJETIVOS_CRIATIVOS) {
+      for (const orcamentoKb of [0, 50, 700]) {
+        for (let semente = 0; semente < 30; semente++) {
+          const p = signaturePlan({ perfil, objetivo, ousadia: 3, semente, orcamentoKb });
+          const novas = [p.assinatura, ...p.apoios].filter(Boolean);
+          assert.equal(p.pesoKbMax, novas.reduce((kb, t) => kb + t.pesoKb[1], 0));
+          assert.ok(p.pesoKbMax <= orcamentoKb);
+          assert.ok(!p.apoios.some((t) => t.id === 'preloader-com-progresso'));
+          assert.ok(p.apoios.filter((t) => ['rolagem-virtual', 'scroll-snap'].includes(t.id)).length <= 1);
+        }
+      }
+    }
+  }
+});
+
+test('abertura com progresso exige cena confirmada acima de 2.000 KB e respeita o peso declarado', () => {
+  const opcoes = { perfil: 'vitrine', objetivo: 'narrar', ousadia: 3, orcamentoKb: 2600 };
+  const ids = { preloader: 'preloader-com-progresso', cena: 'cena-webgl-fixa' };
+  const temAbertura = (p) => p.apoios.some((t) => t.id === ids.preloader);
+  const planos = (pesoCenaKb, excluir = []) => Array.from({ length: 30 }, (_, semente) => signaturePlan({ ...opcoes, semente, pesoCenaKb, excluir }));
+  const pesados = planos(2300).filter(temAbertura);
+  assert.ok(pesados.length && pesados.every((p) => p.assinatura?.id === ids.cena && p.pesoKbMax >= 2302));
+  assert.ok(!planos(2000).some(temAbertura));
+  assert.ok(!planos(2700).some(temAbertura));
+  assert.ok(!planos(2300, [ids.cena]).some(temAbertura));
 });
 
 test('na tela: os sinais de MEDIR viram técnicas e a comparação lista o que falta pelo uso nas referências', () => {
@@ -97,7 +143,7 @@ test('a auditoria da tela ganha o eixo assinatura só quando a captura mediu té
   assert.ok(vazio.assinatura.faltam.length >= 3 && vazio.assinatura.faltam[0].usoNasReferencias >= vazio.assinatura.faltam[1].usoNasReferencias);
 });
 
-test('wave 4 sorteia a assinatura e os apoios pelo perfil e pela semente', () => {
+test('wave 4 combina objetivo, perfil e semente na assinatura e nos apoios', () => {
   const a = freeChoices(4, { ousadia: 3, semente: 11, perfil: 'landing' });
   assert.ok(a.escolhas.assinatura && a.escolhas.apoios.length === 4);
   assert.ok(a.linhas.some((l) => l.includes('Assinatura do herói')) && a.linhas.some((l) => l.includes('node src/cli.mjs assinatura')));
