@@ -22,7 +22,7 @@ import { twoReadingsAudit, compareTwoReadings } from './algoritmos/qualidade/dua
 import { livingSystemPlanToMarkdown } from './sistema-vivo/plano.mjs';
 import {
   vividPalette, vividPaletteToCss, ESQUEMAS, tonalScale, paletteToCss, categoricalSeries,
-  fluidScale, displayScale, displayScaleToCss, springEasing, MOLAS, signaturePlan, techniquesTable, thumbSvg, thumbTags, faviconPlan,
+  fluidScale, displayScale, displayScaleToCss, springEasing, MOLAS, signaturePlan, OBJETIVOS_CRIATIVOS, techniquesTable, thumbSvg, thumbTags, faviconPlan,
   bentoLayout, bentoCss, densityScore,
   chartForQuestion, renderTechnique, tableStrategy, graphEngine,
   chooseVisualFormat, buildVisualPrompt, FORMATOS_VISUAIS,
@@ -52,7 +52,8 @@ Entrada normal: um link
                                          evidências contêm entrega, provasVisuais, historico, ciclo e concluidas
   evoluir <url> [--repo pasta] [--agente claude|codex] [--build cmd] [--previa cmd] [--publicar cmd]
           [--revisao url] [--producao-por-wave] [--referencias url,url] [--revisor codex] [--git cmd]
-          [--ousadia 1..3] [--semente n] [--modo auto|limpeza|evolucao] [--pedido "<objetivo>"] [--executar]
+          [--ousadia 1..3] [--semente n] [--objetivo <objetivo criativo>] [--orcamento-kb n]
+          [--modo auto|limpeza|evolucao] [--pedido "<demanda>"] [--executar]
                                          mapa do repo + diagnóstico + plano fixo de 5 waves + rodada final;
                                          com --executar roda o agente no repo, builda (dois reparos, depois
                                          reverte), publica a prévia por wave e a produção uma vez no fim,
@@ -83,7 +84,9 @@ fundamentos:
                                          thumb de compartilhamento 1200 x 630 em 2x (JPEG 88) e as meta tags; sem Playwright, grava o SVG
   favicon [--base /]                     links do conjunto completo de favicons e os arquivos que ele pede
   assinatura [--perfil landing|vitrine|portal|painel|aplicativo|leitura] [--ousadia 1..3] [--semente n] [--tecnicas]
-                                         assinatura do herói e técnicas de apoio pelas referências de vanguarda; --tecnicas lista o catálogo
+             [--objetivo ${OBJETIVOS_CRIATIVOS.join('|')}] [--orcamento-kb n]
+             [--presentes id,id] [--stack nome,nome] [--peso-cena-kb n] [--json]
+                                         técnica principal, apoios e versão leve com prova da interação. --tecnicas lista o catálogo
 
 layout:
   painel <itens.json> [--largura 1440]   bento de 12 colunas, CSS e densidade
@@ -148,7 +151,8 @@ const { positionals, values } = parseArgs({
     paginas: { type: 'string' }, agente: { type: 'string' }, build: { type: 'string' }, publicar: { type: 'string' }, executar: { type: 'boolean' }, revisao: { type: 'string' },
     previa: { type: 'string' }, 'producao-por-wave': { type: 'boolean' }, referencias: { type: 'string' }, revisor: { type: 'string' }, git: { type: 'string' }, ousadia: { type: 'string' }, semente: { type: 'string' },
     wave: { type: 'string' }, janela: { type: 'string' }, repo: { type: 'string' }, larguras: { type: 'string' },
-    modo: { type: 'string' }, pedido: { type: 'string' },
+    modo: { type: 'string' }, pedido: { type: 'string' }, objetivo: { type: 'string' },
+    presentes: { type: 'string' }, stack: { type: 'string' }, 'orcamento-kb': { type: 'string' }, 'peso-cena-kb': { type: 'string' },
     'contexto-dados': { type: 'string' },
     evidencias: { type: 'string' },
     antes: { type: 'string' },
@@ -162,6 +166,18 @@ const { positionals, values } = parseArgs({
 const [comando, ...args] = positionals;
 const imprimir = (o) => console.log(typeof o === 'string' ? o : JSON.stringify(o, null, 2));
 const lerTexto = (v) => (v && existsSync(v) ? readFileSync(v, 'utf8') : v);
+const listaCsv = (v = '') => v.split(',').map((s) => s.trim()).filter(Boolean);
+const lerObjetivoCriativo = (v) => {
+  if (v != null && !OBJETIVOS_CRIATIVOS.includes(v)) throw new Error(`Objetivo criativo inválido. Use ${OBJETIVOS_CRIATIVOS.join(', ')}.`);
+  return v ?? null;
+};
+const lerPeso = (flag, padrao) => {
+  const valor = values[flag];
+  if (valor == null) return padrao;
+  const numero = Number(valor);
+  if (!valor.trim() || !Number.isFinite(numero) || numero < 0) throw new Error(`--${flag} deve ser um número maior ou igual a zero.`);
+  return numero;
+};
 const lerContextoDados = (arquivo) => {
   if (!arquivo) return null;
   if (statSync(arquivo).size > 256 * 1024) throw new Error('Contexto de dados acima de 256 KiB: forneça metadados e resumos, sem linhas brutas.');
@@ -254,8 +270,13 @@ async function main() {
 
     case 'assinatura': {
       if (values.tecnicas) return imprimir(techniquesTable());
-      const p = signaturePlan({ perfil: values.perfil ?? 'landing', ousadia: Number(values.ousadia ?? 2), semente: Number(values.semente ?? 0) });
-      return imprimir(values.json ? p : [`# Assinatura de movimento: perfil ${p.perfil}, ousadia ${p.ousadia}, semente ${p.semente}`, '', ...p.linhas].join('\n'));
+      const p = signaturePlan({
+        perfil: values.perfil ?? 'landing', objetivo: lerObjetivoCriativo(values.objetivo),
+        ousadia: Number(values.ousadia ?? 2), semente: Number(values.semente ?? 0),
+        presentes: listaCsv(values.presentes), stack: listaCsv(values.stack),
+        orcamentoKb: lerPeso('orcamento-kb', 700), pesoCenaKb: lerPeso('peso-cena-kb', null),
+      });
+      return imprimir(values.json ? p : [`# Assinatura de movimento para ${p.direcaoCriativa.id}`, '', `Perfil ${p.perfil}, ousadia ${p.ousadia}, semente ${p.semente}.`, '', ...p.linhas].join('\n'));
     }
 
     // layout
@@ -380,6 +401,8 @@ async function main() {
       return imprimir(values.json ? m : repoMapToMarkdown(m));
     }
     case 'evoluir': {
+      const objetivoCriativo = lerObjetivoCriativo(values.objetivo);
+      const orcamentoCriativoKb = lerPeso('orcamento-kb', undefined);
       const modo = refinementIntent(values.pedido ?? '', { modo: values.modo ?? 'auto' });
       const contextoDados = lerContextoDados(values['contexto-dados']);
       const { captureSite } = await import('./adaptadores/site.mjs');
@@ -394,13 +417,13 @@ async function main() {
         const refs = [];
         for (const [i, ref] of referencias.entries()) refs.push(diagnoseSite(await capturar(ref, join(base, `referencia-${i + 1}`))));
         const d = diagnoseSite(await capturar(args[0], join(base, 'inicial')), { modo, pedido: values.pedido ?? '', contextoDados });
-        const p = planEvolution(d, { repo: values.repo ?? null, mapa, referencias: refs, ousadia, semente });
+        const p = planEvolution(d, { repo: values.repo ?? null, mapa, referencias: refs, ousadia, semente, objetivoCriativo, orcamentoCriativoKb });
         return imprimir(values.json ? { mapa, diagnostico: d, plano: p } : diagnosisToMarkdown(d) + '\n' + evolutionToMarkdown(p));
       }
       const r = await runEvolution({
         url: args[0], urlRevisao: values.revisao ?? null, repo: values.repo ?? null, agente: values.agente ?? 'claude', revisor: values.revisor ?? null,
         build: values.build ?? null, previa: values.previa ?? null, publicar: values.publicar ?? null, producaoPorWave: Boolean(values['producao-por-wave']), git: values.git ?? null,
-        referencias, ousadia, semente, modoRefinamento: modo, pedido: values.pedido ?? '', contextoDados, executar: true, capturar, log: (m) => console.error(`> ${m}`),
+        referencias, ousadia, semente, objetivoCriativo, orcamentoCriativoKb, modoRefinamento: modo, pedido: values.pedido ?? '', contextoDados, executar: true, capturar, log: (m) => console.error(`> ${m}`),
       });
       const resumo = { inicial: r.inicial, final: r.final, modo: r.modo, vereditos: r.vereditos, gapsRestantes: r.gapsRestantes, vistoria: r.vistoria.estado, arquivoPrompt: r.arquivoPrompt, pasta: r.pasta };
       return imprimir(values.json ? { ...resumo, proximoCiclo: r.proximoCiclo, promptContinuacao: r.promptContinuacao } : JSON.stringify(resumo, null, 2) + '\n\n' + r.promptContinuacao);

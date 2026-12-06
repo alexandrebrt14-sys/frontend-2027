@@ -85,7 +85,7 @@ Skill: `skills/sistema-visual/SKILL.md`. Guias: `orientacoes/fundamentos/`. Rece
 6. Dar a cada movimento a duração do seu papel e uma curva (mola ou bezier em linear()) — `durationFor` — `node src/cli.mjs mola --tipo elastica`
 7. Escalonar entradas pelo perfil (interface ou painel) — `stagger`
 8. Ligar revelação, profundidade e scrub à rolagem — `parallaxCss`
-9. Escolher a assinatura de movimento do herói e duas a quatro técnicas de apoio pelas referências de vanguarda, pelo perfil e pela ousadia, cada uma com reserva — `signaturePlan` — `node src/cli.mjs assinatura --perfil landing --ousadia 3`
+9. Compor a interação pela tarefa e pelo perfil, com técnicas que cabem no orçamento, uma reserva funcional e uma prova no destino — `signaturePlan` — `node src/cli.mjs assinatura --perfil landing --objetivo demonstrar --ousadia 3`
 10. Escolher entrega e traço dos ícones — `iconDelivery`
 11. Dar à página um thumb de compartilhamento próprio em alta definição (1200 x 630 renderizado em 2x, JPEG 88, até 600 KB) e o favicon completo em vetor — `thumbSvg` — `node src/cli.mjs thumb --titulo "<título>" --numeros "93:decisões" --saida og.jpg`
 12. Derivar da marca os estados, o rótulo legível, o raio e o movimento dos botões — `buttonStateTokens`
@@ -105,7 +105,7 @@ Skill: `skills/sistema-visual/SKILL.md`. Guias: `orientacoes/fundamentos/`. Rece
 - `src/algoritmos/fundamentos/tokens.mjs`: `resolveDtcg`, `designTokensToTheme`, `cascadeWinner`, `baselinePolicy`, `derivedStatesCost`, `RAIO_POR_TOM`, `RAIO_POR_TAMANHO`, `buttonRadius`, `ESCALA_EXPRESSIVE`, `buttonTokensCss`
 - `src/algoritmos/fundamentos/movimento.mjs`: `CURVAS`, `durationMs`, `transition`, `springSamples`, `springEasing`, `MOLAS`, `ORCAMENTO_MS`, `durationFor`, `choreograph`, `cubicBezier`, `bezierToLinear`, `actionPanelMotion`, `PERFIS_ESCALONAMENTO`, `stagger`, `durationCheck`, `MOVIMENTO_BOTAO`, `buttonMotionCheck`
 - `src/algoritmos/fundamentos/rolagem.mjs`: `scrollRevealCss`, `scrollProgressCss`, `CAMADAS_PROFUNDIDADE`, `parallaxCss`, `PONTOS_CAPTURA_ROLAGEM`, `scrubStep`, `scrubSettleSeconds`, `ATRASOS_SCRUB`, `scrubDelay`, `scrubDelayForRole`
-- `src/algoritmos/fundamentos/assinatura.mjs`: `PERFIS_ASSINATURA`, `TECNICAS`, `tecnicaPorId`, `techniquesOnScreen`, `techniqueUsage`, `eligibleTechniques`, `compareTechniques`, `signaturePlan`, `techniquesTable`
+- `src/algoritmos/fundamentos/assinatura.mjs`: `PERFIS_ASSINATURA`, `TECNICAS`, `tecnicaPorId`, `OBJETIVOS_CRIATIVOS`, `techniquesOnScreen`, `techniqueUsage`, `eligibleTechniques`, `compareTechniques`, `signaturePlan`, `techniquesTable`
 - `src/algoritmos/fundamentos/icones.mjs`: `strokeForSize`, `iconDelivery`, `spriteGate`, `SVGO_SPRITE`, `symbolsKept`, `iconLabel`, `ARQUIVOS_ICONE_MARCA`, `maskableSafe`, `EMOJI_POR_CANAL`, `emojiCheck`, `twoToneCheck`
 - `src/algoritmos/fundamentos/plataforma.mjs`: `REVISAO_PLATAFORMA`, `RECURSOS_PLATAFORMA_2026`, `platformFeature`, `platformAdoption`, `progressiveCss`, `staggerCss`, `textFitHero`, `randomScatterCss`, `DETECCAO_PLATAFORMA`, `PLATAFORMA_RENOMEADOS`, `detectPlatform`, `platformOpportunities`
 - `src/algoritmos/fundamentos/compartilhamento.mjs`: `THUMB`, `quebrarLinhas`, `tituloQueCabe`, `thumbSvg`, `thumbTags`, `faviconPlan`, `scoreSharePreview`

@@ -258,9 +258,9 @@
           "funcao": "parallaxCss"
         },
         {
-          "decisao": "Escolher a assinatura de movimento do herói e duas a quatro técnicas de apoio pelas referências de vanguarda, pelo perfil e pela ousadia, cada uma com reserva",
+          "decisao": "Compor a interação pela tarefa e pelo perfil, com técnicas que cabem no orçamento, uma reserva funcional e uma prova no destino",
           "funcao": "signaturePlan",
-          "cli": "assinatura --perfil landing --ousadia 3"
+          "cli": "assinatura --perfil landing --objetivo demonstrar --ousadia 3"
         },
         {
           "decisao": "Escolher entrega e traço dos ícones",

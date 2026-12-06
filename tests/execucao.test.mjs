@@ -114,6 +114,20 @@ test('as waves nunca rodam em paralelo: a wave N+1 começa só depois da medida 
   assert.deepEqual(eventos, ['medida', 'wave 1', 'medida', 'wave 2', 'medida', 'wave 3', 'medida', 'wave 4', 'medida', 'wave 5', 'medida', 'wave 6', 'medida', 'medida']);
 });
 
+test('a wave 4 usa as técnicas medidas na última prévia que chegou', async () => {
+  const pasta = tmp();
+  let capturas = 0;
+  const capturar = async () => {
+    if (capturas++ !== 3) return capturaFraca;
+    const [entrada, ...restantes] = capturaFraca.paginas;
+    return { ...capturaFraca, paginas: [{ ...entrada, telas: entrada.telas.map((t) => ({ ...t, metricas: { ...t.metricas, tecnicas: { rive: true } } })) }, ...restantes] };
+  };
+  await runEvolution({ url: URL_SITE, pasta, repo: projetoNext(), executar: true, build: 'build', previa: 'previa', ousadia: 3, semente: 1, runner: runnerFalso(), capturar });
+  const planoInicial = JSON.parse(readFileSync(join(pasta, 'plano.json'), 'utf8'));
+  assert.doesNotMatch(planoInicial.waves[3].prompt, /--presentes/);
+  assert.match(readFileSync(join(pasta, 'wave-4.md'), 'utf8'), /--presentes rive --stack next,tailwindcss/);
+});
+
 test('modos de publicação em ensaio: build-apenas mede só no fim, prévia mede a prévia por wave, produção por wave é decisão do dono', async () => {
   const base = { url: URL_SITE, agente: 'claude', build: 'npm run build', semente: 1, capturar: async () => capturaFraca };
   const a = await runEvolution({ ...base, pasta: tmp(), publicar: 'npm run deploy' });

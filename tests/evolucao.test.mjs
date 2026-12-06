@@ -36,6 +36,41 @@ test('site forte: nota alta, stack detectada e poucos gaps', () => {
   assert.ok(d.achados.filter((a) => a.severidade >= 2).length <= 3);
 });
 
+test('a wave 4 usa técnicas vistas nas larguras válidas da rota de entrada', () => {
+  const tela = (largura, tecnicas) => ({ ...telaFraca(largura), metricas: { ...telaFraca(largura).metricas, tecnicas } });
+  const [entrada, sobre] = capturaFraca.paginas;
+  const captura = { ...capturaFraca, url: `${entrada.url}#inicio`, paginas: [
+    { ...entrada, telas: [tela(1440, { rive: true }), tela(390, { letreiro: true }), { ...tela(768, { videos: 1 }), navegacao: { ok: false } }] },
+    { ...sobre, telas: [tela(1440, { cenaFixa: true })] },
+  ] };
+  const diag = diagnoseSite(captura);
+  assert.deepEqual(diag.assinatura, { pagina: entrada.url, larguras: [390, 1440], presentes: ['letreiro', 'rive'], medido: true });
+  const plano = planEvolution(diag, { mapa: mapRepo(projetoNext()), semente: 7, ousadia: 3 });
+  assert.equal(plano.waves[3].escolhas.escolhas.assinatura, 'rive');
+  assert.ok(plano.waves[3].escolhas.escolhas.apoios.includes('letreiro'));
+  assert.match(plano.waves[3].prompt, /pelo menos uma das larguras medidas na rota de entrada em 390 e 1440 px/);
+  assert.match(plano.waves[3].prompt, /--presentes letreiro,rive --stack next,tailwindcss/);
+  assert.doesNotMatch(plano.waves[3].prompt, /--presentes [^\s]*cena-webgl-fixa/);
+
+  const semEntrada = diagnoseSite({ ...captura, paginas: [captura.paginas[1]] });
+  assert.deepEqual(semEntrada.assinatura, { pagina: entrada.url, larguras: [], presentes: [], medido: false });
+});
+
+test('a wave 4 aplica o objetivo investigar sem exigir cena e mantém a prova em dashboards contextuais', () => {
+  const d = diagnoseSite(capturaFraca);
+  const geral = planEvolution(d, { semente: 7, objetivoCriativo: 'investigar', orcamentoCriativoKb: 0 }).waves[3];
+  assert.equal(geral.escolhas.escolhas.direcaoCriativa, 'investigar');
+  assert.match(geral.entrega, /reserva funcional/);
+  assert.match(geral.prompt, /--objetivo investigar/);
+  assert.match(geral.prompt, /--orcamento-kb 0/);
+  assert.doesNotMatch(geral.entrega, /cena no herói/);
+
+  const painel = diagnoseSite(capturaForte, { pedido: 'Aprimorar meu dashboard de métricas' });
+  const contextual = planEvolution(painel, { semente: 7, objetivoCriativo: 'investigar' }).waves[3];
+  assert.equal(contextual.escolhas, null);
+  assert.match(contextual.prompt, /período, denominador e fonte/);
+});
+
 test('página de leitura com pouca cor: o achado de identidade pede superfícies alternadas por seção', () => {
   const telaLeitura = (largura) => ({ largura, metricas: { ...telaFraca(largura).metricas, alturaPagina: 9000, composicao: { palavras: 3000, secoes: 12, titulos: 12, titulosLongos: 0, paragrafos: 40, justificados: 40, midiaVisivel: 2 } } });
   const leitura = { ...capturaFraca, paginas: [{ ...capturaFraca.paginas[0], telas: [telaLeitura(1440), telaLeitura(390)] }] };

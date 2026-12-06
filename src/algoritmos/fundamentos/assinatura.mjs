@@ -2,7 +2,7 @@
 // the bar for motion and depth (Lusion, Unseen, basement.studio, Rive, Runway, Framer, Arc, Daylight,
 // Dropbox Brand, Linear), measured in Chromium on 12/11/2026. The catalog names each technique with the
 // signal the screen audit detects, the cost, the page profiles that welcome it, the minimum boldness and
-// the fallback; signaturePlan picks one signature for the hero plus two to four supports, by seed.
+// the fallback. signaturePlan composes these techniques around a task, a budget and a seed.
 import { REFERENCIAS } from '../qualidade/referencias.mjs';
 
 export const PERFIS_ASSINATURA = ['landing', 'vitrine', 'portal', 'painel', 'aplicativo', 'leitura'];
@@ -37,6 +37,53 @@ export const tecnicaPorId = (id) => TECNICAS.find((t) => t.id === id) ?? null;
 const resumo = ({ detectar, ...t }) => t;
 const clampOusadia = (o) => Math.min(3, Math.max(1, Math.round(Number(o) || 2)));
 const normalizaPerfil = (p) => (p === 'heroi' ? 'landing' : PERFIS_ASSINATURA.includes(p) ? p : 'landing');
+
+// These cases inform recommendations. The measured inventory above still drives the screen audit.
+const DIRECOES_CRIATIVAS = {
+  demonstrar: {
+    nome: 'Demonstração manipulável', referencia: 'Exat / Studio Size', url: 'https://studio-size.com/work/exat/',
+    gesto: 'Deixe a pessoa alterar um atributo real do produto. A mesma amostra responde imediatamente.',
+    composicao: 'Repita a mesma forma nos estados da amostra e destaque a propriedade que o controle altera.',
+    reserva: 'Mostre dois estados comparáveis na própria página, com o atributo identificado.',
+    prova: 'Altere o controle para dois valores, confira a mudança correspondente e retorne ao estado inicial.',
+    tecnicas: ['rive', 'tipografia-brutal', 'narrativa-fixa', 'fonte-variavel-em-movimento', 'transicao-de-pagina', 'profundidade-3d-css', 'mascaras-e-filtros'],
+  },
+  narrar: {
+    nome: 'Narrativa em capítulos com qualidade adaptável', referencia: 'Shopify Spring ’26 Editions', url: 'https://tympanus.net/codrops/2026/06/26/engineering-the-web-experience-behind-shopifys-spring-26-edition-everywhere/',
+    gesto: 'Cada capítulo muda o estado de uma cena ligada ao conteúdo. Carregue o visual do capítulo ativo e, se couber, o seguinte.',
+    composicao: 'Mantenha um motivo da marca entre os capítulos. Mude enquadramento, material ou escala quando a história avançar.',
+    reserva: 'Mostre os mesmos capítulos em HTML com imagem estática e controles próprios de navegação.',
+    prova: 'Abra um capítulo pelo link direto e confira a mesma informação com a cena ligada e desligada, em duas larguras.',
+    tecnicas: ['narrativa-fixa', 'cena-webgl-fixa', 'tema-por-rolagem', 'video-cinematico', 'texto-dividido', 'transicao-de-pagina', 'mascaras-e-filtros', 'rolagem-virtual', 'scroll-snap', 'preloader-com-progresso'],
+  },
+  explorar: {
+    nome: 'Descoberta por atributos do acervo', referencia: 'Pentagram Archive / AREA 17', url: 'https://area17.com/clients/pentagram',
+    gesto: 'Deixe a pessoa combinar atributos reconhecíveis do acervo. A troca preserva o contexto e atualiza a URL.',
+    composicao: 'Use amostras do próprio acervo nos filtros quando cor, forma ou material ajudar a escolher.',
+    reserva: 'Use busca e lista filtrável com os mesmos metadados e links de cada item.',
+    prova: 'Combine dois filtros, recarregue e volte no histórico. Confira os mesmos filtros e itens em cada estado.',
+    tecnicas: ['transicao-de-pagina', 'mascaras-e-filtros', 'atalhos-de-teclado'],
+  },
+  investigar: {
+    nome: 'Dados navegáveis com detalhe vinculado', referencia: 'Google Language Explorer / Hook', url: 'https://www.oneclub.org/awards/adcawards/-award/62623/language-explorer/',
+    gesto: 'Selecione um dado na vista ou na lista e sincronize o detalhe. Use mapa ou globo quando a localização explicar o dado.',
+    composicao: 'Repita a marca visual da seleção no gráfico, na lista e no detalhe.',
+    reserva: 'Partilhe os mesmos filtros, identificadores e detalhes com uma lista ou tabela.',
+    prova: 'Selecione o mesmo item na vista e na lista. Confira se o detalhe sustenta a mesma decisão, com período, denominador e fonte quando couber. Teste um filtro sem resultados.',
+    tecnicas: ['transicao-de-pagina', 'atalhos-de-teclado'],
+  },
+  operar: {
+    nome: 'Continuidade entre ação e resultado', referencia: 'Kanban do roadmap Leadlovers', url: 'https://brasilgeo.ai/roadmapleadlovers.html#kanban',
+    gesto: 'Traga a primeira tarefa para perto da abertura e use a transição para mostrar onde a ação começou e onde terminou.',
+    composicao: 'Dê destaque visual ao item que mudou e ao destino que recebeu a ação.',
+    reserva: 'Exiba o destino, a confirmação e a reversão nos próprios controles e no estado do item.',
+    prova: 'Meça a distância até a primeira ação. Execute a tarefa, recarregue para conferir a gravação e teste a reversão.',
+    tecnicas: ['transicao-de-pagina', 'atalhos-de-teclado'],
+  },
+};
+export const OBJETIVOS_CRIATIVOS = Object.keys(DIRECOES_CRIATIVAS);
+const OBJETIVO_POR_PERFIL = { landing: 'demonstrar', vitrine: 'narrar', portal: 'explorar', painel: 'operar', aplicativo: 'operar', leitura: 'narrar' };
+const CONTROLES_ROLAGEM = ['rolagem-virtual', 'scroll-snap'];
 
 // mulberry32, so the plan of a seed is the same on every machine.
 const aleatorio = (semente) => {
@@ -93,42 +140,60 @@ export function compareTechniques(presentes = [], { perfil = 'landing', ousadia 
   };
 }
 
-// One signature for the hero and two to four supports (2, 3 or 4 by boldness), drawn by seed among the
-// techniques the profile welcomes, inside a weight budget. A signature already on screen is kept and
-// deepened; supports already on screen stay. Every line carries the fallback.
-export function signaturePlan({ perfil = 'landing', ousadia = 2, semente = 0, presentes = [], stack = [], orcamentoKb = 700, excluir = [] } = {}) {
+// Rank by task before using the seed. Preserve measured work and use the upper estimate for every
+// new technique. The budget is advisory and never charges existing techniques again.
+export function signaturePlan({ perfil = 'landing', objetivo = null, ousadia = 2, semente = 0, presentes = [], stack = [], orcamentoKb = 700, pesoCenaKb = null, excluir = [] } = {}) {
   const p = normalizaPerfil(perfil);
   const o = clampOusadia(ousadia);
   const rnd = aleatorio(semente);
-  const elegiveis = eligibleTechniques({ perfil: p, ousadia: o }).filter((t) => !excluir.includes(t.id));
-  const presente = (t) => presentes.includes(t.id);
-  const candidatasAssinatura = elegiveis.filter((t) => t.papel !== 'apoio');
-  let assinatura = candidatasAssinatura.find(presente) ?? null;
-  const mantida = !!assinatura;
-  if (!assinatura && candidatasAssinatura.length) assinatura = candidatasAssinatura[Math.floor(rnd() * candidatasAssinatura.length)];
+  const objetivoEscolhido = OBJETIVOS_CRIATIVOS.includes(objetivo) ? objetivo : OBJETIVO_POR_PERFIL[p];
+  const { tecnicas, ...direcao } = DIRECOES_CRIATIVAS[objetivoEscolhido];
+  const direcaoCriativa = { id: objetivoEscolhido, ...direcao };
+  const afinidade = (t) => Number(tecnicas.includes(t.id));
+  const jaNaTela = new Set(presentes);
+  const presente = (t) => jaNaTela.has(t.id);
+  const custo = (t) => {
+    if (!t || presente(t)) return 0;
+    return t.id === 'cena-webgl-fixa' && Number.isFinite(pesoCenaKb) ? Math.max(t.pesoKb[1], pesoCenaKb) : t.pesoKb[1];
+  };
+  const limite = Number.isFinite(orcamentoKb) ? Math.max(0, orcamentoKb) : 700;
+  const elegiveis = TECNICAS.filter((t) => t.perfis.includes(p) && !excluir.includes(t.id) && (presente(t) || t.ousadiaMin <= o));
+  const assinaturas = embaralhar(elegiveis.filter((t) => t.papel !== 'apoio'), rnd).sort((a, b) => afinidade(b) - afinidade(a));
+  const assinatura = assinaturas.find(presente) ?? assinaturas.find((t) => afinidade(t) && custo(t) <= limite) ?? null;
+  const mantida = Boolean(assinatura && presente(assinatura));
   const quantos = { 1: 2, 2: 3, 3: 4 }[o];
   const candidatos = embaralhar(elegiveis.filter((t) => t.papel !== 'assinatura' && t.id !== assinatura?.id), rnd);
-  // The budget limits what the supports add; the signature's own weight (video, scene) is reported apart.
-  const apoios = [];
-  let pesoApoios = 0;
-  for (const t of [...candidatos.filter(presente), ...candidatos.filter((t) => !presente(t))]) {
+  const apoios = candidatos.filter(presente);
+  const temCena = assinatura?.id === 'cena-webgl-fixa' || jaNaTela.has('cena-webgl-fixa');
+  let temControleRolagem = CONTROLES_ROLAGEM.some((id) => jaNaTela.has(id));
+  let peso = custo(assinatura);
+  for (const t of candidatos.filter((c) => !presente(c))) {
     if (apoios.length >= quantos) break;
-    if (!presente(t) && pesoApoios + t.pesoKb[1] > orcamentoKb) continue;
+    if (!afinidade(t) || peso + custo(t) > limite) continue;
+    if (t.id === 'preloader-com-progresso' && !(temCena && Number.isFinite(pesoCenaKb) && pesoCenaKb > 2000)) continue;
+    const controlaRolagem = CONTROLES_ROLAGEM.includes(t.id);
+    if (controlaRolagem && temControleRolagem) continue;
     apoios.push(t);
-    if (!presente(t)) pesoApoios += t.pesoKb[1];
+    peso += custo(t);
+    temControleRolagem ||= controlaRolagem;
   }
-  const peso = pesoApoios + (assinatura && !mantida ? assinatura.pesoKb[1] : 0);
   const react = stack.some((s) => /react|next/i.test(String(s)));
-  const linha = (t) => `${t.nome}: ${t.faz} (${t.biblioteca}; reserva: ${t.reserva}; referências: ${t.referencias.slice(0, 3).join(', ')})`;
+  const biblioteca = (t) => react && t.id === 'rive' ? '@rive-app/react-canvas com arquivo .riv' : t.biblioteca;
+  const linha = (t) => presente(t)
+    ? `Preserve o efeito já sinalizado como **${t.nome}** e confirme como ele funciona no destino.`
+    : `**${t.nome}** (${t.faz}). Use ${biblioteca(t)}. Como reserva, ${t.reserva}.`;
   const linhas = [
     assinatura
-      ? `- Assinatura do herói${mantida ? ' (já existe na tela: aprofunde)' : ''}: ${linha(assinatura)}`
-      : '- Assinatura do herói: nenhuma técnica cabe neste perfil e ousadia; mantenha o movimento funcional',
-    `- Técnicas de apoio (${apoios.length}): ${apoios.map((t) => t.nome).join('; ')}`,
-    ...apoios.map((t) => `  - ${linha(t)}${presente(t) ? ' [já na tela]' : ''}`),
-    `- Peso novo estimado: até ${peso} KB${react ? '; stack React: R3F, @rive-app/react-canvas e Motion' : ''}. Cada técnica entra com a reserva escrita e com o cuidado do guia 44.`,
+      ? `- Assinatura do herói${mantida ? ' (já existe na tela)' : ''}. ${linha(assinatura)}`
+      : '- Assinatura do herói. A interação proposta pode entrar com os próprios controles da página.',
+    `- **${direcao.nome}**. ${direcao.gesto} ${direcao.composicao} [${direcao.referencia}](${direcao.url})`,
+    `- ${direcao.reserva}`,
+    `- Para verificar, ${direcao.prova[0].toLowerCase()}${direcao.prova.slice(1)}`,
+    `- Técnicas de apoio (${apoios.length}).`,
+    ...apoios.map((t) => `  - ${linha(t)}`),
+    `- As técnicas novas do catálogo somam até ${peso} KB estimados, com orçamento de ${limite} KB. Use os cuidados do guia 44 e meça a adaptação no destino.`,
   ];
-  return { perfil: p, ousadia: o, semente, assinatura: assinatura ? resumo(assinatura) : null, assinaturaMantida: mantida, apoios: apoios.map(resumo), pesoKbMax: peso, linhas };
+  return { perfil: p, ousadia: o, semente, direcaoCriativa, assinatura: assinatura ? resumo(assinatura) : null, assinaturaMantida: mantida, apoios: apoios.map(resumo), orcamentoKb: limite, pesoKbMax: peso, linhas };
 }
 
 // The catalog as a markdown table, for the CLI and the guide.
