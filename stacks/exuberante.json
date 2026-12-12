@@ -43,8 +43,8 @@
     },
     {
       "camada": "fluxos-agenticos",
-      "nativos": ["CSS Grid", "SVG", "requestAnimationFrame", "Page Visibility API"],
-      "papel": "Reprodução offline de execuções com dependências e tentativas. O Node calcula a cronologia no build. O navegador interpola as barras ativas e consulta o estado nos eventos ou quando a pessoa muda o instante."
+      "nativos": ["Canvas 2D", "Path2D", "CSS Grid", "SVG", "ResizeObserver", "requestAnimationFrame", "Page Visibility API"],
+      "papel": "O Node extrai capítulos da execução e escolhe a composição pelo grafo. Circuito e órbita desenham as entregas em Canvas 2D com etapas inspecionáveis em HTML. A cronologia em SVG e CSS mostra todas as tentativas. As três vistas compartilham o relógio de reprodução offline."
     },
     {
       "camada": "sistemas-vivos",

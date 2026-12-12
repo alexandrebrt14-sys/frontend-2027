@@ -4,6 +4,9 @@ import {
   CAMPOS_FICHA_CENA_3D,
   agentFlowTimeline,
   agentFlowFrame,
+  agentFlowStoryboard,
+  agentFlowMap,
+  agentFlowRoute,
   isAgentFlowRequest,
   frameBudget,
   immersionRoute,
@@ -15,6 +18,109 @@ import {
 } from '../../src/algoritmos/index.mjs';
 
 const etapa = (id, dependeDe, tentativas) => ({ id, nome: id, agente: id, dependeDe, tentativas });
+
+test('o roteiro encontra o pico, a falha recuperável e a junção pelos horários das tentativas', () => {
+  const p = agentFlowTimeline({ etapas: [
+    etapa('juntar', ['busca', 'som'], [{ duracaoMs: 4 }]),
+    etapa('busca', [], [{ duracaoMs: 6, resultado: 'falha' }, { esperaMs: 3, duracaoMs: 2 }]),
+    etapa('som', [], [{ esperaMs: 2, duracaoMs: 5 }]),
+  ] });
+  const roteiro = agentFlowStoryboard(p);
+  assert.equal(roteiro.cena, 'circuito');
+  assert.deepEqual(roteiro.capitulos.map((c) => [c.ms, c.fatos.map((f) => f.tipo)]), [
+    [0, ['inicio']], [2, ['paralelo']], [6, ['falha']], [9, ['retomada']], [11, ['juncao']], [15, ['fim']],
+  ]);
+  assert.deepEqual(roteiro.capitulos[1].fatos[0].etapas, ['busca', 'som']);
+  assert.equal(roteiro.capitulos[1].fatos[0].etapa, 'som');
+  assert.deepEqual(roteiro.atividade.map(({ ms, ativas }) => [ms, ativas]), [[0, 1], [2, 2], [6, 1], [7, 0], [9, 1], [15, 0]]);
+  assert.deepEqual(roteiro.rede.map(({ pais, filhos }) => [pais, filhos]), [[[], [2]], [[], [2]], [[0, 1], []]]);
+  assert.equal(roteiro.rede[2].icone, 'git-merge');
+  const outro = agentFlowStoryboard(p, { cena: 'orbita', semente: 47 });
+  assert.deepEqual(outro, agentFlowStoryboard(p, { cena: 'orbita', semente: 47 }));
+  assert.deepEqual(outro.capitulos, roteiro.capitulos);
+  assert.deepEqual(outro.atividade, roteiro.atividade);
+  assert.deepEqual(outro.rede, roteiro.rede);
+  assert.notEqual(outro.giro, roteiro.giro);
+  for (const direcao of [null, 'orbita', { cena: 'rede' }, { semente: -1 }, { semente: 1.2 }, { semente: 2 ** 32 }]) {
+    assert.throws(() => agentFlowStoryboard(p, direcao), /direção|Cena inválida|semente/);
+  }
+  assert.equal(agentFlowStoryboard(p, { icones: { som: 'headset' } }).rede[1].icone, 'headset');
+  assert.throws(() => agentFlowStoryboard(p, { icones: { som: 'icone-inexistente' } }), /Ícone desconhecido/);
+  assert.throws(() => agentFlowStoryboard(p, { icones: { futuro: 'bot' } }), /não existe/);
+});
+
+test('o roteiro preserva a espera registrada, fatos coincidentes e o desfecho parcial', () => {
+  const tentativa = (inicioMs, fimMs, resultado) => ({ inicioMs, fimMs, resultado });
+  const p = agentFlowTimeline({ origem: 'registrado', etapas: [
+    etapa('a', [], [tentativa(8, 8, 'falha'), tentativa(8, 9, 'falha')]),
+    etapa('b', ['a'], []),
+    etapa('c', [], [tentativa(15, 18, 'sucesso')]),
+  ] });
+  const capitulos = agentFlowStoryboard(p).capitulos;
+  assert.deepEqual(capitulos.map((c) => c.ms), [8, 18]);
+  assert.deepEqual(capitulos[0].fatos.map((f) => f.tipo), ['inicio', 'falha', 'retomada']);
+  assert.match(capitulos[1].fatos[0].titulo, /falha/);
+  assert.deepEqual(capitulos[1].fatos[0].etapas, ['a']);
+  const falha = agentFlowTimeline({ etapas: [etapa('a', [], [{ duracaoMs: 0, resultado: 'falha' }])] });
+  const unico = agentFlowStoryboard(falha).capitulos;
+  assert.equal(unico.length, 1);
+  assert.deepEqual(unico[0].fatos.map((f) => f.tipo), ['inicio', 'falha', 'fim']);
+});
+
+test('circuito e órbita posicionam o grafo em duas geometrias e limitam o recorte a vizinhos reais', () => {
+  const t = [{ duracaoMs: 1 }];
+  const ramos = Array.from({ length: 3 }, (_, i) => etapa(`ramo-${i}`, ['pauta'], t));
+  const p = agentFlowTimeline({ etapas: [etapa('pauta', [], t), ...ramos, etapa('montagem', ramos.map((e) => e.id), t)] });
+  const r = agentFlowStoryboard(p);
+  assert.equal(r.cena, 'orbita');
+  const circuito = agentFlowMap(r, 0, 'circuito', 900);
+  const orbita = agentFlowMap(r, 0, 'orbita', 900);
+  assert.deepEqual(orbita.arestas, circuito.arestas);
+  assert.notDeepEqual(orbita.nos, circuito.nos);
+  assert.equal(orbita.nos.find((n) => n.i === orbita.centro).x, 450);
+  const compacto = agentFlowMap(r, 0, 'circuito', 320);
+  for (const { de, para } of compacto.arestas) assert.ok(compacto.nos.find((n) => n.i === de).y < compacto.nos.find((n) => n.i === para).y);
+  for (const mapa of [orbita, circuito, compacto]) {
+    for (const no of mapa.nos) assert.ok(no.x > 0 && no.x < mapa.largura && no.y > 0 && no.y < mapa.altura);
+  }
+  const cadeia = agentFlowStoryboard(agentFlowTimeline({ etapas: Array.from({ length: 1500 }, (_, i) => etapa(`e${i}`, i ? [`e${i - 1}`] : [], t)) }));
+  const local = agentFlowMap(cadeia, 700, 'orbita', 320);
+  assert.equal(local.centro, 700);
+  assert.deepEqual(local.nos.map((n) => n.i).sort((a, b) => a - b), [697, 698, 699, 700, 701, 702, 703]);
+  assert.ok(local.arestas.every((a) => a.para === a.de + 1));
+  assert.equal(local.arestas.length, 6);
+  assert.throws(() => agentFlowMap(r, -1, 'circuito', 320), /foco/);
+  assert.throws(() => agentFlowMap(r, 0, 'cronologia', 320), /mapa/);
+  assert.throws(() => agentFlowMap(r, 0, 'orbita', 0), /largura/);
+});
+
+test('as rotas visíveis contornam os agentes que não participam da entrega, inclusive no centro da órbita', () => {
+  const t = [{ duracaoMs: 1 }];
+  const ramos = ['som', 'imagem', 'arquivo'];
+  const plano = agentFlowTimeline({ etapas: [etapa('pauta', [], t), ...ramos.map((id) => etapa(id, ['pauta'], t)),
+    etapa('montagem', ramos, t), etapa('revisao', ['montagem'], t)] });
+  for (const semente of [0, 47, 233, 301, 1066]) {
+    const r = agentFlowStoryboard(plano, { semente });
+    for (const largura of [290, 364, 672, 996]) for (const cena of ['orbita', 'circuito']) {
+      const mapa = agentFlowMap(r, 0, cena, largura);
+      for (const aresta of mapa.arestas) {
+        const pontos = agentFlowRoute(mapa, aresta);
+        const a = mapa.nos.find((n) => n.i === aresta.de), b = mapa.nos.find((n) => n.i === aresta.para);
+        assert.ok(pontos.length >= 2, `${cena} ${largura} ${semente}: ${aresta.de} a ${aresta.para}`);
+        assert.equal(pontos[0].x, a.x);
+        assert.equal(pontos.at(-1).y, b.y);
+        for (const no of mapa.nos.filter((n) => n !== a && n !== b)) {
+          for (let i = 1; i < pontos.length; i++) {
+            const p = pontos[i - 1], q = pontos[i], dx = q.x - p.x, dy = q.y - p.y;
+            const u = Math.max(0, Math.min(1, ((no.x - p.x) * dx + (no.y - p.y) * dy) / (dx * dx + dy * dy || 1)));
+            assert.ok(Math.hypot(no.x - p.x - u * dx, no.y - p.y - u * dy) >= 26, 'a linha não pode atravessar outra estação');
+          }
+        }
+      }
+      assert.throws(() => agentFlowRoute(mapa, { de: 0, para: 500 }), /visíveis/);
+    }
+  }
+});
 
 test('fluxo agêntico alinha dependências, tentativas e junção mesmo com a entrada fora de ordem', () => {
   const espec = { etapas: [

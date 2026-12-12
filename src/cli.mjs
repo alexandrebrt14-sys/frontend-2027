@@ -32,7 +32,7 @@ import {
   stackDrift, catalogFromStack,
   refinementIntent,
   planDecisionDashboard,
-  livingSystemPlan, isAgentFlowRequest, agentFlowTimeline,
+  livingSystemPlan, isAgentFlowRequest, agentFlowTimeline, agentFlowStoryboard,
 } from './algoritmos/index.mjs';
 
 const AJUDA = `frontend-2027: exuberância e profundidade tecnológica em visual, layout e design.
@@ -92,8 +92,10 @@ layout:
   painel <itens.json> [--largura 1440]   bento de 12 colunas, CSS e densidade
 
 imersivo (sistemas vivos):
-  fluxo-agentico [--espec <arquivo.json>] [--html <arquivo.html>] [--json]
-                                         reproduz entregas entre agentes, dependências e tentativas.
+  fluxo-agentico [--espec <arquivo.json>] [--html <arquivo.html>] [--roteiro] [--json]
+                                         compõe entregas entre agentes em circuito, órbita ou cronologia.
+                                         --cena auto|circuito|orbita|cronologia e --semente n dirigem a cena.
+                                         --roteiro mostra os momentos da execução e --roteiro --json exporta a direção.
                                          Usa o exemplo do boletim de vendas quando a especificação é omitida.
   sistema-vivo "<pedido>" [--agentes n] [--json]   plano de demonstração com muitos elementos ao mesmo tempo:
                                          padrões de keynote, camada de desenho por contagem (medida em
@@ -163,6 +165,7 @@ const { positionals, values } = parseArgs({
     perfil: { type: 'string' }, tecnicas: { type: 'boolean' }, titulo: { type: 'string' }, subtitulo: { type: 'string' }, rotulo: { type: 'string' }, marca: { type: 'string' }, numeros: { type: 'string' }, url: { type: 'string' }, base: { type: 'string' },
     brief: { type: 'string' }, simular: { type: 'boolean' }, teto: { type: 'string' }, saida: { type: 'string' },
     html: { type: 'string' }, espec: { type: 'string' }, agentes: { type: 'string' }, modulo: { type: 'string' },
+    cena: { type: 'string' }, roteiro: { type: 'boolean' },
   },
 });
 
@@ -192,13 +195,30 @@ const lerContextoDados = (arquivo) => {
 const lerEspec = (caminho) => JSON.parse(readFileSync(caminho, 'utf8').replace(/^\uFEFF/, ''));
 
 async function exibirFluxoAgentico(espec) {
-  const plano = agentFlowTimeline(espec ?? lerEspec(new URL('../receitas/imersivo/fluxo-agentico.json', import.meta.url)));
+  const entrada = espec ?? lerEspec(new URL('../receitas/imersivo/fluxo-agentico.json', import.meta.url));
+  const plano = agentFlowTimeline(entrada);
+  if (entrada.direcao !== undefined && (!entrada.direcao || typeof entrada.direcao !== 'object' || Array.isArray(entrada.direcao))) {
+    throw new Error('Informe a direção da cena como um objeto.');
+  }
+  const direcao = { ...entrada.direcao };
+  if (values.cena !== undefined) direcao.cena = values.cena;
+  if (values.semente !== undefined) direcao.semente = values.semente.trim() ? Number(values.semente) : NaN;
   if (values.html) {
     const { agentFlowHtml } = await import('./fluxo-agentico/pagina.mjs');
-    const html = agentFlowHtml(plano);
+    const html = agentFlowHtml(plano, direcao);
     mkdirSync(dirname(values.html), { recursive: true });
     writeFileSync(values.html, html);
-    if (!values.json) return imprimir(`Reprodução offline em ${values.html} (${Buffer.byteLength(html).toLocaleString('pt-BR')} bytes).`);
+    if (!values.json) imprimir(`Reprodução offline em ${values.html} (${Buffer.byteLength(html).toLocaleString('pt-BR')} bytes).`);
+    if (!values.roteiro) return values.json ? imprimir(plano) : undefined;
+  }
+  const roteiro = agentFlowStoryboard(plano, direcao);
+  if (values.roteiro) {
+    if (values.json) return imprimir(roteiro);
+    const nomes = new Map(plano.etapas.map((e) => [e.id, e.agente]));
+    const rotulo = (f) => `${f.titulo} (${[...new Set((f.etapas ?? [f.etapa]).map((id) => nomes.get(id)))].join(', ')})`;
+    const momentos = roteiro.capitulos.map((c) => `${(c.ms / 1000).toLocaleString('pt-BR')} s — ${c.fatos.map(rotulo).join(' / ')}`);
+    const nomeCena = { circuito: 'Circuito', orbita: 'Órbita', cronologia: 'Cronologia' };
+    return imprimir([`# ${plano.titulo}`, '', `${nomeCena[roteiro.cena]}, semente ${roteiro.semente}.`, '', ...momentos].join('\n'));
   }
   if (values.json) return imprimir(plano);
   const origem = plano.origem === 'registrado' ? 'Execução registrada' : 'Cenário ilustrativo';

@@ -16,6 +16,8 @@ Artefato:
 
 O formato encomendado é {{formato}}. Para a cronologia de execução em JSON, confira se a junção espera todas as entregas, se as tentativas respeitam os horários e se a origem distingue cenário ilustrativo de registro. Verifique o resultado de cada agente e a continuidade dos ramos independentes após uma falha. Responda na primeira linha FORTE ou REFORÇAR, com a passagem e o instante que justificam o parecer.
 
+Confira se a composição proposta ajuda a responder a pergunta do leitor. Localize o primeiro pico em paralelo e uma junção pelos horários. Se o registro trouxer uma falha e uma retomada, confira os dois instantes.
+
 Para a demonstração da frota, aplique os critérios abaixo.
 
 Confira cada critério e responda na primeira linha FORTE ou REFORÇAR. Depois liste como deixar a peça mais potente (densidade de elementos, camada de desenho, coreografia, UML, logos, números com rótulo), cada ponto com a mudança concreta:

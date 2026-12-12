@@ -70,13 +70,13 @@ export async function runPipeline(categoria, brief, roteador, { log = () => {} }
     let artefato = fonte;
     if (fluxo) {
       const { agentFlowHtml } = await import('./fluxo-agentico/pagina.mjs');
-      let cronologia;
       try {
-        cronologia = agentFlowTimeline(JSON.parse(fonte));
+        const espec = JSON.parse(fonte);
+        artefato = agentFlowHtml(agentFlowTimeline(espec), espec.direcao);
       } catch (erro) {
+        if (erro.code) throw erro;
         return { fonte, artefato: null, portoes: { forte: false, resultados: [], sugestoes: [`Corrija a especificação do fluxo. ${erro.message}`] } };
       }
-      artefato = agentFlowHtml(cronologia);
     }
     return { fonte, artefato, portoes: runGates(categoria, artefato) };
   }

@@ -153,7 +153,24 @@ Uma falha seguida de outra tentativa mantém os dependentes à espera. Se a últ
 
 `agentFlowTimeline` ordena o grafo sem recursão, compila os intervalos e calcula o pico de tentativas simultâneas. Término e início no mesmo instante contam como uma passagem. Em simulações concluídas com sucesso, `caminhoCritico` aponta uma cadeia de dependências que determina a duração, incluindo as esperas configuradas. Em caso de empate, uma das cadeias aparece. `agentFlowFrame(plano, instanteMs)` consulta a posição por busca binária e devolve o estado de cada etapa. `node src/cli.mjs fluxo-agentico --espec execucao.json --json` expõe a cronologia para outras interfaces.
 
-A camada `fluxos-agenticos` incorpora a fonte, os ícones, os dados e o reprodutor em um HTML. O Node prepara as raias e as conexões em SVG. No navegador, um relógio atualiza o cursor e as tentativas ativas. A reprodução conserva sua posição enquanto a aba está oculta. [Relógio de animação no MDN](https://developer.mozilla.org/pt-BR/docs/Web/API/Window/requestAnimationFrame) · [Visibilidade da página no MDN](https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API)
+A camada `fluxos-agenticos` incorpora a fonte, os ícones, os dados e o reprodutor em um HTML. O Node prepara as raias, as conexões e o roteiro. No navegador, o mesmo relógio move o cursor da cronologia e os sinais de entrega no mapa em Canvas 2D. A reprodução conserva sua posição ao trocar de vista ou ocultar a aba. [Relógio de animação no MDN](https://developer.mozilla.org/pt-BR/docs/Web/API/Window/requestAnimationFrame) · [Visibilidade da página no MDN](https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API)
+
+### Dirigir o mapa e os capítulos
+
+O **Circuito** organiza cada etapa depois de suas dependências. No celular, lê-se de cima para baixo. A **Órbita** aproxima o olhar do agente com mais conexões. Na direção automática, o gerador abre em órbita quando uma etapa reúne ou distribui ao menos três entregas e o percurso tem até quatro níveis. Os demais fluxos abrem em circuito. A **Cronologia** permite ler a duração exata de qualquer tentativa.
+
+A altura do gráfico sob o controle de tempo mostra quantas tentativas estão em execução em cada intervalo. Toque em um degrau para ver as etapas daquele instante. No mapa, `agentFlowRoute` desvia o sinal de entrega de agentes que não participam daquela ligação. O contorno de cada etapa em execução acompanha o progresso da tentativa.
+
+Para gravar uma direção na especificação, acrescente `"direcao": { "cena": "auto", "semente": 47 }`. A opção `--cena` do CLI tem precedência. A semente é um inteiro de 0 a 4294967295. Ela dirige a paleta e a posição dos agentes na órbita. Os tempos vêm das tentativas.
+
+Para dar um símbolo a uma atividade, use `icones` dentro de `direcao`, com o ID da etapa como chave. Na exposição, `"icones": { "som": "headset", "imagem": "eye", "arquivo": "book-open" }` distingue as três frentes. O HTML incorpora apenas os símbolos usados na cena. [Ícones disponíveis no kit do projeto](../../src/sistema-vivo/icones-lucide.json)
+
+`agentFlowStoryboard` encontra o primeiro pico de simultaneidade, uma falha e sua retomada quando houver, a primeira junção iniciada e o desfecho. Fatos no mesmo instante compartilham um capítulo. `agentFlowMap` projeta até sete etapas em torno do foco e exibe as dependências presentes nesse recorte. Em execuções maiores, escolha uma etapa na cronologia para inspecionar outra parte da rede.
+
+```sh
+node src/cli.mjs fluxo-agentico --espec receitas/imersivo/fluxo-curadoria.json --roteiro
+node src/cli.mjs fluxo-agentico --espec execucao.json --cena orbita --semente 47 --html saida/execucao.html
+```
 
 Para conferir o movimento, rode `node src/cli.mjs tela saida/execucao.html` durante a reprodução. Na mesma janela de um segundo que mede os quadros, a captura acompanha até 64 elementos visíveis que já têm transformação aplicada diretamente por estilo ou por atributo SVG. `amostraDeMovimento` informa quantos foram observados e quantos mudaram. Nas capturas rápidas que pulam essa janela, o valor é `null`.
 

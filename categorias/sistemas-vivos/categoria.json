@@ -42,7 +42,7 @@
     "design react revisar"
   ],
   "ferramentas": [
-    "Cronologia do fluxo agêntico calculada no build, SVG e requestAnimationFrame no reprodutor",
+    "Direção do fluxo por topologia, capítulos pelos horários, circuito e órbita em Canvas 2D e cronologia em SVG com um relógio de reprodução",
     "Canvas 2D com sprites e camada fora da tela",
     "WebGL2 com posição no shader",
     "pixi.js 8.23 e @pixi/react 9.0 (sob demanda)",

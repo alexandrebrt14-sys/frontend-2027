@@ -18,7 +18,7 @@ Ordem dos domínios: `direcao` > `fundamentos` > `layout` > `dados` > `diagramas
 | `layout` | Como a página se organiza, se navega e se adapta da tela larga ao celular? | `layout-e-navegacao` | `paginas`, `componentes-ui` | `layout/bento.mjs`, `layout/navegacao.mjs`, `layout/botoes.mjs`, `layout/conversao.mjs`, `layout/navegabilidade.mjs` |
 | `dados` | Que gráfico responde à pergunta, como desenhar o volume e como mostrar muitos números por tela? | `dados-e-paineis` | `graficos`, `paineis-densos` | `dados/visuais.mjs`, `dados/graficos.mjs`, `dados/tabelas.mjs`, `dados/estados.mjs`, `dados/diagnostico-decisao.mjs` |
 | `diagramas` | É um diagrama técnico mantido como código, uma peça visual de comunicação ou uma rede de nós? | `diagramas-e-formatos` | `diagramas`, `formatos-visuais`, `grafos-rede` | `diagramas/diagramas.mjs`, `diagramas/formatos.mjs`, `diagramas/quadros.mjs`, `diagramas/grafos.mjs`, `diagramas/svg-legivel.mjs`, `diagramas/uml.mjs` |
-| `imersivo` | Que cena 3D ou sistema vivo mostra a máquina trabalhando, com quantos elementos ao mesmo tempo, e roda lisa? | `cenas-da-maquina` | `cenas-imersivas`, `sistemas-vivos` | `imersivo/cena-3d.mjs`, `imersivo/renderizacao.mjs`, `imersivo/assets-3d.mjs`, `imersivo/sistema-vivo.mjs`, `imersivo/fluxo-agentico.mjs` |
+| `imersivo` | Que cena 3D ou sistema vivo mostra a máquina trabalhando, com quantos elementos ao mesmo tempo, e roda lisa? | `cenas-da-maquina` | `cenas-imersivas`, `sistemas-vivos` | `imersivo/cena-3d.mjs`, `imersivo/renderizacao.mjs`, `imersivo/assets-3d.mjs`, `imersivo/sistema-vivo.mjs`, `imersivo/fluxo-agentico.mjs`, `imersivo/direcao-de-fluxo.mjs` |
 | `midia` | Em que tamanho, ritmo e série a peça de mídia sai, e o que se deriva dela? | `video-e-pecas` | `video`, `pecas-sociais`, `apresentacoes`, `ilustracao-imagem` | `midia/tamanhos.mjs`, `midia/video.mjs`, `midia/legenda.mjs`, `midia/pecas.mjs` |
 | `codigo` | Com que stack, onde mora cada estado e como o código fica limpo? | `stack-moderna-2027` | - | `codigo/react.mjs`, `codigo/typescript.mjs`, `codigo/defasagem.mjs`, `codigo/agentes.mjs` |
 | `qualidade` | A peça ficou potente, sem cara de IA, e o código está limpo? (só sugere, nunca bloqueia) | `frontend-exuberante` | - | `qualidade/exuberancia.mjs`, `qualidade/css.mjs`, `qualidade/svg.mjs`, `qualidade/tela.mjs`, `qualidade/referencias.mjs`, `qualidade/diagnostico.mjs`, `qualidade/clareza.mjs`, `qualidade/continuidade.mjs`, `qualidade/cara-de-ia.mjs`, `qualidade/premissas.mjs`, `qualidade/duas-leituras.mjs` |
@@ -241,8 +241,9 @@ Skill: `skills/cenas-da-maquina/SKILL.md`. Guias: `orientacoes/imersivo/`. Recei
 8. Usar HTML-in-Canvas e o elemento <model> onde o navegador já entrega — `htmlInCanvasPlan`
 9. Planejar o sistema vivo: padrões de keynote, contagem de elementos, simulação contínua da frota (stepWork), laços sem uníssono (liveLoopPlan), pacotes pela Lei de Little, zoom semântico, logos em órbita e cinco atos (keynoteActs) — `livingSystemPlan` — `node src/cli.mjs sistema-vivo "<pedido>"`
 10. Reproduzir o fluxo de trabalho agêntico com dependências, etapas em paralelo, falhas, novas tentativas e entrega de cada agente — `agentFlowTimeline` — `node src/cli.mjs fluxo-agentico --espec <arquivo.json> --html <arquivo.html>`
-11. Escolher a camada de desenho de cada grupo pela contagem medida em 02/12/2026 (HTML 300, Canvas 2D 3.000, PixiJS 100 mil, WebGL2 1 milhão), com a carga somada abaixo de 1 — `liveSceneRenderer`
-12. Gerar a página única e offline da cena viva a partir de um JSON — `node src/cli.mjs sistema-vivo --espec <json> --html <arquivo>`
+11. Dirigir a cena do fluxo agêntico pela topologia e montar um roteiro navegável dos acontecimentos da execução — `agentFlowStoryboard` — `node src/cli.mjs fluxo-agentico --espec <arquivo.json> --roteiro --json`
+12. Escolher a camada de desenho de cada grupo pela contagem medida em 02/12/2026 (HTML 300, Canvas 2D 3.000, PixiJS 100 mil, WebGL2 1 milhão), com a carga somada abaixo de 1 — `liveSceneRenderer`
+13. Gerar a página única e offline da cena viva a partir de um JSON — `node src/cli.mjs sistema-vivo --espec <json> --html <arquivo>`
 
 ### Módulos e funções
 
@@ -251,6 +252,7 @@ Skill: `skills/cenas-da-maquina/SKILL.md`. Guias: `orientacoes/imersivo/`. Recei
 - `src/algoritmos/imersivo/assets-3d.mjs`: `selectMeshCompression`, `textureTranscodeTarget`, `estimateVramBytes`, `gltfBudget`, `modelElementPlan`
 - `src/algoritmos/imersivo/sistema-vivo.mjs`: `MEDICAO_CAMADAS`, `CAMADAS_DE_DESENHO`, `phoneCapacities`, `liveSceneRenderer`, `ESTADOS_DE_TRABALHO`, `TRANSICOES_DE_TRABALHO`, `FERRAMENTAS_PADRAO`, `initWork`, `stepWork`, `workMetrics`, `continuousWork`, `sequenceFromWork`, `liveLoopPlan`, `packetFlowPlan`, `semanticZoom`, `fleetGrid`, `orbitLayout`, `logoNormalize`, `iconAtlasPlan`, `keynoteActs`, `GRAMATICA_DE_DEMO`, `isAgentFlowRequest`, `livingSystemPlan`
 - `src/algoritmos/imersivo/fluxo-agentico.mjs`: `agentFlowTimeline`, `agentFlowFrame`
+- `src/algoritmos/imersivo/direcao-de-fluxo.mjs`: `CENAS_DE_FLUXO`, `agentFlowStoryboard`, `agentFlowMap`, `agentFlowRoute`
 
 ### Categorias do pipeline
 

@@ -4,6 +4,8 @@
 
 Para acompanhar uma execução do início à entrega, gere `node src/cli.mjs fluxo-agentico --html saida/fluxo.html`. A reprodução mostra as dependências entre agentes, tentativas e pausas até a junção dos resultados. O pipeline de geração pode produzir a especificação e o CLI monta a mesma página. [Exemplo de especificação](../../receitas/imersivo/fluxo-agentico.json)
 
+No reprodutor, escolha **Circuito** para seguir as dependências, **Órbita** para inspecionar o agente com mais conexões e **Cronologia** para comparar os tempos. Os capítulos permitem saltar direto à falha, à retomada ou à entrega final quando esses acontecimentos aparecem na execução. [Exemplo de exposição com três frentes em paralelo](../../receitas/imersivo/fluxo-curadoria.json)
+
 A frota em operação sai como página offline com `node src/cli.mjs sistema-vivo --espec <json> --html <arquivo>` ou componente React com Canvas 2D, WebGL2 e PixiJS sob demanda.
 
 ## Método

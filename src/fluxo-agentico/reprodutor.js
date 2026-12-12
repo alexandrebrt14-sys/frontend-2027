@@ -1,5 +1,7 @@
 const el = (id) => document.getElementById(id);
 const plano = JSON.parse(el('dados-fluxo').textContent);
+const roteiro = JSON.parse(el('roteiro-fluxo').textContent);
+const capitulos = [...document.querySelectorAll('[data-capitulo]')];
 const linhas = [...document.querySelectorAll('.nome')];
 const trilhas = [...document.querySelectorAll('.trilha')];
 const trechos = trilhas.map((trilha) => [...trilha.querySelectorAll('.trecho')]);
@@ -9,11 +11,18 @@ const cursor = document.querySelector('.cursor');
 const posicao = el('posicao');
 const reproduzir = el('reproduzir');
 const tempoVisivel = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const lista = new Intl.ListFormat('pt-BR');
 const rotulos = { executando: 'Em execução', retomada: 'Aguarda nova tentativa', pronta: 'Pronta para começar',
   concluida: 'Concluída', falhou: 'Falhou', bloqueada: 'Bloqueada', pendente: 'Aguarda dependências' };
 const prioridade = ['executando', 'falhou', 'retomada', 'concluida', 'bloqueada', 'pronta', 'pendente'];
 let tempo = 0, ritmo = 1, emCurso = false, quadroAnterior = null, pedidoQuadro = null;
 let quadro, emMovimento = [], fixa = null, tentativaFixa = null;
+const palco = criarPalco(plano, roteiro, (i) => {
+  fixa = i;
+  tentativaFixa = null;
+  mostrarDetalhe();
+  palco.pintar(tempo);
+});
 
 function acontecimento() {
   const instante = plano.marcosMs[quadro.indiceMarco];
@@ -24,12 +33,12 @@ function acontecimento() {
     return `${e.agente} registrou uma falha. ${e.tentativas[falha.tentativa - 1].detalhe || `Terminou a tentativa ${falha.tentativa} de “${e.nome}”.`}`;
   }
   const iniciadas = mudaram.filter((f) => f.estado === 'executando').map((f) => plano.etapas[porId.get(f.id)]);
-  if (iniciadas.length > 1) return `Etapas iniciadas em paralelo por ${iniciadas.map((e) => e.agente).join(' e ')}.`;
+  if (iniciadas.length > 1) return `Etapas iniciadas em paralelo por ${lista.format(iniciadas.map((e) => e.agente))}.`;
   if (iniciadas.length) {
     const e = iniciadas[0];
     const n = quadro.etapas[porId.get(e.id)].tentativa;
     if (n > 1) return `${e.agente} iniciou a tentativa ${n} de “${e.nome}”.`;
-    if (e.dependeDe.length > 1) return `${e.agente} recebeu as entregas de ${e.dependeDe.map((id) => plano.etapas[porId.get(id)].agente).join(' e ')}.`;
+    if (e.dependeDe.length > 1) return `${e.agente} recebeu as entregas de ${lista.format(e.dependeDe.map((id) => plano.etapas[porId.get(id)].agente))}.`;
     return `${e.agente} iniciou a etapa “${e.nome}”.`;
   }
   const entrega = mudaram.findLast((f) => f.estado === 'concluida');
@@ -46,6 +55,7 @@ function mostrarDetalhe() {
     return prioridade.indexOf(e.estado) < prioridade.indexOf(anterior.estado) ? i : melhor;
   }, 0);
   const e = plano.etapas[foco];
+  palco.atualizar(foco, quadro);
   const f = tentativaFixa === null ? quadro.etapas[foco] : {
     tentativa: tentativaFixa + 1, estado: e.tentativas[tentativaFixa].resultado === 'sucesso' ? 'concluida' : 'falhou',
   };
@@ -104,12 +114,24 @@ function atualizarEtapas() {
   if (quadro.falhas) resumo.push(`${quadro.falhas} com falha`);
   if (quadro.bloqueadas) resumo.push(quadro.bloqueadas === 1 ? '1 bloqueada' : `${quadro.bloqueadas} bloqueadas`);
   el('contagem').textContent = `${resumo.join(', ')}.`;
+  const atual = roteiro.capitulos.findLastIndex((c) => c.ms <= tempo);
+  capitulos.forEach((b, i) => {
+    if (i !== atual) { b.removeAttribute('aria-current'); return; }
+    if (b.hasAttribute('aria-current')) return;
+    b.setAttribute('aria-current', 'step');
+    const lista = b.closest('ol');
+    if (lista.scrollWidth > lista.clientWidth && !lista.contains(document.activeElement)) {
+      const x = b.getBoundingClientRect().left - lista.getBoundingClientRect().left;
+      if (x < 0 || x + b.offsetWidth > lista.clientWidth) lista.scrollLeft += x;
+    }
+  });
   mostrarDetalhe();
 }
 
 function desenhar(ms) {
   tempo = Math.max(0, Math.min(ms, plano.duracaoMs));
   if (!quadro || tempo < plano.marcosMs[quadro.indiceMarco] || tempo >= (plano.marcosMs[quadro.indiceMarco + 1] ?? Infinity)) atualizarEtapas();
+  palco.pintar(tempo);
   for (const { barra, t } of emMovimento) barra.style.transform = `scaleX(${(tempo - t.inicioMs) / (t.fimMs - t.inicioMs)})`;
   cursor.style.transform = `translateX(${100 * tempo / (plano.duracaoMs || 1)}%)`;
   posicao.value = String(Math.round(tempo));
@@ -168,7 +190,11 @@ el('anterior').addEventListener('click', () => {
   irPara(plano.marcosMs[i] < tempo ? plano.marcosMs[i] : plano.marcosMs[i - 1] ?? 0);
 });
 el('velocidade').addEventListener('change', (evento) => { ritmo = Number(evento.target.value); });
-el('seguir').addEventListener('click', () => { fixa = null; tentativaFixa = null; mostrarDetalhe(); });
+capitulos.forEach((b, i) => b.addEventListener('click', () => {
+  fixa = null;
+  irPara(roteiro.capitulos[i].ms);
+}));
+el('seguir').addEventListener('click', () => { fixa = null; tentativaFixa = null; mostrarDetalhe(); palco.pintar(tempo); });
 document.querySelector('.grafico').addEventListener('click', (evento) => {
   const linha = evento.target.closest('[data-linha]');
   if (!linha) return;

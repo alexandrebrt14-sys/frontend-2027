@@ -842,7 +842,8 @@
         "imersivo/renderizacao.mjs",
         "imersivo/assets-3d.mjs",
         "imersivo/sistema-vivo.mjs",
-        "imersivo/fluxo-agentico.mjs"
+        "imersivo/fluxo-agentico.mjs",
+        "imersivo/direcao-de-fluxo.mjs"
       ],
       "decisoes": [
         {
@@ -886,6 +887,11 @@
           "decisao": "Reproduzir o fluxo de trabalho agêntico com dependências, etapas em paralelo, falhas, novas tentativas e entrega de cada agente",
           "funcao": "agentFlowTimeline",
           "cli": "fluxo-agentico --espec <arquivo.json> --html <arquivo.html>"
+        },
+        {
+          "decisao": "Dirigir a cena do fluxo agêntico pela topologia e montar um roteiro navegável dos acontecimentos da execução",
+          "funcao": "agentFlowStoryboard",
+          "cli": "fluxo-agentico --espec <arquivo.json> --roteiro --json"
         },
         {
           "decisao": "Escolher a camada de desenho de cada grupo pela contagem medida em 02/12/2026 (HTML 300, Canvas 2D 3.000, PixiJS 100 mil, WebGL2 1 milhão), com a carga somada abaixo de 1",
