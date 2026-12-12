@@ -42,6 +42,11 @@
       "papel": "Herói 3D, vitrine, física e realidade virtual, sempre sob demanda"
     },
     {
+      "camada": "fluxos-agenticos",
+      "nativos": ["CSS Grid", "SVG", "requestAnimationFrame", "Page Visibility API"],
+      "papel": "Reprodução offline de execuções com dependências e tentativas. O Node calcula a cronologia no build. O navegador interpola as barras ativas e consulta o estado nos eventos ou quando a pessoa muda o instante."
+    },
+    {
       "camada": "sistemas-vivos",
       "pacotes": { "pixi.js": "8.23.0" },
       "dev": { "simple-icons": "16.39.0" },

@@ -8,6 +8,10 @@ Plano:
 
 {{plano}}
 
+O formato encomendado é {{formato}}. Quando for **cronologia de execução em JSON**, entregue um único bloco `json` com `titulo`, `descricao`, `origem` e `etapas`. Cada etapa tem `id`, `agente`, `nome`, `dependeDe` (lista de IDs), `entrega` e `tentativas`. Com `origem: "simulado"`, cada tentativa traz `duracaoMs`, `resultado` (`sucesso` ou `falha`) e, quando necessário, `esperaMs` antes de começar. Com `origem: "registrado"`, preserve `inicioMs` e `fimMs` inteiros relativos à mesma origem, o `resultado` e a `fonte` informada. `detalhe` explica o desfecho de uma tentativa. A última tentativa decide a entrega. O CLI monta o HTML desse bloco. Conclua a resposta ao fechar o JSON.
+
+Para a demonstração da frota, use as instruções a seguir.
+
 Produza o artefato completo no formato Página HTML única e offline gerada por `node src/cli.mjs sistema-vivo --espec <json> --html <arquivo>`, ou componente React com Canvas 2D, WebGL2 e, acima de 3.000 sprites com interação, PixiJS 8, dentro de um único bloco de código. Quando o formato for a página do gerador, devolva o JSON da especificação (titulo, subtitulo, agentes, agentesMax, ferramentaLenta, entradas, nucleo, ferramentas, integracoes, roadmap). Siga o método:
 
 Todo sistema vivo nasce do plano de `livingSystemPlan` (src/algoritmos/imersivo/sistema-vivo.mjs): sinais do pedido, padrões de demonstração, contagem de elementos, camada de desenho de cada grupo, simulação, laços, atos e UML.

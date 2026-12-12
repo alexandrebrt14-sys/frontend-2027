@@ -2,7 +2,9 @@
 
 **Quando usar:** demonstrar um sistema funcionando com muitos elementos ao mesmo tempo: frota de agentes ou robôs, pacotes correndo pela arquitetura, UML que se mexe, logos de integrações, roadmap com a linha do agora e contadores ao vivo, no nível das demonstrações de plataforma em keynotes.
 
-**Formato de saída:** Página HTML única e offline gerada por `node src/cli.mjs sistema-vivo --espec <json> --html <arquivo>`, ou componente React com Canvas 2D, WebGL2 e, acima de 3.000 sprites com interação, PixiJS 8.
+Para acompanhar uma execução do início à entrega, gere `node src/cli.mjs fluxo-agentico --html saida/fluxo.html`. A reprodução mostra as dependências entre agentes, tentativas e pausas até a junção dos resultados. O pipeline de geração pode produzir a especificação e o CLI monta a mesma página. [Exemplo de especificação](../../receitas/imersivo/fluxo-agentico.json)
+
+A frota em operação sai como página offline com `node src/cli.mjs sistema-vivo --espec <json> --html <arquivo>` ou componente React com Canvas 2D, WebGL2 e PixiJS sob demanda.
 
 ## Método
 

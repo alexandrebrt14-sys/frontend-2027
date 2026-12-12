@@ -7,6 +7,8 @@ description: Domínio imersivo do frontend-2027. Constrói cenas 3D e sistemas v
 
 Domínio `imersivo`. Módulos: `cena-3d`, `renderizacao`, `assets-3d` e `sistema-vivo` em `src/algoritmos/imersivo/`. Grafo de conhecimento em WebGL é do domínio `diagramas` (`graphEngine`).
 
+Para mostrar uma execução entre agentes, use `node src/cli.mjs fluxo-agentico --html saida/fluxo.html`. Personalize `receitas/imersivo/fluxo-agentico.json` e passe `--espec` para mostrar os agentes e as entregas do projeto. O módulo `imersivo/fluxo-agentico.mjs` calcula a cronologia por dependência (`agentFlowTimeline`) e reconstrói qualquer instante (`agentFlowFrame`). Em um registro real, informe os horários de início e fim das tentativas. Confira a passagem em que duas entregas liberam a próxima etapa e volte ao instante de uma falha. [Guia 55](../../orientacoes/imersivo/55-sistemas-vivos-em-escala.md#reproduzir-uma-execução-entre-agentes)
+
 ## Sistema vivo: muitos elementos trabalhando ao mesmo tempo
 
 Quando o pedido é mostrar uma plataforma funcionando (frota de agentes ou robôs, pacotes, UML que se mexe, logos de integrações, roadmap, contadores), comece por `node src/cli.mjs sistema-vivo "<pedido>"` (`livingSystemPlan`) e gere a página de referência com `--espec <json> --html <arquivo>`. Categoria do pipeline: `sistemas-vivos`. Guia principal: 55.

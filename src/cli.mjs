@@ -32,7 +32,7 @@ import {
   stackDrift, catalogFromStack,
   refinementIntent,
   planDecisionDashboard,
-  livingSystemPlan,
+  livingSystemPlan, isAgentFlowRequest, agentFlowTimeline,
 } from './algoritmos/index.mjs';
 
 const AJUDA = `frontend-2027: exuberância e profundidade tecnológica em visual, layout e design.
@@ -92,6 +92,9 @@ layout:
   painel <itens.json> [--largura 1440]   bento de 12 colunas, CSS e densidade
 
 imersivo (sistemas vivos):
+  fluxo-agentico [--espec <arquivo.json>] [--html <arquivo.html>] [--json]
+                                         reproduz entregas entre agentes, dependências e tentativas.
+                                         Usa o exemplo do boletim de vendas quando a especificação é omitida.
   sistema-vivo "<pedido>" [--agentes n] [--json]   plano de demonstração com muitos elementos ao mesmo tempo:
                                          padrões de keynote, camada de desenho por contagem (medida em
                                          02/12/2026), simulação contínua da frota, laços, atos e UML
@@ -185,6 +188,26 @@ const lerContextoDados = (arquivo) => {
   if (!c || typeof c !== 'object' || Array.isArray(c)) throw new Error('O contexto de dados deve ser um objeto JSON.');
   return c;
 };
+
+const lerEspec = (caminho) => JSON.parse(readFileSync(caminho, 'utf8').replace(/^\uFEFF/, ''));
+
+async function exibirFluxoAgentico(espec) {
+  const plano = agentFlowTimeline(espec ?? lerEspec(new URL('../receitas/imersivo/fluxo-agentico.json', import.meta.url)));
+  if (values.html) {
+    const { agentFlowHtml } = await import('./fluxo-agentico/pagina.mjs');
+    const html = agentFlowHtml(plano);
+    mkdirSync(dirname(values.html), { recursive: true });
+    writeFileSync(values.html, html);
+    if (!values.json) return imprimir(`Reprodução offline em ${values.html} (${Buffer.byteLength(html).toLocaleString('pt-BR')} bytes).`);
+  }
+  if (values.json) return imprimir(plano);
+  const origem = plano.origem === 'registrado' ? 'Execução registrada' : 'Cenário ilustrativo';
+  const linhas = plano.etapas.map((e) => {
+    const intervalo = e.bloqueadaPor ? `bloqueada por ${e.bloqueadaPor}` : `${e.tentativas[0].inicioMs}–${e.fimMs} ms`;
+    return `- ${e.nome} (${e.agente}), ${intervalo}.`;
+  });
+  return imprimir([`# ${plano.titulo}`, '', `${origem}. Duração de ${plano.duracaoMs} ms e pico de ${plano.picoParalelo} etapas em paralelo.`, '', ...linhas].join('\n'));
+}
 
 async function main() {
   switch (comando) {
@@ -300,12 +323,14 @@ async function main() {
     }
 
     // imersivo: living systems
+    case 'fluxo-agentico':
+      return exibirFluxoAgentico(values.espec ? lerEspec(values.espec) : undefined);
     case 'sistema-vivo': {
       const pedido = args.join(' ').trim();
       const agentes = values.agentes ? Number(values.agentes) : null;
       if (values.modulo) {
         const { livingSystemModule } = await import('./sistema-vivo/pagina.mjs');
-        const espec = values.espec ? JSON.parse(readFileSync(values.espec, 'utf8').replace(/^﻿/, '')) : {};
+        const espec = values.espec ? lerEspec(values.espec) : {};
         if (agentes) espec.agentes = agentes;
         const m = livingSystemModule(espec);
         mkdirSync(dirname(values.modulo), { recursive: true });
@@ -314,8 +339,11 @@ async function main() {
         return imprimir(`módulo: ${values.modulo} (${(m.bytes / 1024).toFixed(0)} KB) e tipos em ${values.modulo.replace(/\.m?js$/, '.d.mts')}`);
       }
       if (values.html) {
+        const espec = values.espec ? lerEspec(values.espec) : {};
+        if (Object.hasOwn(espec, 'etapas') || (!values.espec && !agentes && isAgentFlowRequest(pedido))) {
+          return exibirFluxoAgentico(values.espec ? espec : undefined);
+        }
         const { livingSystemHtml } = await import('./sistema-vivo/pagina.mjs');
-        const espec = values.espec ? JSON.parse(readFileSync(values.espec, 'utf8').replace(/^\uFEFF/, '')) : {};
         if (agentes) espec.agentes = agentes;
         else if (pedido && !espec.agentes) espec.agentes = livingSystemPlan(pedido).elementos.agentes;
         if (espec.agentes && !espec.agentesMax) espec.agentesMax = Math.max(2000, espec.agentes);

@@ -138,6 +138,25 @@ O primeiro comando devolve o plano: padrões, contagem de elementos, camada de c
 
 Para levar a cena a um produto em React, mantenha as mesmas funções e troque só o desenho: a frota e os pacotes num `<canvas>` controlado por `useEffect`, o fluxo de dados no mesmo shader e, acima de 3.000 sprites com clique por elemento, PixiJS 8.23 com `@pixi/react` 9.0. Editor de fluxo em que a pessoa arrasta nós continua em React Flow com o ELK (`flowLayout`).
 
+## Reproduzir uma execução entre agentes
+
+Use `node src/cli.mjs fluxo-agentico --espec execucao.json --html saida/execucao.html` para acompanhar quem produz cada entrega e quando outro agente pode usá-la. Omita `--espec` para abrir o exemplo do boletim de vendas. A reprodução permite pausar, escolher o ritmo, saltar entre eventos, arrastar o relógio e clicar numa tentativa para ver seu desfecho. [Exemplo completo em JSON](../../receitas/imersivo/fluxo-agentico.json)
+
+Cada etapa tem `id` único, `nome`, `agente`, `dependeDe` (IDs das etapas que fornecem suas entradas), `tentativas` e um texto opcional de `entrega`. A ordem de declaração é livre. Todas as durações e horários são números inteiros em milissegundos.
+
+| Origem | O que informar | Como o tempo é calculado |
+|---|---|---|
+| `simulado` (padrão) | Em cada tentativa, `duracaoMs`, `esperaMs` opcional antes de começar e `resultado` (`sucesso` por padrão ou `falha`). | A etapa fica disponível após o sucesso de todas as dependências. Ramos independentes podem começar juntos. O modelo admite capacidade para todos os ramos disponíveis. |
+| `registrado` | `inicioMs`, `fimMs` e `resultado` de cada tentativa, relativos ao mesmo instante zero. `fonte` identifica o registro. | A reprodução conserva os intervalos informados, inclusive o tempo entre ficar disponível e começar. Use um registro encerrado. Etapas impedidas por falha de outra etapa têm `tentativas: []`. |
+
+Uma falha seguida de outra tentativa mantém os dependentes à espera. Se a última tentativa falhar, só seus descendentes ficam bloqueados, a partir do instante em que a dependência se perdeu. `detalhe` na tentativa explica o ocorrido. No boletim, avance até **4 s** para ver a consulta expirar e até **9 s** para ver a redação receber as duas entregas. Ao voltar no tempo, as barras, o texto e a contagem retornam ao mesmo estado.
+
+`agentFlowTimeline` ordena o grafo sem recursão, compila os intervalos e calcula o pico de tentativas simultâneas. Término e início no mesmo instante contam como uma passagem. Em simulações concluídas com sucesso, `caminhoCritico` aponta uma cadeia de dependências que determina a duração, incluindo as esperas configuradas. Em caso de empate, uma das cadeias aparece. `agentFlowFrame(plano, instanteMs)` consulta a posição por busca binária e devolve o estado de cada etapa. `node src/cli.mjs fluxo-agentico --espec execucao.json --json` expõe a cronologia para outras interfaces.
+
+A camada `fluxos-agenticos` incorpora a fonte, os ícones, os dados e o reprodutor em um HTML. O Node prepara as raias e as conexões em SVG. No navegador, um relógio atualiza o cursor e as tentativas ativas. A reprodução conserva sua posição enquanto a aba está oculta. [Relógio de animação no MDN](https://developer.mozilla.org/pt-BR/docs/Web/API/Window/requestAnimationFrame) · [Visibilidade da página no MDN](https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API)
+
+Para conferir o movimento, rode `node src/cli.mjs tela saida/execucao.html` durante a reprodução. Na mesma janela de um segundo que mede os quadros, a captura acompanha até 64 elementos visíveis que já têm transformação aplicada diretamente por estilo ou por atributo SVG. `amostraDeMovimento` informa quantos foram observados e quantos mudaram. Nas capturas rápidas que pulam essa janela, o valor é `null`.
+
 ## Critérios de aceite
 
 - Cada número da tela vem da simulação ou de fonte com data e carrega o rótulo medido ou cenário ilustrativo.

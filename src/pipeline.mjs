@@ -6,6 +6,8 @@ import { auditExuberance } from './algoritmos/qualidade/exuberancia.mjs';
 import { auditCopy } from './algoritmos/direcao/escrita.mjs';
 import { fillTemplate } from './categorias.mjs';
 import { providerOf } from './orquestrador.mjs';
+import { isAgentFlowRequest } from './algoritmos/imersivo/sistema-vivo.mjs';
+import { agentFlowTimeline } from './algoritmos/imersivo/fluxo-agentico.mjs';
 
 const SISTEMA = `Você é um diretor de arte e engenheiro de frontend sênior. Sua missão é exuberância e profundidade tecnológica
 em visual, layout e design: cor saturada no limite do gamut, escala tipográfica dramática, profundidade em camadas,
@@ -60,7 +62,24 @@ export function simulate(categoria, brief, orquestrador) {
 }
 
 export async function runPipeline(categoria, brief, roteador, { log = () => {} } = {}) {
-  const valores = { brief, categoria: categoria.titulo, formato: categoria.formato };
+  const fluxo = categoria.nome === 'sistemas-vivos' && isAgentFlowRequest(brief);
+  const valores = { brief, categoria: categoria.titulo, formato: fluxo ? 'cronologia de execução em JSON' : categoria.formato };
+  // Review the small source spec. Fonts, icons and the player only belong in the delivered HTML.
+  async function preparar(texto) {
+    const fonte = extractArtifact(texto);
+    let artefato = fonte;
+    if (fluxo) {
+      const { agentFlowHtml } = await import('./fluxo-agentico/pagina.mjs');
+      let cronologia;
+      try {
+        cronologia = agentFlowTimeline(JSON.parse(fonte));
+      } catch (erro) {
+        return { fonte, artefato: null, portoes: { forte: false, resultados: [], sugestoes: [`Corrija a especificação do fluxo. ${erro.message}`] } };
+      }
+      artefato = agentFlowHtml(cronologia);
+    }
+    return { fonte, artefato, portoes: runGates(categoria, artefato) };
+  }
 
   log('Planejando');
   const plano = await roteador.call('planejamento', {
@@ -69,14 +88,14 @@ export async function runPipeline(categoria, brief, roteador, { log = () => {} }
     maxTokens: 2000,
   });
 
-  log(`Gerando (${categoria.formato})`);
+  log(`Gerando (${valores.formato})`);
   const geracao = await roteador.call('codigo', {
     sistema: SISTEMA,
     mensagens: [{ papel: 'user', conteudo: fillTemplate(categoria.prompts.gerar, { ...valores, plano: plano.texto }) }],
     maxTokens: 8000,
   });
-  let artefato = extractArtifact(geracao.texto);
-  let portoes = runGates(categoria, artefato);
+  let entrega = await preparar(geracao.texto);
+  let { portoes } = entrega;
 
   log('Revisão cruzada');
   const revisao = await roteador.call('revisao', {
@@ -86,7 +105,7 @@ export async function runPipeline(categoria, brief, roteador, { log = () => {} }
       papel: 'user',
       conteudo: fillTemplate(categoria.prompts.revisar, {
         ...valores,
-        artefato,
+        artefato: entrega.fonte,
         problemas: portoes.sugestoes.join('\n') || 'nenhuma',
       }),
     }],
@@ -109,12 +128,12 @@ export async function runPipeline(categoria, brief, roteador, { log = () => {} }
       ],
       maxTokens: 8000,
     });
-    artefato = extractArtifact(correcao.texto);
-    portoes = runGates(categoria, artefato);
+    entrega = await preparar(correcao.texto);
+    portoes = entrega.portoes;
   }
-
+  if (entrega.artefato === null) throw new Error(portoes.sugestoes.join('\n'));
   return {
-    artefato,
+    artefato: entrega.artefato,
     plano: plano.texto,
     revisao: revisao.texto,
     corrigido: Boolean(correcao),

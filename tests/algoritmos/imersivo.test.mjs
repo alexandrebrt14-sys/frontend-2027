@@ -2,6 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CAMPOS_FICHA_CENA_3D,
+  agentFlowTimeline,
+  agentFlowFrame,
+  isAgentFlowRequest,
   frameBudget,
   immersionRoute,
   laneLayout,
@@ -10,6 +13,90 @@ import {
   validate3dSceneSpec,
   workerPool,
 } from '../../src/algoritmos/index.mjs';
+
+const etapa = (id, dependeDe, tentativas) => ({ id, nome: id, agente: id, dependeDe, tentativas });
+
+test('fluxo agêntico alinha dependências, tentativas e junção mesmo com a entrada fora de ordem', () => {
+  const espec = { etapas: [
+    etapa('revisar', ['dados', 'fontes'], [{ duracaoMs: 2 }]),
+    etapa('dados', ['plano'], [{ duracaoMs: 2, resultado: 'falha' }, { esperaMs: 3, duracaoMs: 4 }]),
+    etapa('fontes', ['plano'], [{ duracaoMs: 5 }]),
+    etapa('plano', [], [{ duracaoMs: 1 }]),
+  ] };
+  const original = structuredClone(espec);
+  const p = agentFlowTimeline(espec);
+  assert.deepEqual(espec, original);
+  assert.deepEqual(agentFlowTimeline(espec), p);
+  assert.deepEqual(p.marcosMs, [0, 1, 3, 6, 10, 12]);
+  assert.deepEqual(p.caminhoCritico, ['plano', 'dados', 'revisar']);
+  assert.deepEqual([p.duracaoMs, p.picoParalelo, p.repeticoes], [12, 2, 1]);
+  const quadro = (ms) => agentFlowFrame(p, ms);
+  const no = (ms, id) => quadro(ms).etapas.find((f) => f.id === id);
+  assert.equal(quadro(1).emExecucao, 2);
+  assert.deepEqual(no(3, 'dados'), { id: 'dados', estado: 'retomada', desdeMs: 3, tentativa: 1 });
+  assert.deepEqual(no(6, 'dados'), { id: 'dados', estado: 'executando', desdeMs: 6, tentativa: 2 });
+  assert.equal(no(9.99, 'revisar').estado, 'pendente');
+  assert.equal(no(10, 'revisar').estado, 'executando');
+  assert.equal(quadro(100).concluidas, 4);
+  assert.equal(quadro(-1).tempoMs, 0);
+  assert.equal(quadro(3).concluidas, 1, 'o retorno no tempo não herda o resultado final');
+  assert.throws(() => quadro(NaN), /finito/);
+});
+
+test('falha definitiva bloqueia apenas descendentes, no instante da primeira dependência perdida', () => {
+  const p = agentFlowTimeline({ etapas: [
+    etapa('a', [], [{ duracaoMs: 8, resultado: 'falha' }]),
+    etapa('b', [], [{ duracaoMs: 3, resultado: 'falha' }]),
+    etapa('c', ['a', 'b'], [{ duracaoMs: 2 }]),
+    etapa('d', ['c'], [{ duracaoMs: 1 }]),
+    etapa('e', [], [{ duracaoMs: 12 }]),
+  ] });
+  assert.deepEqual(p.caminhoCritico, []);
+  const c = p.etapas.find((e) => e.id === 'c');
+  assert.deepEqual([c.bloqueadaPor, c.fimMs, c.tentativas], ['b', 3, []]);
+  assert.equal(agentFlowFrame(p, 2).etapas.find((e) => e.id === 'd').estado, 'pendente');
+  assert.deepEqual(agentFlowFrame(p, 3).etapas.filter((e) => e.estado === 'bloqueada').map((e) => e.id), ['c', 'd']);
+  const final = agentFlowFrame(p, 12);
+  assert.deepEqual([final.concluidas, final.falhas, final.bloqueadas], [1, 2, 2]);
+});
+
+test('registro conserva lacunas reais, tentativas instantâneas e a origem dos horários', () => {
+  const p = agentFlowTimeline({ origem: 'registrado', fonte: 'execução 12', etapas: [
+    etapa('a', [], [{ inicioMs: 4, fimMs: 6, resultado: 'sucesso' }]),
+    etapa('b', ['a'], [{ inicioMs: 10, fimMs: 10, resultado: 'falha' }, { inicioMs: 10, fimMs: 11, resultado: 'sucesso' }]),
+    etapa('c', ['b'], [{ inicioMs: 11, fimMs: 11, resultado: 'sucesso' }]),
+  ] });
+  assert.deepEqual(p.marcosMs, [0, 4, 6, 10, 11]);
+  assert.equal(p.picoParalelo, 1);
+  assert.equal(p.fonte, 'execução 12');
+  assert.deepEqual(p.caminhoCritico, []);
+  assert.equal(agentFlowFrame(p, 9).etapas[1].estado, 'pronta');
+  assert.equal(agentFlowFrame(p, 10).etapas[1].tentativa, 2);
+  assert.equal(agentFlowFrame(p, 11).concluidas, 3);
+  const instantaneo = agentFlowTimeline({ etapas: [etapa('a', [], [{ duracaoMs: 0 }])] });
+  assert.deepEqual([instantaneo.duracaoMs, instantaneo.picoParalelo, agentFlowFrame(instantaneo).concluidas], [0, 0, 1]);
+});
+
+test('fluxo agêntico identifica especificações ambíguas e relações impossíveis', () => {
+  const t = [{ duracaoMs: 2 }];
+  const compilar = (...etapas) => agentFlowTimeline({ etapas });
+  assert.throws(compilar, /ao menos uma etapa/);
+  assert.throws(() => compilar(etapa('a', [], t), etapa('a', [], t)), /repetido/);
+  assert.throws(() => compilar(etapa('a', ['b'], t)), /desconhecida/);
+  assert.throws(() => compilar(etapa('a', ['a', 'a'], t)), /repetida/);
+  assert.throws(() => compilar(etapa('a', ['b'], t), etapa('b', ['a'], t)), /ciclo/);
+  assert.throws(() => compilar(etapa('a', [], [])), /tentativas/);
+  assert.throws(() => compilar(etapa('a', [], [{ duracaoMs: -1 }])), /inteiro/);
+  assert.throws(() => compilar(etapa('a', [], [{ inicioMs: 2, fimMs: 4 }])), /duracaoMs/);
+  assert.throws(() => compilar(etapa('a', [], t.concat(t))), /depois do sucesso/);
+  const registrado = (etapas) => agentFlowTimeline({ origem: 'registrado', etapas });
+  const registro = { inicioMs: 0, fimMs: 4, resultado: 'sucesso' };
+  assert.throws(() => registrado([etapa('a', [], [registro]), etapa('b', ['a'], [registro])]), /incompatíveis/);
+  assert.throws(() => registrado([etapa('a', [], [{ ...registro, resultado: 'falha' }]), etapa('b', ['a'], [registro])]), /após falha/);
+  assert.throws(() => registrado([etapa('a', [], [{ inicioMs: 1, fimMs: 2 }])]), /Resultado inválido/);
+  assert.equal(isAgentFlowRequest('fluxos animados de agentes'), true);
+  assert.equal(isAgentFlowRequest('frota de duzentos robôs'), false);
+});
 test('cena da máquina: ficha de dez campos, orçamento de quadro e roteamento', () => {
   assert.equal(CAMPOS_FICHA_CENA_3D.length, 10);
   assert.equal(validate3dSceneSpec({}).faltas.length, 10);
@@ -167,7 +254,7 @@ test('sistema vivo: laços sem uníssono, pacotes por Little, zoom, frota, órbi
   assert.equal(k.atos.length, 5);
   assert.equal(k.atos[k.atos.length - 1].fimS, 60);
   assert.ok(keynoteActs({ duracaoS: 60, atos: [{ id: 'montar' }, { id: 'provar' }] }).sugestoes.some((s) => /falha/.test(s)));
-  assert.equal(GRAMATICA_DE_DEMO.length, 8);
+  assert.equal(GRAMATICA_DE_DEMO.length, 9);
 });
 
 test('sistema vivo: capacidades do celular saem do resultado da página de medição, sem chute', () => {

@@ -35,11 +35,16 @@ export const MEDIR = async ({ semFps = false } = {}) => {
   let textoMenorPx = Infinity;
   let textoMenorPxFora = Infinity;
   const larguraTela = innerWidth;
+  const amostra = [];
+  const transformacao = (el) => `${el.style?.transform ?? ''}|${el.getAttribute('transform') ?? ''}`;
   for (const el of document.querySelectorAll('body *')) {
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight * 3) continue;
     const s = getComputedStyle(el);
     if (s.visibility === 'hidden' || s.display === 'none' || Number(s.opacity) === 0) continue;
+    if (!semFps && amostra.length < 64 && r.top < innerHeight && r.right > 0 && r.left < larguraTela && (el.style?.transform || el.hasAttribute('transform'))) {
+      amostra.push({ el, inicial: transformacao(el), mudou: false });
+    }
     const area = Math.min(r.width, larguraTela) * Math.min(r.height, innerHeight);
     const somar = (cor, peso) => { if (cor && !/(rgba\([^)]*,\s*0\)|\/\s*0(\.0+)?%?\s*\))$/.test(cor) && cor !== 'transparent') vistos.set(cor, (vistos.get(cor) ?? 0) + peso); };
     somar(s.backgroundColor, area);
@@ -270,7 +275,19 @@ export const MEDIR = async ({ semFps = false } = {}) => {
   const fps = semFps ? null : await new Promise((ok) => {
     let n = 0;
     const t0 = performance.now();
-    const passo = (t) => { n++; if (t - t0 < 1000) requestAnimationFrame(passo); else ok((n * 1000) / (t - t0)); };
+    let proximaLeitura = t0 + 200;
+    const passo = (t) => {
+      n++;
+      // Sample inline transforms during the existing FPS window, without forcing new layouts.
+      if (t >= proximaLeitura) {
+        for (const item of amostra) {
+          if (!item.mudou && item.el.isConnected) item.mudou = transformacao(item.el) !== item.inicial;
+        }
+        proximaLeitura = t + 200;
+      }
+      if (t - t0 < 1000) requestAnimationFrame(passo);
+      else ok((n * 1000) / (t - t0));
+    };
     requestAnimationFrame(passo);
   });
   return {
@@ -279,6 +296,7 @@ export const MEDIR = async ({ semFps = false } = {}) => {
     fontesPx: [...fontes],
     sombras, vidros, transform3d, transformados,
     animacoes: animacoes.length,
+    amostraDeMovimento: semFps ? null : { observados: amostra.length, mudaram: amostra.filter((s) => s.mudou).length },
     scrollTimeline,
     viewTransition: 'startViewTransition' in document && !!document.querySelector('[style*="view-transition-name"], [class*="vt-"]'),
     canvas: canvas.length,
