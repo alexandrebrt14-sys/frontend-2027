@@ -21,7 +21,9 @@ Na raiz canônica do `frontend-2027`, consulte `bibliotecas/catalogo.json` e `st
    - movimento;
    - dados-e-paineis;
    - grafos-e-fluxos;
+   - `fluxos-agenticos` para reproduzir a execução por SVG, CSS Grid e um relógio nativo. `node src/cli.mjs stack --camadas fluxos-agenticos` lista os recursos. O CLI calcula dependências e intervalos antes de gerar o HTML.
    - 3d-e-imersao;
+   - sistemas-vivos;
    - mapas;
    - formularios;
    - icones-e-midia;

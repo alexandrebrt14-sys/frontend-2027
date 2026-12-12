@@ -824,6 +824,14 @@
         "ao mesmo tempo",
         "simultane",
         "trabalho continuo",
+        "agentic",
+        "fluxo de agente",
+        "fluxos de agente",
+        "fluxo animado de agente",
+        "fluxos animados de agente",
+        "replay de agentes",
+        "passagem entre agentes",
+        "passagem de trabalho entre agentes",
         "sala de controle",
         "gemeo digital",
         "pacotes",
@@ -833,7 +841,9 @@
         "imersivo/cena-3d.mjs",
         "imersivo/renderizacao.mjs",
         "imersivo/assets-3d.mjs",
-        "imersivo/sistema-vivo.mjs"
+        "imersivo/sistema-vivo.mjs",
+        "imersivo/fluxo-agentico.mjs",
+        "imersivo/direcao-de-fluxo.mjs"
       ],
       "decisoes": [
         {
@@ -872,6 +882,16 @@
           "decisao": "Planejar o sistema vivo: padrões de keynote, contagem de elementos, simulação contínua da frota (stepWork), laços sem uníssono (liveLoopPlan), pacotes pela Lei de Little, zoom semântico, logos em órbita e cinco atos (keynoteActs)",
           "funcao": "livingSystemPlan",
           "cli": "sistema-vivo \"<pedido>\""
+        },
+        {
+          "decisao": "Reproduzir o fluxo de trabalho agêntico com dependências, etapas em paralelo, falhas, novas tentativas e entrega de cada agente",
+          "funcao": "agentFlowTimeline",
+          "cli": "fluxo-agentico --espec <arquivo.json> --html <arquivo.html>"
+        },
+        {
+          "decisao": "Dirigir a cena do fluxo agêntico pela topologia e montar um roteiro navegável dos acontecimentos da execução",
+          "funcao": "agentFlowStoryboard",
+          "cli": "fluxo-agentico --espec <arquivo.json> --roteiro --json"
         },
         {
           "decisao": "Escolher a camada de desenho de cada grupo pela contagem medida em 02/12/2026 (HTML 300, Canvas 2D 3.000, PixiJS 100 mil, WebGL2 1 milhão), com a carga somada abaixo de 1",

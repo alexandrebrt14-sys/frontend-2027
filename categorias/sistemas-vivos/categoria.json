@@ -9,6 +9,14 @@
     "keynote",
     "frota",
     "agentes trabalhando",
+    "agentic",
+    "fluxo de agente",
+    "fluxos de agente",
+    "fluxo animado de agente",
+    "fluxos animados de agente",
+    "replay de agentes",
+    "passagem entre agentes",
+    "passagem de trabalho entre agentes",
     "robos trabalhando",
     "trabalho continuo",
     "simultane",
@@ -25,7 +33,7 @@
     "gemeo digital"
   ],
   "titulo": "Sistemas vivos em escala",
-  "formato": "Página HTML única e offline gerada por `node src/cli.mjs sistema-vivo --espec <json> --html <arquivo>`, ou componente React com Canvas 2D, WebGL2 e, acima de 3.000 sprites com interação, PixiJS 8",
+  "formato": "HTML offline de uma execução com `fluxo-agentico`, página da frota com `sistema-vivo` ou componente React da frota",
   "extensao": "html",
   "portoes": [
     "exuberancia"
@@ -34,6 +42,7 @@
     "design react revisar"
   ],
   "ferramentas": [
+    "Direção do fluxo por topologia, capítulos pelos horários, circuito e órbita em Canvas 2D e cronologia em SVG com um relógio de reprodução",
     "Canvas 2D com sprites e camada fora da tela",
     "WebGL2 com posição no shader",
     "pixi.js 8.23 e @pixi/react 9.0 (sob demanda)",

@@ -647,6 +647,7 @@ export const GRAMATICA_DE_DEMO = [
   { id: 'sala-de-controle', nome: 'Sala de controle', quando: 'dar a sensação de operação real com números', mostra: 'contadores grandes, vazão, p95, utilização e medidor de quadros', stack: 'workMetrics no mesmo quadro do desenho; número com rótulo medido ou cenário ilustrativo', armadilha: 'número inventado sem rótulo' },
   { id: 'zoom-semantico', nome: 'Zoom semântico', quando: 'ir do sistema inteiro ao detalhe de um agente', mostra: 'do ponto ao glifo, do glifo ao robô completo com ferramenta e métrica', stack: 'semanticZoom por tamanho na tela', armadilha: 'encolher tudo até virar pó ilegível' },
   { id: 'antes-e-depois', nome: 'Antes e depois', quando: 'provar ganho de paralelismo ou de automação', mostra: 'a mesma carga no sequencial e no paralelo, com o tempo de parede de cada um', stack: 'parallelTiming e raias (laneLayout)', armadilha: 'comparar números de execuções diferentes' },
+  { id: 'fluxo-agentico', nome: 'Passagem de trabalho entre agentes', quando: 'acompanhar uma execução com dependências', mostra: 'capítulos de paralelismo, falha, retomada e entrega com as tentativas de cada etapa', stack: 'agentFlowTimeline e agentFlowStoryboard no build, circuito e órbita em Canvas 2D e cronologia em SVG sob o mesmo relógio', armadilha: 'começar a síntese enquanto uma das entradas ainda está em produção' },
 ];
 
 // ---------------------------------------------------------------------------------------------------
@@ -659,13 +660,18 @@ const numeroNoTexto = (p, rotulo) => {
   return m[2] ? n * 1000 : n;
 };
 
+export function isAgentFlowRequest(pedido = '') {
+  return /ag[eê]ntic|fluxos? (?:animados? )?de agentes?\b|replay de agentes|passagem (?:de trabalho )?entre agentes/i.test(pedido);
+}
+
 export function livingSystemPlan(pedido = '', { agentes = null, dispositivo = 'desktop', hz = 60, duracaoS = 60, semente = 2026 } = {}) {
   const p = String(pedido).toLowerCase();
   const sinais = {
     uml: /uml|sequ[eê]ncia|m[aá]quina de estados|diagrama de (classes|componentes|implanta)/.test(p),
     logos: /logo|integra[cç]|marcas?\b|parceir|conectores?/.test(p),
     robos: /rob[oô]|bra[cç]o|f[aá]brica|armaz[eé]m|esteira/.test(p),
-    agentes: /agente|frota|subagente|workers?|tarefas? simult|paralel/.test(p),
+    agentes: /agente|ag[eê]ntic|frota|subagente|workers?|tarefas? simult|paralel/.test(p),
+    fluxoAgentico: isAgentFlowRequest(p),
     roadmap: /roadmap|linha do tempo|marcos?\b|trimestre|cronograma/.test(p),
     video: /v[ií]deo|gravar|mp4|keynote|apresenta[cç][aã]o/.test(p),
     react: /react|next/.test(p),
@@ -674,6 +680,7 @@ export function livingSystemPlan(pedido = '', { agentes = null, dispositivo = 'd
   const nAgentes = agentes ?? numeroNoTexto(p, '(agentes|rob[oô]s)') ?? (sinais.agentes || sinais.robos ? 48 : 12);
   const nLogos = numeroNoTexto(p, '(logos|integra[cç][oõ]es)') ?? (sinais.logos ? 12 : 0);
   const padroes = ['montagem-em-camadas', 'sala-de-controle'];
+  if (sinais.fluxoAgentico) padroes.unshift('fluxo-agentico');
   if (sinais.agentes || sinais.robos) padroes.push('frota');
   if (sinais.logos) padroes.push('hub-e-raios');
   if (sinais.roadmap) padroes.push('linha-do-agora');
@@ -708,6 +715,6 @@ export function livingSystemPlan(pedido = '', { agentes = null, dispositivo = 'd
       'o zoom semântico troca o desenho pelo tamanho na tela, sem texto abaixo de 10 px',
       'logos com tamanho óptico igual (logoNormalize) e monocromáticos quando são seis ou mais',
     ],
-    laboratorio: 'node src/cli.mjs sistema-vivo "<pedido>" --html saida/sistema-vivo.html',
+    laboratorio: sinais.fluxoAgentico ? 'node src/cli.mjs fluxo-agentico --html saida/fluxo-agentico.html' : 'node src/cli.mjs sistema-vivo "<pedido>" --html saida/sistema-vivo.html',
   };
 }
