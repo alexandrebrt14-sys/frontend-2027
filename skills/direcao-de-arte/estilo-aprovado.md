@@ -10,12 +10,20 @@ Este guia guarda o gosto do Alexandre, tirado das peças que ele aprovou e recus
 | `aprovado-linha-de-producao-celular.webp`: fábrica de fundo em traço claro, blocos azul-marinho, a comparação marcada por uma nuvem laranja com sinal de igual, o total grande gravado no bloco | aprovada | "ficou muito boa" |
 | `aprovado-frota-isometrica.webp`: dezenas de robôs realistas em grade isométrica, um deles em destaque | aprovada | postaria nas redes |
 | `aprovado-montanhas-com-multidoes.webp`: duas semanas, montanhas de papel com multidões no topo, a taxa da loja descendo de 9% para 6% | aprovada | postaria nas redes |
+| `aprovado-escritorio-de-agentes.webp`: close de humanoides brancos em mesas isométricas, com monitores escuros, fundo claro e só o título | aprovada | "ficou muito bom" |
+| `aprovado-multiagentes-com-um-destaque.webp`: orquestrador elevado, 24 agentes em mesas, contador grande e um único agente laranja, o que pegou o erro | aprovada | "ficou bom, principalmente um com cor diferente pra dar destaque" |
+| `aprovado-rostos-de-pessoas.webp`: avatares de pessoas em círculo, com cor no cabelo e na roupa e tons de pele variados | aprovada | quer os rostos de pessoas assim, sem os rostos de humanoide da mesma folha |
+| `aprovado-tres-grupos-na-esteira.webp`: três blocos com altura pelo valor (R$ 320, R$ 180 e R$ 300) somam o bloco de R$ 800,00; o pedido cancelado cai da esteira | aprovada | marcou entre as figuras que têm o nível que ele quer |
+| `aprovado-camadas-empilhadas.webp`: seis placas empilhadas, o que o rótulo anuncia em cima e o que os dados têm embaixo, com o dia que falta em laranja | aprovada | "está aprovada" |
+| `recusado-massa-cinza-sem-destaque.webp`: mil robôs iguais em cinza, sem grupo destacado nem número | recusada | "confusos ou feios" |
+| `recusado-caixas-de-texto-lado-a-lado.webp`: dois mostradores com texto dentro, comparando dois R$ 0,00 | recusada | "confusos ou feios" |
+| `recusado-etapas-numeradas-genericas.webp`: quatro blocos numerados de 1 a 4 numa esteira, dois em laranja | recusada | "confusos ou feios" |
 | `recusado-numero-feito-de-pixels.webp`: o número 800 formado por robôs miúdos | recusada | "quadriculada, está confusa" |
 | `recusado-cartaz-colorido-e-lista.webp`: cartaz amarelo com lista de etapas e números gigantes | recusada | "forte demais para uma aula, com excesso de informações" |
 | `recusado-cores-de-adolescente.webp`: três esboços em amarelo, rosa e vermelho | recusada | "cores muito pouco profissionais [...] brega, infantil e adolescente" |
 | `recusado-prancha-com-reguas-e-placas.webp`: planta técnica com coordenadas, numeração de folha e placa em cada máquina | recusada | excesso de informação |
 
-## Seis regras
+## Sete regras
 
 1. **Uma ideia, que se entende sem ler.** Cubra todo o texto menos o título: a imagem ainda conta o que aconteceu? Se não conta, o desenho muda; a legenda continua pequena.
 2. **Pouca coisa na tela.** Foi o critério que mais pesou para ele. O protagonista ocupa o centro, o resto recua, e o espaço vazio faz parte da peça.
@@ -23,6 +31,7 @@ Este guia guarda o gosto do Alexandre, tirado das peças que ele aprovou e recus
 4. **Impacto pela forma.** Escala, tipografia condensada e composição isométrica fazem o impacto. Cor saturada em área grande deixa a peça com cara de cartaz.
 5. **Movimento contínuo, fluido e ágil.** Ele elogiou o vídeo em movimento e pediu mais fluidez e mais velocidade; reclamou da animação que trava no fim.
 6. **Custo proporcional.** Modelo forte onde se decide e cria a imagem, modelo mais barato para conferir e aplicar correção já apontada, e nenhum modelo no que o programa confere sozinho. O mesmo vale para quadros por segundo: o suficiente para parecer fluido, sem gastar a máquina à toa.
+7. **O número vira forma.** Nas figuras aprovadas, o tamanho, a altura ou a posição de um objeto carrega o número: blocos com altura pelo valor, a camada que falta. As recusadas comparavam caixas de texto, numeravam etapas genéricas ou mostravam uma multidão sem grupo nem número (16/12/2026). Antes de escrever um número, pergunte se ele pode ser a medida de algo desenhado.
 
 ## Medidas de partida
 
@@ -36,7 +45,7 @@ Este guia guarda o gosto do Alexandre, tirado das peças que ele aprovou e recus
 - **Robôs de fábrica:** industriais realistas, com braço de seis eixos, base, cabos e garra; carrinhos e esteiras. Servem a processo, volume e produção. O protagonista vai no acento, e os demais em branco e cinza. Para agentes que conversam, pensam e dividem a mesa com pessoas, use o humanoide da seção Personagens.
 - **Multidões e escala:** muitos elementos realistas e pequenos, agrupados como na frota isométrica. A quantidade aparece em blocos, colunas e no número escrito. Desenhar dígitos com os elementos confunde.
 - **Multidões de pessoas:** bonecos simples e proporcionais, brancos ou cinza-claros com contorno, como nas montanhas; poucos no acento quando representam a parte que importa. Pessoa em primeiro plano segue a seção Personagens.
-- **Workflows e fluxogramas animados:** etapas como blocos isométricos ou retângulos na tinta, conectores finos em cinza, só a etapa ativa no acento. Pacotes correm apenas pelas ligações reais. Erro e correção aparecem como marca de revisão: a nuvem laranja, o sinal de igual, o risco sobre o item que sai. Rótulos de até três palavras.
+- **Workflows e fluxogramas animados:** etapas como blocos isométricos ou retângulos na tinta, conectores finos em cinza. Quem está trabalhando ganha contorno mais forte, barra fina de progresso e movimento; o laranja fica só para o erro, a devolução e o destaque que muda a conclusão ("laranja só no erro", 16/12/2026). Pacotes correm apenas pelas ligações reais. Erro e correção aparecem como marca de revisão: a nuvem laranja, o sinal de igual, o risco sobre o item que sai. Rótulos de até três palavras.
 - **Gráficos e painéis:** um número grande que responde à pergunta e uma vista de apoio, como degraus para o acumulado ou barras. Eixos mínimos, contexto em cinza, o dado em foco no acento, uma faixa clara marcando a falta ("falta o dia 28").
 - **Ícones:** traço único de 1,5 a 2 px, cantos levemente arredondados, na tinta ou em cinza; acento só no item ativo. Use as famílias Lucide ou Phosphor da skill `icones-leadlovers`. Ícone colorido, 3D brilhante e emoji ficam de fora.
 - **Logos de integração:** monocromáticos, na tinta ou em cinza médio, com a mesma altura óptica. A cor original só aparece quando a peça trata daquela marca.
@@ -49,7 +58,7 @@ Pedido de 16/12/2026, às 13h43: robôs humanoides e pessoas, inteiros ou só o 
 
 - **Robô humanoide (agente):** proporção de adulto, cerca de sete cabeças de altura; corpo em placas brancas e cinza-claras, juntas visíveis em tinta, contorno fino. A cabeça é uma cápsula com viseira escura no lugar do rosto, e a viseira mostra o estado: linha fina de luz quando atento, linha que corre de um lado ao outro quando pensa, dois pontos quando conversa, a linha no acento quando trabalha no que importa. Poses de trabalho: digitando, carregando ou entregando um cartão, apontando para um quadro, conferindo uma lista.
 - **Pessoa:** proporção real; roupa em blocos chapados de tinta e cinza; pele em tons reais e suaves, variados entre as pessoas da cena; cabelo como forma chapada; rosto mínimo, com olhos em ponto ou sem traços, e expressão dada pela postura e pela inclinação da cabeça. As poses são as mesmas do humanoide, para os dois dividirem a mesa. Em cena de planta técnica, a pessoa fica em cinza-claro com contorno, como as multidões.
-- **Só o rosto (avatar):** círculo ou cápsula de 32 a 96 px, fundo papel ou cinza muito claro, contorno fino. Pessoa em busto, dos ombros para cima; humanoide com a viseira. Serve para conversa, lista de equipe, linha do tempo e painel de quem fez o quê. Um anel no acento marca quem está ativo.
+- **Só o rosto (avatar):** círculo de 32 a 96 px, fundo papel ou cinza muito claro, contorno fino, e só de pessoas: busto dos ombros para cima, com cor no cabelo e na roupa e tons de pele variados. Ele recusou avatar com cabeça de humanoide e viseira no rosto (16/12/2026). Quando o avatar representa um agente, entra um símbolo neutro, sem rosto. Serve para conversa, lista de equipe, linha do tempo e painel de quem fez o quê. Um anel no acento marca quem está ativo.
 - **Rotinas:** o dia de uma pessoa ou de uma empresa numa linha do tempo horizontal, com uma cena pequena em cada marco: a pessoa delega, os agentes trabalham, a pessoa revisa. Antes e depois em duas faixas, com o mesmo personagem nas duas.
 - **Aprendizados:** o ciclo de erro, correção e regra, contado pelo mesmo personagem. O balão de pensamento mostra a dúvida, a marca de revisão laranja aponta o erro, e a regra nova fica numa caixa presa ao quadro. A curva de aprendizado é uma escada de degraus que o personagem sobe.
 
@@ -67,7 +76,7 @@ Pedido de 16/12/2026: tudo isso "em altíssima qualidade". O padrão é acabamen
 
 A cena mostra muitos agentes fazendo muito trabalho e se lê em um segundo:
 
-- Um orquestrador no centro ou no alto, maior ou elevado, e de 6 a 24 agentes humanoides em estações isométricas iguais, em fileiras.
+- Um orquestrador no centro ou no alto, maior ou elevado, e de 6 a 24 agentes humanoides em estações isométricas iguais, em fileiras. O close do escritório de agentes, sem número e sem rótulo, foi o quadro de que ele mais gostou.
 - O trabalho fica visível: cartões de tarefa saem do orquestrador pelos conectores; cada agente pensa por um instante (a linha corre na viseira, uma barra fina de progresso enche), entrega o cartão com a marca de concluído, e a pilha de feitos cresce.
 - A produtividade vem do ritmo: entregas desencontradas e contínuas, nenhum agente parado por muito tempo, aceleração suave quando a fila aumenta.
 - A leitura é um número: um contador grande, como "240 tarefas concluídas", e uma vista de apoio discreta, como a vazão por minuto em linha fina. O acento marca só o que muda a conclusão: o agente que pegou um erro e devolveu para correção, ou a tarefa que fecha o lote.
