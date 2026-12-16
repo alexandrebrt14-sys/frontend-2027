@@ -15,13 +15,14 @@ Este guia guarda o gosto do Alexandre, tirado das peças que ele aprovou e recus
 | `recusado-cores-de-adolescente.webp`: três esboços em amarelo, rosa e vermelho | recusada | "cores muito pouco profissionais [...] brega, infantil e adolescente" |
 | `recusado-prancha-com-reguas-e-placas.webp`: planta técnica com coordenadas, numeração de folha e placa em cada máquina | recusada | excesso de informação |
 
-## Cinco regras
+## Seis regras
 
 1. **Uma ideia, que se entende sem ler.** Cubra todo o texto menos o título: a imagem ainda conta o que aconteceu? Se não conta, o desenho muda; a legenda continua pequena.
 2. **Pouca coisa na tela.** Foi o critério que mais pesou para ele. O protagonista ocupa o centro, o resto recua, e o espaço vazio faz parte da peça.
 3. **Elegância de consultoria.** A referência é o acabamento da McKinsey e da Deloitte: base de neutros e um único acento. Marca, cor e logotipo dessas empresas nunca são copiados.
 4. **Impacto pela forma.** Escala, tipografia condensada e composição isométrica fazem o impacto. Cor saturada em área grande deixa a peça com cara de cartaz.
 5. **Movimento contínuo, fluido e ágil.** Ele elogiou o vídeo em movimento e pediu mais fluidez e mais velocidade; reclamou da animação que trava no fim.
+6. **Custo proporcional.** Modelo forte onde se decide e cria a imagem, modelo mais barato para conferir e aplicar correção já apontada, e nenhum modelo no que o programa confere sozinho. O mesmo vale para quadros por segundo: o suficiente para parecer fluido, sem gastar a máquina à toa.
 
 ## Medidas de partida
 
@@ -75,7 +76,8 @@ A cena mostra muitos agentes fazendo muito trabalho e se lê em um segundo:
 ## Movimento
 
 - Contínuo do começo ao fim: sem pausa programada e sem quadro congelado no encerramento. A repetição emenda no começo, e algo discreto segue andando quando a história acaba, como a esteira ou o braço.
-- Fluido: posição interpolada a cada quadro, com aceleração e frenagem suaves, e alvo de 60 quadros por segundo. Ele percebeu travamento numa cena medida perto de 30.
+- Fluido: posição calculada pelo tempo e interpolada a cada quadro, com aceleração e frenagem suaves. O travamento que ele notou vinha de passos visíveis no movimento, e não da contagem de quadros.
+- Custo na medida: a partir de 20 quadros por segundo, com movimento interpolado, a qualidade já é boa; 30 é o padrão de vídeo para redes; 60 só quando sai barato. Quando a máquina não aguenta, a cena perde detalhe antes de perder quadros. Palavras dele: "pondere quando os custos forem muito altos".
 - Ágil: de 12 a 18 segundos por cena, sem trajeto arrastado.
 - Câmera: começa no protagonista, de perto, e recua para revelar a escala.
 - Personagens: gesto com antecipação curta e acompanhamento depois; a viseira muda de estado sem piscar à toa. Balão entra crescendo a partir do rabicho em 150 a 250 ms; seta se desenha em 300 a 600 ms.
