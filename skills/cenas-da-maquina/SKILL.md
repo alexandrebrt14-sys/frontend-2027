@@ -31,6 +31,8 @@ Quando o pedido é mostrar uma plataforma funcionando (frota de agentes ou robô
 
 Prova: medidor de quadros dentro da cena (55 ou mais com a frota no tamanho mostrado), capturas de topo, meio e fim em 390 e 1440 px e o vídeo de 10 s do botão "Gravar".
 
+12. **Momentos da execução** (guia 57): para animar o que um agente faz em cada momento (orquestrador e frota, raciocínio, chamada de ferramenta, espera, erro e retentativa, entrega, volume e pessoa no meio), abra o catálogo do guia 57 antes de desenhar: cada momento traz o movimento, a técnica, um exemplo de mercado com data e a versão no gosto do Alexandre, além da gravação quadro a quadro para as redes.
+
 ## Sequência
 
 1. **Ficha de dez campos** (`validate3dSceneSpec`, `CAMPOS_FICHA_CENA_3D`). Os campos são:
