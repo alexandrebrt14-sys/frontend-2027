@@ -13,12 +13,17 @@ Este guia guarda o gosto do Alexandre, tirado das peças que ele aprovou e recus
 | `aprovado-escritorio-de-agentes.webp`: close de humanoides brancos em mesas isométricas, com monitores escuros, fundo claro e só o título | aprovada | "ficou muito bom" |
 | `aprovado-multiagentes-com-um-destaque.webp`: orquestrador elevado, 24 agentes em mesas, contador grande e um único agente laranja, o que pegou o erro | aprovada | "ficou bom, principalmente um com cor diferente pra dar destaque" |
 | `aprovado-rostos-de-pessoas.webp`: avatares de pessoas em círculo, com cor no cabelo e na roupa e tons de pele variados | aprovada | quer os rostos de pessoas assim, sem os rostos de humanoide da mesma folha |
+| `aprovado-tres-grupos-na-esteira.webp`: três blocos com altura pelo valor (R$ 320, R$ 180 e R$ 300) somam o bloco de R$ 800,00; o pedido cancelado cai da esteira | aprovada | marcou entre as figuras que têm o nível que ele quer |
+| `aprovado-camadas-empilhadas.webp`: seis placas empilhadas, o que o rótulo anuncia em cima e o que os dados têm embaixo, com o dia que falta em laranja | aprovada | "está aprovada" |
+| `recusado-massa-cinza-sem-destaque.webp`: mil robôs iguais em cinza, sem grupo destacado nem número | recusada | "confusos ou feios" |
+| `recusado-caixas-de-texto-lado-a-lado.webp`: dois mostradores com texto dentro, comparando dois R$ 0,00 | recusada | "confusos ou feios" |
+| `recusado-etapas-numeradas-genericas.webp`: quatro blocos numerados de 1 a 4 numa esteira, dois em laranja | recusada | "confusos ou feios" |
 | `recusado-numero-feito-de-pixels.webp`: o número 800 formado por robôs miúdos | recusada | "quadriculada, está confusa" |
 | `recusado-cartaz-colorido-e-lista.webp`: cartaz amarelo com lista de etapas e números gigantes | recusada | "forte demais para uma aula, com excesso de informações" |
 | `recusado-cores-de-adolescente.webp`: três esboços em amarelo, rosa e vermelho | recusada | "cores muito pouco profissionais [...] brega, infantil e adolescente" |
 | `recusado-prancha-com-reguas-e-placas.webp`: planta técnica com coordenadas, numeração de folha e placa em cada máquina | recusada | excesso de informação |
 
-## Seis regras
+## Sete regras
 
 1. **Uma ideia, que se entende sem ler.** Cubra todo o texto menos o título: a imagem ainda conta o que aconteceu? Se não conta, o desenho muda; a legenda continua pequena.
 2. **Pouca coisa na tela.** Foi o critério que mais pesou para ele. O protagonista ocupa o centro, o resto recua, e o espaço vazio faz parte da peça.
@@ -26,6 +31,7 @@ Este guia guarda o gosto do Alexandre, tirado das peças que ele aprovou e recus
 4. **Impacto pela forma.** Escala, tipografia condensada e composição isométrica fazem o impacto. Cor saturada em área grande deixa a peça com cara de cartaz.
 5. **Movimento contínuo, fluido e ágil.** Ele elogiou o vídeo em movimento e pediu mais fluidez e mais velocidade; reclamou da animação que trava no fim.
 6. **Custo proporcional.** Modelo forte onde se decide e cria a imagem, modelo mais barato para conferir e aplicar correção já apontada, e nenhum modelo no que o programa confere sozinho. O mesmo vale para quadros por segundo: o suficiente para parecer fluido, sem gastar a máquina à toa.
+7. **O número vira forma.** Nas figuras aprovadas, o tamanho, a altura ou a posição de um objeto carrega o número: blocos com altura pelo valor, a camada que falta. As recusadas comparavam caixas de texto, numeravam etapas genéricas ou mostravam uma multidão sem grupo nem número (16/12/2026). Antes de escrever um número, pergunte se ele pode ser a medida de algo desenhado.
 
 ## Medidas de partida
 
