@@ -69,6 +69,8 @@ Editor de fluxo: `refuseConnection` recusa ciclo, duplicata e par proibido, e `i
 
    UML que se mexe com os eventos de uma simulação ao vivo é da categoria `sistemas-vivos` (skill `cenas-da-maquina`, guia 55 de imersivo); UML mantido como código e visto parado fica aqui.
 
+9. **Fluxo de agentes animado:** quando o fluxograma ou a sequência mostra agentes trabalhando (cartão que sai do orquestrador, chamada de ferramenta, reprovação que volta, entrega), siga o catálogo de momentos do guia 57 de imersivo, `orientacoes/imersivo/57-animacoes-de-agentes-em-execucao.md`: só a etapa ativa no acento, pacotes apenas pelas ligações reais e o erro como marca de revisão laranja.
+
 ## Executar
 
 - `diagramas`: técnico.
