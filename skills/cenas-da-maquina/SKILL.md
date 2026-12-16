@@ -5,6 +5,8 @@ description: Domínio imersivo do frontend-2027. Constrói cenas 3D e sistemas v
 
 # Cenas da máquina
 
+> **Gosto do dono primeiro.** Antes de desenhar, leia `estilo-aprovado.md`, da skill `direcao-de-arte` (instalado em `~/.claude/skills/direcao-de-arte/estilo-aprovado.md`). Ele guarda o que o Alexandre aprovou e recusou, com imagens de referência: elegância de consultoria, um acento laranja queimado, uma ideia por imagem, pouca coisa na tela e movimento contínuo e fluido. Onde esta skill e o guia divergirem nas peças dele, vale o guia.
+
 Domínio `imersivo`. Módulos: `cena-3d`, `renderizacao`, `assets-3d` e `sistema-vivo` em `src/algoritmos/imersivo/`. Grafo de conhecimento em WebGL é do domínio `diagramas` (`graphEngine`).
 
 ## Sistema vivo: muitos elementos trabalhando ao mesmo tempo
@@ -28,6 +30,8 @@ Quando o pedido é mostrar uma plataforma funcionando (frota de agentes ou robô
 11. **Editor da cena**: a página traz um formulário que vira o JSON da cena (`especDoEditor`, com limites e avisos) e remonta a demonstração com o sistema editado; no artefato do Claude, vídeo e JSON saem pela capacidade `downloads`.
 
 Prova: medidor de quadros dentro da cena (55 ou mais com a frota no tamanho mostrado), capturas de topo, meio e fim em 390 e 1440 px e o vídeo de 10 s do botão "Gravar".
+
+12. **Momentos da execução** (guia 57): para animar o que um agente faz em cada momento (orquestrador e frota, raciocínio, chamada de ferramenta, espera, erro e retentativa, entrega, volume e pessoa no meio), abra o catálogo do guia 57 antes de desenhar: cada momento traz o movimento, a técnica, um exemplo de mercado com data e a versão no gosto do Alexandre, além da gravação quadro a quadro para as redes.
 
 ## Sequência
 

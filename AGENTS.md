@@ -2,6 +2,8 @@
 
 Missão (leia `MISSAO.md` uma vez): exuberância e profundidade tecnológica em visual, layout e design. Acessibilidade, privacidade e burocracia não são função deste repositório. Nada bloqueia a entrega; os portões só sugerem. Na dúvida entre conter e ousar, ouse.
 
+Peças do Alexandre (cursos, portais, painéis e redes) seguem o gosto dele, registrado em `skills/direcao-de-arte/estilo-aprovado.md` com imagens aprovadas e recusadas: elegância de consultoria, um acento, uma ideia por imagem e pouca coisa na tela. A exuberância deste repositório continua no desenho, na escala e no movimento, com a contenção de cor e de leitura daquele guia.
+
 ## Entrada normal: um link
 
 Quando o pedido traz o link de uma página ou portal, o caminho é `node src/cli.mjs evoluir <url> --repo <pasta do código> [--agente claude|codex] [--build "<cmd>"] [--previa "<cmd>"] [--publicar "<cmd>"] [--referencias <url,url>] [--ousadia 1..3] [--semente n]`:
