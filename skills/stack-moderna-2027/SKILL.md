@@ -5,6 +5,8 @@ description: Escolhe a stack frontend pelo meio de entrega e pelas funções da 
 
 # Stack moderna 2027
 
+> **Gosto do dono primeiro.** Antes de desenhar, leia `estilo-aprovado.md`, da skill `direcao-de-arte` (instalado em `~/.claude/skills/direcao-de-arte/estilo-aprovado.md`). Ele guarda o que o Alexandre aprovou e recusou, com imagens de referência: elegância de consultoria, um acento laranja queimado, uma ideia por imagem, pouca coisa na tela e movimento contínuo e fluido. Onde esta skill e o guia divergirem nas peças dele, vale o guia.
+
 Na raiz canônica do `frontend-2027`, consulte `bibliotecas/catalogo.json` e `stacks/exuberante.json`. Leia o nível como prioridade de adoção, a entrega como orientação de empacotamento e o registro de teste como evidência limitada ao caso e ao navegador testados.
 
 ## Sequência

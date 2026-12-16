@@ -5,6 +5,8 @@ description: Domínio imersivo do frontend-2027. Constrói cenas 3D e sistemas v
 
 # Cenas da máquina
 
+> **Gosto do dono primeiro.** Antes de desenhar, leia `estilo-aprovado.md`, da skill `direcao-de-arte` (instalado em `~/.claude/skills/direcao-de-arte/estilo-aprovado.md`). Ele guarda o que o Alexandre aprovou e recusou, com imagens de referência: elegância de consultoria, um acento laranja queimado, uma ideia por imagem, pouca coisa na tela e movimento contínuo e fluido. Onde esta skill e o guia divergirem nas peças dele, vale o guia.
+
 Domínio `imersivo`. Módulos: `cena-3d`, `renderizacao`, `assets-3d` e `sistema-vivo` em `src/algoritmos/imersivo/`. Grafo de conhecimento em WebGL é do domínio `diagramas` (`graphEngine`).
 
 ## Sistema vivo: muitos elementos trabalhando ao mesmo tempo

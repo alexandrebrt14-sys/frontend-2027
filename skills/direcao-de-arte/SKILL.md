@@ -1,9 +1,11 @@
 ---
 name: direcao-de-arte
-description: Domínio direcao do frontend-2027. Abre todo plano visual com briefing em sete partes, repertório da marca com papel por referência, direção de arte em três decisões, fotografia, coleção visual, rodadas de uma variável e rubrica para comparar versões, eliminando a cara de IA. Use antes de desenhar qualquer tela ou peça, quando o pedido falar em identidade, marca, referência, redesenho, comparar versões, fotografia, coleção, ou quando a entrega parecer genérica ou "template".
+description: Domínio direcao do frontend-2027. Abre todo plano visual pelo gosto aprovado do dono (estilo-aprovado.md: elegância de consultoria, um acento, uma ideia por imagem, pouca coisa na tela), com briefing em sete partes, repertório da marca com papel por referência, direção de arte em três decisões, fotografia, coleção visual, rodadas de uma variável e rubrica para comparar versões, eliminando a cara de IA. Use antes de desenhar qualquer tela ou peça, quando o pedido falar em identidade, marca, referência, redesenho, comparar versões, fotografia, coleção, ou quando a entrega parecer genérica ou "template".
 ---
 
 # Direção de arte
+
+> **Comece pelo gosto do dono.** Leia `estilo-aprovado.md`, nesta pasta, e abra as imagens de `referencias/`. É o que o Alexandre aprovou e recusou em 16/12/2026: elegância de consultoria, um acento laranja queimado, uma ideia por imagem, pouca coisa na tela e movimento contínuo e fluido. Nas peças dele, o guia vale acima do resto desta skill.
 
 Domínio `direcao`, sempre o primeiro do plano. Módulos: `src/algoritmos/direcao/briefing.mjs`, `iteracao.mjs`, `arte.mjs` e `radar.mjs`.
 
