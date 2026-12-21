@@ -62,32 +62,70 @@ test('E7: cerca com CRLF devolve só o artefato, com quebras LF', () => {
   assert.equal(extractArtifact(resposta), '<main>\n  <h1>Oi</h1>\n</main>');
 });
 
-test('E10: revisão que falha não perde o que já foi pago: aoEtapa entrega na hora e o erro traz parcial', async () => {
-  const diagramas = categorias.find((c) => c.nome === 'diagramas');
-  const geracao = '```svg\n<svg viewBox="0 0 390 100"></svg>\n```';
-  const respostas = ['plano pago', geracao];
-  const executar = async ({ alias }) => {
-    if (!respostas.length) throw new Error('motor caiu na revisão');
+const SVG_FORTE = '<svg viewBox="0 0 390 100"><text fill="#111" font-size="14">A</text></svg>';
+const RESPOSTA_FORTE = '```svg\n' + SVG_FORTE + '\n```';
+
+// Answers in order; once they run out every call fails, so both candidates of the step are spent.
+const orquestradorQueCai = (respostas) => new Orquestrador({
+  executar: async ({ alias }) => {
+    // The failure reports its cost, so the unknown-cost warning (I1) stays out of these cases.
+    if (!respostas.length) throw Object.assign(new Error('motor caiu'), { custo: 0 });
     return { texto: respostas.shift(), custo: 0.01, modelo: alias };
-  };
+  },
+});
+
+test('E10: geração que falha rejeita com o plano já pago em parcial, entregue antes por aoEtapa', async () => {
+  const diagramas = categorias.find((c) => c.nome === 'diagramas');
   const etapas = [];
   await assert.rejects(
-    runPipeline(diagramas, 'Fluxo', new Orquestrador({ executar }), { aoEtapa: (e) => etapas.push(e) }),
-    (erro) => {
-      const { parcial } = erro;
+    runPipeline(diagramas, 'Fluxo', orquestradorQueCai(['plano pago']), { aoEtapa: (e) => etapas.push(e) }),
+    ({ parcial }) => {
       assert.ok(parcial, 'o erro traz parcial');
-      assert.equal(parcial.plano?.texto ?? parcial.plano, 'plano pago');
-      assert.equal(parcial.geracao?.texto ?? parcial.geracao, geracao);
-      assert.equal(parcial.artefato, '<svg viewBox="0 0 390 100"></svg>');
-      assert.equal(Number(parcial.custoTotal), 0.02);
-      assert.ok(parcial.chamadas.length >= 2);
+      assert.equal(parcial.plano, 'plano pago');
+      assert.equal(parcial.geracao, null);
+      assert.equal(parcial.artefato, null);
+      assert.equal(parcial.custoTotal, 0.01);
       return true;
     },
   );
-  assert.deepEqual(etapas.map((e) => [e.etapa, e.texto, e.alias, e.provedor, e.custo]), [
-    ['planejar', 'plano pago', 'claude_fable', 'anthropic', 0.01],
-    ['gerar', geracao, 'gpt_sol', 'openai', 0.01],
-  ]);
+  assert.deepEqual(etapas.map((e) => [e.etapa, e.texto, e.alias, e.provedor, e.custo]), [['planejar', 'plano pago', 'claude_fable', 'anthropic', 0.01]]);
+});
+
+test('Adendo G1: com artefato válido, falha da revisão ou do reforço vira aviso e o artefato é entregue', async () => {
+  const diagramas = categorias.find((c) => c.nome === 'diagramas');
+  const etapas = [];
+  const semRevisao = await runPipeline(diagramas, 'Fluxo', orquestradorQueCai(['plano', RESPOSTA_FORTE]), { aoEtapa: (e) => etapas.push(e.etapa) });
+  assert.equal(semRevisao.artefato, SVG_FORTE);
+  assert.equal(semRevisao.incompleto, true);
+  assert.equal(semRevisao.revisao, null);
+  assert.equal(semRevisao.revisaoCruzada, null);
+  assert.equal(semRevisao.avisos.length, 1);
+  assert.match(semRevisao.avisos[0], /revis.*motor caiu/i);
+  assert.deepEqual(etapas, ['planejar', 'gerar']);
+  assert.equal(semRevisao.custoTotal, 0.02);
+
+  const semReforco = await runPipeline(diagramas, 'Fluxo', orquestradorQueCai(['plano', RESPOSTA_FORTE, 'REFORÇAR\n- mais cor']));
+  assert.equal(semReforco.artefato, SVG_FORTE);
+  assert.equal(semReforco.incompleto, true);
+  assert.match(semReforco.revisao, /mais cor/);
+  assert.match(semReforco.avisos.join(' '), /refor.*motor caiu/i);
+});
+
+test('Adendo G2: a revisão cruzada é julgada pelo provedor do modelo que respondeu', async () => {
+  const diagramas = categorias.find((c) => c.nome === 'diagramas');
+  // The review is asked to Gemini and answered by a GPT model, the provider of the generation.
+  const executar = async ({ alias }) => ({ texto: RESPOSTA_FORTE, custo: 0, modelo: alias === 'gemini_argon' ? 'gpt-5.2-astra' : alias });
+  const r = await runPipeline(diagramas, 'Fluxo', new Orquestrador({ executar }));
+  assert.equal(r.revisaoCruzada, false);
+  const revisao = await new Orquestrador({ executar }).call('revisao', { mensagens: [{ papel: 'user', conteudo: 'oi' }] });
+  assert.deepEqual([revisao.provedor, revisao.provedorPedido], ['openai', 'google']);
+  const semPrefixo = await new Orquestrador({ executar: async () => ({ texto: 'ok', custo: 0, modelo: 'modelo-novo' }) }).call('revisao', { mensagens: [{ papel: 'user', conteudo: 'oi' }] });
+  assert.equal(semPrefixo.provedor, 'google');
+});
+
+test('Adendo G4: três crases dentro de uma string não cortam o artefato', () => {
+  const resposta = 'Segue.\r\n```js\r\nconst cerca = "```";\r\nexport default cerca;\r\n```\r\nFim.';
+  assert.equal(extractArtifact(resposta), 'const cerca = "```";\nexport default cerca;');
 });
 
 test('A2: o resultado diz se a revisão cruzou de provedor', async () => {
@@ -99,4 +137,33 @@ test('A2: o resultado diz se a revisão cruzou de provedor', async () => {
   config.tarefas.revisao = { alias: 'gpt_sol', reserva: 'gpt_astra', maxTokens: 4000 };
   const mesma = await runPipeline(diagramas, 'Fluxo', new Orquestrador({ config, executar }));
   assert.equal(mesma.revisaoCruzada, false);
+});
+
+test('Adendo I1: o pipeline avisa quantas chamadas vieram sem custo', async () => {
+  const diagramas = categorias.find((c) => c.nome === 'diagramas');
+  const executar = async ({ alias }) => ({ texto: RESPOSTA_FORTE, custo: null, modelo: alias });
+  const r = await runPipeline(diagramas, 'Fluxo', new Orquestrador({ executar }));
+  assert.match((r.avisos ?? []).join('\n'), /custo não informado em 3 chamada/);
+  // A call that failed without a cost counts too, next to the warning of the step itself.
+  const respostas = ['plano', RESPOSTA_FORTE];
+  const caiu = async ({ alias }) => {
+    if (!respostas.length) throw new Error('motor caiu');
+    return { texto: respostas.shift(), custo: 0.01, modelo: alias };
+  };
+  const comFalha = await runPipeline(diagramas, 'Fluxo', new Orquestrador({ executar: caiu }));
+  assert.equal(comFalha.avisos.length, 2);
+  assert.match(comFalha.avisos.join('\n'), /custo não informado em 2 chamada/);
+});
+
+test('Adendo I2: planejamento que falha informa o que foi gasto', async () => {
+  const diagramas = categorias.find((c) => c.nome === 'diagramas');
+  const executar = async () => { throw Object.assign(new Error('vazio'), { custo: 0.02 }); };
+  await assert.rejects(
+    runPipeline(diagramas, 'Fluxo', new Orquestrador({ executar })),
+    ({ parcial }) => {
+      assert.ok(parcial, 'o erro traz parcial');
+      assert.deepEqual([parcial.plano, parcial.geracao, parcial.artefato, parcial.custoTotal, parcial.chamadas.length], [null, null, null, 0.04, 2]);
+      return true;
+    },
+  );
 });

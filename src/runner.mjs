@@ -331,11 +331,36 @@ const REDIRECIONAM_O_GIT = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_C
 // owner's command. A text planted in the target repository or in a build log cannot publish with a token
 // that is not in the environment.
 export const SEGREDOS_DA_PUBLICACAO = ['VERCEL_TOKEN', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_API_KEY', 'NETLIFY_AUTH_TOKEN', 'FIREBASE_TOKEN', 'FLY_API_TOKEN', 'RENDER_API_KEY', 'SUPABASE_ACCESS_TOKEN', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN'];
+// A fixed list never keeps up with every provider: any name that looks like a credential leaves too.
+const PARECE_SEGREDO = /TOKEN|SECRET|SEGREDO|PASSWORD|PASSWD|SENHA|API_?KEY|ACCESS_?KEY|PRIVATE_?KEY|CHAVE|CREDENTIAL|CREDENCIA/i;
+// What the agent CLI itself needs to talk to its own provider stays.
+export const CHAVES_DO_AGENTE = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CLAUDE_CODE_OAUTH_TOKEN', 'OPENAI_API_KEY', 'CODEX_API_KEY'];
 const semVariaveis = (env, nomes) => { const fora = new Set(nomes.map((n) => String(n).toUpperCase())); return Object.fromEntries(Object.entries(env).filter(([nome]) => !fora.has(nome.toUpperCase()))); };
 
-export function criarRunner({ modelo = null, tetoUsd = null, env = process.env, git = 'git', permitidos = null, segredos = [] } = {}) {
-  const envDoGit = semVariaveis(env, REDIRECIONAM_O_GIT);
-  const envDoExecutor = semVariaveis(env, [...SEGREDOS_DA_PUBLICACAO, ...segredos]);
+// Names (never values) of what the executor, the build and git run without, and of what looked like a
+// credential and stayed.
+export function ambienteDoExecutor(env, { segredos = [], manter = [] } = {}) {
+  const fica = new Set([...CHAVES_DO_AGENTE, ...manter].map((n) => String(n).toUpperCase()));
+  const sai = new Set([...SEGREDOS_DA_PUBLICACAO, ...segredos].map((n) => String(n).toUpperCase()));
+  const retiradas = [];
+  const mantidas = [];
+  const limpo = {};
+  for (const [nome, valor] of Object.entries(env)) {
+    const chave = nome.toUpperCase();
+    const suspeita = sai.has(chave) || PARECE_SEGREDO.test(nome);
+    // An explicit name in `segredos` wins over `manter`; the pattern alone does not.
+    if (sai.has(chave) && !manter.some((m) => String(m).toUpperCase() === chave) ? true : suspeita && !fica.has(chave)) { retiradas.push(nome); continue; }
+    if (suspeita) mantidas.push(nome);
+    limpo[nome] = valor;
+  }
+  return { env: limpo, retiradas: retiradas.sort(), mantidas: mantidas.sort() };
+}
+
+export function criarRunner({ modelo = null, tetoUsd = null, env = process.env, git = 'git', permitidos = null, segredos = [], manter = [] } = {}) {
+  const ambiente = ambienteDoExecutor(env, { segredos, manter });
+  const envDoExecutor = ambiente.env;
+  // Hooks of the target repository run inside git: they get the executor's environment, never the owner's.
+  const envDoGit = semVariaveis(envDoExecutor, REDIRECIONAM_O_GIT);
   const chamar = async (agente, prompt, repo, leitura, { aoIniciar = null } = {}) => {
     const c = comandoDoAgente(agente, repo, { leitura, modelo, tetoUsd, permitidos });
     const p = await executar({ ...c, input: prompt, env: envDoExecutor, timeoutMs: TIMEOUT_AGENTE_MS, aoIniciar });
@@ -374,6 +399,7 @@ export function criarRunner({ modelo = null, tetoUsd = null, env = process.env, 
     },
     esperar: (ms) => new Promise((ok) => setTimeout(ok, ms)),
     buscar: async (url) => (await fetch(url, { redirect: 'follow' })).text(),
+    ambiente: { retiradas: ambiente.retiradas, mantidas: ambiente.mantidas },
   };
 }
 

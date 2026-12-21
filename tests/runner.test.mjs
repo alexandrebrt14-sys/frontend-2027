@@ -73,7 +73,7 @@ test('limites fixos do runner', () => {
   assert.equal(TIMEOUT_AGENTE_MS, 3 * 60 * 60 * 1000);
   assert.equal(TIMEOUT_SHELL_MS, 60 * 60 * 1000);
   assert.equal(MAX_BUFFER, 64 * 1024 * 1024);
-  assert.deepEqual(Object.keys(runnerPadrao), ['agente', 'leitor', 'shell', 'git', 'esperar', 'buscar']);
+  assert.deepEqual(Object.keys(runnerPadrao), ['agente', 'leitor', 'shell', 'git', 'esperar', 'buscar', 'ambiente']);
 });
 
 test('executar: sucesso com entrada pelo stdin, e código diferente de zero', async () => {
@@ -264,4 +264,83 @@ test('criarRunner: shell roda a linha do dono e git devolve o stdout inteiro, se
   const g = await runner.git(['-c', 'alias.longo=!node longo.mjs 0', 'longo'], pasta);
   assert.deepEqual({ ok: g.ok, codigo: g.codigo, tamanho: g.saida.length }, { ok: true, codigo: 0, tamanho: 5000 });
   assert.equal((await runner.git(['rev-parse', '--verify', 'HEAD'], pasta)).ok, false);
+});
+
+// ---------- environment of each process (wave 1b, addendum 2) ----------
+// Safety rule: the env is built here with fake values, only a few system names are copied from the
+// machine, and the child processes answer with the NAMES that are defined, never with a value.
+
+const FALSO = 'valor-de-teste';
+const RETIRADAS = ['VERCEL_TOKEN', 'AWS_SECRET_ACCESS_KEY', 'FERRAMENTA_TOKEN', 'FERRAMENTA_SECRET', 'FERRAMENTA_PASSWORD', 'FERRAMENTA_API_KEY', 'FERRAMENTA_ACCESS_KEY', 'FERRAMENTA_PRIVATE_KEY', 'FERRAMENTA_CREDENTIAL', 'CHAVE_DO_DONO'];
+const DO_CLI = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CLAUDE_CODE_OAUTH_TOKEN', 'OPENAI_API_KEY', 'CODEX_API_KEY'];
+const PRESERVADAS = [...DO_CLI, 'MANTIDA_TOKEN', 'VAR_COMUM'];
+const NOMES = [...RETIRADAS, ...PRESERVADAS];
+const DO_SISTEMA = ['SYSTEMROOT', 'WINDIR', 'COMSPEC', 'PATHEXT', 'TEMP', 'TMP', 'TMPDIR'];
+const envFalso = (...pastas) => ({
+  ...Object.fromEntries(Object.entries(process.env).filter(([k]) => DO_SISTEMA.includes(k.toUpperCase()))),
+  PATH: [...pastas, join(process.execPath, '..'), process.env.PATH].join(delimiter),
+  ...Object.fromEntries(NOMES.map((n) => [n, FALSO])),
+});
+const DEFINIDAS = `${JSON.stringify(NOMES)}.filter((n) => n in process.env).join(',')`;
+const doRunner = (env) => criarRunner({ env, segredos: ['CHAVE_DO_DONO'], manter: ['MANTIDA_TOKEN'] });
+
+test('ambiente: agente e leitor não recebem credencial de publicação; as chaves do CLI e --manter ficam', async () => {
+  const bin = tmp();
+  cliFalso(bin, 'claude', `process.stdin.resume().on('end', () => process.stdout.write(JSON.stringify({ type: 'result', is_error: false, result: ${DEFINIDAS} })));`);
+  const runner = doRunner(envFalso(bin));
+  for (const papel of ['agente', 'leitor']) {
+    const r = await runner[papel]('claude', 'x', tmp());
+    assert.equal(r.ok, true, r.erro);
+    assert.deepEqual(r.saida.split(','), PRESERVADAS, papel);
+  }
+  const { retiradas, mantidas } = runner.ambiente;
+  for (const nome of RETIRADAS) assert.ok(retiradas.includes(nome), nome);
+  for (const nome of PRESERVADAS) assert.ok(!retiradas.includes(nome), nome);
+  assert.ok(mantidas.includes('MANTIDA_TOKEN'));
+  assert.ok(!JSON.stringify(runner.ambiente).includes(FALSO), 'só nomes');
+});
+
+test('ambiente: o build roda sem as credenciais; só o shell completo (publicação e preparo) as recebe', async () => {
+  const pasta = tmp();
+  script(pasta, 'sonda.mjs', `process.stdout.write(${DEFINIDAS});`);
+  const runner = doRunner(envFalso());
+  const build = await runner.shell('node sonda.mjs', pasta);
+  assert.equal(build.ok, true, build.erro);
+  assert.deepEqual(build.saida.split(','), PRESERVADAS);
+  const completo = await runner.shell('node sonda.mjs', pasta, { completo: true });
+  assert.deepEqual(completo.saida.split(','), NOMES);
+});
+
+test('ambiente: o gancho de git do repositório alvo não vê credencial nem GIT_DIR herdado', async () => {
+  const repo = tmp();
+  const env = { ...envFalso(), GIT_DIR: FALSO, GIT_NAMESPACE: FALSO };
+  const runner = doRunner(env);
+  const git = (...args) => runner.git(['-c', 'user.name=Teste', '-c', 'user.email=teste@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=.git/hooks', ...args], repo);
+  assert.equal((await git('init', '-q')).ok, true);
+  // The hook writes names only; for the git variables it compares with the fake value, since git sets
+  // some of them by itself.
+  const gancho = script(join(repo, '.git', 'hooks'), 'pre-commit', `#!/bin/sh
+: > nomes.txt
+for n in ${NOMES.join(' ')}; do eval "test -n \\"\\\${$n+x}\\"" && echo $n >> nomes.txt; done
+for n in GIT_DIR GIT_NAMESPACE; do eval "test \\"\\$$n\\" = ${FALSO}" && echo $n >> nomes.txt; done
+exit 0
+`);
+  chmodSync(gancho, 0o755);
+  const r = await git('commit', '-q', '--allow-empty', '-m', 'x');
+  assert.equal(r.ok, true, r.erro);
+  assert.deepEqual(readFileSync(join(repo, 'nomes.txt'), 'utf8').split(/\r?\n/).filter(Boolean), PRESERVADAS);
+});
+
+test('--permitir chega ao claude que escreve, e não ao leitor nem ao codex', async () => {
+  const permitidos = ['Bash(npm run build)', 'WebFetch'];
+  const { args } = comandoDoAgente('claude', 'r', { permitidos });
+  assert.deepEqual(args.slice(args.indexOf('--allowedTools')), ['--allowedTools', ...permitidos]);
+  assert.ok(!comandoDoAgente('claude', 'r', { permitidos, leitura: true }).args.includes('--allowedTools'));
+  assert.ok(!comandoDoAgente('codex', 'r', { permitidos }).args.includes('--allowedTools'));
+  const bin = tmp();
+  cliFalso(bin, 'claude', `process.stdin.resume().on('end', () => process.stdout.write(JSON.stringify({ type: 'result', is_error: false, result: JSON.stringify(process.argv.slice(2)) })));`);
+  const runner = criarRunner({ env: envFalso(bin), permitidos });
+  const agente = JSON.parse((await runner.agente('claude', 'x', tmp())).saida);
+  assert.deepEqual(agente.slice(agente.indexOf('--allowedTools')), ['--allowedTools', ...permitidos]);
+  assert.ok(!(await runner.leitor('claude', 'x', tmp())).saida.includes('--allowedTools'));
 });

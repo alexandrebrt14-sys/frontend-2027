@@ -13,7 +13,7 @@ import { tsconfigFor, tsErrorFix } from './algoritmos/codigo/typescript.mjs';
 import { auditCopy, headlineVariants } from './algoritmos/direcao/escrita.mjs';
 import { loadTaxonomy, plan, planToMarkdown } from './taxonomia.mjs';
 import { planWaves, wavesToMarkdown } from './waves.mjs';
-import { diagnoseSite, planEvolution, diagnosisToMarkdown, evolutionToMarkdown } from './evolucao.mjs';
+import { diagnoseSite, diagnosisToMarkdown, evolutionToMarkdown } from './evolucao.mjs';
 import { runEvolution, saveClosure } from './execucao.mjs';
 import { decisionDataToMarkdown } from './dados-decisao.mjs';
 import { auditRenderedExuberance, combineAudits } from './algoritmos/qualidade/tela.mjs';
@@ -55,7 +55,7 @@ Entrada normal: um link
           [--ousadia 1..3] [--semente n] [--objetivo <objetivo criativo>] [--orcamento-kb n]
           [--modo auto|limpeza|evolucao] [--pedido "<demanda>"] [--executar]
           [--modelo nome] [--teto-usd n] [--ate-wave n] [--no-lugar] [--preparar cmd] [--worktrees pasta]
-          [--permitir "<ferramentas>"] [--segredos VAR1,VAR2]
+          [--permitir "<ferramentas>"] [--segredos VAR1,VAR2] [--manter VAR1,VAR2]
                                          mapa do repo + diagnóstico + plano fixo de 5 waves + rodada final;
                                          com --executar roda o agente no repo, builda (dois reparos, depois
                                          reverte), publica a prévia por wave e a produção uma vez no fim,
@@ -66,8 +66,8 @@ Entrada normal: um link
                                          alvo (--no-lugar desliga; --preparar instala dependências nela), grava
                                          uma pasta por corrida com eventos.jsonl (tokens, custo e tempo por
                                          etapa) e pausa com ponto de retomada quando o agente falha duas vezes.
-                                         agente e build rodam sem as credenciais de publicação no ambiente
-                                         (--segredos acrescenta nomes); --permitir chega ao claude como
+                                         agente, build e git rodam sem variável com cara de credencial
+                                         (--segredos acrescenta nomes, --manter deixa); --permitir chega ao claude como
                                          --allowedTools. Saída: 0 concluída, 2 pausada, 1 erro ou corrida em
                                          que nenhuma wave foi executada.
   evoluir --retomar <pasta da corrida>   continua uma corrida pausada ou interrompida, da wave em que parou
@@ -160,7 +160,7 @@ const { positionals, values } = parseArgs({
     formato: { type: 'string' }, duracao: { type: 'string' }, camadas: { type: 'string' },
     genero: { type: 'string' }, promessa: { type: 'string' }, prova: { type: 'string' }, leitor: { type: 'string' },
     paginas: { type: 'string' }, agente: { type: 'string' }, build: { type: 'string' }, publicar: { type: 'string' }, executar: { type: 'boolean' }, revisao: { type: 'string' },
-    previa: { type: 'string' }, 'producao-por-wave': { type: 'boolean' }, retomar: { type: 'string' }, 'ate-wave': { type: 'string' }, permitir: { type: 'string' }, segredos: { type: 'string' }, modelo: { type: 'string' }, 'teto-usd': { type: 'string' }, 'no-lugar': { type: 'boolean' }, preparar: { type: 'string' }, worktrees: { type: 'string' }, referencias: { type: 'string' }, revisor: { type: 'string' }, git: { type: 'string' }, ousadia: { type: 'string' }, semente: { type: 'string' },
+    previa: { type: 'string' }, 'producao-por-wave': { type: 'boolean' }, retomar: { type: 'string' }, 'ate-wave': { type: 'string' }, permitir: { type: 'string' }, segredos: { type: 'string' }, manter: { type: 'string' }, modelo: { type: 'string' }, 'teto-usd': { type: 'string' }, 'no-lugar': { type: 'boolean' }, preparar: { type: 'string' }, worktrees: { type: 'string' }, referencias: { type: 'string' }, revisor: { type: 'string' }, git: { type: 'string' }, ousadia: { type: 'string' }, semente: { type: 'string' },
     wave: { type: 'string' }, janela: { type: 'string' }, repo: { type: 'string' }, larguras: { type: 'string' },
     modo: { type: 'string' }, pedido: { type: 'string' }, objetivo: { type: 'string' },
     presentes: { type: 'string' }, stack: { type: 'string' }, 'orcamento-kb': { type: 'string' }, 'peso-cena-kb': { type: 'string' },
@@ -436,6 +436,8 @@ async function main() {
       const lista = (texto) => String(texto ?? '').split(/[,\s]+(?![^()]*\))/).map((x) => x.trim()).filter(Boolean);
       const permitidos = values.permitir ? lista(values.permitir) : null;
       const segredos = lista(values.segredos);
+      const manter = lista(values.manter);
+      if (permitidos && (values.agente ?? 'claude') !== 'claude') console.error('> --permitir só vale para o agente claude; com codex a lista é ignorada.');
       // A paused or interrupted run comes back from its own folder: URL, repository and commands are in estado.json.
       const imprimirCorrida = (r) => {
         // Exit code: 0 finished, 2 paused (waiting for --retomar), 1 when no wave got to run or all were reverted.
@@ -454,7 +456,7 @@ async function main() {
         const capturarSalvo = (alvo, pasta) => captureSite(alvo, { maxPaginas: Number(values.paginas ?? cap.paginas ?? 5), larguras: String(values.larguras ?? cap.larguras ?? '390,1440').split(',').map(Number), pasta });
         const r = await runEvolution({
           retomar: values.retomar, executar: true, ateWave, capturar: capturarSalvo, log: (m) => console.error(`> ${m}`),
-          runner: criarRunner({ modelo: modelo ?? salvo.opcoes?.modelo ?? null, tetoUsd: tetoUsd ?? salvo.opcoes?.tetoUsd ?? null, git: values.git ?? salvo.metadados?.git ?? 'git', permitidos: permitidos ?? salvo.metadados?.permitidos ?? null, segredos: segredos.length ? segredos : salvo.metadados?.segredos ?? [] }),
+          runner: criarRunner({ modelo: modelo ?? salvo.opcoes?.modelo ?? null, tetoUsd: tetoUsd ?? salvo.opcoes?.tetoUsd ?? null, git: values.git ?? salvo.metadados?.git ?? 'git', permitidos: permitidos ?? salvo.metadados?.permitidos ?? null, segredos: segredos.length ? segredos : salvo.metadados?.segredos ?? [], manter: manter.length ? manter : salvo.metadados?.manter ?? [] }),
         });
         return imprimirCorrida(r);
       }
@@ -477,8 +479,8 @@ async function main() {
         url: args[0], urlRevisao: values.revisao ?? null, repo: values.repo ?? null, agente: values.agente ?? 'claude', revisor: values.revisor ?? null,
         build: values.build ?? null, previa: values.previa ?? null, publicar: values.publicar ?? null, producaoPorWave: Boolean(values['producao-por-wave']),
         referencias, ousadia, semente, objetivoCriativo, orcamentoCriativoKb, modoRefinamento: modo, pedido: values.pedido ?? '', contextoDados, executar: true, capturar, log: (m) => console.error(`> ${m}`),
-        runner: criarRunner({ modelo, tetoUsd, git: values.git ?? 'git', permitidos, segredos }), modelo, tetoUsd, ateWave, isolar: !values['no-lugar'], preparar: values.preparar ?? null, raizWorktrees: values.worktrees ?? null,
-        metadados: { captura: { paginas: values.paginas ?? null, larguras: values.larguras ?? null }, git: values.git ?? null, permitidos, segredos },
+        runner: criarRunner({ modelo, tetoUsd, git: values.git ?? 'git', permitidos, segredos, manter }), modelo, tetoUsd, ateWave, isolar: !values['no-lugar'], preparar: values.preparar ?? null, raizWorktrees: values.worktrees ?? null,
+        metadados: { captura: { paginas: values.paginas ?? null, larguras: values.larguras ?? null }, git: values.git ?? null, permitidos, segredos, manter },
       });
       return imprimirCorrida(r);
     }
@@ -552,7 +554,7 @@ async function main() {
       }
       writeFileSync(join(pasta, `artefato.${categoria.extensao || 'txt'}`), r.artefato);
       writeFileSync(join(pasta, 'relatorio.json'), JSON.stringify({ ...r, artefato: undefined }, null, 2));
-      return imprimir({ pasta, forte: r.portoes.forte, sugestoes: r.portoes.sugestoes, corrigido: r.corrigido, revisaoCruzada: r.revisaoCruzada ?? null, custoTotal: r.custoTotal });
+      return imprimir({ pasta, forte: r.portoes.forte, sugestoes: r.portoes.sugestoes, corrigido: r.corrigido, revisaoCruzada: r.revisaoCruzada ?? null, incompleto: r.incompleto ?? false, avisos: r.avisos ?? [], custoTotal: r.custoTotal });
     }
     default:
       console.log(AJUDA);

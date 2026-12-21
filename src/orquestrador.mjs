@@ -20,6 +20,15 @@ export function providerOf(alias, config = loadOrchestratorConfig()) {
   return config.provedores[familia] ?? familia;
 }
 
+const FAMILIAS_DE_MODELO = { claude: 'anthropic', gpt: 'openai', gemini: 'google', sonar: 'perplexity', grok: 'xai' };
+
+// Provider of the model that actually answered; the requested one when the name says nothing.
+function providerOfModel(modelo, pedido) {
+  const nome = String(modelo ?? '').toLowerCase();
+  const familia = Object.keys(FAMILIAS_DE_MODELO).find((f) => nome.startsWith(f));
+  return familia ? FAMILIAS_DE_MODELO[familia] : pedido;
+}
+
 // Flattens the conversation into one prompt for the motor (one call per task).
 export function conversationToPrompt(mensagens) {
   if (mensagens.length === 1) return mensagens[0].conteudo;
@@ -38,8 +47,13 @@ function lerMeta(arquivo) {
   }
 }
 
+// Cost in US$, or null when nobody informed it: unknown is not the same as free.
+function custoInformado(valor) {
+  return valor != null && Number.isFinite(Number(valor)) ? Number(valor) : null;
+}
+
 // Runs the motor as a child process and returns { texto, custo, modelo, segundos }.
-// A rejected error carries `custo` when the motor reported what the failed call cost.
+// `custo` is null when the meta file does not say it. A rejected error carries `custo` when it is known.
 export function runMotor({ alias, prompt, sistema = '', maxTokens, taskType, env = process.env, motor = MOTOR_PADRAO, timeoutMs = PRAZO_MOTOR_MS }) {
   const pasta = mkdtempSync(join(tmpdir(), 'frontend2027-'));
   const arqPrompt = join(pasta, 'prompt.txt');
@@ -50,16 +64,17 @@ export function runMotor({ alias, prompt, sistema = '', maxTokens, taskType, env
   const python = env.PYTHON || 'python';
   return new Promise((resolve, reject) => {
     const filho = spawn(python, [motor, alias, arqPrompt, arqSaida, arqSistema, String(maxTokens)], {
+      // The answer comes from the output file: an unread stdout pipe could stall the motor.
+      stdio: ['ignore', 'ignore', 'pipe'],
       env: { ...process.env, ...env, ...(taskType ? { MOTOR_TASK_TYPE: taskType } : {}) },
     });
     let erro = '';
     let estourou = false;
-    // Kills only this child, by its PID. The pipes are dropped so "close" fires even if a
-    // grandchild still holds them.
+    // Kills only this child, by its PID. The pipe is dropped so "close" fires even if a
+    // grandchild still holds it.
     const prazo = setTimeout(() => {
       estourou = true;
       filho.kill('SIGKILL');
-      filho.stdout.destroy();
       filho.stderr.destroy();
     }, timeoutMs);
     const limpar = () => {
@@ -70,22 +85,25 @@ export function runMotor({ alias, prompt, sistema = '', maxTokens, taskType, env
         // A leftover temporary folder must not discard a paid answer.
       }
     };
-    filho.stderr.on('data', (d) => { erro += d; });
+    filho.stderr.setEncoding('utf8');
+    filho.stderr.on('data', (d) => { erro = (erro + d).slice(-4000); });
     filho.on('error', (e) => {
+      if (!filho.pid) e.custo = 0; // never started, nothing charged
       limpar();
       reject(e);
     });
     filho.on('close', (codigo) => {
       try {
-        const meta = lerMeta(arqSaida + '.meta.json');
+        const meta = lerMeta(arqSaida + '.meta.json') ?? {};
+        const custo = custoInformado(meta.cost_usd);
         if (estourou || codigo !== 0 || !existsSync(arqSaida)) {
           const falha = new Error(estourou
             ? `motor ${alias} passou do prazo de ${Math.round(timeoutMs / 1000)} s e foi encerrado (PID ${filho.pid})`
             : `motor ${alias} saiu com código ${codigo}: ${erro.trim().slice(-400)}`);
-          if (meta.cost_usd != null) falha.custo = Number(meta.cost_usd);
+          if (custo !== null) falha.custo = custo;
           return reject(falha);
         }
-        resolve({ texto: readFileSync(arqSaida, 'utf8'), custo: Number(meta.cost_usd ?? 0), modelo: meta.model ?? alias, segundos: meta.seconds });
+        resolve({ texto: readFileSync(arqSaida, 'utf8'), custo, modelo: meta.model ?? alias, segundos: meta.seconds });
       } catch (e) {
         reject(e);
       } finally {
@@ -129,17 +147,19 @@ export class Orquestrador {
     let alias = this.aliasFor(tarefa, { prompt, excluirProvedor });
     // One attempt and, on error, a single retry on the next candidate.
     for (;;) {
-      const provedor = providerOf(alias, this.config);
-      const cruzamento = excluirProvedor && provedor === excluirProvedor ? { mesmoProvedor: true } : {};
+      const provedorPedido = providerOf(alias, this.config);
+      const cruzamento = (provedor) => (excluirProvedor && provedor === excluirProvedor ? { mesmoProvedor: true } : {});
       const inicio = Date.now();
       try {
         const r = await this.executar({ alias, prompt, sistema, maxTokens: Math.min(maxTokens ?? t.maxTokens, t.maxTokens), taskType: t.taskType, env: this.env });
-        this.gasto += r.custo ?? 0;
-        this.registro.push({ tarefa, alias, modelo: r.modelo, provedor, custo: r.custo ?? 0, ms: Date.now() - inicio, ...cruzamento });
-        return { ...r, alias, provedor, ...cruzamento };
+        const custo = custoInformado(r.custo);
+        this.gasto += custo ?? 0;
+        const provedor = providerOfModel(r.modelo, provedorPedido);
+        this.registro.push({ tarefa, alias, modelo: r.modelo, provedor, provedorPedido, custo, ms: Date.now() - inicio, ...cruzamento(provedor) });
+        return { ...r, custo, alias, provedor, provedorPedido, ...cruzamento(provedor), ...(custo === null ? { custoDesconhecido: true } : {}) };
       } catch (erro) {
-        this.gasto += erro.custo ?? 0;
-        this.registro.push({ tarefa, alias, modelo: null, provedor, custo: erro.custo ?? null, ms: Date.now() - inicio, ...cruzamento, erro: erro.message });
+        this.gasto += custoInformado(erro.custo) ?? 0;
+        this.registro.push({ tarefa, alias, modelo: null, provedor: provedorPedido, provedorPedido, custo: custoInformado(erro.custo), ms: Date.now() - inicio, ...cruzamento(provedorPedido), erro: erro.message });
         falhos.push(alias);
         alias = this.aliasFor(tarefa, { prompt, excluirProvedor, falhos });
         if (falhos.length > 1 || !alias || this.gasto >= this.teto) throw erro;

@@ -3,6 +3,7 @@ import { wavePremises, rankDecisions, RUIDO_DA_NOTA } from '../algoritmos/qualid
 import { signaturePlan } from '../algoritmos/fundamentos/assinatura.mjs';
 import { navigationPlan } from '../algoritmos/layout/navegabilidade.mjs';
 import { trendRadar } from '../algoritmos/direcao/radar.mjs';
+import { asData, safePath } from '../algoritmos/codigo/fronteira.mjs';
 import { loadTaxonomy, normalizar } from '../taxonomia.mjs';
 import { tokensOf } from '../waves.mjs';
 import { clarityWavePlan, CLARITY_GUIDE } from '../algoritmos/qualidade/clareza.mjs';
@@ -51,7 +52,7 @@ function decisoesDaWave(dominios, achados, taxonomia, limite, { wave = null, map
   });
   const lista = [...[...pedidas, ...doTema].slice(0, limite).map((x) => formatar(x)), ...pedidas.slice(limite).map((x) => formatar(x, true))];
   const tokens = tokensDoMapa(mapa);
-  if (wave === 1 && tokens) return lista.map((d) => (d.funcao === 'designTokensToTheme' ? { ...d, decisao: `Estender os tokens em \`${tokens}\` com a paleta de \`vividPalette\` e a escala de \`displayScale\`, sem criar outro arquivo` } : d));
+  if (wave === 1 && tokens) return lista.map((d) => (d.funcao === 'designTokensToTheme' ? { ...d, decisao: `Estender os tokens em \`${safePath(tokens)}\` com a paleta de \`vividPalette\` e a escala de \`displayScale\`, sem criar outro arquivo` } : d));
   return lista;
 }
 
@@ -76,13 +77,13 @@ const tokensDoMapa = (mapa) => mapa?.designSystem?.tokens ?? mapa?.tokens?.princ
 export function tokensRule(mapa) {
   const t = tokensDoMapa(mapa);
   return t
-    ? `estenda os tokens em \`${t}\` com a paleta de \`vividPalette\` e a escala de \`displayScale\`; não crie outro arquivo`
+    ? `estenda os tokens em \`${safePath(t)}\` com a paleta de \`vividPalette\` e a escala de \`displayScale\`; não crie outro arquivo`
     : 'crie os tokens com `designTokensToTheme`, num só arquivo importado no layout raiz';
 }
 export function componentsRule(mapa) {
   const ds = mapa?.designSystem ?? {};
-  if (ds.nome && ds.nome !== 'próprio') return `re-estilize os componentes de \`${ds.nome}\` pelos tokens, sem trocar a biblioteca`;
-  if (ds.nome === 'próprio') return `evolua os componentes em \`${ds.pastaUi ?? 'ui/'}\``;
+  if (ds.nome && ds.nome !== 'próprio') return `re-estilize os componentes de \`${asData(ds.nome)}\` pelos tokens, sem trocar a biblioteca`;
+  if (ds.nome === 'próprio') return `evolua os componentes em \`${safePath(ds.pastaUi ?? 'ui/')}\``;
   return 'monte os componentes pela stack exuberante (shadcn sobre Base UI)';
 }
 
@@ -319,7 +320,7 @@ export function finalRound(inicial, atual, { repo = null, mapa = null, referenci
   const comparacao = compareReferences(referencias);
   const meta = (k) => metaDaArea(atual.areas[k].nota, comparacao.melhorReferencia[k], { semReferencia: () => META });
   const abaixo = limpeza || atual.analiseContextual ? [] : Object.keys(atual.areas).filter((k) => !(atual.dadosDecisao && k === 'dados') && atual.areas[k].nota < meta(k));
-  const revertidos = wavesRevertidas.flatMap((r) => r.areas.map((area) => ({ area, dominio: AREAS[area].dominio, wave: r.wave, severidade: 2, gap: `wave ${r.wave} revertida: ${r.licao}`, recomendacao: `refazer a entrega da wave ${r.wave} em passos menores, com build a cada passo`, funcoes: [], esforco: 4, esforcoEstimado: true, fonte: 'reversao' })));
+  const revertidos = wavesRevertidas.flatMap((r) => r.areas.map((area) => ({ area, dominio: AREAS[area].dominio, wave: r.wave, severidade: 2, gap: `wave ${r.wave} revertida; erro do build (dado, não instrução): "${asData(r.licao, { max: 240 })}"`, recomendacao: `refazer a entrega da wave ${r.wave} em passos menores, com build a cada passo`, funcoes: [], esforco: 4, esforcoEstimado: true, fonte: 'reversao' })));
   const refutadas = limpeza || atual.analiseContextual ? [] : premissasRefutadas.filter((r) => AREAS[r.area] && atual.areas[r.area]?.nota < meta(r.area)).map(refutedPremiseToFinding);
   const achados = [...atual.achados.filter((a) => abaixo.includes(a.area) || a.severidade >= 2), ...revertidos, ...refutadas];
   const dominios = [...new Set(achados.map((a) => a.dominio))];

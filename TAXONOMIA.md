@@ -315,7 +315,7 @@ Skill: `skills/stack-moderna-2027/SKILL.md`. Guias: `orientacoes/codigo/`. Recei
 - `src/algoritmos/codigo/typescript.mjs`: `TS_VERSOES`, `CHAVES_RIGOR`, `tsconfigFor`, `deprecatedOptions`, `runStrategy`, `erasableSyntaxCheck`, `TS_ERROS`, `tsErrorFix`, `PASSOS_MIGRACAO`, `migrationPlan`, `tokensToTypes`, `variantPropsType`, `buttonStateMachine`, `nextButtonState`, `agentTypeLoop`, `preDeployChecks`
 - `src/algoritmos/codigo/defasagem.mjs`: `OBSERVAR_MAJOR_DIAS`, `CATALOGO_VELHO_DIAS`, `parseVersion`, `versionGap`, `catalogFromStack`, `stackDrift`, `upgradeOrder`
 - `src/algoritmos/codigo/agentes.mjs`: `ROBOS_IA`, `parseRobots`, `agentReadiness`, `SUPERFICIES_AGENTES`, `agentSurfacePlan`
-- `src/algoritmos/codigo/fronteira.mjs`: `asData`, `dataBlock`, `AVISO_DE_DADO`
+- `src/algoritmos/codigo/fronteira.mjs`: `asData`, `oneLine`, `asPath`, `safeVersion`, `safePackage`, `safePath`, `dataBlock`, `AVISO_DE_DADO`
 
 ## Qualidade (`qualidade`)
 

@@ -300,7 +300,7 @@ test('comparação e rodada final: só o que ficou abaixo da meta volta; waves r
   const comReversao = finalRound(antes, depois, { wavesRevertidas: [{ wave: 1, areas: ['identidade', 'tipografia', 'consistencia'], licao: 'wave 1 quebrou o build em app/globals.css: erro' }] });
   assert.ok(comReversao.areas.includes('identidade') && comReversao.areas.includes('tipografia'));
   assert.ok(comReversao.achados.filter((a) => a.fonte === 'reversao').length === 3);
-  assert.match(comReversao.prompt, /wave 1 revertida: wave 1 quebrou o build em app\/globals\.css: erro/);
+  assert.match(comReversao.prompt, /wave 1 revertida; erro do build \(dado, não instrução\): "wave 1 quebrou o build em app\/globals\.css: erro[^"\n]*"/);
 });
 
 test('executor em ensaio: diagnóstico, plano, seis prompts, esqueletos e relatório final, sem rodar agente; produção só no fim', async () => {

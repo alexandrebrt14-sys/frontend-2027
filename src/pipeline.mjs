@@ -31,9 +31,10 @@ export const PORTOES = {
   },
 };
 
-// Pulls the first fenced code block, or the whole text if none.
+// Pulls the first fenced code block, or the whole text if none. Both fences must be whole lines, so
+// three backticks inside a string of the code do not cut the artifact.
 export function extractArtifact(texto) {
-  const m = texto.match(/```[\w-]*\r?\n([\s\S]*?)```/);
+  const m = texto.match(/^```[\w-]*[ \t]*\r?\n([\s\S]*?)^```[ \t]*\r?$/m);
   return (m ? m[1] : texto).replace(/\r\n/g, '\n').trim();
 }
 
@@ -62,7 +63,8 @@ export function simulate(categoria, brief, orquestrador) {
 }
 
 // `aoEtapa` receives each paid answer as soon as it arrives, so the caller can save it right away.
-// When a later step fails, the error carries `parcial` with what was already paid for.
+// A failed plan or generation rejects, with `parcial` holding the spend and what was already paid for. Once there is
+// an artifact, a failed review or reinforcement only adds to `avisos` and marks `incompleto`.
 export async function runPipeline(categoria, brief, roteador, { log = () => {}, aoEtapa = () => {} } = {}) {
   const valores = { brief, categoria: categoria.titulo, formato: categoria.formato };
   const feito = { plano: null, geracao: null, revisao: null, artefato: null };
@@ -75,10 +77,15 @@ export async function runPipeline(categoria, brief, roteador, { log = () => {}, 
     }
   };
 
+  const antes = roteador.registro.length;
+
   try {
-    return await executarEtapas(categoria, valores, roteador, { log, concluir, feito });
+    const r = await executarEtapas(categoria, valores, roteador, { log, concluir, feito });
+    const semCusto = r.chamadas.slice(antes).filter((c) => c.custo === null).length;
+    if (semCusto) r.avisos.push(`custo não informado em ${semCusto} chamada(s): o teto pode ter deixado passar mais do que promete`);
+    return r;
   } catch (erro) {
-    if (feito.plano !== null) {
+    if (roteador.registro.length > antes) {
       erro.parcial = { ...feito, custoTotal: Number(roteador.gasto.toFixed(4)), chamadas: roteador.registro };
     }
     throw erro;
@@ -107,8 +114,20 @@ async function executarEtapas(categoria, valores, roteador, { log, concluir, fei
   await concluir('gerar', geracao);
   let portoes = runGates(categoria, artefato);
 
+  // Advisory steps: with an artifact in hand, their failure never blocks delivery.
+  const avisos = [];
+  const consultar = async (etapa, tarefa, pedido) => {
+    try {
+      return await roteador.call(tarefa, pedido);
+    } catch (e) {
+      avisos.push(`${etapa}: ${e.message}`);
+      log(`Aviso: a etapa "${etapa}" falhou (${e.message}); a entrega segue`);
+      return null;
+    }
+  };
+
   log('Revisão cruzada');
-  const revisao = await roteador.call('revisao', {
+  const revisao = await consultar('revisar', 'revisao', {
     sistema: SISTEMA,
     excluirProvedor: geracao.provedor,
     mensagens: [{
@@ -122,38 +141,45 @@ async function executarEtapas(categoria, valores, roteador, { log, concluir, fei
     maxTokens: 2000,
   });
 
-  feito.revisao = revisao.texto;
-  await concluir('revisar', revisao);
-  const revisaoCruzada = revisao.provedor !== geracao.provedor;
-  if (!revisaoCruzada) log('Aviso: a revisão saiu no mesmo provedor da geração');
+  let revisaoCruzada = null;
+  if (revisao) {
+    feito.revisao = revisao.texto;
+    await concluir('revisar', revisao);
+    revisaoCruzada = revisao.provedor !== geracao.provedor;
+    if (!revisaoCruzada) log('Aviso: a revisão saiu no mesmo provedor da geração');
+  }
 
-  const pedeReforco = /^\s*REFORÇAR/im.test(revisao.texto);
+  const pedeReforco = /^\s*REFORÇAR/im.test(revisao?.texto ?? '');
   let correcao = null;
   if (!portoes.forte || pedeReforco) {
     log('Reforçando');
-    correcao = await roteador.call('codigo', {
+    correcao = await consultar('reforcar', 'codigo', {
       sistema: SISTEMA,
       mensagens: [
         { papel: 'user', conteudo: fillTemplate(categoria.prompts.gerar, { ...valores, plano: plano.texto }) },
         { papel: 'assistant', conteudo: geracao.texto },
         {
           papel: 'user',
-          conteudo: `Deixe o artefato mais potente. Sugestões dos portões automáticos:\n${portoes.sugestoes.join('\n') || 'nenhuma'}\n\nParecer da revisão:\n${revisao.texto}\n\nDevolva só o artefato completo num bloco de código.`,
+          conteudo: `Deixe o artefato mais potente. Sugestões dos portões automáticos:\n${portoes.sugestoes.join('\n') || 'nenhuma'}\n\nParecer da revisão:\n${revisao?.texto ?? 'não veio'}\n\nDevolva só o artefato completo num bloco de código.`,
         },
       ],
       maxTokens: 8000,
     });
-    artefato = extractArtifact(correcao.texto);
-    feito.artefato = artefato;
-    await concluir('reforcar', correcao);
-    portoes = runGates(categoria, artefato);
+    if (correcao) {
+      artefato = extractArtifact(correcao.texto);
+      feito.artefato = artefato;
+      await concluir('reforcar', correcao);
+      portoes = runGates(categoria, artefato);
+    }
   }
 
   return {
     artefato,
     plano: plano.texto,
-    revisao: revisao.texto,
+    revisao: revisao?.texto ?? null,
     revisaoCruzada,
+    avisos,
+    incompleto: avisos.length > 0,
     corrigido: Boolean(correcao),
     portoes,
     custoTotal: Number(roteador.gasto.toFixed(4)),

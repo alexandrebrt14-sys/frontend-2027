@@ -136,3 +136,24 @@ test('E10: motor que sai com erro depois de cobrar anexa o custo ao erro', { ski
   ].join('\n'));
   await assert.rejects(runMotor({ alias: 'teste', prompt: 'p', maxTokens: 10, motor }), (erro) => erro.custo === 0.07);
 });
+
+test('retentativa respeita o teto: a chamada que falhou e o atingiu é a última', async () => {
+  let n = 0;
+  const o = new Orquestrador({ teto: 0.02, executar: async () => { n += 1; throw falhaPaga(0.02); } });
+  await assert.rejects(o.call('revisao', { mensagens: PEDIDO }), /resposta vazia/);
+  assert.equal(n, 1);
+});
+
+test('Adendo I1: custo não informado fica null, fora do gasto, e o resultado avisa', async () => {
+  const o = new Orquestrador({ executar: async ({ alias }) => ({ texto: 'ok', custo: null, modelo: alias }) });
+  const r = await o.call('codigo', { mensagens: PEDIDO });
+  assert.equal(r.custoDesconhecido, true);
+  assert.equal(o.registro[0].custo, null);
+  assert.equal(o.gasto, 0);
+});
+
+test('Adendo I1: runMotor sem meta devolve custo null, e não zero', { skip: semPython }, async () => {
+  const motor = motorDeTeste('import sys\nopen(sys.argv[3], "w", encoding="utf-8").write("resposta do motor de teste")\n');
+  const r = await runMotor({ alias: 'teste', prompt: 'p', maxTokens: 10, motor });
+  assert.equal(r.custo, null);
+});
