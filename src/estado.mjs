@@ -1,6 +1,6 @@
 // State of one evolution run on disk: run id, atomic estado.json, one-process lock and the marks
 // around side effects that let a resumed run know what really happened.
-import { mkdirSync, readFileSync, writeFileSync, renameSync, unlinkSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, renameSync, unlinkSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ALFABETO = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -61,9 +61,21 @@ export function travar(pasta, { pid = process.pid, agora = () => new Date(), viv
     } catch (e) {
       if (e.code !== 'EEXIST') throw e;
       const dono = lerJson(arquivo);
+      // Created a moment ago and still unreadable: another process is between the exclusive create and the
+      // write. Unreadable is not evidence of abandonment while the file is that young.
+      if (!dono) {
+        let idade = Infinity;
+        try { idade = agora().getTime() - statSync(arquivo).mtimeMs; } catch { /* gone meanwhile: try again */ }
+        // Absolute value: the file system stamp may sit a few ms ahead of the clock.
+        if (Math.abs(idade) < 5000) return { ok: false, dono: { pid: null, desde: null } };
+      }
       if (dono && dono.pid !== pid && vivo(dono.pid)) return { ok: false, dono: { pid: dono.pid, desde: dono.desde ?? null } };
       if (dono?.pid !== pid) assumida = { pid: dono?.pid ?? null, desde: dono?.desde ?? null };
-      try { unlinkSync(arquivo); } catch (erro) { if (erro.code !== 'ENOENT') throw erro; }
+      // Taking over a dead owner's lock: rename it to a name of our own first. Only one process wins the
+      // rename, so two runs that find the same stale lock can never both delete it and both create one.
+      const morta = `${arquivo}.morta.${pid}.${tentativa}`;
+      try { renameSync(arquivo, morta); } catch (erro) { if (erro.code !== 'ENOENT') throw erro; continue; }
+      try { unlinkSync(morta); } catch { /* nothing depends on it */ }
       continue;
     }
     return {

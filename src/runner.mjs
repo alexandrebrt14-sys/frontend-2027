@@ -136,13 +136,41 @@ export function encerrarArvore(pid) {
     const taskkill = join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe');
     return spawnSync(taskkill, ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true }).status === 0;
   }
-  try { process.kill(-pid, 'SIGTERM'); } catch { return false; }
-  // Not unref'ed on purpose: leaving early would spare a process that ignores SIGTERM.
-  setTimeout(() => { try { process.kill(-pid, 'SIGKILL'); } catch { /* the group is gone */ } }, ESPERA_SIGKILL_MS);
+  // SIGKILL at once: after a deadline there is nothing to save, and a grace period would let a process
+  // that ignores SIGTERM keep writing while the orchestrator already moved on.
+  try { process.kill(-pid, 'SIGKILL'); } catch { return false; }
   return true;
 }
 
-export async function executar({ comando, args = [], cwd, input = '', env = process.env, timeoutMs = TIMEOUT_AGENTE_MS, maxBuffer = MAX_BUFFER, shell = false }) {
+// What a previous run left alive, after the orchestrator itself was killed (a closed terminal). The pid
+// on record is the process the runner started; on Windows that is often a cmd.exe wrapper of a .cmd
+// shim, which dies with the orchestrator and leaves the real agent as an orphan that `taskkill /T` no
+// longer reaches. So: end the recorded process tree when it is alive, then every process whose parent
+// is that pid and that was created since the recorded start (the creation date guards a reused pid).
+// POSIX: the agent leads its own process group, which outlives the leader, so the group is killed.
+// Returns the pids it asked to end.
+export function encerrarRestos(pid, desde = null) {
+  if (!Number.isInteger(pid) || pid <= 1 || pid === process.pid) return [];
+  if (!WINDOWS) {
+    try { process.kill(-pid, 'SIGKILL'); return [pid]; } catch { return []; }
+  }
+  const encerrados = [];
+  if (encerrarArvore(pid)) encerrados.push(pid);
+  const inicio = desde ? Date.parse(desde) - 5000 : null;
+  const powershell = join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const consulta = `Get-CimInstance Win32_Process -Filter 'ParentProcessId=${pid}' | ForEach-Object { '{0} {1}' -f $_.ProcessId, $_.CreationDate.ToUniversalTime().ToString('o') }`;
+  const r = spawnSync(powershell, ['-NoProfile', '-NonInteractive', '-Command', consulta], { encoding: 'utf8', windowsHide: true, timeout: 30000 });
+  for (const linha of String(r.stdout ?? '').split(/\r?\n/)) {
+    const [filho, criado] = linha.trim().split(' ');
+    const n = Number(filho);
+    if (!Number.isInteger(n) || n === process.pid) continue;
+    if (inicio !== null && !(Date.parse(criado) >= inicio)) continue;
+    if (encerrarArvore(n)) encerrados.push(n);
+  }
+  return encerrados;
+}
+
+export async function executar({ comando, args = [], cwd, input = '', env = process.env, timeoutMs = TIMEOUT_AGENTE_MS, maxBuffer = MAX_BUFFER, shell = false, aoIniciar = null }) {
   const inicio = Date.now();
   const falha = (erro) => ({ ok: false, codigo: null, sinal: null, estourouPrazo: false, saida: '', erro, ms: Date.now() - inicio, pid: null });
   let filho;
@@ -184,6 +212,8 @@ export async function executar({ comando, args = [], cwd, input = '', env = proc
       folga ??= setTimeout(fim, ESPERA_SIGKILL_MS + FOLGA_DOS_CANOS_MS);
     }, timeoutMs);
     acompanhar(filho.pid);
+    // The caller records the pid before the call ends, so a resumed run can end a previous agent by PID.
+    if (aoIniciar && filho.pid) { try { aoIniciar(filho.pid); } catch { /* a recording failure never stops the call */ } }
     filho.stdout?.on('data', (d) => saida.somar(d));
     filho.stderr?.on('data', (d) => erro.somar(d));
     // A process that ends without reading its input must not take the orchestrator down (EPIPE).
@@ -267,16 +297,25 @@ export function lerSaidaDoAgente(agente, stdout) {
 
 // ---------- runner ----------
 
+// Inherited variables that would point git at another repository, work tree or index than the folder
+// the command runs in (a run started from a git hook or script inherits them).
+const REDIRECIONAM_O_GIT = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_NAMESPACE', 'GIT_ALTERNATE_OBJECT_DIRECTORIES'];
+
 export function criarRunner({ modelo = null, tetoUsd = null, env = process.env, git = 'git' } = {}) {
-  const chamar = async (agente, prompt, repo, leitura) => {
+  const envDoGit = Object.fromEntries(Object.entries(env).filter(([nome]) => !REDIRECIONAM_O_GIT.includes(nome.toUpperCase())));
+  const chamar = async (agente, prompt, repo, leitura, { aoIniciar = null } = {}) => {
     const c = comandoDoAgente(agente, repo, { leitura, modelo, tetoUsd });
-    const p = await executar({ ...c, input: prompt, env, timeoutMs: TIMEOUT_AGENTE_MS });
+    const p = await executar({ ...c, input: prompt, env, timeoutMs: TIMEOUT_AGENTE_MS, aoIniciar });
     const lido = analisar(agente, p.saida);
     const erro = p.erro.slice(-2000);
     return {
-      ok: p.ok && lido.erroDeclarado !== true,
+      // claude -p --output-format json always ends with a result object: without it (or with is_error) the
+      // call did not finish, whatever the exit code says. The success shape of codex --json is not proven
+      // yet, so there only a declared failure counts.
+      ok: p.ok && (agente === 'claude' ? lido.erroDeclarado === false : lido.erroDeclarado !== true),
       saida: lido.texto.slice(-4000),
-      erro: lido.erroDeclarado === true ? [lido.mensagem.slice(0, 1000), erro].filter(Boolean).join('\n') : erro,
+      erro: lido.erroDeclarado === true ? [lido.mensagem.slice(0, 1000), erro].filter(Boolean).join('\n')
+        : agente === 'claude' && p.ok && lido.erroDeclarado === null ? ['O claude terminou sem o JSON de resultado.', erro].filter(Boolean).join('\n') : erro,
       codigo: p.codigo,
       estourouPrazo: p.estourouPrazo,
       ms: p.ms,
@@ -288,14 +327,14 @@ export function criarRunner({ modelo = null, tetoUsd = null, env = process.env, 
     };
   };
   return {
-    agente: (agente, prompt, repo) => chamar(agente, prompt, repo, false),
-    leitor: (agente, prompt, repo) => chamar(agente, prompt, repo, true),
+    agente: (agente, prompt, repo, opcoes) => chamar(agente, prompt, repo, false, opcoes),
+    leitor: (agente, prompt, repo, opcoes) => chamar(agente, prompt, repo, true, opcoes),
     async shell(comando, repo) {
       const p = await executar({ comando, cwd: repo, env, timeoutMs: TIMEOUT_SHELL_MS, shell: true });
       return { ok: p.ok, saida: p.saida.slice(-3000), erro: p.erro.slice(-2000), codigo: p.codigo, estourouPrazo: p.estourouPrazo, ms: p.ms };
     },
     async git(args, cwd) {
-      const p = await executar({ comando: git, args, cwd, env, timeoutMs: TIMEOUT_SHELL_MS });
+      const p = await executar({ comando: git, args, cwd, env: envDoGit, timeoutMs: TIMEOUT_SHELL_MS });
       return { ok: p.ok, saida: p.saida, erro: p.erro, codigo: p.codigo };
     },
     esperar: (ms) => new Promise((ok) => setTimeout(ok, ms)),

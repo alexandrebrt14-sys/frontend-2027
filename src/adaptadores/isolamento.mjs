@@ -5,8 +5,8 @@ import { existsSync, lstatSync, mkdirSync, readlinkSync, rmdirSync, statSync, sy
 import { dirname, join, resolve } from 'node:path';
 
 const AVISO_LINK = 'node_modules compartilhado com a árvore do dono: instalar pacote pelo executor altera a pasta dele; use --preparar para isolar';
-const SEM_REVERSAO = 'sem reversão segura: a corrida não tem worktree própria, ou a árvore do dono não estava limpa';
-const COMMIT_DO_EXECUTOR = 'árvore do dono não estava limpa: commit fica com o executor';
+const SEM_REVERSAO = 'corrida no lugar: o orquestrador não reverte a árvore do dono';
+const COMMIT_DO_EXECUTOR = 'corrida no lugar: o commit fica com o executor';
 const FORA_DA_WORKTREE = 'a pasta isolada deixou de ser uma worktree: nada foi executado';
 
 async function rodar(git, args, cwd) {
@@ -24,9 +24,9 @@ function primeiraLinha(r) {
   return linhas.find((l) => /^(fatal|error):/i.test(l)) ?? linhas[0] ?? 'git falhou sem mensagem';
 }
 
-// In place, commit and revert only run when the owner chose to work in place AND the tree was clean at the
-// start. A run that fell back to in place (no git, worktree refused) never rewrites the owner's tree.
-const permitido = (isolamento) => isolamento?.modo === 'worktree' || (isolamento?.modo === 'no-lugar' && isolamento.escolhaDoDono === true && isolamento.limpaNaPartida === true);
+// The orchestrator only rewrites a worktree of its own. In place (the owner's explicit choice) it never
+// commits, resets or cleans: a clean tree at the start gives no exclusivity over what the owner edits later.
+const permitido = (isolamento) => isolamento?.modo === 'worktree';
 
 // A worktree has a `.git` file. Finding a `.git` directory first means the commands would land in a
 // main checkout (the owner's, when the run folder lives inside it).
@@ -67,7 +67,13 @@ function ligarDependencias(repo, pasta) {
 
 // `destino`, when given, is the exact folder of the worktree; otherwise it is `<raiz>/<corrida>`.
 export async function abrirIsolamento({ repo, corrida, git, raiz = null, destino: pastaPedida = null, isolar = true, preparar = null, shell = null, log = () => {} }) {
-  const noLugar = (motivo, base = null, limpaNaPartida = null, escolhaDoDono = false) => ({ modo: 'no-lugar', pasta: repo, branch: null, base, limpaNaPartida, escolhaDoDono, dependencias: null, motivo });
+  // 'no-lugar' exists only by the owner's choice (isolar === false). When the isolation was wanted and could
+  // not be opened the answer is 'indisponivel', with no folder to run in: the caller must not fall back to
+  // the owner's tree by itself.
+  const semIsolamento = (motivo, base = null, limpaNaPartida = null) => (isolar === false
+    ? { modo: 'no-lugar', pasta: repo, branch: null, base, limpaNaPartida, escolhaDoDono: true, dependencias: null, motivo: 'isolamento desligado pelo dono' }
+    : { modo: 'indisponivel', pasta: null, branch: null, base, limpaNaPartida, escolhaDoDono: false, dependencias: null, motivo });
+  const noLugar = semIsolamento;
   const semGit = () => noLugar('repositório sem git ou git indisponível');
   if (!git) return semGit();
   const dentro = await rodar(git, ['rev-parse', '--is-inside-work-tree'], repo);
@@ -78,7 +84,7 @@ export async function abrirIsolamento({ repo, corrida, git, raiz = null, destino
   // Explicit untracked mode: a repository configured to hide untracked files must not look clean.
   const situacao = await rodar(git, ['status', '--porcelain', '--untracked-files=normal'], repo);
   const limpa = situacao.ok ? situacao.saida.trim() === '' : null;
-  if (isolar === false) return noLugar('isolamento desligado pelo dono', base, limpa, true);
+  if (isolar === false) return noLugar('isolamento desligado pelo dono', base, limpa);
 
   // `repo` may be a folder inside the repository: the run works in the same folder of the worktree.
   const prefixo = await rodar(git, ['rev-parse', '--show-prefix'], repo);
@@ -89,20 +95,41 @@ export async function abrirIsolamento({ repo, corrida, git, raiz = null, destino
   const destino = pastaPedida ? resolve(pastaPedida) : resolve(raiz, corrida);
   const branch = `frontend-2027/${corrida}`;
   try { mkdirSync(dirname(destino), { recursive: true }); } catch { /* git reports the failure below */ }
-  const criada = await rodar(git, ['worktree', 'add', destino, '-b', branch, base], repo);
-  if (!criada.ok) return noLugar(primeiraLinha(criada), base, limpa);
+  // Idempotent per run: a resumed run (a crash between the creation and the saved state, for instance
+  // during `preparar`) finds its own worktree or its own branch and uses them again.
+  const naBranch = async (pasta) => (await rodar(git, ['rev-parse', '--abbrev-ref', 'HEAD'], pasta)).saida.trim() === branch;
+  const ehWorktree = (pasta) => { try { return statSync(join(pasta, '.git')).isFile(); } catch { return false; } };
+  const existeBranch = async () => (await rodar(git, ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`], repo)).ok;
+  let reaproveitada = false;
+  if (ehWorktree(destino) && await naBranch(destino)) {
+    reaproveitada = true;
+  } else {
+    const temBranch = await existeBranch();
+    const criada = await rodar(git, temBranch ? ['worktree', 'add', destino, branch] : ['worktree', 'add', destino, '-b', branch, base], repo);
+    reaproveitada = temBranch;
+    // A failing post-checkout hook makes git exit non-zero with the worktree already in place: what counts is
+    // whether the folder is a worktree on the run's branch.
+    if (!criada.ok && !(ehWorktree(destino) && await naBranch(destino))) {
+      const sobras = [existsSync(destino) ? `a pasta ${destino}` : null, await existeBranch() ? `a branch ${branch}` : null].filter(Boolean);
+      return noLugar(`${primeiraLinha(criada)}${sobras.length ? ` (sobrou ${sobras.join(' e ')})` : ''}`, base, limpa);
+    }
+    if (!criada.ok) log(`O git avisou ao criar a worktree, mas ela está pronta na branch ${branch}: ${primeiraLinha(criada)}`);
+  }
+  if (reaproveitada) log(`Worktree da corrida reaproveitada em ${destino} (branch ${branch}).`);
   const pasta = sub ? join(destino, sub) : destino;
   if (limpa === false) log('A árvore do dono tem mudanças não commitadas: a corrida parte do último commit e elas ficam de fora, intactas.');
 
   let dependencias;
-  if (preparar) {
+  if (reaproveitada && existsSync(join(pasta, 'node_modules'))) {
+    dependencias = { como: 'reaproveitadas' };
+  } else if (preparar) {
     let ok = false;
     try { ok = !!(await shell?.(preparar, pasta))?.ok; } catch { /* reported as ok: false */ }
     dependencias = { como: 'comando', ok };
   } else {
     dependencias = ligarDependencias(repo, pasta);
   }
-  return { modo: 'worktree', pasta, branch, base, limpaNaPartida: limpa, escolhaDoDono: false, dependencias, motivo: null };
+  return { modo: 'worktree', pasta, branch, base, limpaNaPartida: limpa, escolhaDoDono: false, dependencias, reaproveitada, motivo: null };
 }
 
 export async function cabecaDe({ isolamento, git }) {

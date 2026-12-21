@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { diagnoseSite, planEvolution, compareDiagnoses, finalRound, diagnosisToMarkdown, evolutionToMarkdown, profileSite, refutedPremiseToFinding, premisesForWave, PESOS_DAS_AREAS, AREAS } from '../src/evolucao.mjs';
 import { runEvolution } from '../src/execucao.mjs';
+import { sentinelas } from './apoio/sentinelas.mjs';
 import { MODOS_DA_WAVE } from '../src/algoritmos/qualidade/premissas.mjs';
 import { capturaFraca, capturaForte, inspecao, telaFraca } from './apoio/capturas.mjs';
 import { projetoNext } from './apoio/projetos.mjs';
@@ -146,12 +147,12 @@ test('aposta refutada volta na rodada final pedindo outra abordagem, com o que j
 test('execução simulada em que nada muda: cada wave fica parada, a aposta vira lição e a wave 6 pede outra abordagem', async () => {
   const pasta = mkdtempSync(join(tmpdir(), 'premissas-'));
   const repo = projetoNext();
-  const SENTINELAS = [1, 2, 3, 4, 5, 6].map((n) => `<meta name="frontend-2027-wave" content="${n}-abcdef1">`).join(' ');
+  const pagina = sentinelas();
   const runner = {
-    agente: () => ({ ok: true, saida: '', erro: '' }), leitor: () => ({ ok: true, saida: '', erro: '' }),
-    shell: () => ({ ok: true, saida: '', erro: '' }), esperar: async () => {}, buscar: async () => SENTINELAS,
+    agente: (_, prompt) => { pagina.ver(prompt); return { ok: true, saida: '', erro: '' }; }, leitor: () => ({ ok: true, saida: '', erro: '' }),
+    shell: () => ({ ok: true, saida: '', erro: '' }), esperar: async () => {}, buscar: pagina.buscar,
   };
-  const r = await runEvolution({ url: 'https://exemplo.com/', pasta, repo, executar: true, build: 'build', publicar: 'publicar', producaoPorWave: true, semente: 1, runner, capturar: async () => capturaFraca });
+  const r = await runEvolution({ url: 'https://exemplo.com/', pasta, repo, executar: true, isolar: false, build: 'build', publicar: 'publicar', producaoPorWave: true, semente: 1, runner, capturar: async () => capturaFraca });
   assert.ok(r.historico.slice(0, 5).every((h) => h.revisao.veredito === 'parada'), r.historico.map((h) => h.revisao?.veredito).join(','));
   assert.ok(r.historico[0].revisao.premissas.refutadas.length > 0);
   assert.ok(r.historico[0].funcoes.length > 0);

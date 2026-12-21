@@ -2,7 +2,7 @@
 // spawn: liveness of other processes is injected.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, existsSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, existsSync, readFileSync, writeFileSync, readdirSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { novaCorrida, abrirEstado, travar, pidVivo, marcarEfeito, efeitoPendente } from '../src/estado.mjs';
@@ -56,6 +56,10 @@ test('travar: o próprio pid retoma, liberar não apaga a trava de outro e trava
   minha.liberar();
   assert.ok(existsSync(arquivo), 'a trava agora é de outro processo');
   writeFileSync(arquivo, '{"pid":');
+  // Unreadable and just created: someone is between the exclusive create and the write.
+  assert.deepEqual(travar(pasta), { ok: false, dono: { pid: null, desde: null } });
+  const haUmMinuto = new Date(Date.now() - 60000);
+  utimesSync(arquivo, haUmMinuto, haUmMinuto);
   const assumiu = travar(pasta);
   assert.equal(assumiu.ok, true);
   assert.deepEqual(assumiu.assumida, { pid: null, desde: null });

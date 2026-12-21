@@ -1,10 +1,11 @@
 // Runner: real processes with process.execPath and temporary scripts; no network and no agent CLI.
 import { test } from 'node:test';
+import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync, chmodSync } from 'node:fs';
 import { join, delimiter } from 'node:path';
 import { tmpdir } from 'node:os';
-import { comandoDoAgente, AGENTES, LEITORES, executar, encerrarArvore, lerSaidaDoAgente, criarRunner, runnerPadrao, TIMEOUT_AGENTE_MS, TIMEOUT_SHELL_MS, MAX_BUFFER } from '../src/runner.mjs';
+import { comandoDoAgente, AGENTES, LEITORES, executar, encerrarArvore, lerSaidaDoAgente, criarRunner, runnerPadrao, TIMEOUT_AGENTE_MS, TIMEOUT_SHELL_MS, MAX_BUFFER, encerrarRestos } from '../src/runner.mjs';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'runner-'));
 const script = (pasta, nome, codigo) => { const arquivo = join(pasta, nome); writeFileSync(arquivo, codigo); return arquivo; };
@@ -137,7 +138,7 @@ if (modo === 'sai') c.unref(); else setInterval(() => {}, 1000);
 const FILHO = `import { writeFileSync } from 'node:fs';
 const marca = process.argv[2];
 writeFileSync(marca + '.inicio', 'x');
-setTimeout(() => writeFileSync(marca, 'x'), 2200);
+setTimeout(() => writeFileSync(marca, 'x'), 2000);
 `;
 
 for (const shell of [false, true]) {
@@ -151,10 +152,11 @@ for (const shell of [false, true]) {
         ? await executar({ comando: [process.execPath, ...args].map((a) => `"${a}"`).join(' '), shell: true, timeoutMs: 1000 })
         : await no(args, { timeoutMs: 1000 });
       assert.deepEqual({ ok: r.ok, estourouPrazo: r.estourouPrazo }, { ok: false, estourouPrazo: true });
-      assert.ok(r.ms < 2000, `voltou em ${r.ms} ms`);
+      // Without the kill the parent never ends: the bound only proves the call came back, with room for a slow taskkill.
+      assert.ok(r.ms < 5000, `voltou em ${r.ms} ms`);
       assert.ok(existsSync(`${marca}.inicio`), 'o filho do filho chegou a rodar');
-      // Wait past the moment the grandchild would have written the mark (2200 ms after it started).
-      await dormir(Math.max(0, 2600 - r.ms));
+      // Wait past the moment the grandchild would have written the mark (2000 ms after it started).
+      await dormir(Math.max(0, 2900 - r.ms));
       assert.ok(!existsSync(marca), 'o filho do filho seguiu vivo depois do prazo');
     } finally {
       matar(pid);
@@ -172,6 +174,40 @@ test('processo que termina deixando um filho com a saída aberta não segura a c
     assert.ok(r.ms < 10000, `voltou em ${r.ms} ms`);
   } finally {
     matar(pid);
+  }
+});
+
+// A closed terminal kills the orchestrator and, with it, the wrapper the runner started; the real agent
+// stays alive as an orphan. encerrarRestos reaches it through the recorded pid.
+test('encerrarRestos: encerra o filho órfão de um processo gravado que já morreu', async () => {
+  const pasta = tmp();
+  const arquivoPid = join(pasta, 'orfao.pid');
+  const orfao = script(pasta, 'orfao.mjs', 'setInterval(() => {}, 1000);');
+  const pai = script(pasta, 'pai-que-morre.mjs', `import { spawn } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+const c = spawn(process.execPath, [process.argv[2]], { stdio: 'ignore', detached: process.platform === 'win32' });
+writeFileSync(process.argv[3], String(c.pid));
+c.unref();
+setInterval(() => {}, 1000);
+`);
+  const desde = new Date().toISOString();
+  const processoPai = spawn(process.execPath, [pai, orfao, arquivoPid], { stdio: 'ignore', detached: process.platform !== 'win32' });
+  let pidOrfao = null;
+  const vivo = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+  try {
+    for (let i = 0; i < 100 && !existsSync(arquivoPid); i++) await dormir(50);
+    await dormir(50);
+    pidOrfao = Number(readFileSync(arquivoPid, 'utf8'));
+    assert.ok(vivo(pidOrfao), 'o órfão está rodando');
+    // Only the recorded process dies, like a wrapper that goes away with the orchestrator.
+    process.kill(processoPai.pid, 'SIGKILL');
+    for (let i = 0; i < 40 && vivo(processoPai.pid); i++) await dormir(50);
+    assert.ok(vivo(pidOrfao), 'matar só o pai deixa o filho vivo');
+    const encerrados = encerrarRestos(processoPai.pid, desde);
+    for (let i = 0; i < 60 && vivo(pidOrfao); i++) await dormir(50);
+    assert.ok(!vivo(pidOrfao), `o órfão ${pidOrfao} continuou vivo (encerrados: ${encerrados.join(', ')})`);
+  } finally {
+    for (const pid of [pidOrfao, processoPai.pid]) { try { if (pid) process.kill(pid, 'SIGKILL'); } catch { /* already gone */ } }
   }
 });
 

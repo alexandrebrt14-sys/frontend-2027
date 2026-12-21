@@ -163,20 +163,21 @@ test('reverterPara: SHA curto confirma; build quebrado ou HEAD diferente não co
   assert.equal(errado.confirmada, false);
 });
 
-test('reverterPara e commitDaWave recusam fora das condições sem executar nenhum comando git', async () => {
+test('no lugar ou sem isolamento, reverterPara e commitDaWave não executam nenhum comando git', async () => {
   let chamadas = 0;
   const contador = () => { chamadas++; return { ok: true, saida: '', erro: '' }; };
-  for (const limpaNaPartida of [false, null]) {
-    const isolamento = { modo: 'no-lugar', pasta: tmpdir(), limpaNaPartida };
+  // A clean tree at the start gives no exclusivity: in place the orchestrator never rewrites anything.
+  for (const isolamento of [
+    { modo: 'no-lugar', pasta: tmpdir(), limpaNaPartida: true, escolhaDoDono: true },
+    { modo: 'no-lugar', pasta: tmpdir(), limpaNaPartida: false, escolhaDoDono: true },
+    { modo: 'indisponivel', pasta: null, limpaNaPartida: null, escolhaDoDono: false },
+  ]) {
     const volta = await reverterPara({ isolamento, git: contador, sha: 'abc1234' });
-    assert.equal(volta.feita, false);
-    assert.equal(volta.confirmada, false);
-    assert.match(volta.motivo, /sem reversão segura/);
+    assert.deepEqual({ feita: volta.feita, confirmada: volta.confirmada }, { feita: false, confirmada: false });
+    assert.match(volta.motivo, /corrida no lugar/);
     const commit = await commitDaWave({ isolamento, git: contador, mensagem: 'x' });
-    assert.equal(commit.motivo, 'árvore do dono não estava limpa: commit fica com o executor');
+    assert.deepEqual({ feito: commit.feito, motivo: commit.motivo }, { feito: false, motivo: 'corrida no lugar: o commit fica com o executor' });
   }
-  const limpo = { modo: 'no-lugar', pasta: tmpdir(), limpaNaPartida: true };
-  assert.equal((await reverterPara({ isolamento: limpo, git: contador, sha: null })).feita, false);
   assert.equal(chamadas, 0);
 });
 
@@ -191,32 +192,42 @@ test('pasta isolada que deixou de ser worktree dentro do repositório do dono: n
   assert.equal(readFileSync(join(p.repo, 'pagina.html'), 'utf8'), 'edição do dono\n');
 });
 
-test('no-lugar com árvore limpa: isolamento desligado permite commit e reversão no próprio repositório', async () => {
+test('no lugar por escolha do dono: a corrida usa o próprio repositório e o orquestrador não commita nem reverte', async () => {
   const p = projeto();
   const iso = await abrir(p, { isolar: false });
-  assert.equal(iso.modo, 'no-lugar');
-  assert.equal(iso.pasta, p.repo);
-  assert.equal(iso.limpaNaPartida, true);
-  assert.equal(iso.motivo, 'isolamento desligado pelo dono');
+  assert.deepEqual({ modo: iso.modo, pasta: iso.pasta, limpa: iso.limpaNaPartida, escolha: iso.escolhaDoDono, motivo: iso.motivo }, { modo: 'no-lugar', pasta: p.repo, limpa: true, escolha: true, motivo: 'isolamento desligado pelo dono' });
   escrever(p.repo, 'pagina.html', 'wave\n');
-  assert.equal((await commitDaWave({ isolamento: iso, git, mensagem: 'wave 1' })).feito, true);
-  assert.equal((await reverterPara({ isolamento: iso, git, sha: iso.base })).confirmada, true);
-  assert.equal(readFileSync(join(p.repo, 'pagina.html'), 'utf8'), 'original\n');
+  assert.equal((await commitDaWave({ isolamento: iso, git, mensagem: 'wave 1' })).feito, false);
+  const volta = await reverterPara({ isolamento: iso, git, sha: iso.base });
+  assert.deepEqual({ feita: volta.feita, confirmada: volta.confirmada }, { feita: false, confirmada: false });
+  assert.equal(readFileSync(join(p.repo, 'pagina.html'), 'utf8'), 'wave\n', 'a edição continua na árvore do dono');
+  assert.equal(exigir(['rev-parse', 'HEAD'], p.repo).trim(), iso.base, 'nenhum commit do orquestrador');
 });
 
-test('sem git, git que falha ou pasta sem repositório: no-lugar sem base; worktree recusada traz o motivo', async () => {
+test('sem git, git que falha ou worktree recusada: isolamento indisponível, sem pasta para rodar; com isolar false, no lugar', async () => {
   const pasta = mkdtempSync(join(tmpdir(), 'sem git '));
   for (const g of [undefined, () => ({ ok: false, saida: '', erro: 'ENOENT' }), async () => { throw new Error('ENOENT'); }]) {
     const iso = await abrirIsolamento({ repo: pasta, corrida: CORRIDA, git: g, raiz: join(pasta, 'alvo') });
-    assert.deepEqual(iso, { modo: 'no-lugar', pasta, branch: null, base: null, limpaNaPartida: null, escolhaDoDono: false, dependencias: null, motivo: 'repositório sem git ou git indisponível' });
+    assert.deepEqual(iso, { modo: 'indisponivel', pasta: null, branch: null, base: null, limpaNaPartida: null, escolhaDoDono: false, dependencias: null, motivo: 'repositório sem git ou git indisponível' });
     assert.equal(await cabecaDe({ isolamento: iso, git: g }), null);
     assert.deepEqual(await arquivosDaWave({ isolamento: iso, git: g, desde: 'abc' }), []);
+    const escolhido = await abrirIsolamento({ repo: pasta, corrida: CORRIDA, git: g, raiz: join(pasta, 'alvo'), isolar: false });
+    assert.deepEqual({ modo: escolhido.modo, pasta: escolhido.pasta, escolha: escolhido.escolhaDoDono }, { modo: 'no-lugar', pasta, escolha: true });
   }
+  // A destination that already holds something else is refused by git; nothing of the run is left behind.
   const p = projeto();
-  exigir(['branch', `frontend-2027/${CORRIDA}`], p.repo);
+  mkdirSync(join(p.raiz, CORRIDA), { recursive: true });
+  escrever(join(p.raiz, CORRIDA), 'ocupada.txt', 'de outra coisa\n');
   const recusada = await abrir(p);
-  assert.equal(recusada.modo, 'no-lugar');
-  assert.match(recusada.motivo, /^fatal: .*already exists/);
+  assert.deepEqual({ modo: recusada.modo, pasta: recusada.pasta }, { modo: 'indisponivel', pasta: null });
+  assert.match(recusada.motivo, /^fatal: .*already exists.*\(sobrou a pasta /);
+  // The run's own branch left by a crash is used again instead of refused.
+  const q = projeto();
+  exigir(['branch', `frontend-2027/${CORRIDA}`], q.repo);
+  const retomada = await abrir(q);
+  assert.deepEqual({ modo: retomada.modo, branch: retomada.branch, reaproveitada: retomada.reaproveitada }, { modo: 'worktree', branch: `frontend-2027/${CORRIDA}`, reaproveitada: true });
+  const deNovo = await abrir(q);
+  assert.deepEqual({ modo: deNovo.modo, pasta: deNovo.pasta, reaproveitada: deNovo.reaproveitada }, { modo: 'worktree', pasta: retomada.pasta, reaproveitada: true });
 });
 
 test('arquivosDaWave: modificado, commitado e não rastreado, com espaço e acento no nome', async () => {

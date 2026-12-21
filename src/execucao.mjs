@@ -7,17 +7,17 @@
 // by design (tokens before layout, layout before motion) and all compete for the same CSS and pages.
 // Each run has its own folder (state, trace, lock) and works on an isolated git worktree; a run that
 // cannot go on safely pauses with a resume point instead of failing.
-import { mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync, statSync, unlinkSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync, statSync, unlinkSync, renameSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { diagnoseSite, planEvolution, compareDiagnoses, finalRound, premisesForWave, diagnosisToMarkdown, wavePrompt, reviewPrompt, summarySkeleton, parseSummary, renderSummary, synthesizeFindings, finalReportToMarkdown, freeChoicesForDiagnosis, newSeed } from './evolucao.mjs';
 import { mapRepo, repoMapToMarkdown, readGit, filesChangedSince } from './adaptadores/repositorio.mjs';
 import { inspectDelivery, planNextCycle, continuationPrompt, inspectionToMarkdown } from './algoritmos/qualidade/continuidade.mjs';
 import { noiseOf } from './algoritmos/qualidade/premissas.mjs';
 import { summarizeTrace } from './algoritmos/qualidade/rastro.mjs';
-import { AGENTES, LEITORES, runnerPadrao } from './runner.mjs';
+import { AGENTES, LEITORES, runnerPadrao, encerrarRestos, TIMEOUT_AGENTE_MS } from './runner.mjs';
 import { abrirRastro, lerRastro } from './rastro.mjs';
 import { novaCorrida, abrirEstado, travar, marcarEfeito, efeitoPendente } from './estado.mjs';
-import { abrirIsolamento, commitDaWave, reverterPara, cabecaDe } from './adaptadores/isolamento.mjs';
+import { abrirIsolamento, commitDaWave, reverterPara, cabecaDe, arquivosDaWave } from './adaptadores/isolamento.mjs';
 
 export { TIMEOUT_AGENTE_MS, MAX_BUFFER, AGENTES, LEITORES, runnerPadrao } from './runner.mjs';
 
@@ -115,6 +115,18 @@ const tipoDaLinha = (t) => (/build|compil|\btsc\b|erro de tipo|lint|\btype/i.tes
 
 const lerJson = (arquivo) => JSON.parse(readFileSync(arquivo, 'utf8'));
 const gravarJson = (arquivo, valor) => writeFileSync(arquivo, JSON.stringify(valor, null, 2));
+// For the files a resumed run reads back: temporary file and rename, so they are never left half written.
+function gravarAtomico(arquivo, valor) {
+  const temporario = `${arquivo}.tmp`;
+  gravarJson(temporario, valor);
+  for (let tentativa = 0; ; tentativa++) {
+    try { renameSync(temporario, arquivo); return; } catch (e) {
+      // Windows may refuse the rename for a few milliseconds while an indexer or antivirus holds the target.
+      if (tentativa >= 20 || !['EPERM', 'EACCES', 'EBUSY'].includes(e.code)) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
+    }
+  }
+}
 const conteudoDe = (arquivo) => (existsSync(arquivo) ? readFileSync(arquivo, 'utf8') : null);
 
 // Opens the run folder (new or resumed): options, lock, trace and state. Returns { pronto } when there is
@@ -124,7 +136,7 @@ function abrirCorrida({ retomar, corrida, pasta, executar, ateWave, metadados, a
   let dir = retomar;
   if (retomar) {
     salvo = abrirEstado(retomar).ler();
-    if (!salvo) throw new Error(`Nada para retomar em ${retomar}: estado.json não encontrado.`);
+    if (!salvo) throw new Error(`Nada para retomar em ${retomar}: estado.json não encontrado ou ilegível.`);
     if (salvo.estado === 'concluida') return { pronto: lerJson(join(retomar, 'relatorio.json')) };
   }
   // A resumed run is always an execution, with the options it started with; `ateWave` is per call.
@@ -143,13 +155,17 @@ function abrirCorrida({ retomar, corrida, pasta, executar, ateWave, metadados, a
     trava = travar(dir, { agora });
     if (!trava.ok) throw new Error(`Já existe uma corrida em andamento nesta pasta (pid ${trava.dono.pid}, desde ${trava.dono.desde}).`);
   }
+  if (!salvo && ['estado.json', 'plano.json', 'historico.json'].some((f) => existsSync(join(dir, f)))) {
+    trava?.liberar();
+    throw new Error(`A pasta da corrida já existe: ${dir}. Use --retomar para continuar, ou outro id de corrida.`);
+  }
   const armazem = abrirEstado(dir);
   // Read again under the lock: whoever held it may have moved the run forward.
   if (salvo) salvo = armazem.ler() ?? salvo;
   const tentativa = salvo ? (salvo.tentativa ?? 1) + 1 : 1;
   const estado = salvo
-    ? { ...salvo, tentativa, falhasSeguidas: salvo.estado === 'pausada' ? 0 : salvo.falhasSeguidas, estado: 'rodando', motivo: null }
-    : { esquema: 1, corrida: id, tentativa, estado: 'rodando', motivo: null, opcoes: o, metadados, isolamento: null, wavesConcluidas: [], proximaWave: 1, atual: null, passagem: null, parecer: null, falhasSeguidas: 0, ultimaFalha: null, efeitos: {} };
+    ? { ...salvo, tentativa, estado: 'rodando', motivo: null }
+    : { esquema: 1, corrida: id, tentativa, estado: 'rodando', motivo: null, opcoes: o, metadados, pastaDoHost: resolve(pastaDoHost), isolamento: null, wavesConcluidas: [], proximaWave: 1, atual: null, passagem: null, parecer: null, falhasSeguidas: 0, ultimaFalha: null, efeitos: {} };
   return {
     o, runner, capturar, mapear, leitor, log, agora, dir, pastaDoHost, corrida: id, trava, armazem, estado,
     executar: executa,
@@ -238,16 +254,17 @@ async function isolarAlvo(ctx) {
   if (!ctx.executar) return;
   ctx.etapa = 'isolamento';
   let isolamento = ctx.estado.isolamento;
-  if (!isolamento) {
+  // Nothing recorded, or a record that no longer stands (interruption before it was saved, folder removed):
+  // open again, which reuses the worktree and the branch of this run.
+  const perdida = isolamento?.modo === 'worktree' && !existsSync(isolamento.pasta ?? '');
+  if (!isolamento?.modo || !isolamento.pasta || perdida) {
     const { repo, raizWorktrees, isolar, preparar } = ctx.o;
     const shell = (comando, pasta) => ctx.runner.shell(comando, pasta);
     isolamento = await abrirIsolamento({ repo, corrida: ctx.corrida, git: ctx.git, ...(raizWorktrees ? { raiz: raizWorktrees } : { destino: join(ctx.dir, 'alvo') }), isolar, preparar, shell, log: ctx.log });
-  } else if (isolamento.modo === 'worktree' && !existsSync(isolamento.pasta)) {
-    throw new Error(`A worktree desta corrida não existe mais (${isolamento.pasta}); recrie-a a partir da branch ${isolamento.branch} para retomar.`);
-  } else if (isolamento.modo === 'no-lugar' && isolamento.limpaNaPartida === true && ctx.git) {
-    // The owner had the tree back during the interruption: whatever is loose now must not be committed or reset.
-    const r = await ctx.git(['status', '--porcelain', '--untracked-files=normal'], isolamento.pasta);
-    if (!r.ok || r.saida.split('\n').some((l) => l.trim() && !/RESUMO-WAVE-\d+\.md/.test(l))) isolamento = { ...isolamento, limpaNaPartida: false };
+    // No silent fallback to the owner's tree: working in place is only ever the owner's choice.
+    if (isolamento.modo === 'indisponivel') throw new Error(`Não foi possível isolar a corrida: ${isolamento.motivo}. Para trabalhar no próprio repositório, rode de novo com --no-lugar.`);
+    // What was not committed went away with the folder: the pending wave starts over.
+    if (perdida) esquecerEfeitos(ctx, ctx.estado.proximaWave);
   }
   ctx.alvo = isolamento.pasta;
   salvarEstado(ctx, { isolamento });
@@ -267,12 +284,6 @@ async function diagnosticar(ctx, alvo, rotulo) {
   return d;
 }
 
-// The latest measure of the site, remembered by file so a resumed run starts from it.
-function medidaAtual(ctx, diagnostico, rotulo) {
-  ctx.atual = diagnostico;
-  salvarEstado(ctx, { atual: `diagnostico-${rotulo}.json` });
-}
-
 // References, initial diagnosis and plan; a resumed run reads them back instead of measuring again.
 async function planejar(ctx) {
   const { o, mapa } = ctx;
@@ -289,13 +300,24 @@ async function planejar(ctx) {
     for (const [i, r] of referencias.entries()) ctx.refs.push(await diagnosticar(ctx, r, `referencia-${i + 1}`));
     ctx.inicial = await diagnosticar(ctx, o.url, 'inicial');
     ctx.plano = planEvolution(ctx.inicial, { repo: o.repo, mapa, referencias: ctx.refs, ousadia: o.ousadia, semente: o.semente, objetivoCriativo: o.objetivoCriativo, orcamentoCriativoKb: o.orcamentoCriativoKb });
-    gravarJson(arquivoPlano, ctx.plano);
-    medidaAtual(ctx, ctx.inicial, 'inicial');
+    gravarAtomico(arquivoPlano, ctx.plano);
+    ctx.atual = ctx.inicial;
   }
   // Records of a wave that did not finish are dropped: the wave runs again and writes its own.
   const arquivoHistorico = join(ctx.dir, 'historico.json');
-  ctx.historico = ctx.retomada && existsSync(arquivoHistorico) ? lerJson(arquivoHistorico).filter((h) => ctx.estado.wavesConcluidas.includes(h.wave)) : [];
+  ctx.historico = ctx.retomada ? lerHistorico(ctx, arquivoHistorico) : [];
   ctx.revertidas = ctx.historico.filter((h) => h.revertido).map((h) => ({ wave: h.wave, areas: ctx.plano.waves.find((w) => w.wave === h.wave)?.areas ?? [], licao: h.licao }));
+}
+
+// A lost history does not stop a resumed run: it starts empty and says so in the trace.
+function lerHistorico(ctx, arquivo) {
+  try {
+    return lerJson(arquivo).filter((h) => ctx.estado.wavesConcluidas.includes(h.wave));
+  } catch {
+    // Absent before the first wave ended is normal.
+    if (existsSync(arquivo) || ctx.estado.wavesConcluidas.length) registrarEvento(ctx, 'retomada', { motivo: 'historico.json ilegível: histórico reconstruído vazio' });
+    return [];
+  }
 }
 
 // ---------- the steps of one wave ----------
@@ -322,14 +344,17 @@ function gravarPrompt(ctx, w, sentinela) {
   writeFileSync(join(ctx.dir, `resumo-wave-${w.wave}.md`), summarySkeleton(w.wave, w.titulo));
 }
 
-const gravarHistorico = (ctx) => gravarJson(join(ctx.dir, 'historico.json'), ctx.historico);
+const gravarHistorico = (ctx) => gravarAtomico(join(ctx.dir, 'historico.json'), ctx.historico);
+
+// The sentinel is unique per run: two runs from the same commit must not accept each other's publication.
+const sentinelaDe = (ctx, wave, sha) => `${wave}-${sha?.slice(0, 7) ?? 'sem-sha'}-${ctx.corrida.slice(-4).replace(/[^a-z0-9]/g, '0')}`;
 
 // Dry run: writes the prompt and lists the commands the wave would run.
 function ensaiarWave(ctx, w) {
   const { o, comandos, modo, publicaNaWave, medeNaWave } = ctx;
   const comandoDe = (tabela, nome) => { const c = tabela[nome](o.repo ?? '<repo>', { modelo: o.modelo, tetoUsd: o.tetoUsd }); return `${c.comando} ${c.args.join(' ')}`; };
   const shaAntes = o.repo ? readGit(o.repo)?.sha ?? null : null;
-  const sentinela = `${w.wave}-${shaAntes ?? 'sem-sha'}`;
+  const sentinela = sentinelaDe(ctx, w.wave, shaAntes);
   gravarPrompt(ctx, w, sentinela);
   const registro = novoRegistro(ctx, w, shaAntes, sentinela);
   registro.passos.push(`${comandoDe(AGENTES, o.agente)} < ${registro.prompt}`);
@@ -344,42 +369,78 @@ function ensaiarWave(ctx, w) {
   gravarHistorico(ctx);
 }
 
+// Keeps the pid of the running call in its 'antes' mark, so a resumed run can end a process left behind.
+const guardarPid = (ctx, wave, efeito) => (pid) => {
+  const chave = `${wave}:${efeito}`;
+  ctx.estado.efeitos = { ...ctx.estado.efeitos, [chave]: { ...ctx.estado.efeitos?.[chave], pid, iniciadoEm: ctx.agora().toISOString() } };
+  try { salvarEstado(ctx); } catch { /* the mark is only a help for a resumed run */ }
+};
+
+// The terminal closed in the middle of a call leaves the old agent writing: end it before going on. The age
+// limit keeps a recycled pid from being touched.
+function encerrarAnteriores(ctx, wave) {
+  for (const efeito of ['agente', 'reparo-1', 'reparo-2', 'revisor']) {
+    if (efeitoPendente(ctx.estado, wave, efeito) !== 'incerto') continue;
+    const { pid, iniciadoEm } = marcaDe(ctx, wave, efeito);
+    if (!pid || !(ctx.agora().getTime() - Date.parse(iniciadoEm) < TIMEOUT_AGENTE_MS)) continue;
+    // Not only when the recorded pid is alive: a wrapper that died with the orchestrator leaves the real
+    // agent behind as an orphan.
+    const encerrados = (ctx.runner.encerrarRestos ?? encerrarRestos)(pid, iniciadoEm);
+    if (encerrados.length) registrarEvento(ctx, 'retomada', { motivo: `processo do agente anterior encerrado (pid ${encerrados.join(', ')})` });
+  }
+}
+
 // One call of the executor between its two marks, so a resumed run knows whether it happened.
 async function chamarExecutor(ctx, { wave, efeito, etapa, prompt, dados = {} }) {
   ctx.etapa = etapa;
   marcar(ctx, wave, efeito, 'antes', dados);
-  const r = await ctx.runner.agente(ctx.o.agente, prompt, ctx.alvo);
+  const r = await ctx.runner.agente(ctx.o.agente, prompt, ctx.alvo, { aoIniciar: guardarPid(ctx, wave, efeito) });
   marcar(ctx, wave, efeito, 'depois', { ok: r.ok !== false });
   eventoDeChamada(ctx, etapa, ctx.o.agente, r);
   return r;
 }
 
-// Two failures with the same signature point at the medium (quota, credential, missing CLI), not the wave.
+// Short form of a failure, for the lesson and the pause reason.
 const assinaturaDaFalha = (r) => (r.estourouPrazo ? 'prazo' : (`${r.erro ?? ''}\n${r.saida ?? ''}`.split('\n').map((l) => l.trim()).find(Boolean) ?? '').toLowerCase().replace(/\d/g, '#').slice(0, 80));
 
-// The wave call, with one new attempt when the agent does not finish.
+// Puts the run's worktree back at a starting commit and checks it; in place nothing is ever rewritten.
+async function devolver(ctx, sha) {
+  ctx.etapa = 'reversao';
+  const r = await reverterPara({ isolamento: ctx.estado.isolamento, git: ctx.git, sha });
+  registrarEvento(ctx, 'reversao', { ok: r.confirmada, motivo: r.motivo });
+  return r;
+}
+
+// The wave call, with one new attempt when the agent does not finish. What a failed call left behind is
+// undone before the next one; `presa` says it could not be.
 async function passoAgente(ctx, w, registro, dados) {
   const prompt = readFileSync(registro.prompt, 'utf8');
   const assinaturas = [];
   for (let chamada = 1; chamada <= 2; chamada++) {
+    writeFileSync(join(ctx.alvo, `RESUMO-WAVE-${w.wave}.md`), summarySkeleton(w.wave, w.titulo));
     registro.agente = await chamarExecutor(ctx, { wave: w.wave, efeito: 'agente', etapa: 'agente', prompt, dados });
     if (registro.agente.ok !== false) return { ok: true };
     const assinatura = assinaturaDaFalha(registro.agente);
     assinaturas.push(assinatura);
     licao(ctx, { tipo: 'agente', texto: `wave ${w.wave}: o agente não concluiu (${assinatura})`, prova: primeiraLinha(registro.agente.erro || registro.agente.saida) });
+    if (!(await devolver(ctx, dados.shaAntes)).confirmada) return { ok: false, assinaturas, presa: true };
   }
   return { ok: false, assinaturas };
 }
 
-async function passoCommit(ctx, wave, mensagem) {
+async function passoCommit(ctx, wave, mensagem, efeito = 'commit') {
   ctx.etapa = 'commit';
-  marcar(ctx, wave, 'commit', 'antes');
+  marcar(ctx, wave, efeito, 'antes');
   const r = await commitDaWave({ isolamento: ctx.estado.isolamento, git: ctx.git, mensagem });
-  marcar(ctx, wave, 'commit', 'depois', { sha: r.sha });
+  marcar(ctx, wave, efeito, 'depois', { sha: r.sha });
   registrarEvento(ctx, 'commit', { ok: r.feito, motivo: r.motivo });
+  // A refused commit in the run's worktree stops here: a later revert would erase the uncommitted work.
+  const recusado = ctx.estado.isolamento.modo === 'worktree' && !r.feito && r.motivo !== 'nada a commitar';
+  return recusado ? `o commit da wave ${wave} foi recusado: ${r.motivo}` : null;
 }
 
-// Build with two repairs: one with the error, a second with the touched files.
+// Build with two repairs: one with the error, a second with the touched files. Returns the last build, or
+// { pausa } when the commit of a repair is refused.
 async function passoBuild(ctx, w, tocados) {
   const { build } = ctx.comandos;
   let b = await rodarShell(ctx, 'build', build);
@@ -394,8 +455,11 @@ async function passoBuild(ctx, w, tocados) {
     const prompt = tentativa === 1
       ? `O build quebrou depois da wave ${w.wave}. Corrija a causa, sem desfazer a wave, e faça commit.\n\n${erro}`
       : `O build quebrou de novo depois da wave ${w.wave}. Arquivos tocados nesta wave:\n${lista.map((f) => `- ${f}`).join('\n') || '- (nenhum identificado)'}\n\nIsole o arquivo culpado, corrija só ele sem desfazer a wave e faça commit.\n\n${erro}`;
-    await chamarExecutor(ctx, { wave: w.wave, efeito, etapa: 'reparo', prompt });
-    await passoCommit(ctx, w.wave, `wave ${w.wave}: reparo ${tentativa} do build`);
+    const reparo = await chamarExecutor(ctx, { wave: w.wave, efeito, etapa: 'reparo', prompt });
+    // A repair that did not finish is spent: nothing of it is committed or built.
+    if (reparo.ok === false) continue;
+    const pausa = await passoCommit(ctx, w.wave, `wave ${w.wave}: reparo ${tentativa} do build`, `commit-${efeito}`);
+    if (pausa) return { pausa };
     b = await rodarShell(ctx, 'build', build);
   }
   return b;
@@ -418,14 +482,18 @@ async function passoReversao(ctx, w, registro, texto) {
 
 // Publish by mode: preview per wave, or production per wave only by the owner's explicit choice. Returns
 // { ok, erro }; a publication of unknown outcome is checked on the served page before being repeated.
-async function publicar(ctx, chave, comando, url, sentinela) {
+// `liberar`, when given, is asked right before the command really runs.
+async function publicar(ctx, chave, comando, url, sentinela, liberar = null) {
   ctx.etapa = 'publicacao';
   const situacao = efeitoPendente(ctx.estado, chave, 'publicacao');
-  if (situacao === 'concluido') return { ok: marcaDe(ctx, chave, 'publicacao').ok === true };
-  if (situacao === 'incerto') {
-    const chegada = await aguardarPublicacao(url, sentinela, { buscar: ctx.runner.buscar, esperar: ctx.runner.esperar, tetoMs: 0 });
+  // A final publication that failed is tried again by a resumed run.
+  if (situacao === 'concluido' && (chave !== 'final' || marcaDe(ctx, chave, 'publicacao').ok === true)) return { ok: marcaDe(ctx, chave, 'publicacao').ok === true };
+  if (situacao === 'incerto' && sentinela) {
+    // The deploy may still be on its way: wait a little before repeating it.
+    const chegada = await aguardarPublicacao(url, sentinela, { buscar: ctx.runner.buscar, esperar: ctx.runner.esperar, intervaloMs: ctx.o.intervaloMs, tetoMs: Math.min(ctx.o.tetoMs, 60000) });
     if (chegada.chegou) { marcar(ctx, chave, 'publicacao', 'depois', { ok: true }); return { ok: true }; }
   }
+  if (liberar && !(await liberar())) return { ok: false, barrada: true };
   marcar(ctx, chave, 'publicacao', 'antes', { sentinela });
   const r = await rodarShell(ctx, 'publicacao', comando);
   marcar(ctx, chave, 'publicacao', 'depois', { ok: r.ok });
@@ -447,11 +515,18 @@ function semMedida(registro, motivo) {
 async function passoRevisor(ctx, w, registro, depois) {
   ctx.etapa = 'revisor';
   const { revisor } = ctx.o;
-  const r = await ctx.runner.leitor(revisor, reviewPrompt(w, { comparacao: registro.revisao, diag: depois, resumo: conteudoDe(join(ctx.alvo, `RESUMO-WAVE-${w.wave}.md`)) }), ctx.alvo);
-  eventoDeChamada(ctx, 'revisor', revisor, r);
-  const parecer = (r.saida || r.erro || 'Revisor sem resposta.').trim().split('\n').slice(0, 20).join('\n');
   const arquivo = join(ctx.dir, `REVISAO-WAVE-${w.wave}.md`);
-  writeFileSync(arquivo, `${parecer}\n`);
+  let parecer;
+  // An opinion already written before an interruption is read back, not asked again.
+  if (efeitoPendente(ctx.estado, w.wave, 'revisor') === 'concluido' && existsSync(arquivo)) parecer = readFileSync(arquivo, 'utf8').trimEnd();
+  else {
+    marcar(ctx, w.wave, 'revisor', 'antes');
+    const r = await ctx.runner.leitor(revisor, reviewPrompt(w, { comparacao: registro.revisao, diag: depois, resumo: conteudoDe(join(ctx.alvo, `RESUMO-WAVE-${w.wave}.md`)) }), ctx.alvo, { aoIniciar: guardarPid(ctx, w.wave, 'revisor') });
+    eventoDeChamada(ctx, 'revisor', revisor, r);
+    parecer = (r.saida || r.erro || 'Revisor sem resposta.').trim().split('\n').slice(0, 20).join('\n');
+    writeFileSync(arquivo, `${parecer}\n`);
+    marcar(ctx, w.wave, 'revisor', 'depois');
+  }
   ctx.estado.parecer = parecer;
   registro.parecer = arquivo;
   registro.revisor = revisor;
@@ -469,10 +544,11 @@ async function passoMedida(ctx, w, registro, publicou) {
   }
   registro.revisao = compareDiagnoses(ctx.atual, depois, { areas: w.areas, metas: w.metasPorArea, premissas: w.premissas });
   // A drop inside the measured noise of the area (desempenho swings 5 points unchanged) is not a lesson.
-  for (const a of registro.revisao.areas.filter((x) => x.delta <= -5 && -x.delta > noiseOf(x.area))) licao(ctx, { tipo: 'regressao', texto: `${a.titulo} caiu de ${a.antes} para ${a.depois} depois da wave ${w.wave}`, prova: `${a.antes} para ${a.depois}` });
+  for (const a of registro.revisao.areas.filter((x) => x.delta <= -5 && -x.delta > noiseOf(x.area))) ctx.licoesDaWave.push({ tipo: 'regressao', texto: `${a.titulo} caiu de ${a.antes} para ${a.depois} depois da wave ${w.wave}`, prova: `${a.antes} para ${a.depois}` });
   // A refuted bet: the area did not move with these functions; the next wave and the final round know it.
-  for (const r of registro.revisao.premissas?.refutadas ?? []) licao(ctx, { tipo: 'premissa', texto: `a aposta em ${r.titulo} não se confirmou (esperado +${r.esperado}, medido ${r.medido > 0 ? '+' : ''}${r.medido}) com ${registro.funcoes.slice(0, 3).join(', ') || 'as decisões da wave'}`, prova: `${r.titulo}: ${r.medido > 0 ? '+' : ''}${r.medido}` });
-  medidaAtual(ctx, depois, `wave-${w.wave}`);
+  for (const r of registro.revisao.premissas?.refutadas ?? []) ctx.licoesDaWave.push({ tipo: 'premissa', texto: `a aposta em ${r.titulo} não se confirmou (esperado +${r.esperado}, medido ${r.medido > 0 ? '+' : ''}${r.medido}) com ${registro.funcoes.slice(0, 3).join(', ') || 'as decisões da wave'}`, prova: `${r.titulo}: ${r.medido > 0 ? '+' : ''}${r.medido}` });
+  ctx.atual = depois;
+  ctx.medidaNova = `diagnostico-wave-${w.wave}.json`;
   if (ctx.o.revisor) await passoRevisor(ctx, w, registro, depois);
 }
 
@@ -497,27 +573,32 @@ function passoResumo(ctx, w, registro, tocados) {
 }
 
 // Records the wave and applies the pause rule. Returns the reason to pause, or null to go on.
-function concluirWave(ctx, w, registro, { assinaturas = null, semReversao = false } = {}) {
+function concluirWave(ctx, w, registro, { assinaturas = null, presa = false, semReversao = false } = {}) {
   const { estado } = ctx;
   ctx.historico.push(registro);
   gravarHistorico(ctx);
   registrarEvento(ctx, 'veredito', { veredito: registro.revisao?.veredito ?? null, delta: registro.revisao?.delta ?? null, motivo: registro.medida ?? null });
-  estado.falhasSeguidas = assinaturas ? estado.falhasSeguidas + 1 : 0;
+  estado.falhasSeguidas = assinaturas?.length ?? 0;
   estado.ultimaFalha = assinaturas?.at(-1) ?? null;
   let motivo = null;
   if (semReversao) {
     motivo = 'build quebrado e reversão não confirmada';
     // If the reset ran, the work of the wave is gone and it starts over; otherwise the owner may fix the
     // tree and the resumed run goes on from the build.
-    esquecerEfeitos(ctx, w.wave, registro.reversao.feita ? null : ['commit', 'reparo-1', 'reparo-2', 'reversao']);
-  } else if (assinaturas && assinaturas[0] === assinaturas[1]) motivo = `o agente falhou duas vezes com o mesmo erro na wave ${w.wave}: ${assinaturas[0]}`;
-  else if (assinaturas && estado.falhasSeguidas >= 2) motivo = 'o agente não concluiu duas waves seguidas';
+    esquecerEfeitos(ctx, w.wave, registro.reversao.feita ? null : ['commit', 'commit-reparo-1', 'commit-reparo-2', 'reparo-1', 'reparo-2', 'reversao']);
+  } else if (presa) motivo = 'o agente falhou e a pasta de trabalho não pôde ser devolvida ao commit de partida';
+  // An agent that did not finish always pauses here: no wave is ever left behind.
+  else if (assinaturas) motivo = `o agente falhou duas vezes na wave ${w.wave}: ${assinaturas.at(-1)}`;
   if (motivo) {
-    if (assinaturas) esquecerEfeitos(ctx, w.wave);
+    // A worktree that could not be put back keeps its marks: the resumed run tries again from the same commit.
+    if (assinaturas && !(presa && estado.isolamento.modo === 'worktree')) esquecerEfeitos(ctx, w.wave);
     salvarEstado(ctx, { proximaWave: w.wave });
     return motivo;
   }
-  salvarEstado(ctx, { wavesConcluidas: [...estado.wavesConcluidas, w.wave], proximaWave: w.wave + 1, etapa: 'entre-waves' });
+  // Only now do the measure and the lessons of the comparison count: a run resumed in the middle of the
+  // wave still compares it with the previous one.
+  for (const dados of ctx.licoesDaWave) licao(ctx, dados);
+  salvarEstado(ctx, { wavesConcluidas: [...estado.wavesConcluidas, w.wave], proximaWave: w.wave + 1, etapa: 'entre-waves', ...(ctx.medidaNova ? { atual: ctx.medidaNova } : {}) });
   const { ateWave } = ctx.o;
   return ateWave != null && w.wave >= ateWave ? `pausa pedida: --ate-wave ${ateWave}` : null;
 }
@@ -526,30 +607,28 @@ function concluirWave(ctx, w, registro, { assinaturas = null, semReversao = fals
 // repeated. Returns the reason to pause, or null.
 async function executarWave(ctx, w) {
   const isolamento = ctx.estado.isolamento;
+  encerrarAnteriores(ctx, w.wave);
   const marca = marcaDe(ctx, w.wave, 'agente');
   const situacao = efeitoPendente(ctx.estado, w.wave, 'agente');
   const agenteFeito = situacao === 'concluido' && marca.ok === true;
   const shaAntes = marca?.shaAntes ?? await cabecaDe({ isolamento, git: ctx.git }) ?? readGit(ctx.alvo)?.sha ?? null;
-  const sentinela = `${w.wave}-${shaAntes?.slice(0, 7) ?? 'sem-sha'}`;
+  const sentinela = marca?.sentinela ?? sentinelaDe(ctx, w.wave, shaAntes);
   const inicio = agenteFeito ? marca.inicio : Date.now();
   const registro = novoRegistro(ctx, w, shaAntes, sentinela);
   ctx.log(`Wave ${w.wave}: ${w.titulo}`);
-  if (situacao === 'incerto') {
-    registrarEvento(ctx, 'retomada', { motivo: 'resultado incerto do agente' });
-    // Only the run's own worktree goes back to the starting point; in place nothing is touched.
-    if (isolamento.modo === 'worktree') {
-      const volta = await reverterPara({ isolamento, git: ctx.git, sha: shaAntes });
-      registrarEvento(ctx, 'reversao', { ok: volta.confirmada, motivo: volta.motivo });
-      if (!volta.confirmada) return `a worktree não voltou ao ponto de partida da wave ${w.wave}: ${volta.motivo}`;
-    }
+  if (situacao === 'incerto') registrarEvento(ctx, 'retomada', { motivo: 'resultado incerto do agente' });
+  // A call that was cut or failed before the interruption: the run's own worktree goes back to the
+  // starting point; in place nothing is touched.
+  if (marca && !agenteFeito && isolamento.modo === 'worktree') {
+    const volta = await devolver(ctx, shaAntes);
+    if (!volta.confirmada) return `a worktree não voltou ao ponto de partida da wave ${w.wave}: ${volta.motivo}`;
   }
   if (!agenteFeito) {
     gravarPrompt(ctx, w, sentinela);
-    writeFileSync(join(ctx.alvo, `RESUMO-WAVE-${w.wave}.md`), summarySkeleton(w.wave, w.titulo));
-    const r = await passoAgente(ctx, w, registro, { shaAntes, inicio });
+    const r = await passoAgente(ctx, w, registro, { shaAntes, inicio, sentinela });
     if (!r.ok) {
       Object.assign(registro, { estado: 'nao-executada', revisao: { veredito: 'não executada' } });
-      return concluirWave(ctx, w, registro, { assinaturas: r.assinaturas });
+      return concluirWave(ctx, w, registro, { assinaturas: r.assinaturas, presa: r.presa });
     }
   } else registro.agente = { ok: true, saida: '', erro: '' };
 
@@ -563,10 +642,19 @@ async function executarWave(ctx, w) {
   // A revert already started is finished first: the tree may no longer hold the work of the wave.
   let quebra = marcaDe(ctx, w.wave, 'reversao')?.texto ?? null;
   if (!quebra) {
-    await passoCommit(ctx, w.wave, `wave ${w.wave}: ${w.titulo}`);
+    // A call that "succeeded" without touching anything is recorded; build, publication and measure decide.
+    const mudados = isolamento.modo === 'worktree' ? await arquivosDaWave({ isolamento, git: ctx.git, desde: shaAntes }) : tocados();
+    if (!mudados.some((f) => !/(^|\/)RESUMO-WAVE-[^/]*\.md$/.test(f))) {
+      registro.semMudanca = true;
+      // Written now, so the lessons of the build of this wave stay the newer ones.
+      licao(ctx, { tipo: 'agente', texto: `wave ${w.wave}: o agente terminou sem mudar nenhum arquivo` });
+    }
+    const recusa = await passoCommit(ctx, w.wave, `wave ${w.wave}: ${w.titulo}`);
+    if (recusa) return recusa;
     // Publishing with a broken build never happens: the measured URL would lie.
     if (ctx.comandos.build) {
       const b = await passoBuild(ctx, w, tocados);
+      if (b.pausa) return b.pausa;
       if (b.ok) registro.build = true;
       else {
         const erro = b.erro || b.saida;
@@ -600,6 +688,8 @@ async function executarWave(ctx, w) {
 
 async function rodarWave(ctx, w) {
   ctx.waveAtual = w.wave;
+  ctx.medidaNova = null;
+  ctx.licoesDaWave = [];
   const ajustada = ajustarWave(ctx, w);
   if (ctx.executar) return executarWave(ctx, ajustada);
   ensaiarWave(ctx, ajustada);
@@ -614,7 +704,7 @@ async function prepararRodadaFinal(ctx) {
   if (ctx.executar && ultima?.publicado && ultima.revisao?.veredito === 'sem medida') {
     const chegada = await esperarSentinela(ctx, ctx.urlMedida, ultima.sentinela);
     if (chegada.chegou) {
-      try { medidaAtual(ctx, await diagnosticar(ctx, ctx.urlMedida, 'antes-da-rodada-final'), 'antes-da-rodada-final'); }
+      try { ctx.atual = await diagnosticar(ctx, ctx.urlMedida, 'antes-da-rodada-final'); }
       catch (e) { licao(ctx, { tipo: 'captura', texto: 'captura antes da rodada final falhou', prova: `${ctx.urlMedida}: ${primeiraLinha(e.message)}` }); }
     }
   }
@@ -661,26 +751,38 @@ function cabecalhoDoRelatorio(ctx, estado) {
   };
 }
 
+const retomadaDe = (ctx, wave, motivo) => ({ wave, motivo, comando: `node src/cli.mjs evoluir --retomar ${ctx.dir}` });
+
+// Where the work stands, without promising a green build that nobody ran.
+function avisoDaPausa(ctx) {
+  const { isolamento, wavesConcluidas } = ctx.estado;
+  const ultima = ctx.historico.filter((h) => wavesConcluidas.includes(h.wave)).at(-1);
+  const verde = ultima?.build === true ? ', com build verde,' : '';
+  const onde = isolamento.modo === 'worktree' ? `na branch ${isolamento.branch}` : 'no próprio repositório';
+  return `O trabalho até a última wave concluída${verde} está ${onde}.`;
+}
+
 // Pausing is not failing: partial report, resume point and nothing published at the end.
 function pausar(ctx, motivo) {
   const wave = ctx.estado.proximaWave;
   registrarEvento(ctx, 'pausa', { motivo });
   salvarEstado(ctx, { estado: 'pausada', motivo });
-  const { isolamento } = ctx.estado;
   const relatorio = {
     ...cabecalhoDoRelatorio(ctx, 'pausada'),
     final: null,
     publicacaoFinal: null,
     licoes: lerLicoes(ctx.pastaDoHost),
-    retomada: { wave, motivo, comando: `node src/cli.mjs evoluir --retomar ${ctx.dir}` },
-    aviso: isolamento.modo === 'worktree'
-      ? `A última versão com build verde continua disponível na branch ${isolamento.branch}.`
-      : `A última versão com build verde continua disponível; confira a árvore em ${isolamento.pasta} antes de retomar.`,
+    retomada: retomadaDe(ctx, wave, motivo),
+    aviso: avisoDaPausa(ctx),
   };
-  gravarJson(join(ctx.dir, 'relatorio.json'), relatorio);
+  gravarAtomico(join(ctx.dir, 'relatorio.json'), relatorio);
   ctx.log(`Corrida pausada: ${motivo}. ${relatorio.aviso} Para continuar: ${relatorio.retomada.comando}`);
   return relatorio;
 }
+
+// The sentinel of the last wave, from the history or, if that was lost, from the marks of the calls.
+const ultimaSentinela = (ctx) => ctx.historico.at(-1)?.sentinela
+  ?? Object.entries(ctx.estado.efeitos ?? {}).filter(([chave]) => chave.endsWith(':agente')).at(-1)?.[1].sentinela ?? null;
 
 // Production once, at the end, unless the owner chose production per wave.
 async function publicarNoFim(ctx) {
@@ -690,10 +792,20 @@ async function publicarNoFim(ctx) {
   if (!ctx.executar) return { passos: [comandos.publicar, `node src/cli.mjs diagnosticar ${o.url}`], aviso };
   const ultima = ctx.historico.at(-1);
   if (ultima?.build === false || ultima?.agente?.ok === false) return { ok: false, chegada: { chegou: false }, aviso: 'Última wave sem build ou execução concluída; publicação final não executada.' };
-  const { ok } = await publicar(ctx, 'final', comandos.publicar, o.url, ultima.sentinela);
-  const chegada = ok ? await esperarSentinela(ctx, o.url, ultima.sentinela) : { chegou: false, tentativas: 0, ms: 0 };
+  // Production only with a green build of the tree that goes on the air: after an interruption, or when
+  // the last wave has no green build on record, it is built again.
+  const conferir = comandos.build && (ctx.estado.tentativa > 1 || ultima?.build !== true);
+  const sentinela = ultimaSentinela(ctx);
+  const r = await publicar(ctx, 'final', comandos.publicar, o.url, sentinela, conferir ? async () => (await rodarShell(ctx, 'build', comandos.build)).ok : null);
+  if (r.barrada) {
+    ctx.falhaFinal = 'build quebrado antes da publicação';
+    return { ok: false, chegada: { chegou: false }, aviso: 'Build quebrado antes da publicação final; produção não executada.' };
+  }
+  const chegada = r.ok && sentinela ? await esperarSentinela(ctx, o.url, sentinela) : { chegou: false, tentativas: 0, ms: 0 };
+  if (!r.ok) ctx.falhaFinal = r.erro || r.saida ? `o comando de publicação falhou: ${primeiraLinha(r.erro || r.saida)}` : 'o comando de publicação falhou';
+  else if (!chegada.chegou) ctx.falhaFinal = 'a publicação não chegou em 10 min';
   // The dedicated final inspection captures the served result even when arrival fails.
-  return { ok, chegada, aviso };
+  return { ok: r.ok, chegada, aviso };
 }
 
 async function fechar(ctx, fechamento, podaInicio) {
@@ -703,10 +815,10 @@ async function fechar(ctx, fechamento, podaInicio) {
   // Never silently close with wave 5/6 or the initial screenshot. A missing sentinel means the
   // observed page is useful evidence, but not proof that our final delivery is online.
   const alvoFinal = comandos.publicar ? o.url : ctx.medeNaWave ? ctx.urlMedida : null;
-  const entrega = { executado: executar, alvo: alvoFinal, capturaFinal: false, sentinela: historico.at(-1)?.sentinela ?? null, sentinelaConfirmada: false, motivo: null };
+  const entrega = { executado: executar, alvo: alvoFinal, capturaFinal: false, sentinela: ultimaSentinela(ctx), sentinelaConfirmada: false, motivo: null };
   if (executar && alvoFinal) {
     const ultima = historico.at(-1);
-    const chegada = publicacaoFinal?.chegada ?? await esperarSentinela(ctx, alvoFinal, entrega.sentinela);
+    const chegada = publicacaoFinal?.chegada ?? (entrega.sentinela ? await esperarSentinela(ctx, alvoFinal, entrega.sentinela) : { chegou: false });
     entrega.sentinelaConfirmada = chegada.chegou && ultima?.build !== false && ultima?.agente?.ok !== false && (publicacaoFinal ? publicacaoFinal.ok === true : !ctx.publicaNaWave || ultima?.publicado === true);
     try { ctx.atual = await diagnosticar(ctx, alvoFinal, 'vistoria-final'); entrega.capturaFinal = true; }
     catch (error) { entrega.motivo = `Vistoria final sem captura: ${String(error.message).slice(0, 300)}`; licao(ctx, { tipo: 'captura', texto: entrega.motivo, prova: alvoFinal }); }
@@ -717,13 +829,18 @@ async function fechar(ctx, fechamento, podaInicio) {
   const comparacao = compareDiagnoses(inicial, atual);
   if (!fechamentoRecursivo.vistoria.comparavel) Object.assign(comparacao, { veredito: 'inconclusiva', delta: null, resolvidos: [], amostra: { comparavel: false, motivos: fechamentoRecursivo.vistoria.motivos } });
 
-  const podaFim = podarCapturas(ctx.pastaDoHost);
+  const podaFim = podar(ctx);
   const todasLicoes = lerLicoes(ctx.pastaDoHost);
   const lacunas = executar ? atual.achados : fechamento.achados;
   const sintese = synthesizeFindings(lacunas, { lacunasDoMapa: atual.refinamento === 'limpeza' || atual.analiseContextual ? [] : mapa?.lacunas ?? [] });
-  registrarEvento(ctx, 'fim', { ok: true });
+  // Production that was tried and did not get there leaves the run open: resuming redoes only the closing.
+  const pendencia = ctx.falhaFinal ? `publicação final não concluída: ${ctx.falhaFinal}` : null;
+  const situacaoFinal = pendencia ? 'pausada' : 'concluida';
+  if (pendencia) registrarEvento(ctx, 'pausa', { motivo: pendencia });
+  else registrarEvento(ctx, 'fim', { ok: true });
   const relatorio = {
-    ...cabecalhoDoRelatorio(ctx, 'concluida'),
+    ...cabecalhoDoRelatorio(ctx, situacaoFinal),
+    ...(pendencia ? { retomada: retomadaDe(ctx, null, pendencia) } : {}),
     final: fechamentoRecursivo.vistoria.notas.final,
     dadosDecisao: atual.dadosDecisao,
     comparacao,
@@ -736,17 +853,33 @@ async function fechar(ctx, fechamento, podaInicio) {
     publicacaoFinal,
     poda: { arquivos: podaInicio.arquivos + podaFim.arquivos, mb: Number((podaInicio.mb + podaFim.mb).toFixed(2)) },
   };
-  gravarJson(join(ctx.dir, 'relatorio.json'), relatorio);
+  gravarAtomico(join(ctx.dir, 'relatorio.json'), relatorio);
   // Right under the title: the report ends with the continuation prompt.
   const [titulo, ...corpo] = finalReportToMarkdown(relatorio).split('\n');
   writeFileSync(join(ctx.dir, 'RELATORIO-FINAL.md'), [titulo, ...(relatorio.trabalho ? ['', relatorio.trabalho] : []), ...corpo].join('\n'));
   if (relatorio.trabalho) ctx.log(relatorio.trabalho);
-  salvarEstado(ctx, { estado: 'concluida', etapa: 'fim' });
+  if (pendencia) {
+    esquecerEfeitos(ctx, 'final');
+    ctx.log(`Corrida pausada: ${pendencia}. Para continuar: ${relatorio.retomada.comando}`);
+  }
+  salvarEstado(ctx, { estado: situacaoFinal, motivo: pendencia, etapa: 'fim' });
   return relatorio;
 }
 
+// Captures are only removed from a folder that is the orchestrator's: never from a project, and never
+// from wherever a moved run folder happens to sit.
+function podar(ctx) {
+  const host = ctx.pastaDoHost;
+  const motivo = ['.git', 'package.json'].some((f) => existsSync(join(host, f))) ? `${host} é um projeto`
+    : ctx.retomada && resolve(host) !== resolve(ctx.estado.pastaDoHost ?? '') ? 'a pasta do host não é a gravada na corrida'
+      : null;
+  if (!motivo) return podarCapturas(host);
+  ctx.log(`Poda de capturas pulada: ${motivo}`);
+  return { arquivos: 0, mb: 0 };
+}
+
 async function conduzir(ctx) {
-  const podaInicio = podarCapturas(ctx.pastaDoHost);
+  const podaInicio = podar(ctx);
   salvarEstado(ctx);
   if (ctx.retomada) registrarEvento(ctx, 'retomada', { wave: ctx.estado.proximaWave, motivo: ctx.motivoAnterior });
   ctx.mapa = await mapearRepositorio(ctx);
