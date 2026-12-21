@@ -21,7 +21,7 @@ export const PORTOES = {
   css: (artefato) => auditCss(artefato),
   // Visible text only: strips tags and scripts before the writing audit.
   texto: (artefato) => {
-    const visivel = artefato.replace(/<(script|style)[\s\S]*?<\/>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const visivel = artefato.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
     const r = auditCopy(visivel);
     return { aprovado: r.pontuacao >= 70, problemas: r.problemas.map((p) => (typeof p === 'string' ? p : p.mensagem ?? p.problema ?? JSON.stringify(p))), pontuacao: r.pontuacao };
   },
@@ -33,8 +33,8 @@ export const PORTOES = {
 
 // Pulls the first fenced code block, or the whole text if none.
 export function extractArtifact(texto) {
-  const m = texto.match(/```[\w-]*\n([\s\S]*?)```/);
-  return (m ? m[1] : texto).trim();
+  const m = texto.match(/```[\w-]*\r?\n([\s\S]*?)```/);
+  return (m ? m[1] : texto).replace(/\r\n/g, '\n').trim();
 }
 
 export function runGates(categoria, artefato) {
@@ -47,10 +47,12 @@ export function runGates(categoria, artefato) {
 // the generation). Cost is measured by the orchestrator FinOps on the real run.
 export function simulate(categoria, brief, orquestrador) {
   const geracao = orquestrador.aliasFor('codigo');
+  // The review prompt carries the artifact: about 4 characters per token of the generation ceiling.
+  const artefatoEstimado = 'x'.repeat(4 * orquestrador.config.tarefas.codigo.maxTokens);
   const etapas = [
     { etapa: 'planejar', tarefa: 'planejamento', alias: orquestrador.aliasFor('planejamento', { prompt: brief }) },
     { etapa: 'gerar', tarefa: 'codigo', alias: geracao },
-    { etapa: 'revisar', tarefa: 'revisao', alias: orquestrador.aliasFor('revisao', { excluirProvedor: providerOf(geracao, orquestrador.config) }) },
+    { etapa: 'revisar', tarefa: 'revisao', alias: orquestrador.aliasFor('revisao', { excluirProvedor: providerOf(geracao, orquestrador.config), prompt: artefatoEstimado }) },
   ];
   return [
     ...etapas,
@@ -59,15 +61,39 @@ export function simulate(categoria, brief, orquestrador) {
   ];
 }
 
-export async function runPipeline(categoria, brief, roteador, { log = () => {} } = {}) {
+// `aoEtapa` receives each paid answer as soon as it arrives, so the caller can save it right away.
+// When a later step fails, the error carries `parcial` with what was already paid for.
+export async function runPipeline(categoria, brief, roteador, { log = () => {}, aoEtapa = () => {} } = {}) {
   const valores = { brief, categoria: categoria.titulo, formato: categoria.formato };
+  const feito = { plano: null, geracao: null, revisao: null, artefato: null };
 
+  const concluir = async (etapa, { texto, alias, provedor, custo }) => {
+    try {
+      await aoEtapa({ etapa, texto, alias, provedor, custo: custo ?? null });
+    } catch (e) {
+      log(`Aviso: a gravação da etapa "${etapa}" falhou (${e.message}); o pipeline segue`);
+    }
+  };
+
+  try {
+    return await executarEtapas(categoria, valores, roteador, { log, concluir, feito });
+  } catch (erro) {
+    if (feito.plano !== null) {
+      erro.parcial = { ...feito, custoTotal: Number(roteador.gasto.toFixed(4)), chamadas: roteador.registro };
+    }
+    throw erro;
+  }
+}
+
+async function executarEtapas(categoria, valores, roteador, { log, concluir, feito }) {
   log('Planejando');
   const plano = await roteador.call('planejamento', {
     sistema: SISTEMA,
     mensagens: [{ papel: 'user', conteudo: fillTemplate(categoria.prompts.planejar, valores) }],
     maxTokens: 2000,
   });
+  feito.plano = plano.texto;
+  await concluir('planejar', plano);
 
   log(`Gerando (${categoria.formato})`);
   const geracao = await roteador.call('codigo', {
@@ -75,7 +101,10 @@ export async function runPipeline(categoria, brief, roteador, { log = () => {} }
     mensagens: [{ papel: 'user', conteudo: fillTemplate(categoria.prompts.gerar, { ...valores, plano: plano.texto }) }],
     maxTokens: 8000,
   });
+  feito.geracao = geracao.texto;
   let artefato = extractArtifact(geracao.texto);
+  feito.artefato = artefato;
+  await concluir('gerar', geracao);
   let portoes = runGates(categoria, artefato);
 
   log('Revisão cruzada');
@@ -92,6 +121,11 @@ export async function runPipeline(categoria, brief, roteador, { log = () => {} }
     }],
     maxTokens: 2000,
   });
+
+  feito.revisao = revisao.texto;
+  await concluir('revisar', revisao);
+  const revisaoCruzada = revisao.provedor !== geracao.provedor;
+  if (!revisaoCruzada) log('Aviso: a revisão saiu no mesmo provedor da geração');
 
   const pedeReforco = /^\s*REFORÇAR/im.test(revisao.texto);
   let correcao = null;
@@ -110,6 +144,8 @@ export async function runPipeline(categoria, brief, roteador, { log = () => {} }
       maxTokens: 8000,
     });
     artefato = extractArtifact(correcao.texto);
+    feito.artefato = artefato;
+    await concluir('reforcar', correcao);
     portoes = runGates(categoria, artefato);
   }
 
@@ -117,6 +153,7 @@ export async function runPipeline(categoria, brief, roteador, { log = () => {} }
     artefato,
     plano: plano.texto,
     revisao: revisao.texto,
+    revisaoCruzada,
     corrigido: Boolean(correcao),
     portoes,
     custoTotal: Number(roteador.gasto.toFixed(4)),

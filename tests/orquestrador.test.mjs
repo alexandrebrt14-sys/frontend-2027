@@ -2,7 +2,10 @@
 // The real motor is never called here; set FRONTEND2027_ORQUESTRADOR_REAL=1 to run the live smoke test.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { Orquestrador, providerOf, conversationToPrompt, loadOrchestratorConfig, runMotor, MOTOR_PADRAO } from '../src/orquestrador.mjs';
 import { parseEnv } from '../src/env.mjs';
 
@@ -52,4 +55,84 @@ test('fumaça real pelo motor (opcional, custa centavos)', { skip: process.env.F
   const r = await runMotor({ alias: 'claude_haiku', prompt: 'Escreva uma frase curta, com mais de 20 caracteres, que contenha a palavra pronto.', maxTokens: 200 });
   assert.match(r.texto.toLowerCase(), /pronto/);
   assert.ok(r.custo >= 0);
+});
+
+const PEDIDO = [{ papel: 'user', conteudo: 'oi' }];
+
+test('A2: geração OpenAI e prompt acima do limite do Gemini escolhem um terceiro provedor', () => {
+  const o = new Orquestrador({ executar: async () => ({}) });
+  const alias = o.aliasFor('revisao', { excluirProvedor: 'openai', prompt: 'x'.repeat(20000) });
+  assert.ok(!['openai', 'google'].includes(providerOf(alias, o.config)), alias);
+});
+
+test('aliasFor pula quem falhou e a reserva que não cabe no próprio limite', () => {
+  const config = loadOrchestratorConfig();
+  config.tarefas.teste = { alias: 'gemini_argon', reserva: 'gpt_astra', reservas: ['claude'], limites: { gpt_astra: 10 }, maxTokens: 100 };
+  const o = new Orquestrador({ config, executar: async () => ({}) });
+  assert.equal(o.aliasFor('teste', { falhos: ['gemini_argon'] }), 'gpt_astra');
+  assert.equal(o.aliasFor('teste', { falhos: ['gemini_argon'], prompt: 'x'.repeat(20) }), 'claude');
+});
+
+test('A2: sem candidato de outro provedor a chamada sai e fica marcada como mesmoProvedor', async () => {
+  const config = loadOrchestratorConfig();
+  config.tarefas.teste = { alias: 'gpt_sol', reserva: 'gpt_astra', maxTokens: 100 };
+  const o = new Orquestrador({ config, executar: async ({ alias }) => ({ texto: 'ok', custo: 0, modelo: alias }) });
+  const r = await o.call('teste', { mensagens: PEDIDO, excluirProvedor: 'openai' });
+  assert.equal(r.alias, 'gpt_sol');
+  assert.equal(o.registro[0].mesmoProvedor, true);
+  await o.call('teste', { mensagens: PEDIDO, excluirProvedor: 'google' });
+  assert.ok(!o.registro[1].mesmoProvedor);
+});
+
+const falhaPaga = (custo) => Object.assign(new Error('resposta vazia'), { custo });
+
+test('E10: chamada que falha entra no gasto e no registro, e o próximo candidato responde', async () => {
+  const chamados = [];
+  const o = new Orquestrador({
+    executar: async ({ alias }) => {
+      chamados.push(alias);
+      if (chamados.length === 1) throw falhaPaga(0.02);
+      return { texto: 'ok', custo: 0.03, modelo: alias };
+    },
+  });
+  const r = await o.call('revisao', { mensagens: PEDIDO });
+  assert.deepEqual(chamados, ['gemini_argon', 'gpt_astra']);
+  assert.equal(r.alias, 'gpt_astra');
+  assert.equal(Number(o.gasto.toFixed(2)), 0.05);
+  assert.equal(o.registro[0].alias, 'gemini_argon');
+  assert.ok(o.registro[0].erro);
+});
+
+test('E10: só uma nova tentativa; a segunda falha sobe e os dois custos ficam no gasto', async () => {
+  let n = 0;
+  const o = new Orquestrador({ executar: async () => { n += 1; throw falhaPaga(0.02); } });
+  await assert.rejects(o.call('revisao', { mensagens: PEDIDO }), /resposta vazia/);
+  assert.equal(n, 2);
+  assert.equal(Number(o.gasto.toFixed(2)), 0.04);
+});
+
+// runMotor against a stand-in motor script: no network, no orchestrator.
+const semPython = spawnSync(process.env.PYTHON || 'python', ['--version']).status !== 0 && 'python não encontrado';
+const motorDeTeste = (codigo) => {
+  const arquivo = join(mkdtempSync(join(tmpdir(), 'motor-')), 'motor.py');
+  writeFileSync(arquivo, codigo);
+  return arquivo;
+};
+
+test('E10: runMotor encerra o motor no prazo e rejeita em português', { skip: semPython, timeout: 30000 }, async () => {
+  const motor = motorDeTeste('import time\ntime.sleep(8)\n');
+  const inicio = Date.now();
+  await assert.rejects(runMotor({ alias: 'teste', prompt: 'p', maxTokens: 10, motor, timeoutMs: 700 }), /prazo|tempo/i);
+  assert.ok(Date.now() - inicio < 6000, 'o filho foi encerrado sem esperar o fim dele');
+});
+
+test('E10: motor que sai com erro depois de cobrar anexa o custo ao erro', { skip: semPython }, async () => {
+  const motor = motorDeTeste([
+    'import json, sys',
+    'saida = sys.argv[3]',
+    'open(saida, "w", encoding="utf-8").write("")',
+    'open(saida + ".meta.json", "w", encoding="utf-8").write(json.dumps({"cost_usd": 0.07}))',
+    'sys.exit(3)',
+  ].join('\n'));
+  await assert.rejects(runMotor({ alias: 'teste', prompt: 'p', maxTokens: 10, motor }), (erro) => erro.custo === 0.07);
 });

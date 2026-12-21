@@ -130,37 +130,48 @@ test('executar: .cmd no PATH recebe os argumentos inteiros', { skip: process.pla
 // object), which would hide a kill that misses the tree. On POSIX it stays in the group of the parent.
 const PAI = `import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-const [, , filho, marca, pid, modo] = process.argv;
-const c = spawn(process.execPath, [filho, marca], { stdio: 'inherit', detached: modo === 'sai' || process.platform === 'win32' });
+const [, , filho, marca, pid, modo, espera] = process.argv;
+const c = spawn(process.execPath, [filho, marca, espera ?? '2000'], { stdio: 'inherit', detached: modo === 'sai' || process.platform === 'win32' });
 writeFileSync(pid, String(c.pid));
 if (modo === 'sai') c.unref(); else setInterval(() => {}, 1000);
 `;
 const FILHO = `import { writeFileSync } from 'node:fs';
 const marca = process.argv[2];
 writeFileSync(marca + '.inicio', 'x');
-setTimeout(() => writeFileSync(marca, 'x'), 2000);
+setTimeout(() => writeFileSync(marca, 'x'), Number(process.argv[3] ?? 2000));
 `;
+
+const estaVivo = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 
 for (const shell of [false, true]) {
   test(`prazo encerra pai e filho do filho (shell: ${shell})`, async () => {
-    const pasta = tmp();
-    const marca = join(pasta, 'marca.txt');
-    const pid = join(pasta, 'filho.pid');
-    const args = [script(pasta, 'pai.mjs', PAI), script(pasta, 'filho.mjs', FILHO), marca, pid];
-    try {
-      const r = shell
-        ? await executar({ comando: [process.execPath, ...args].map((a) => `"${a}"`).join(' '), shell: true, timeoutMs: 1000 })
-        : await no(args, { timeoutMs: 1000 });
-      assert.deepEqual({ ok: r.ok, estourouPrazo: r.estourouPrazo }, { ok: false, estourouPrazo: true });
-      // Without the kill the parent never ends: the bound only proves the call came back, with room for a slow taskkill.
-      assert.ok(r.ms < 5000, `voltou em ${r.ms} ms`);
-      assert.ok(existsSync(`${marca}.inicio`), 'o filho do filho chegou a rodar');
-      // Wait past the moment the grandchild would have written the mark (2000 ms after it started).
-      await dormir(Math.max(0, 2900 - r.ms));
-      assert.ok(!existsSync(marca), 'o filho do filho seguiu vivo depois do prazo');
-    } finally {
-      matar(pid);
+    // A busy machine may not even start the grandchild before a short deadline: then the scenario proves
+    // nothing, and it runs again with a longer one. The proof is the grandchild's own process being gone.
+    for (const prazo of [1000, 3000, 8000]) {
+      const pasta = tmp();
+      const marca = join(pasta, 'marca.txt');
+      const pid = join(pasta, 'filho.pid');
+      const args = [script(pasta, 'pai.mjs', PAI), script(pasta, 'filho.mjs', FILHO), marca, pid, 'fica', '60000'];
+      try {
+        const r = shell
+          ? await executar({ comando: [process.execPath, ...args].map((a) => `"${a}"`).join(' '), shell: true, timeoutMs: prazo })
+          : await no(args, { timeoutMs: prazo });
+        assert.deepEqual({ ok: r.ok, estourouPrazo: r.estourouPrazo }, { ok: false, estourouPrazo: true });
+        // Without the kill the parent never ends: the bound only proves the call came back.
+        assert.ok(r.ms < prazo + 8000, `voltou em ${r.ms} ms com prazo de ${prazo} ms`);
+        if (!existsSync(`${marca}.inicio`)) continue;
+        const neto = Number(readFileSync(pid, 'utf8'));
+        // Dead at once on the usual path; a child born while the tree was dying goes in the second pass.
+        let vivo = estaVivo(neto);
+        for (let i = 0; i < 160 && vivo; i++) { await dormir(50); vivo = estaVivo(neto); }
+        assert.ok(!vivo, `o filho do filho (pid ${neto}) seguiu vivo depois do prazo`);
+        assert.ok(!existsSync(marca), 'o filho do filho chegou a gravar a marca');
+        return;
+      } finally {
+        matar(pid);
+      }
     }
+    assert.fail('o filho do filho nunca chegou a rodar antes do prazo, nem com 8 s');
   });
 }
 

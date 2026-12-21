@@ -51,7 +51,9 @@ test('cada guia de orientacoes/<dominio>/ abre com título e fonte', () => {
 // "Conselheiro não executa": the repository map and the evolution core only read. They never import a
 // write, a removal or a child process; the executor (src/execucao.mjs) is the only one that writes.
 test('conselheiro não executa: mapa e evolução só leem, sem writeFile, rmSync, child_process ou spawn', () => {
-  for (const a of ['src/adaptadores/repositorio.mjs', 'src/evolucao.mjs']) assert.doesNotMatch(ler(a), /writeFileSync|writeFile\b|rmSync|child_process|\bspawn/, a);
+  const partes = listar('src/evolucao').filter((f) => f.endsWith('.mjs')).map((f) => `src/evolucao/${f}`);
+  assert.ok(partes.length >= 5, 'os módulos da evolução entram na conferência');
+  for (const a of ['src/adaptadores/repositorio.mjs', 'src/evolucao.mjs', ...partes]) assert.doesNotMatch(ler(a), /writeFileSync|writeFile\b|rmSync|child_process|\bspawn/, a);
 });
 
 // Mission guard (MISSAO.md): no prompt, category, skill or pipeline rule may require accessibility

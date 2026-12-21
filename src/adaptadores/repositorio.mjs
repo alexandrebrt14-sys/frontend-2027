@@ -11,6 +11,7 @@ import { join, resolve, extname, dirname, isAbsolute } from 'node:path';
 import { loadStack } from '../stacks.mjs';
 import { stackDrift, catalogFromStack } from '../algoritmos/codigo/defasagem.mjs';
 import { readPackage, cleanVersion } from '../waves.mjs';
+import { asData } from '../algoritmos/codigo/fronteira.mjs';
 
 export const NAO_ENCONTRADO = 'não encontrado';
 const NE = NAO_ENCONTRADO;
@@ -26,6 +27,9 @@ const LINHAS_RESUMO = 40;
 
 const kb = (bytes) => Math.round(bytes / 1024);
 const unicos = (xs) => [...new Set(xs)];
+// Values read from the target repository are reduced only where they become text (E9): the map object
+// keeps the originals, which are run as commands and used as paths.
+const dados = (xs) => xs.map((x) => asData(x));
 
 // Breadth-first walk: root manifests and shallow folders come first, so a cut at `maxArquivos`
 // still leaves the facts that matter. Only files count toward the limit; ignored folders are skipped.
@@ -418,7 +422,7 @@ function lacunasDoMapa(m) {
   if (pkg && !s.framework) l.push('sem framework detectado no package.json (site estático ou sem manifesto de framework)');
   if (!ds.tokens) l.push('sem arquivo de tokens (nenhum tokens.css, @theme, tailwind.config com theme.extend, DTCG ou CSS com :root em massa)');
   const principal = tokens.arquivos.find((a) => a.arquivo === ds.tokens);
-  if (principal && principal.hex > 0 && principal.oklch === 0) l.push(`tokens em hex sem oklch em ${ds.tokens} (${principal.hex} cores em hex)`);
+  if (principal && principal.hex > 0 && principal.oklch === 0) l.push(`tokens em hex sem oklch em ${asData(ds.tokens)} (${principal.hex} cores em hex)`);
   else if (tokens.cores.hex > 0 && tokens.cores.oklch === 0) l.push(`${tokens.cores.hex} cores em hex soltas no CSS e nenhuma em oklch`);
   if (!ds.nome) l.push('sem design system detectado (nem pasta ui/, components.json, cva ou biblioteca de componentes)');
   if (s.typescript.presente && s.typescript.strict !== true) l.push(s.typescript.strict === false ? 'tsconfig sem strict' : 'tsconfig sem strict declarado');
@@ -429,7 +433,7 @@ function lacunasDoMapa(m) {
   if (rotas.total === 0) l.push('nenhuma rota detectada (app/, pages/, src/pages, src/routes, app/routes ou .html)');
   if (pkg && !Object.keys(s.camadas).length) l.push('nenhuma biblioteca da stack exuberante instalada (movimento, dados, 3D, grafos)');
   const atras = (m.defasagem?.itens ?? []).filter((i) => i.tipo === 'major' && !i.observar);
-  if (atras.length) l.push(`${atras.length} biblioteca(s) uma major atrás do catálogo de ${String(m.defasagem.revisado).split('-').reverse().join('/')}: ${atras.slice(0, 4).map((i) => `${i.pacote} ${i.instalada} para ${i.referencia}`).join(', ')}`);
+  if (atras.length) l.push(`${atras.length} biblioteca(s) uma major atrás do catálogo de ${String(m.defasagem.revisado).split('-').reverse().join('/')}: ${atras.slice(0, 4).map((i) => `${asData(i.pacote)} ${asData(i.instalada)} para ${asData(i.referencia)}`).join(', ')}`);
   if (tamanho.cortado) l.push(`varredura parada em ${tamanho.arquivos} arquivos: mapa parcial`);
   if (!git) l.push('sem .git: branch e SHA não lidos');
   return l;
@@ -442,8 +446,8 @@ function proximosPassosDoMapa(m) {
   const c = [];
   const passo = (texto, efeito, esforco) => c.push({ texto, efeito, esforco });
   if (!ds.tokens) passo('criar os tokens em oklch com `designTokensToTheme` a partir de `vividPalette`, num só arquivo importado no layout raiz (`node src/cli.mjs vibrante --matiz <h> --vars`)', 3, 2);
-  else if (principal && principal.hex > 0 && principal.oklch === 0) passo(`migrar as ${principal.hex} cores em hex de \`${ds.tokens}\` para oklch com \`vividPalette\` (\`node src/cli.mjs vibrante --vars\`)`, 3, 1);
-  else if (tokens.cores.hex > tokens.cores.oklch) passo(`levar as ${tokens.cores.hex} cores em hex do CSS para os tokens em oklch de \`${ds.tokens}\` (\`vividPalette\`, \`auditCss\`)`, 2, 2);
+  else if (principal && principal.hex > 0 && principal.oklch === 0) passo(`migrar as ${principal.hex} cores em hex de \`${asData(ds.tokens)}\` para oklch com \`vividPalette\` (\`node src/cli.mjs vibrante --vars\`)`, 3, 1);
+  else if (tokens.cores.hex > tokens.cores.oklch) passo(`levar as ${tokens.cores.hex} cores em hex do CSS para os tokens em oklch de \`${asData(ds.tokens)}\` (\`vividPalette\`, \`auditCss\`)`, 2, 2);
   if (!fontes.alguma) passo('adotar uma fonte variável de marca para títulos (next/font ou @fontsource-variable) e a escala display com `displayScale` (`node src/cli.mjs display --hero 168 --vars`)', 3, 1);
   if (!ds.nome) passo('montar os componentes pela stack exuberante (shadcn sobre Base UI) com variantes por `cva` e `buttonElement` (`node src/cli.mjs stack --camadas componentes`)', 2, 2);
   else if (ds.nome !== 'próprio') passo(`re-estilizar os componentes de ${ds.nome} pelos tokens, sem trocar a biblioteca (\`buttonElement\`, \`auditButtonCss\`)`, 1, 2);
@@ -456,7 +460,7 @@ function proximosPassosDoMapa(m) {
   const d = m.defasagem?.resumo;
   if (d && (d.major || d.minor || d.patch)) passo(`atualizar a stack em lotes (${d.major} major, ${d.minor + d.patch} patch ou minor): patches e minors num PR, uma major por PR com a nota de migração (\`node src/cli.mjs defasagem --repo <pasta>\`, \`stackDrift\`)`, d.major ? 2 : 1, 2);
   if (c.length < 3) passo('rodar `node src/cli.mjs evoluir <url> --repo <pasta>` para o diagnóstico em onze áreas e as 5 waves', 1, 1);
-  if (c.length < 3 && m.tamanho.maiorCss) passo(`auditar o maior CSS: \`node src/cli.mjs auditar-css ${m.tamanho.maiorCss.arquivo}\``, 1, 1);
+  if (c.length < 3 && m.tamanho.maiorCss) passo(`auditar o maior CSS: \`node src/cli.mjs auditar-css ${asData(m.tamanho.maiorCss.arquivo)}\``, 1, 1);
   return c.sort((a, b) => b.efeito / b.esforco - a.efeito / a.esforco || b.efeito - a.efeito).slice(0, 7).map((x) => x.texto);
 }
 
@@ -464,38 +468,38 @@ function proximosPassosDoMapa(m) {
 
 function resumir(m) {
   const { stack: s, scripts, rotas, componentes, tokens, fontes, designSystem: ds, tamanho, git } = m;
-  const fw = s.framework ? `${s.framework.nome} ${s.framework.versao}${s.framework.config ? ` (${s.framework.config})` : ''}` : NE;
-  const estilo = s.estilo ? `${s.estilo.nome} ${s.estilo.versao}${s.estilo.theme ? ' (@theme)' : ''}` : (tokens.arquivosCss ? 'CSS puro' : NE);
+  const fw = s.framework ? `${s.framework.nome} ${asData(s.framework.versao)}${s.framework.config ? ` (${s.framework.config})` : ''}` : NE;
+  const estilo = s.estilo ? `${s.estilo.nome} ${asData(s.estilo.versao)}${s.estilo.theme ? ' (@theme)' : ''}` : (tokens.arquivosCss ? 'CSS puro' : NE);
   const ts = s.typescript.presente
-    ? `TypeScript${s.typescript.versao ? ` ${s.typescript.versao}` : ''}${s.typescript.strict === true ? ' strict' : s.typescript.strict === false ? ' sem strict' : ''}${s.typescript.target ? `, target ${s.typescript.target}` : ''}${s.typescript.paths.length ? `, ${s.typescript.paths.length} alias` : ''}`
+    ? `TypeScript${s.typescript.versao ? ` ${asData(s.typescript.versao)}` : ''}${s.typescript.strict === true ? ' strict' : s.typescript.strict === false ? ' sem strict' : ''}${s.typescript.target ? `, target ${asData(s.typescript.target)}` : ''}${s.typescript.paths.length ? `, ${s.typescript.paths.length} alias` : ''}`
     : 'sem TypeScript';
-  const modulo = s.manifesto ? ` · módulo ${s.type === 'module' ? 'ESM' : 'CommonJS'}${s.engines ? ` · Node ${s.engines}` : ''}` : '';
-  const camadas = Object.entries(s.camadas).map(([c, p]) => `${c} ${p.join(', ')}`).join('; ');
+  const modulo = s.manifesto ? ` · módulo ${s.type === 'module' ? 'ESM' : 'CommonJS'}${s.engines ? ` · Node ${asData(s.engines)}` : ''}` : '';
+  const camadas = Object.entries(s.camadas).map(([c, p]) => `${c} ${dados(p).join(', ')}`).join('; ');
   const principal = tokens.arquivos.find((a) => a.arquivo === ds.tokens);
-  const descTokens = ds.tokens ? `${ds.tokens}${principal ? ` (${principal.propriedades} propriedades${principal.temTheme ? ', @theme' : principal.temRoot ? ', :root' : ''}${principal.oklch ? ', oklch' : principal.hex ? ', hex' : ''})` : ds.tokens === tokens.tailwindConfig?.arquivo ? ' (theme.extend)' : ''}` : NE;
+  const descTokens = ds.tokens ? `${asData(ds.tokens)}${principal ? ` (${principal.propriedades} propriedades${principal.temTheme ? ', @theme' : principal.temRoot ? ', :root' : ''}${principal.oklch ? ', oklch' : principal.hex ? ', hex' : ''})` : ds.tokens === tokens.tailwindConfig?.arquivo ? ' (theme.extend)' : ''}` : NE;
   const fontesDesc = [
-    fontes.nextFont.length || fontes.nextFontLocal ? `next/font ${[...fontes.nextFont, ...(fontes.nextFontLocal ? ['local'] : [])].join(', ')}` : null,
-    fontes.fontsource.length ? `@fontsource ${fontes.fontsource.join(', ')}` : null,
-    fontes.fontFace ? `@font-face ${fontes.fontFace}${fontes.familias.length ? ` (${fontes.familias.slice(0, 4).join(', ')})` : ''}` : null,
-    fontes.googleFonts.length ? `Google Fonts ${fontes.googleFonts.slice(0, 4).join(', ')}` : null,
+    fontes.nextFont.length || fontes.nextFontLocal ? `next/font ${[...dados(fontes.nextFont), ...(fontes.nextFontLocal ? ['local'] : [])].join(', ')}` : null,
+    fontes.fontsource.length ? `@fontsource ${dados(fontes.fontsource).join(', ')}` : null,
+    fontes.fontFace ? `@font-face ${fontes.fontFace}${fontes.familias.length ? ` (${dados(fontes.familias.slice(0, 4)).join(', ')})` : ''}` : null,
+    fontes.googleFonts.length ? `Google Fonts ${dados(fontes.googleFonts.slice(0, 4)).join(', ')}` : null,
   ].filter(Boolean);
   const dsDesc = ds.nome
-    ? `${ds.nome}${ds.pastaUi ? ` em ${ds.pastaUi} (${ds.componentes} componentes)` : ''}${ds.tokens ? `; tokens em ${ds.tokens}` : ''}${ds.sinais.length ? ` · sinais: ${ds.sinais.join(', ')}` : ''}`
+    ? `${ds.nome}${ds.pastaUi ? ` em ${ds.pastaUi} (${ds.componentes} componentes)` : ''}${ds.tokens ? `; tokens em ${asData(ds.tokens)}` : ''}${ds.sinais.length ? ` · sinais: ${ds.sinais.join(', ')}` : ''}`
     : `${NE}${ds.sinais.length ? ` · sinais soltos: ${ds.sinais.join(', ')}` : ''}`;
   const fatos = [
-    `- Projeto: ${m.nome} · ${git ? `${git.branch ?? 'HEAD destacado'}@${git.sha ?? '?'}` : 'sem git'} · ${tamanho.arquivos} arquivos lidos em ${tamanho.pastas} pastas${tamanho.cortado ? ' (varredura parada: mapa parcial)' : ''}`,
+    `- Projeto: ${asData(m.nome)} · ${git ? `${asData(git.branch ?? 'HEAD destacado')}@${asData(git.sha ?? '?')}` : 'sem git'} · ${tamanho.arquivos} arquivos lidos em ${tamanho.pastas} pastas${tamanho.cortado ? ' (varredura parada: mapa parcial)' : ''}`,
     `- Framework: ${fw} · estilo: ${estilo} · ${ts}${modulo}`,
-    `- Bibliotecas por camada da stack exuberante: ${camadas || (s.manifesto ? 'nenhuma instalada' : NE)}${s.outras.length ? ` · outras: ${s.outras.join(', ')}` : ''}`,
-    `- Scripts (${scripts.gerenciador}): build ${scripts.build ? `\`${scripts.build}\`` : `${NE}${scripts.candidatosBuild.length ? ` (candidatos: ${scripts.candidatosBuild.slice(0, 6).join(', ')}${scripts.candidatosBuild.length > 6 ? ` e mais ${scripts.candidatosBuild.length - 6}` : ''})` : ''}`} · dev ${scripts.dev ? `\`${scripts.dev}\`` : NE} · publicar ${scripts.publicar ? `\`${scripts.publicar}\`` : NE}`,
-    rotas.total ? `- Rotas: ${rotas.total} (${rotas.tipo} em ${rotas.pasta}/): ${rotas.lista.slice(0, 10).map((r) => r.rota).join(', ')}${rotas.total > 10 ? ` (+${rotas.total - 10})` : ''}` : `- Rotas: ${NE}`,
-    componentes.total ? `- Componentes: ${componentes.total} arquivos (${Object.entries(componentes.porExtensao).map(([e, n]) => `${n} ${e}`).join(', ')}) · pastas: ${componentes.pastas.map((p) => `${p.pasta} ${p.n}`).join(', ')}` : '- Componentes: nenhum arquivo .tsx, .jsx, .vue, .svelte ou .astro',
-    `- Tokens: ${descTokens} · Tailwind config: ${tokens.tailwindConfig ? `${tokens.tailwindConfig.arquivo}${tokens.tailwindConfig.extend ? ' (theme.extend)' : ''}` : NE} · DESIGN.md: ${tokens.designMd ?? NE} · DTCG: ${tokens.dtcg.length ? tokens.dtcg.join(', ') : NE}`,
+    `- Bibliotecas por camada da stack exuberante: ${camadas || (s.manifesto ? 'nenhuma instalada' : NE)}${s.outras.length ? ` · outras: ${dados(s.outras).join(', ')}` : ''}`,
+    `- Scripts (${scripts.gerenciador}): build ${scripts.build ? `\`${asData(scripts.build)}\`` : `${NE}${scripts.candidatosBuild.length ? ` (candidatos: ${dados(scripts.candidatosBuild.slice(0, 6)).join(', ')}${scripts.candidatosBuild.length > 6 ? ` e mais ${scripts.candidatosBuild.length - 6}` : ''})` : ''}`} · dev ${scripts.dev ? `\`${asData(scripts.dev)}\`` : NE} · publicar ${scripts.publicar ? `\`${asData(scripts.publicar)}\`` : NE}`,
+    rotas.total ? `- Rotas: ${rotas.total} (${rotas.tipo} em ${asData(rotas.pasta)}/): ${dados(rotas.lista.slice(0, 10).map((r) => r.rota)).join(', ')}${rotas.total > 10 ? ` (+${rotas.total - 10})` : ''}` : `- Rotas: ${NE}`,
+    componentes.total ? `- Componentes: ${componentes.total} arquivos (${Object.entries(componentes.porExtensao).map(([e, n]) => `${n} ${e}`).join(', ')}) · pastas: ${componentes.pastas.map((p) => `${asData(p.pasta)} ${p.n}`).join(', ')}` : '- Componentes: nenhum arquivo .tsx, .jsx, .vue, .svelte ou .astro',
+    `- Tokens: ${descTokens} · Tailwind config: ${tokens.tailwindConfig ? `${asData(tokens.tailwindConfig.arquivo)}${tokens.tailwindConfig.extend ? ' (theme.extend)' : ''}` : NE} · DESIGN.md: ${asData(tokens.designMd ?? NE)} · DTCG: ${tokens.dtcg.length ? dados(tokens.dtcg).join(', ') : NE}`,
     `- Cores no CSS: ${tokens.cores.oklch} oklch, ${tokens.cores.hsl} hsl, ${tokens.cores.hex} hex em ${tokens.arquivosCss} arquivo(s)${tokens.gerados ? ` (${tokens.gerados} gerado(s) fora da conta)` : ''}`,
     `- Fontes: ${fontesDesc.length ? fontesDesc.join(' · ') : `${NE} (só fontes de sistema)`}`,
     `- Design system: ${dsDesc}`,
-    `- Maior CSS: ${tamanho.maiorCss ? `${tamanho.maiorCss.arquivo} ${tamanho.maiorCss.kb} KB` : NE} · maior JS: ${tamanho.maiorJs ? `${tamanho.maiorJs.arquivo} ${tamanho.maiorJs.kb} KB` : NE}`,
+    `- Maior CSS: ${tamanho.maiorCss ? `${asData(tamanho.maiorCss.arquivo)} ${tamanho.maiorCss.kb} KB` : NE} · maior JS: ${tamanho.maiorJs ? `${asData(tamanho.maiorJs.arquivo)} ${tamanho.maiorJs.kb} KB` : NE}`,
   ];
-  if (tokens.arquivos.length > 1) fatos.push(`- Outros arquivos com tokens: ${tokens.arquivos.filter((a) => a.arquivo !== ds.tokens).slice(0, 5).map((a) => `${a.arquivo} (${a.propriedades})`).join(', ')}`);
+  if (tokens.arquivos.length > 1) fatos.push(`- Outros arquivos com tokens: ${tokens.arquivos.filter((a) => a.arquivo !== ds.tokens).slice(0, 5).map((a) => `${asData(a.arquivo)} (${a.propriedades})`).join(', ')}`);
   const linhas = [
     ...fatos.slice(0, 14),
     '',
@@ -564,9 +568,9 @@ export function mapRepo(pasta, { maxArquivos = 4000 } = {}) {
 // The file written to the output folder: the summary plus the full route list and the token files.
 export function repoMapToMarkdown(m) {
   const linhas = [
-    `# Mapa do repositório: ${m.nome}`,
+    `# Mapa do repositório: ${asData(m.nome)}`,
     '',
-    `Pasta ${m.pasta} · lido em ${m.data} em ${m.duracaoMs} ms · só leitura.`,
+    `Pasta ${asData(m.pasta, { max: 400 })} · lido em ${m.data} em ${m.duracaoMs} ms · só leitura.`,
     '',
     '## Resumo (o que entra no prompt da wave 1)',
     '',
@@ -574,20 +578,20 @@ export function repoMapToMarkdown(m) {
     '',
     `## Rotas (${m.rotas.total}${m.rotas.tipo ? `, ${m.rotas.tipo}` : ''})`,
     '',
-    ...(m.rotas.lista.length ? m.rotas.lista.map((r) => `- ${r.rota} (${r.arquivo})`) : [`- ${NE}`]),
+    ...(m.rotas.lista.length ? m.rotas.lista.map((r) => `- ${asData(r.rota)} (${asData(r.arquivo)})`) : [`- ${NE}`]),
     ...(m.rotas.total > m.rotas.lista.length ? [`- (+${m.rotas.total - m.rotas.lista.length} rotas além das 60 listadas)`] : []),
     '',
     '## Pastas de componentes',
     '',
     '| Pasta | Componentes |',
     '|---|---|',
-    ...(m.componentes.pastas.length ? m.componentes.pastas.map((p) => `| ${p.pasta} | ${p.n} |`) : [`| ${NE} | 0 |`]),
+    ...(m.componentes.pastas.length ? m.componentes.pastas.map((p) => `| ${asData(p.pasta)} | ${p.n} |`) : [`| ${NE} | 0 |`]),
     '',
     '## Arquivos com tokens',
     '',
     '| Arquivo | Propriedades | :root | @theme | oklch | hsl | hex |',
     '|---|---|---|---|---|---|---|',
-    ...(m.tokens.arquivos.length ? m.tokens.arquivos.map((a) => `| ${a.arquivo} | ${a.propriedades} | ${a.temRoot ? 'sim' : 'não'} | ${a.temTheme ? 'sim' : 'não'} | ${a.oklch} | ${a.hsl} | ${a.hex} |`) : [`| ${NE} | 0 | não | não | 0 | 0 | 0 |`]),
+    ...(m.tokens.arquivos.length ? m.tokens.arquivos.map((a) => `| ${asData(a.arquivo)} | ${a.propriedades} | ${a.temRoot ? 'sim' : 'não'} | ${a.temTheme ? 'sim' : 'não'} | ${a.oklch} | ${a.hsl} | ${a.hex} |`) : [`| ${NE} | 0 | não | não | 0 | 0 | 0 |`]),
     '',
   ];
   return linhas.join('\n');
