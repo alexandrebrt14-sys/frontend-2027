@@ -1,11 +1,11 @@
 # Composição pelas referências: o que a tela precisa acertar antes da cor
-Fonte: curso Frontends com Vibecoding, com as dez referências do dono medidas no Chromium em 12/11/2026 (Linear, Stripe, Anthropic, Vercel, Apple, Mercury, Supabase, Figma, A24, Booking).
+Fonte: curso Frontends com Vibecoding, com sete medidas das referências do dono no Chromium em 12/11/2026 (Linear, Stripe, Anthropic, Vercel, Apple, Mercury, Supabase). Figma, A24 e Booking estão na lista sem medida.
 
-Complementa `12-desempenho-publicacao-e-cara-de-ia.md`. A auditoria da tela ganhou um eixo de composição porque uma página pode ter cor viva, escala grande, movimento e canvas, pontuar 70 e ainda assim ser feia: títulos em quatro linhas, grade quebrada, texto justificado e hifenizado, fonte de sistema, sessenta mil pixels de altura. As dez referências mostram o contrário: contenção, hierarquia, muito espaço, imagem e movimento de qualidade, uma ideia por tela. O código vive em `src/algoritmos/qualidade/referencias.mjs` (faixas) e `src/algoritmos/qualidade/tela.mjs` (`scoreComposition`, `pageProfile`).
+Complementa `12-desempenho-publicacao-e-cara-de-ia.md`. A auditoria da tela ganhou um eixo de composição porque uma página pode ter cor viva, escala grande, movimento e canvas, pontuar 70 e ainda assim ser feia: títulos em quatro linhas, grade quebrada, texto justificado e hifenizado, fonte de sistema, sessenta mil pixels de altura. As sete medidas mostram o contrário: contenção, hierarquia, muito espaço, imagem e movimento de qualidade, uma ideia por tela. O código vive em `src/algoritmos/qualidade/referencias.mjs` (faixas) e `src/algoritmos/qualidade/tela.mjs` (`scoreComposition`, `pageProfile`).
 
 ## Essência
 
-A régua deixa de ser "maior e mais colorido" e passa a ser "dentro da faixa do que impressiona". `pageProfile` separa página de leitura (mais de 2.500 palavras ou mais de 8 seções) de peça de herói. Na leitura, a composição pesa 56 de 100 e o título cheio vale 64 px; na peça de herói, a composição pesa 26 e o herói de 120 a 168 px continua valendo. Em ambos, cinco falhas derrubam a nota antes de qualquer cor: sobreposição, título com mais de duas linhas, justificado, fonte de sistema e página-muro.
+A régua deixa de ser "maior e mais colorido" e passa a ser "dentro da faixa do que impressiona". `pageProfile` separa página de leitura (mais de 2.500 palavras ou mais de 8 seções) de peça de herói. Na leitura, a composição pesa 56 de 100 e o título cheio vale 64 px; na peça de herói, a composição pesa 26 e o herói de 120 a 168 px continua valendo, por preferência do dono (as medidas ficam entre 34 e 64 px). Em ambos, cinco falhas derrubam a nota antes de qualquer cor: sobreposição, título com mais de duas linhas, justificado, fonte de sistema e página-muro.
 
 ## Regras de construção
 

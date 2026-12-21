@@ -49,7 +49,7 @@ export const camera = ({ falhaEm = null } = {}) => {
   return capturar;
 };
 
-export const base = (extra) => ({ url: URL_SITE, executar: true, build: 'build', previa: 'previa', semente: 1, ...extra });
+export const base = (extra) => ({ url: URL_SITE, executar: true, build: 'build', previa: 'previa', semente: 1, capturasDaBase: 1, ...extra });
 export const json = (arquivo) => JSON.parse(readFileSync(arquivo, 'utf8'));
 
 // A real repository with one commit, outside the run folder.

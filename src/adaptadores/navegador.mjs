@@ -35,27 +35,64 @@ export const MEDIR = async ({ semFps = false } = {}) => {
   let textoMenorPx = Infinity;
   let textoMenorPxFora = Infinity;
   const larguraTela = innerWidth;
+  // What a visitor sees: painted area after the clipping of overflow:hidden ancestors, zero below
+  // MIN_AREA, when hidden or fully transparent (unless the animation itself drives the opacity) and
+  // when the box sits outside the document. `visto` repeats the raw counters with this filter, each
+  // element weighted by its area, so ornament nobody sees does not move the score.
+  const MIN_AREA = 256;
+  const areaVista = (el, { animaOpacidade = false } = {}) => {
+    if (!(el instanceof Element)) return 0;
+    let { left, top, right, bottom } = el.getBoundingClientRect();
+    for (let e = el; e; e = e.parentElement) {
+      const s = getComputedStyle(e);
+      if (s.display === 'none' || (e === el && s.visibility === 'hidden') || (!animaOpacidade && Number(s.opacity) === 0)) return 0;
+      if (e !== el && e !== document.body && e !== document.documentElement && /hidden|clip/.test(`${s.overflowX} ${s.overflowY}`)) {
+        const c = e.getBoundingClientRect();
+        left = Math.max(left, c.left); top = Math.max(top, c.top); right = Math.min(right, c.right); bottom = Math.min(bottom, c.bottom);
+      }
+    }
+    left = Math.max(left, -scrollX); top = Math.max(top, -scrollY);
+    right = Math.min(right, Math.max(larguraTela, document.documentElement.scrollWidth) - scrollX);
+    const area = Math.max(0, right - left) * Math.max(0, bottom - top);
+    return area >= MIN_AREA ? area : 0;
+  };
+  const tela = larguraTela * innerHeight;
+  // Full weight: a button for effects (0.5% of the screen), a small chart for canvas (2%).
+  const peso = (area, cheia = 0.005) => Math.min(1, area / (tela * cheia));
+  const visto = { sombras: 0, vidros: 0, transform3d: 0, transformados: 0, animacoes: 0, scrollTimeline: false, viewTransition: false, canvas: 0, webgl: 0, ocultos: { sombras: 0, animacoes: 0, canvas: 0 } };
+  const coresVistas = new Map();
+  // Page transitions and scroll snap in force: on a visible element, or the @view-transition at-rule.
+  const raizes = [document.documentElement, document.body];
+  let comSnap = raizes.some((el) => !/^(none)?$/.test(getComputedStyle(el).scrollSnapType ?? ''));
+  let comTransicao = [...document.styleSheets].some((f) => { try { return [...f.cssRules].some((r) => /^@view-transition/.test(r.cssText)); } catch { return false; } });
+  const fontesVistas = new Set();
   for (const el of document.querySelectorAll('body *')) {
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight * 3) continue;
     const s = getComputedStyle(el);
     if (s.visibility === 'hidden' || s.display === 'none' || Number(s.opacity) === 0) continue;
     const area = Math.min(r.width, larguraTela) * Math.min(r.height, innerHeight);
-    const somar = (cor, peso) => { if (cor && !/(rgba\([^)]*,\s*0\)|\/\s*0(\.0+)?%?\s*\))$/.test(cor) && cor !== 'transparent') vistos.set(cor, (vistos.get(cor) ?? 0) + peso); };
+    const naTela = areaVista(el);
+    const w = peso(naTela);
+    const somar = (cor, quanto) => { if (cor && !/(rgba\([^)]*,\s*0\)|\/\s*0(\.0+)?%?\s*\))$/.test(cor) && cor !== 'transparent') { vistos.set(cor, (vistos.get(cor) ?? 0) + quanto); if (naTela) coresVistas.set(cor, (coresVistas.get(cor) ?? 0) + quanto); } };
     somar(s.backgroundColor, area);
     if (s.backgroundImage && s.backgroundImage !== 'none') for (const c of s.backgroundImage.match(/rgba?\([^)]*\)|ok(?:lch|lab)\([^)]*\)|color\([^)]*\)/g) ?? []) somar(c, area / 3);
     const temTexto = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
     if (temTexto) {
       const px = parseFloat(s.fontSize);
       fontes.add(px);
+      if (naTela) fontesVistas.add(px);
       if (!principal || principal.contains(el)) textoMenorPx = Math.min(textoMenorPx, px);
       else textoMenorPxFora = Math.min(textoMenorPxFora, px);
       somar(s.color, Math.min(area, px * px * 20));
     }
-    if (s.boxShadow !== 'none' || s.filter.includes('drop-shadow')) sombras++;
-    if (s.backdropFilter && s.backdropFilter !== 'none') vidros++;
-    if (s.transform !== 'none') transformados++;
-    if (s.transform.includes('matrix3d') || s.perspective !== 'none' || s.transformStyle === 'preserve-3d') transform3d++;
+    if (s.boxShadow !== 'none' || s.filter.includes('drop-shadow')) { sombras++; visto.sombras += w; if (!naTela) visto.ocultos.sombras++; }
+    if (s.backdropFilter && s.backdropFilter !== 'none') { vidros++; visto.vidros += w; }
+    if (s.transform !== 'none') { transformados++; visto.transformados += w; }
+    if (s.transform.includes('matrix3d') || s.perspective !== 'none' || s.transformStyle === 'preserve-3d') { transform3d++; visto.transform3d += w; }
+    if (!naTela) continue;
+    if (s.viewTransitionName && s.viewTransitionName !== 'none') comTransicao = true;
+    if (s.scrollSnapType && s.scrollSnapType !== 'none') comSnap = true;
     if (s.fontVariationSettings && s.fontVariationSettings !== 'normal') fontesVariaveis++;
     if ((s.clipPath && s.clipPath !== 'none') || (s.maskImage && s.maskImage !== 'none')) mascaras++;
     if (s.filter !== 'none' && !s.filter.includes('drop-shadow')) filtros++;
@@ -66,6 +103,21 @@ export const MEDIR = async ({ semFps = false } = {}) => {
   const webgl = canvas.filter((c) => { try { return c.getContext('2d') === null; } catch { return false; } }).length;
   const animacoes = document.getAnimations ? document.getAnimations() : [];
   const scrollTimeline = animacoes.some((a) => a.timeline && a.timeline.constructor && /Scroll|View/.test(a.timeline.constructor.name));
+  for (const c of canvas) {
+    const w = peso(areaVista(c), 0.02);
+    if (!w) { visto.ocultos.canvas++; continue; }
+    visto.canvas += w;
+    try { if (c.getContext('2d') === null) visto.webgl += w; } catch { /* sem contexto */ }
+  }
+  for (const a of animacoes) {
+    let animaOpacidade = false;
+    try { animaOpacidade = a.effect.getKeyframes().some((k) => 'opacity' in k); } catch { /* sem quadros */ }
+    const w = peso(areaVista(a.effect?.target, { animaOpacidade }));
+    if (!w) { visto.ocultos.animacoes++; continue; }
+    visto.animacoes += w;
+    if (a.timeline && /Scroll|View/.test(a.timeline.constructor?.name)) visto.scrollTimeline = true;
+  }
+  visto.viewTransition = 'startViewTransition' in document && [...document.querySelectorAll('[style*="view-transition-name"], [class*="vt-"]')].some((el) => areaVista(el) > 0);
   const texto = document.body.innerText;
   const numerosVisiveis = (texto.match(/\d[\d.,]*\s*(%|k|mi|bi|ms|s)?/g) ?? []).length;
   const imagens = [...document.images];
@@ -154,8 +206,6 @@ export const MEDIR = async ({ semFps = false } = {}) => {
   // snap, custom cursor, preloader, marquee, masks, sound and keyboard hints.
   const vgScripts = [...document.scripts].map((s) => s.src).join(' ');
   const vgCodigo = vgScripts + ' ' + [...document.querySelectorAll('script:not([src])')].map((s) => s.textContent).join('\n').slice(0, 1e6);
-  let vgCss = '';
-  for (const f of document.styleSheets) { try { for (const r of f.cssRules) vgCss += r.cssText + '\n'; } catch { /* folha de outra origem */ } }
   const vgHtml = document.body.innerHTML.slice(0, 3e5);
   const vgPreso = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) { const p = getComputedStyle(e).position; if (p === 'fixed' || p === 'sticky') return true; } return false; };
   const vgTodos = [...document.querySelectorAll('body *')];
@@ -183,16 +233,17 @@ export const MEDIR = async ({ semFps = false } = {}) => {
   const tecnicas = {
     // A canvas scene behind the hero (2D or WebGL) also counts as the signature scene.
     cenaHeroi: canvas.some((c) => { const r = c.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0 && r.width * r.height >= innerWidth * innerHeight * 0.2 && !!c.closest('header, [class*="hero" i], [class*="heroi" i]'); }),
-    cenaFixa: canvas.some((c) => { try { return c.getContext('2d') === null && vgPreso(c); } catch { return false; } }),
-    rive: !!window.rive || /rive/i.test(vgScripts) || !!document.querySelector('[data-rive], rive-player, canvas[class*="rive" i]'),
-    videos: [...document.querySelectorAll('video')].filter((v) => v.getBoundingClientRect().width >= 200).length,
+    cenaFixa: canvas.some((c) => { try { return areaVista(c) >= tela * 0.2 && c.getContext('2d') === null && vgPreso(c); } catch { return false; } }),
+    // A library counts by what it drew: the global or the script name alone is not a scene.
+    rive: ((!!window.rive || /rive/i.test(vgScripts)) && canvas.some((c) => areaVista(c) >= tela * 0.02)) || [...document.querySelectorAll('[data-rive], rive-player, canvas[class*="rive" i]')].some((el) => areaVista(el) > 0),
+    videos: [...document.querySelectorAll('video')].filter((v) => v.getBoundingClientRect().width >= 200 && areaVista(v) > 0).length,
     fixos: vgFixos,
     rolagemVirtual: !!(window.lenis || window.Lenis) || /lenis|locomotive-scroll/i.test(vgCodigo + document.documentElement.className) || (document.documentElement.scrollHeight <= innerHeight + 10 && vgTodos.length > 200 && canvas.length > 0),
     temaPorRolagem: !!(vgPrimeira && vgUltima && vgPrimeira !== vgUltima && vgLuz(vgPrimeira) !== null && vgLuz(vgUltima) !== null && Math.abs(vgLuz(vgPrimeira) - vgLuz(vgUltima)) > 0.4),
     fontesVariaveis,
-    textoDividido: document.querySelectorAll('[class*="word" i], [class*="char" i], [class*="split" i], [class*="line" i]').length,
-    viewTransitions: /view-transition|startViewTransition/.test(vgCss + vgCodigo),
-    snap: /scroll-snap-type/.test(vgCss),
+    textoDividido: [...document.querySelectorAll('[class*="word" i], [class*="char" i], [class*="split" i], [class*="line" i]')].filter(vgVisivel).length,
+    viewTransitions: comTransicao || /startViewTransition/.test(vgCodigo),
+    snap: comSnap,
     // Custom cursor: the body hides the system cursor, or a visible fixed element named cursor lets
     // the pointer pass through it. A `cursor: none` left in a stylesheet does not count.
     cursor: getComputedStyle(document.body).cursor === 'none' || [...document.querySelectorAll('[class*="cursor" i]')].some((el) => { const s = getComputedStyle(el); return vgVisivel(el) && s.position === 'fixed' && s.pointerEvents === 'none'; }),
@@ -216,9 +267,6 @@ export const MEDIR = async ({ semFps = false } = {}) => {
   const pareceBotao = (el) => { const s = getComputedStyle(el); return el.tagName === 'BUTTON' || el.getAttribute('role') === 'button' || (s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== 'transparent' && parseFloat(s.paddingLeft) >= 8) || /btn|botao|button|cta/i.test(String(el.className)); };
   const navBotoes = navClicaveis.filter(pareceBotao);
   const GENERICOS = /^(saiba mais|clique aqui|ver mais|leia mais|aqui|mais|veja mais|confira|acesse)$/i;
-  const navFolhas = [];
-  for (const f of document.styleSheets) { try { for (const r of f.cssRules) navFolhas.push(r.cssText); } catch { /* folha de outra origem */ } }
-  const navCss = navFolhas.join('\n');
   const seletoresDeEstado = [];
   for (const f of document.styleSheets) { try { const andar = (lista) => { for (const r of lista) { if (r.cssRules && !r.selectorText) andar(r.cssRules); else if (r.selectorText && /:(hover|active|focus-visible)/.test(r.selectorText)) for (const sel of r.selectorText.split(',')) if (/:(hover|active|focus-visible)/.test(sel)) seletoresDeEstado.push(sel.replace(/:(hover|active|focus-visible|focus)(\([^)]*\))?/g, '').trim() || '*'); } }; andar(f.cssRules); } catch { /* folha de outra origem */ } }
   const comEstado = (el) => seletoresDeEstado.some((sel) => { try { return el.matches(sel) || !!el.closest(sel); } catch { return false; } });
@@ -243,7 +291,7 @@ export const MEDIR = async ({ semFps = false } = {}) => {
     buscaOuComandos: !!document.querySelector('input[type="search"], [role="search"], [class*="search" i], [class*="busca" i], kbd'),
     ancoras: ancorasInternas.length,
     linksQuebrados: [...document.querySelectorAll('a')].filter((a) => { const h = a.getAttribute('href'); return h === null || h === '' || h === '#'; }).filter(visivel).length,
-    transicaoDePagina: /view-transition|startViewTransition/.test(navCss),
+    transicaoDePagina: comTransicao,
   };
   // Share thumbnail and favicon set (fundamentos/compartilhamento.mjs). Measured once, on the desktop
   // capture: the og:image is loaded for its real pixels and the SVG favicon is read to catch a PNG wrapped
@@ -277,6 +325,7 @@ export const MEDIR = async ({ semFps = false } = {}) => {
     largura: larguraTela,
     cores: [...vistos].map(([cor, area]) => ({ cor, area })),
     fontesPx: [...fontes],
+    visto: { ...visto, cores: [...coresVistas].filter(([, area]) => area >= MIN_AREA).map(([cor, area]) => ({ cor, area })), fontesPx: [...fontesVistas] },
     sombras, vidros, transform3d, transformados,
     animacoes: animacoes.length,
     scrollTimeline,

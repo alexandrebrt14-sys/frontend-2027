@@ -10,13 +10,18 @@ export const inspecao = (extra = {}) => ({
   links: ['https://exemplo.com/sobre'], navLinks: ['https://exemplo.com/sobre'],
   ...extra,
 });
+// What INSPECIONAR reports as applied to visible elements: nothing on the weak site, all on the strong one.
+export const aplicado = (peso = 0, extra = {}) => ({
+  css: Object.fromEntries(Object.keys(inspecao().cssModerno).map((k) => [k, peso])),
+  keyframes: 0, keyframesUsados: 0, keyframesDeclarados: 0, bibliotecas: { gsap: peso, three: peso, d3: peso, echarts: peso }, canvas: 0, svgsGrafico: 0, ...extra,
+});
 export const telaFraca = (largura) => ({ largura, metricas: { largura, cores: [{ cor: 'rgb(250,250,250)', area: 100 }], fontesPx: [16, 40], numerosVisiveis: 2, overflowHorizontal: largura < 600 } });
 export const telaForte = (largura) => ({ largura, metricas: { largura, cores: [{ cor: 'rgb(255,0,128)', area: 40 }, { cor: 'rgb(0,200,255)', area: 30 }, { cor: 'rgb(255,200,0)', area: 20 }], fontesPx: [14, 160], sombras: 6, vidros: 2, transform3d: 1, animacoes: 5, scrollTimeline: true, canvas: 1, webgl: 1, numerosVisiveis: 40, fps: 60 } });
 export const capturaFraca = { url: 'https://exemplo.com/', data: '2026-11-12T00:00:00Z', paginas: [
-  { url: 'https://exemplo.com/', telas: [telaFraca(1440), telaFraca(390)], inspecao: inspecao() },
-  { url: 'https://exemplo.com/sobre', telas: [telaFraca(1440), telaFraca(390)], inspecao: inspecao({ tipografia: { familias: ['Arial'], h1Px: 72 } }) },
+  { url: 'https://exemplo.com/', telas: [telaFraca(1440), telaFraca(390)], inspecao: inspecao({ aplicado: aplicado() }) },
+  { url: 'https://exemplo.com/sobre', telas: [telaFraca(1440), telaFraca(390)], inspecao: inspecao({ tipografia: { familias: ['Arial'], h1Px: 72 }, aplicado: aplicado() }) },
 ] };
 const todoCss = Object.fromEntries(Object.keys(inspecao().cssModerno).map((k) => [k, true]));
 export const capturaForte = { url: 'https://exemplo.com/', data: '2026-11-12T00:00:00Z', paginas: [
-  { url: 'https://exemplo.com/', telas: [telaForte(1440), telaForte(390)], inspecao: inspecao({ stack: ['next', 'react', 'echarts', 'gsap', 'three'], tipografia: { familias: ['Inter Variable'], h1Px: 150 }, cssModerno: todoCss, dados: { canvas: 3, svgsGrafico: 2, svgs: 9 }, movimento: { transicoes: 60, keyframes: 12 }, estrutura: { ...inspecao().estrutura, headerFixo: true, imagensModernas: 10 }, desempenho: { carregamentoMs: 900, lcpMs: 1200, cls: 0.01, bytesJs: 150000, bytes: 400000, requisicoes: 20 } }) },
+  { url: 'https://exemplo.com/', telas: [telaForte(1440), telaForte(390)], inspecao: inspecao({ aplicado: aplicado(1, { keyframes: 12, keyframesUsados: 12, keyframesDeclarados: 12, canvas: 3, svgsGrafico: 2 }), stack: ['next', 'react', 'echarts', 'gsap', 'three'], tipografia: { familias: ['Inter Variable'], h1Px: 150 }, cssModerno: todoCss, dados: { canvas: 3, svgsGrafico: 2, svgs: 9 }, movimento: { transicoes: 60, keyframes: 12 }, estrutura: { ...inspecao().estrutura, headerFixo: true, imagensModernas: 10 }, desempenho: { carregamentoMs: 900, lcpMs: 1200, cls: 0.01, bytesJs: 150000, bytes: 400000, requisicoes: 20 } }) },
 ] };

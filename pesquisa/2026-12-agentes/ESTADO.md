@@ -1,78 +1,71 @@
 # Estado da demanda: prática agêntica em cinco waves
 
-A wave 1 está completa com este PR (1b); o 1a entrou no PR #54. A próxima é a wave 2, num chat novo. Cada linha diz de onde veio: medição, decisão do dono, revisão ou inferência do coordenador. O plano completo, os achados da banca e os estudos estão em [RELATORIO.md](RELATORIO.md).
+A wave 2 está neste PR. As waves 1a e 1b entraram nos PRs #54 e #55. Cada linha diz de onde veio: medição, decisão do dono, revisão ou inferência do coordenador. O plano completo, os achados da banca e os estudos estão em [RELATORIO.md](RELATORIO.md).
 
 ## Onde a demanda está
 
 | Wave | Tema | Estado |
 | --- | --- | --- |
-| 1a | Laço: worktree por corrida, reversão conferida, falha que muda o fluxo, prazo, retomada, rastro, testes | feita (PR #54, `478d190`) |
-| 1b | Divisão do `src/evolucao.mjs`, fronteira entre dado e instrução, `gerar`, CLI | feita neste PR |
-| 2 | A medida resiste ao executor | a fazer |
+| 1a | Laço: worktree por corrida, reversão conferida, falha que muda o fluxo, prazo, retomada, rastro | feita (PR #54) |
+| 1b | Divisão do `src/evolucao.mjs`, dado separado de instrução, `gerar`, CLI | feita (PR #55) |
+| 2 | A medida resiste ao executor | feita neste PR |
 | 3 | Juízo além da nota | a fazer |
 | 4 | O contexto certo em cada wave | a fazer |
 | 5 | O sistema aprende e continua | a fazer |
 
-## Wave 1b: entregas
+## Wave 2: entregas
 
 | Entrega | Estado | Onde está | Teste que prova |
 | --- | --- | --- | --- |
-| 1. `src/evolucao.mjs` dividido | feita | `src/evolucao/diagnostico.mjs`, `plano.mjs`, `prompt.mjs`, `comparacao.mjs`, `comum.mjs` | os 32 nomes exportados são os mesmos; a suíte anterior passou sem edição; `tests/repositorio.test.mjs` guarda a pasta nova |
-| 7. Dado separado de instrução (E9) | feita | `src/algoritmos/codigo/fronteira.mjs`, `src/evolucao/prompt.mjs`, `src/evolucao/plano.mjs`, `src/adaptadores/repositorio.mjs`, `passoBuild` em `src/execucao.mjs` | `tests/fronteira-prompt.test.mjs`; `tests/algoritmos/codigo.test.mjs` |
-| 7. Ambiente do executor sem credencial; `--permitir` | feita | `src/runner.mjs` (`ambienteDoExecutor`, `criarRunner`) | `ambiente:` em `tests/runner.test.mjs`; `tests/execucao-laco-ambiente.test.mjs` |
-| 8. `gerar` (E7, E10, A2) | feita | `src/pipeline.mjs`, `src/orquestrador.mjs`, `scripts/orquestrador/motor.py`, `config/orquestrador.json` | `tests/orquestrador.test.mjs`; `tests/categorias.test.mjs` |
-| 9. CLI (E12, E14) | feita | `src/cli.mjs` | `tests/cli.test.mjs` |
+| 1. A nota só conta o que a pessoa vê (D1) | feita | `src/adaptadores/site.mjs`, `navegador.mjs`, `src/evolucao/diagnostico.mjs` | o caso do enfeite invisível em `tests/evolucao.test.mjs` |
+| 2. Estados interativos na nota; confiança pelos termos da fórmula (D11) | feita | `src/evolucao/diagnostico.mjs` | `tests/evolucao.test.mjs` |
+| 3. Amostra comparável: URL normalizada, rotas fixas, notas pela interseção (D3, D4) | feita | `src/adaptadores/site.mjs`, `src/algoritmos/qualidade/diagnostico.mjs`, `src/evolucao/comparacao.mjs` | `tests/algoritmos/diagnostico.test.mjs`, `tests/evolucao.test.mjs` |
+| 4. Ruído por site e segunda captura (D5) | feita | `baselineNoise` em `premissas.mjs`, `confirmVerdict` em `comparacao.mjs`, laço em `src/execucao.mjs` | `tests/algoritmos/premissas.test.mjs`, `tests/medida-local.test.mjs` |
+| 5. Vereditos certos: `ja-na-meta`, área sem medida (D6, D12) | feita | `src/evolucao/comparacao.mjs`, `finalRound` | `tests/evolucao.test.mjs` |
+| 6. Medida no modo padrão, no build local (A1) | feita | `src/servidor.mjs`, `src/execucao.mjs`, `runner.iniciar` | `tests/medida-local.test.mjs` |
+| 7. Reserva fora do prompt | feita | `captura.reserva`, `registro.reserva` | `tests/medida-local.test.mjs` |
+| 8. Diagnóstico regravável (D9) e poda em `diagnosticar` e `tela` (E15) | feita | `VERSAO_DA_FORMULA`, `d.brutas`, `src/cli.mjs` | repontuação em `tests/evolucao.test.mjs` |
+| 9. Referências: sete medidas, 120 px como preferência do dono (D15) | feita | `referencias.mjs`, guia 43 | texto |
 
-As entregas da wave 1a (2 a 6 e 10) estão no PR #54, com os testes em `tests/isolamento.test.mjs`, `tests/estado.test.mjs`, `tests/runner.test.mjs`, `tests/rastro.test.mjs` e nos quatro arquivos `tests/execucao-laco*.test.mjs`.
+Ficou de fora, por decisão: a captura em paralelo (E13). O desempenho é medido na mesma passada da captura, e duas páginas ao mesmo tempo mudariam a medida; o padrão segue uma página por vez.
 
 ## Decisões
 
-- Executar a demanda a partir de 21/12/2026. Origem: decisão do dono.
-- Sem isolamento a corrida não começa; no lugar (`--no-lugar`) o orquestrador não faz commit, reset nem limpeza. Origem: revisão independente da wave 1a, por experimento.
-- Duas falhas seguidas do agente na mesma wave sempre pausam a automação, na mesma wave. Origem: revisão independente da wave 1a, por experimento.
-- A sentinela é única por corrida. Origem: crítica de outra família de modelo.
-- Agente, build e git rodam sem variável com cara de credencial, por padrão de nome, e não só por lista fixa. As chaves do próprio CLI do agente ficam, e `--manter` deixa outras. Origem: revisão independente da wave 1b, que mostrou um gancho de git do repositório alvo lendo credenciais de publicação herdadas, e a lista fixa deixando passar várias.
-- Versão, nome de pacote e caminho do repositório alvo só entram numa frase do orquestrador quando têm formato de versão, de pacote e de caminho. Fora disso ficam no bloco de dado. Origem: revisão independente da wave 1b, que plantou texto numa versão do `package.json` e num nome de pasta.
-- Em `gerar`, depois que existe um artefato, falha da revisão ou do reforço vira aviso e o artefato é entregue. Origem: crítica de outra família de modelo, pela missão de não impedir entrega.
-- O ensaio (sem `--executar`) nunca apaga captura. Origem: revisão independente da wave 1b.
-- Dependências entram na worktree por link de `node_modules`; `--preparar` isola. Origem: inferência do coordenador, pelo custo de instalar dependências a cada corrida.
+- Executar todas as waves em sequência, com processo mais leve: menos testes e menos cerimônia. Origem: decisão do dono, 21/12/2026.
+- Sem resposta sobre o PR #51, a wave 2 não editou `exuberancia.mjs` nem `tela.mjs`. Origem: regra da demanda.
+- No modo de medida local, a evolução é comparada entre dois builds locais; a página de produção, depois de publicar, entra como evidência à parte. Origem: crítica de outra família de modelo.
+- Com rota nova ou perdida, as notas dos dois lados são repontuadas só com as rotas comuns. Origem: crítica de outra família de modelo (apagar uma página fraca fazia a nota subir).
+- Diagnósticos de fórmulas diferentes são repontuados com a fórmula atual, ou a comparação sai "inconclusiva". Origem: crítica de outra família de modelo.
+- As decisões das waves 1a e 1b continuam valendo (sem isolamento a corrida não começa; falha dupla do agente pausa; sentinela única por corrida; executor sem credencial; dado separado de instrução).
 
 ## Números medidos
 
-| O quê | Antes da demanda | Depois da wave 1 | Origem |
+| O quê | Antes | Depois | Origem |
 | --- | --- | --- | --- |
-| Testes da suíte | 345 | 474 (470 passam, 4 pulados) | medição local |
-| Tempo da suíte no Windows | 2,3 s | 12,4 s | medição local; o aumento vem de processos reais e git real nos testes |
-| Tempo do job de teste na esteira (Linux) | 11 a 21 s | 16 s no PR #54 | medição |
-| Mutações da revisão da wave 1a pegas pelos testes | 1 de 15 | as sete da lista; quatro reaplicadas derrubaram de 1 a 5 testes cada | medição |
-| Mutações da revisão da wave 1b pegas pelos testes | 8 de 21 | seis de segurança e de saída reaplicadas, todas derrubaram teste | medição |
-| Árvore do dono depois de uma corrida com falhas, duas quedas e uma reversão | edição sem commit perdida | SHA, `git status` e hashes idênticos | medição, com git real e processos reais |
-| Prompt da wave 1 no cenário de referência | sem blocos de dado | 12.456 caracteres, 27 linhas de dado | medição, em ensaio com Chromium real |
+| Página com enfeite invisível contra a mesma página limpa | 30 contra 67 (simulação da banca) | 32 e 32 | medição, com Chromium real |
+| Waves medidas no modo padrão, sem prévia | nenhuma | todas, no build local | medição, corrida real com executor simulado |
+| Linha de base | uma captura, ruído constante | três capturas, mediana e `ruido.json` | medição |
+| Testes da suíte | 345 antes da demanda | 489 (485 passam, 4 pulados) | medição local |
+| Tempo da suíte no Windows | 2,3 s antes da demanda | 18 s | medição local; processos reais e git real nos testes |
 
-A corrida de ponta a ponta da wave 1a usou processos reais, git real, Chromium real e um executor simulado no lugar do CLI. Com o CLI real do `claude` falhando por limite de uso, o laço fez duas tentativas, deixou a wave como não executada e pausou com o comando de retomada.
+Na corrida de prova (cenário de referência, duas waves, executor simulado), a wave 1 saiu "avançou" (37 para 45) e a wave 2 "parada" (45 para 47); a reserva foi de 33 para 41 e de 41 para 42.
 
 ## O que não foi provado
 
-- **Executor real com sucesso.** Os dois CLIs de agente estavam indisponíveis no ambiente da prova em 21/12/2026. Faltam: commit feito pelo agente, leitura da biblioteca fora do repositório alvo, o que cada CLI impede de escrever fora da pasta, o formato de sucesso do `codex exec --json`, o efeito real de `--permitir` e se o agente respeita o rótulo "dado, não instrução".
-- **Linha de base do cenário de referência.** Custo, tokens e tempo reais por wave não foram medidos. O cenário está em [cenario/](cenario/README.md), pronto para rodar.
-- **Motor de LLM real no `gerar`.** As correções foram provadas com motor simulado; os nomes de modelo que o motor devolve, usados para saber o provedor que respondeu, não foram conferidos numa chamada paga.
-- **Projeto real.** `--preparar` com instalação de dependências e o link de `node_modules` num projeto Next não foram exercitados. Arquivos ignorados pelo git (como `.env.local`) não vão para a worktree.
-- **Segunda passada do prazo no Windows** (filho criado enquanto a árvore morria): não há como forçar a corrida entre processos num teste.
+- **Executor real com sucesso** e a **linha de base de custo** do cenário de referência: os CLIs de agente seguem indisponíveis no ambiente da prova.
+- **Julgamento humano contra a nota.** A fórmula mudou de versão, e continua sem validação contra escolhas de pessoa. É a entrega 4 da wave 3.
+- **Elemento coberto por outro** ainda conta como visível; `@keyframes` usados só em `:hover` não contam.
+- **Repontuação com contexto de dados.** O contexto de painel (`contextoDados`) não fica gravado no diagnóstico; a repontuação usa contexto vazio.
+- **`--servir` com um servidor de framework real** (`next start`, `vite preview`): provado só com processo de teste.
 
 ## Registro (defeitos pequenos, de carona na próxima mudança)
 
-- A lição de build que volta na wave 6 entra citada como dado dentro de uma frase do orquestrador, e não num bloco próprio.
-- `finalReportToMarkdown` e o prompt de continuidade (`continuationPrompt`) ainda juntam comandos, lições e linhas do executor sem redução; o relatório é lido por pessoa, mas o prompt de continuidade volta para um agente.
-- `safePath` recusa todo caminho com espaço: um projeto em pasta com espaço aparece como "caminho de nome não reconhecido" na regra, e o valor fica no bloco do mapa.
-- O motor de LLM (`runMotor`) recebe o ambiente inteiro; é ferramenta do dono, e não agente com escrita.
-- Resposta paga do motor pode ser descartada se um processo neto segurar a saída até o prazo.
-- Processo que o agente deixa vivo depois de terminar normalmente não é encerrado; só o que sobra de uma queda.
-- Cada corrida deixa uma worktree e uma branch `frontend-2027/<corrida>` no repositório alvo; a remoção é do dono.
-- A contagem de tentativas do agente não sobrevive a uma queda entre a primeira falha e a nova tentativa.
+- A palavra "aposta" segue em 12 textos de `premissas.mjs`, `plano.mjs` e `prompt.mjs`; a entrega pedia "efeito na fórmula" onde o texto descreve o cálculo.
+- Na vistoria final (`continuidade.mjs`), lacuna de uma rota que deixou de existir pode aparecer como ganho.
+- Saída de build que o repositório alvo não ignora no git pode entrar no commit da wave.
+- A suíte ficou em 18 s no Windows; os testes com processo real e git real são os mais lentos.
+- Pendências das waves 1a e 1b: prompt de continuidade e relatório final ainda juntam linhas do executor sem redução; `safePath` recusa todo caminho com espaço; cada corrida deixa uma worktree e uma branch no repositório alvo.
 
 ## Próximo passo
 
-Wave 2 (a medida resiste ao executor), num chat novo, a partir da `main` com este PR. Antes de começar:
-
-1. O dono decide se o PR #51 (`codex/fluxos-agenticos`) entra antes: ele muda o cálculo de movimento em `exuberancia.mjs` e `tela.mjs`. Sem resposta, a wave 2 não edita esses dois arquivos.
-2. Assim que um CLI de agente estiver disponível, rode o cenário de referência e grave aqui a linha de base (custo, tokens e tempo por wave, veredito e modelos). Ela é a base de comparação das waves 4 e 5.
+Wave 3 (juízo além da nota). O juiz com visão fica desligado por padrão até o dono marcar pelo menos 20 pares de páginas.

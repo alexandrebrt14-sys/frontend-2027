@@ -5,6 +5,9 @@
 // A second family, `vanguarda`, holds the studios and product sites the owner holds as the bar for
 // motion and depth (measured 12/11/2026): their techniques feed fundamentos/assinatura.mjs; their
 // composition stays out of the ranges (two of them scroll inside a single viewport).
+// The product ranges come from seven measured pages (figma, a24 and booking are listed with
+// `medido: false`). The 120 px hero target of the rendered audit is the owner's preference for hero
+// pieces; it is above what these references measured (34 to 64 px).
 export const REFERENCIAS = [
   { id: 'linear', url: 'https://linear.app/', empresta: 'densidade calma, hierarquia tipográfica, escuro com um acento', h1Px: 64, h1Palavras: 21, h2MedianaPx: 48, h2Qtde: 7, pPx: 14, pMedidaPx: 540, pAlinhamento: 'start', alturaPx: 9983, secoes: 8, imagens: 38, videos: 0, canvas: 0, tabelas: 0, fontes: ['Inter Variable', 'Berkeley Mono'], fundo: 'escuro', medido: true, tambem: 'vanguarda', tecnicas: ['letreiro', 'scroll-snap', 'transicao-de-pagina', 'fonte-variavel-em-movimento', 'texto-dividido', 'atalhos-de-teclado'] },
   { id: 'stripe', url: 'https://stripe.com/br', empresta: 'gradiente em malha no herói, movimento com propósito, blocos de produto', h1Px: 44, h1Palavras: 25, h2MedianaPx: 32, h2Qtde: 5, pPx: 14, pMedidaPx: 953, pAlinhamento: 'center', alturaPx: 14439, secoes: 15, imagens: 31, videos: 0, canvas: 2, tabelas: 0, fontes: ['Söhne'], fundo: 'claro', medido: true },

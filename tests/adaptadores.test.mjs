@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { captureSite, captureStates, scrollToEnd, INSPECIONAR } from '../src/adaptadores/site.mjs';
+import { normalizeUrl, queueLinks, pinRoutes, pickReserve, compactCapture, captureSite, captureStates, scrollToEnd, INSPECIONAR } from '../src/adaptadores/site.mjs';
 import { MEDIR, loadPlaywright, captureAndMeasure } from '../src/adaptadores/navegador.mjs';
 import { scoreStates, mergeStatesIntoMetrics, auditRenderedExuberance, techniquesOnScreen } from '../src/algoritmos/index.mjs';
 
@@ -326,4 +326,18 @@ test('readAgentSignals lê robots.txt e a negociação de Markdown, e separa aus
   assert.equal(fora.markdown.lido, false);
   const erro = await readAgentSignals('https://exemplo.com.br/', { fetchFn: async () => resposta(503, 'text/plain') });
   assert.equal(erro.robots.lido, false);
+});
+
+test('laço de páginas: uma identidade por URL, rotas fixas na origem medida, reserva fora da amostra e brutas sem caminhos de imagem', () => {
+  assert.equal(normalizeUrl('https://SITE.com#topo'), normalizeUrl('https://site.com/'));
+  assert.equal(normalizeUrl('/a/?q=1#x', 'https://site.com/'), 'https://site.com/a?q=1');
+  assert.equal(normalizeUrl('https://outro.com/', 'https://site.com/'), null);
+  const links = ['https://site.com', 'https://site.com/a/', 'https://site.com/a', 'https://site.com/logout', 'https://site.com/b'];
+  const fila = queueLinks([], links, 'https://site.com/', new Set(['https://site.com/']));
+  assert.deepEqual(fila.map((f) => f.chave), ['https://site.com/a', 'https://site.com/b']);
+  assert.equal(fila[0].href, 'https://site.com/a/');
+  assert.deepEqual(pinRoutes(['https://site.com/a'], 'http://127.0.0.1:4000/').map((f) => f.chave), ['http://127.0.0.1:4000/a']);
+  assert.equal(pickReserve(links, ['https://site.com/', 'https://site.com/a'], 'https://site.com/').chave, 'https://site.com/b');
+  const b = compactCapture({ url: 'u', data: 'd', paginas: [{ url: 'u', telas: [{ largura: 390, captura: 'x.png', metricas: { largura: 390 } }] }] });
+  assert.deepEqual(b.paginas[0].telas[0], { largura: 390, metricas: { largura: 390 } });
 });

@@ -251,6 +251,34 @@ export async function executar({ comando, args = [], cwd, input = '', env = proc
   });
 }
 
+// A command that stays alive (the owner's local server) until `parar()`, which ends its whole tree by pid.
+export function iniciarProcesso({ comando, cwd, env = process.env }) {
+  const desde = new Date().toISOString();
+  const filho = spawn(comando, { cwd, env, shell: true, windowsHide: true, detached: !WINDOWS, stdio: 'ignore' });
+  let terminou = false;
+  const saida = new Promise((ok) => {
+    const fim = () => { terminou = true; ok(); };
+    filho.on('error', fim);
+    filho.on('exit', fim);
+  });
+  acompanhar(filho.pid);
+  return {
+    pid: filho.pid ?? null,
+    terminou: () => terminou,
+    // Resolves once the started process is gone (POSIX only signals the group), never waiting more than 5 s.
+    async parar() {
+      largar(filho.pid);
+      if (!filho.pid) return;
+      // A wrapper that already ended may have left the server behind: then look for it by parent pid.
+      if (terminou) encerrarRestos(filho.pid, desde);
+      else if (!encerrarArvore(filho.pid)) filho.kill('SIGKILL');
+      let prazo;
+      await Promise.race([saida, new Promise((ok) => { prazo = setTimeout(ok, ESPERA_SIGKILL_MS + FOLGA_DOS_CANOS_MS + 1000); })]);
+      clearTimeout(prazo);
+    },
+  };
+}
+
 // ---------- structured output of the agent CLIs ----------
 
 const numero = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -393,6 +421,8 @@ export function criarRunner({ modelo = null, tetoUsd = null, env = process.env, 
       const p = await executar({ comando, cwd: repo, env: completo ? env : envDoExecutor, timeoutMs: TIMEOUT_SHELL_MS, shell: true });
       return { ok: p.ok, saida: p.saida.slice(-3000), erro: p.erro.slice(-2000), codigo: p.codigo, estourouPrazo: p.estourouPrazo, ms: p.ms };
     },
+    // The owner's local server: same environment as the build, without the deploy credentials.
+    iniciar: (comando, repo) => iniciarProcesso({ comando, cwd: repo, env: envDoExecutor }),
     async git(args, cwd) {
       const p = await executar({ comando: git, args, cwd, env: envDoGit, timeoutMs: TIMEOUT_SHELL_MS });
       return { ok: p.ok, saida: p.saida, erro: p.erro, codigo: p.codigo };

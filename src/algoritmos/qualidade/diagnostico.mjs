@@ -2,10 +2,25 @@
 // Pure functions: no browser, network, model, writes or new dependencies.
 const finite = (v) => typeof v === 'number' && Number.isFinite(v);
 const route = (url) => { try { const u = new URL(url); return u.pathname + u.search; } catch { return url; } };
+// Route identity between two diagnoses: with or without the trailing slash is the same page.
+const samePage = (r) => String(r).replace(/(?<=.)\/+(?=$|\?)/, '');
 const usable = (t) => t.metricas && Object.keys(t.metricas).some((k) => k !== 'largura') && t.navegacao?.ok !== false && (!('inspecao' in t) || Boolean(t.inspecao));
 
+// Older captures may hold the same page twice (`/produto` and `/produto/`): one per canonical route, the
+// first that was actually read. A failed navigation keeps the requested address.
+function uniquePages(paginas = []) {
+  const porRota = new Map();
+  const lida = (p) => Boolean(p.inspecao && (p.telas ?? []).some(usable));
+  for (const p of paginas) {
+    const nav = p.telas?.[0]?.navegacao;
+    const chave = samePage(route((nav?.ok !== false && nav?.urlFinal) || p.url));
+    if (!porRota.has(chave) || (!lida(porRota.get(chave)) && lida(p))) porRota.set(chave, p);
+  }
+  return [...porRota.values()];
+}
+
 export function diagnosticCoverage(captura = {}) {
-  const paginas = captura.paginas ?? [];
+  const paginas = uniquePages(captura.paginas);
   const amostras = paginas.flatMap((p) => (p.telas ?? []).map((t) => ({
     pagina: p.url, rota: route(t.navegacao?.urlFinal ?? p.url), largura: t.largura,
     valida: Boolean(p.inspecao && usable(t)),
@@ -36,6 +51,7 @@ export function diagnosticCoverage(captura = {}) {
     paginasSolicitadas: paginas.length, paginasMedidas: new Set(validas.map((a) => a.pagina)).size,
     telasSolicitadas: amostras.length, telasMedidas: validas.length,
     estado: !validas.length ? 'sem-evidencia' : pendencias.length ? 'parcial' : 'amostra-medida',
+    rotas: [...new Set(amostras.map((a) => samePage(a.rota)))],
     amostras, pulados, errosEstados, cssParcial, pendencias,
     limites: ['A nota expressa a direção visual deste projeto; não mede conversão real.', 'LCP e CLS são observações de laboratório; INP de campo não foi medido.', 'A captura Chromium não demonstra comportamento em Firefox, Safari ou GPU do visitante.'],
   };
@@ -88,7 +104,7 @@ export function diagnosticFindings(captura = {}) {
     evidencias: [{ pagina: p.url, largura, ...evidencia }], fontePesquisa,
     criterio: 'Repetir a mesma ação e confirmar que o resultado esperado aparece na mesma rota e largura.',
   });
-  for (const p of captura.paginas ?? []) {
+  for (const p of uniquePages(captura.paginas)) {
     for (const rodada of p.estados ?? []) for (const s of rodada.estados ?? []) {
       if (['menu', 'modal'].includes(s.estado) && s.detalhes?.aberto === false) add(p, rodada.largura, 'fluxos', 2, 'layout', `estado-${s.estado}`, `${s.estado} não abriu após acionar o gatilho observado`, 'Verificar seletor, handler e sobreposição; repetir abertura e fechamento antes de alterar a composição.', { estado: s.estado, alvo: s.alvo, observado: false, esperado: true }, 'P02');
     }
@@ -106,18 +122,30 @@ export function diagnosticFindings(captura = {}) {
 
 export function compareDiagnosticSamples(antes, depois) {
   const a = antes?.cobertura, b = depois?.cobertura;
-  if (!a || !b) return { comparavel: true, motivos: ['Captura legada sem protocolo de cobertura; comparação heurística.'] };
+  const rotasNovas = [], rotasPerdidas = [];
+  if (!a || !b) return { comparavel: true, motivos: ['Captura legada sem protocolo de cobertura; comparação heurística.'], rotasNovas, rotasPerdidas };
   const motivos = [];
-  const key = (x) => JSON.stringify([x.rota, x.largura, x.estados, x.rolagemCompleta]);
-  const keys = (x) => x.amostras.filter((s) => s.valida).map(key).sort();
+  // When both sides list their routes, only the pages present in both are compared: a wave that creates
+  // or removes a route lists it instead of making the whole comparison inconclusive.
+  const comRotas = Array.isArray(a.rotas) && Array.isArray(b.rotas);
+  if (comRotas) {
+    rotasNovas.push(...b.rotas.filter((r) => !a.rotas.includes(r)));
+    rotasPerdidas.push(...a.rotas.filter((r) => !b.rotas.includes(r)));
+    if (a.rotas.length && b.rotas.length && rotasPerdidas.length === a.rotas.length) motivos.push('Nenhuma rota em comum entre as capturas.');
+  }
+  const comuns = (x) => (comRotas ? x.amostras.filter((s) => a.rotas.includes(samePage(s.rota)) && b.rotas.includes(samePage(s.rota))) : x.amostras);
+  const key = (x) => JSON.stringify([samePage(x.rota), x.largura, x.estados, x.rolagemCompleta]);
+  const keys = (x) => [...new Set(comuns(x).filter((s) => s.valida).map(key))].sort();
   if (!a.telasMedidas || !b.telasMedidas) motivos.push('Há diagnóstico sem tela válida.');
   if (JSON.stringify(keys(a)) !== JSON.stringify(keys(b))) motivos.push('Rotas, larguras, estados ou cobertura de rolagem diferentes.');
-  if (a.amostras.some((x) => !x.valida || x.falhas || x.avisos.length) || b.amostras.some((x) => !x.valida || x.falhas || x.avisos.length)) motivos.push('Uma amostra está incompleta ou contaminada por falha de recurso ou coleta.');
+  if ([...comuns(a), ...comuns(b)].some((x) => !x.valida || x.falhas || x.avisos.length)) motivos.push('Uma amostra está incompleta ou contaminada por falha de recurso ou coleta.');
   if (JSON.stringify(a.ambiente) !== JSON.stringify(b.ambiente)) motivos.push('Ambiente de captura diferente.');
-  const measured = (d) => Object.keys(d.areas ?? {}).filter((k) => finite(d.areas[k].nota)).sort();
+  // Consistency between pages only exists with two of them: a second route appearing is not a new denominator.
+  const soUmaPagina = comRotas && Math.min(a.rotas.length, b.rotas.length) < 2;
+  const measured = (d) => Object.keys(d.areas ?? {}).filter((k) => finite(d.areas[k].nota) && !(soUmaPagina && k === 'consistencia')).sort();
   if (JSON.stringify(measured(antes)) !== JSON.stringify(measured(depois))) motivos.push('Áreas medidas diferentes; o denominador da nota mudou.');
   if (a.errosEstados.length || b.errosEstados.length) motivos.push('Erro durante a captura de estado.');
-  return { comparavel: motivos.length === 0, motivos };
+  return { comparavel: motivos.length === 0, motivos, rotasNovas, rotasPerdidas };
 }
 
 // Layout Instability: maximum session window, with <1 s gaps and <5 s duration.
