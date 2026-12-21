@@ -87,8 +87,9 @@ def main() -> None:
         "cost_usd": getattr(r, "cost_usd", getattr(r, "cost", None)),
         "seconds": round(time.time() - t0, 1), "chars_prompt": len(prompt), "chars": len(txt),
     }
-    open(out_file, "w", encoding="utf-8").write(txt)
-    with open(out_file + ".meta.json", "w", encoding="utf-8") as f:
+    with open(out_file, "w", encoding="utf-8", newline="\n") as f:
+        f.write(txt)
+    with open(out_file + ".meta.json", "w", encoding="utf-8", newline="\n") as f:
         json.dump(meta, f, ensure_ascii=False, indent=1)
     print(json.dumps(meta, ensure_ascii=False))
     if len(txt.strip()) < 20:

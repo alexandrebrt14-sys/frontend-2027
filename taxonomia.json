@@ -1093,7 +1093,7 @@
         "codigo/react.mjs",
         "codigo/typescript.mjs",
         "codigo/defasagem.mjs",
-        "codigo/agentes.mjs"
+        "codigo/agentes.mjs", "codigo/fronteira.mjs"
       ],
       "decisoes": [
         {

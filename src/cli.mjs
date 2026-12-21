@@ -13,7 +13,7 @@ import { tsconfigFor, tsErrorFix } from './algoritmos/codigo/typescript.mjs';
 import { auditCopy, headlineVariants } from './algoritmos/direcao/escrita.mjs';
 import { loadTaxonomy, plan, planToMarkdown } from './taxonomia.mjs';
 import { planWaves, wavesToMarkdown } from './waves.mjs';
-import { diagnoseSite, planEvolution, diagnosisToMarkdown, evolutionToMarkdown } from './evolucao.mjs';
+import { diagnoseSite, diagnosisToMarkdown, evolutionToMarkdown } from './evolucao.mjs';
 import { runEvolution, saveClosure } from './execucao.mjs';
 import { decisionDataToMarkdown } from './dados-decisao.mjs';
 import { auditRenderedExuberance, combineAudits } from './algoritmos/qualidade/tela.mjs';
@@ -55,6 +55,7 @@ Entrada normal: um link
           [--ousadia 1..3] [--semente n] [--objetivo <objetivo criativo>] [--orcamento-kb n]
           [--modo auto|limpeza|evolucao] [--pedido "<demanda>"] [--executar]
           [--modelo nome] [--teto-usd n] [--ate-wave n] [--no-lugar] [--preparar cmd] [--worktrees pasta]
+          [--permitir "<ferramentas>"] [--segredos VAR1,VAR2] [--manter VAR1,VAR2]
                                          mapa do repo + diagnóstico + plano fixo de 5 waves + rodada final;
                                          com --executar roda o agente no repo, builda (dois reparos, depois
                                          reverte), publica a prévia por wave e a produção uma vez no fim,
@@ -65,6 +66,10 @@ Entrada normal: um link
                                          alvo (--no-lugar desliga; --preparar instala dependências nela), grava
                                          uma pasta por corrida com eventos.jsonl (tokens, custo e tempo por
                                          etapa) e pausa com ponto de retomada quando o agente falha duas vezes.
+                                         agente, build e git rodam sem variável com cara de credencial
+                                         (--segredos acrescenta nomes, --manter deixa); --permitir chega ao claude como
+                                         --allowedTools. Saída: 0 concluída, 2 pausada, 1 erro ou corrida em
+                                         que nenhuma wave foi executada.
   evoluir --retomar <pasta da corrida>   continua uma corrida pausada ou interrompida, da wave em que parou
 
 Entrada para agentes:
@@ -155,7 +160,7 @@ const { positionals, values } = parseArgs({
     formato: { type: 'string' }, duracao: { type: 'string' }, camadas: { type: 'string' },
     genero: { type: 'string' }, promessa: { type: 'string' }, prova: { type: 'string' }, leitor: { type: 'string' },
     paginas: { type: 'string' }, agente: { type: 'string' }, build: { type: 'string' }, publicar: { type: 'string' }, executar: { type: 'boolean' }, revisao: { type: 'string' },
-    previa: { type: 'string' }, 'producao-por-wave': { type: 'boolean' }, retomar: { type: 'string' }, 'ate-wave': { type: 'string' }, modelo: { type: 'string' }, 'teto-usd': { type: 'string' }, 'no-lugar': { type: 'boolean' }, preparar: { type: 'string' }, worktrees: { type: 'string' }, referencias: { type: 'string' }, revisor: { type: 'string' }, git: { type: 'string' }, ousadia: { type: 'string' }, semente: { type: 'string' },
+    previa: { type: 'string' }, 'producao-por-wave': { type: 'boolean' }, retomar: { type: 'string' }, 'ate-wave': { type: 'string' }, permitir: { type: 'string' }, segredos: { type: 'string' }, manter: { type: 'string' }, modelo: { type: 'string' }, 'teto-usd': { type: 'string' }, 'no-lugar': { type: 'boolean' }, preparar: { type: 'string' }, worktrees: { type: 'string' }, referencias: { type: 'string' }, revisor: { type: 'string' }, git: { type: 'string' }, ousadia: { type: 'string' }, semente: { type: 'string' },
     wave: { type: 'string' }, janela: { type: 'string' }, repo: { type: 'string' }, larguras: { type: 'string' },
     modo: { type: 'string' }, pedido: { type: 'string' }, objetivo: { type: 'string' },
     presentes: { type: 'string' }, stack: { type: 'string' }, 'orcamento-kb': { type: 'string' }, 'peso-cena-kb': { type: 'string' },
@@ -210,6 +215,7 @@ async function main() {
       if (!pedido) throw new Error('Informe o pedido: node src/cli.mjs waves "Landing do curso com herói 3D"');
       const r = planWaves(pedido, { janela: Number(values.janela ?? 24000), repo: values.repo ?? null, modo: values.modo ?? 'auto', contextoDados: lerContextoDados(values['contexto-dados']) });
       const so = values.wave ? Number(values.wave) : null;
+      if (so !== null && !r.waves.some((w) => w.wave === so)) throw new Error(`A wave ${values.wave} não existe: este pedido tem ${r.waves.length} wave(s).`);
       if (values.json) return imprimir(so ? { ...r.waves.find((w) => w.wave === so), ...(r.dadosDecisao ? { dadosDecisao: r.dadosDecisao } : {}) } : r);
       return imprimir(wavesToMarkdown(r, { so }));
     }
@@ -426,9 +432,18 @@ async function main() {
       const modelo = values.modelo ?? null;
       const tetoUsd = numeroDe('teto-usd', { min: 0.01 });
       const ateWave = numeroDe('ate-wave', { min: 1, max: 6, inteiro: true });
+      // The owner's lists, fixed here, before anything of the target repository is read.
+      const lista = (texto) => String(texto ?? '').split(/[,\s]+(?![^()]*\))/).map((x) => x.trim()).filter(Boolean);
+      const permitidos = values.permitir ? lista(values.permitir) : null;
+      const segredos = lista(values.segredos);
+      const manter = lista(values.manter);
+      if (permitidos && (values.agente ?? 'claude') !== 'claude') console.error('> --permitir só vale para o agente claude; com codex a lista é ignorada.');
       // A paused or interrupted run comes back from its own folder: URL, repository and commands are in estado.json.
       const imprimirCorrida = (r) => {
-        const comum = { estado: r.estado ?? 'concluida', corrida: r.corrida ?? null, pasta: r.pasta, trabalho: r.isolamento?.modo === 'worktree' ? `branch ${r.isolamento.branch} (worktree em ${r.isolamento.pasta})` : r.isolamento?.motivo ?? null, vereditos: r.vereditos ?? [], rastro: r.rastro?.total ?? null };
+        // Exit code: 0 finished, 2 paused (waiting for --retomar), 1 when no wave got to run or all were reverted.
+        const semTrabalho = (r.vereditos ?? []).length > 0 && r.vereditos.every((v) => ['revertida', 'não executada'].includes(v.veredito));
+        process.exitCode = r.estado === 'pausada' ? 2 : r.executado && semTrabalho ? 1 : 0;
+        const comum = { esquema: 1, estado: r.estado ?? 'concluida', corrida: r.corrida ?? null, pasta: r.pasta, trabalho: r.isolamento?.modo === 'worktree' ? `branch ${r.isolamento.branch} (worktree em ${r.isolamento.pasta})` : r.isolamento?.motivo ?? null, vereditos: r.vereditos ?? [], rastro: r.rastro?.total ?? null };
         if (r.estado === 'pausada') return imprimir(values.json ? { ...comum, retomada: r.retomada } : JSON.stringify({ ...comum, motivo: r.retomada?.motivo ?? null, wave: r.retomada?.wave ?? null }, null, 2) + `\n\nA automação pausou; a última versão com build verde continua disponível. Para continuar:\n${r.retomada?.comando ?? ''}\n`);
         const resumo = { ...comum, inicial: r.inicial, final: r.final, modo: r.modo, gapsRestantes: r.gapsRestantes, vistoria: r.vistoria?.estado ?? null, arquivoPrompt: r.arquivoPrompt };
         return imprimir(values.json ? { ...resumo, proximoCiclo: r.proximoCiclo, promptContinuacao: r.promptContinuacao } : JSON.stringify(resumo, null, 2) + '\n\n' + (r.promptContinuacao ?? ''));
@@ -441,27 +456,31 @@ async function main() {
         const capturarSalvo = (alvo, pasta) => captureSite(alvo, { maxPaginas: Number(values.paginas ?? cap.paginas ?? 5), larguras: String(values.larguras ?? cap.larguras ?? '390,1440').split(',').map(Number), pasta });
         const r = await runEvolution({
           retomar: values.retomar, executar: true, ateWave, capturar: capturarSalvo, log: (m) => console.error(`> ${m}`),
-          runner: criarRunner({ modelo: modelo ?? salvo.opcoes?.modelo ?? null, tetoUsd: tetoUsd ?? salvo.opcoes?.tetoUsd ?? null, git: values.git ?? salvo.metadados?.git ?? 'git' }),
+          runner: criarRunner({ modelo: modelo ?? salvo.opcoes?.modelo ?? null, tetoUsd: tetoUsd ?? salvo.opcoes?.tetoUsd ?? null, git: values.git ?? salvo.metadados?.git ?? 'git', permitidos: permitidos ?? salvo.metadados?.permitidos ?? null, segredos: segredos.length ? segredos : salvo.metadados?.segredos ?? [], manter: manter.length ? manter : salvo.metadados?.manter ?? [] }),
         });
         return imprimirCorrida(r);
       }
       if (!args[0]) throw new Error('Informe a URL do site, ou --retomar <pasta da corrida>.');
       if (!values.executar) {
-        const { mapRepo } = await import('./adaptadores/repositorio.mjs');
-        const base = join('saida', 'evolucao', new URL(args[0]).hostname);
-        const mapa = values.repo && existsSync(values.repo) ? mapRepo(values.repo) : null;
-        const refs = [];
-        for (const [i, ref] of referencias.entries()) refs.push(diagnoseSite(await capturar(ref, join(base, `referencia-${i + 1}`))));
-        const d = diagnoseSite(await capturar(args[0], join(base, 'inicial')), { modo, pedido: values.pedido ?? '', contextoDados });
-        const p = planEvolution(d, { repo: values.repo ?? null, mapa, referencias: refs, ousadia, semente, objetivoCriativo, orcamentoCriativoKb });
-        return imprimir(values.json ? { mapa, diagnostico: d, plano: p } : diagnosisToMarkdown(d) + '\n' + evolutionToMarkdown(p));
+        // Dry run through the same path as the real one: plan and the six prompts are written to the run folder.
+        const e = await runEvolution({
+          url: args[0], urlRevisao: values.revisao ?? null, repo: values.repo ?? null, agente: values.agente ?? 'claude', revisor: values.revisor ?? null,
+          build: values.build ?? null, previa: values.previa ?? null, publicar: values.publicar ?? null, producaoPorWave: Boolean(values['producao-por-wave']),
+          referencias, ousadia, semente, objetivoCriativo, orcamentoCriativoKb, modoRefinamento: modo, pedido: values.pedido ?? '', contextoDados, executar: false, capturar, log: (m) => console.error(`> ${m}`),
+        });
+        const lerDaCorrida = (nome) => { const arquivo = join(e.pasta, nome); return existsSync(arquivo) ? JSON.parse(readFileSync(arquivo, 'utf8')) : null; };
+        const d = lerDaCorrida('diagnostico-inicial.json');
+        const p = lerDaCorrida('plano.json');
+        return imprimir(values.json
+          ? { esquema: 1, estado: 'ensaio', pasta: e.pasta, mapa: lerDaCorrida('mapa-do-repo.json'), diagnostico: d, plano: p }
+          : `${diagnosisToMarkdown(d)}\n${evolutionToMarkdown(p)}\nPlano e prompts das seis waves gravados em ${e.pasta}\n`);
       }
       const r = await runEvolution({
         url: args[0], urlRevisao: values.revisao ?? null, repo: values.repo ?? null, agente: values.agente ?? 'claude', revisor: values.revisor ?? null,
         build: values.build ?? null, previa: values.previa ?? null, publicar: values.publicar ?? null, producaoPorWave: Boolean(values['producao-por-wave']),
         referencias, ousadia, semente, objetivoCriativo, orcamentoCriativoKb, modoRefinamento: modo, pedido: values.pedido ?? '', contextoDados, executar: true, capturar, log: (m) => console.error(`> ${m}`),
-        runner: criarRunner({ modelo, tetoUsd, git: values.git ?? 'git' }), modelo, tetoUsd, ateWave, isolar: !values['no-lugar'], preparar: values.preparar ?? null, raizWorktrees: values.worktrees ?? null,
-        metadados: { captura: { paginas: values.paginas ?? null, larguras: values.larguras ?? null }, git: values.git ?? null },
+        runner: criarRunner({ modelo, tetoUsd, git: values.git ?? 'git', permitidos, segredos, manter }), modelo, tetoUsd, ateWave, isolar: !values['no-lugar'], preparar: values.preparar ?? null, raizWorktrees: values.worktrees ?? null,
+        metadados: { captura: { paginas: values.paginas ?? null, larguras: values.larguras ?? null }, git: values.git ?? null, permitidos, segredos, manter },
       });
       return imprimirCorrida(r);
     }
@@ -518,16 +537,29 @@ async function main() {
       if (!brief) throw new Error('Informe --brief com texto ou caminho de arquivo');
       const orquestrador = new Orquestrador({ env: { ...process.env, ...loadEnv() }, teto: Number(values.teto ?? 1) });
       if (values.simular) return imprimir(simulate(categoria, brief, orquestrador));
-      const r = await runPipeline(categoria, brief, orquestrador, { log: (m) => console.error(`> ${m}`) });
       const pasta = values.saida || join('saida', `${categoria.nome}-${Date.now()}`);
       mkdirSync(pasta, { recursive: true });
+      // Each step is written when it ends: a later failure never throws away work already paid for.
+      const aoEtapa = ({ etapa, texto }) => { if (typeof texto === 'string') writeFileSync(join(pasta, `etapa-${etapa}.md`), texto); };
+      let r;
+      try {
+        r = await runPipeline(categoria, brief, orquestrador, { log: (m) => console.error(`> ${m}`), aoEtapa });
+      } catch (erro) {
+        if (erro.parcial) {
+          writeFileSync(join(pasta, 'parcial.json'), JSON.stringify({ ...erro.parcial, erro: erro.message }, null, 2));
+          if (erro.parcial.artefato) writeFileSync(join(pasta, `artefato-parcial.${categoria.extensao || 'txt'}`), erro.parcial.artefato);
+          erro.message = `${erro.message}\nO que já tinha sido gerado ficou em ${pasta}.`;
+        }
+        throw erro;
+      }
       writeFileSync(join(pasta, `artefato.${categoria.extensao || 'txt'}`), r.artefato);
       writeFileSync(join(pasta, 'relatorio.json'), JSON.stringify({ ...r, artefato: undefined }, null, 2));
-      return imprimir({ pasta, forte: r.portoes.forte, sugestoes: r.portoes.sugestoes, corrigido: r.corrigido, custoTotal: r.custoTotal });
+      return imprimir({ pasta, forte: r.portoes.forte, sugestoes: r.portoes.sugestoes, corrigido: r.corrigido, revisaoCruzada: r.revisaoCruzada ?? null, incompleto: r.incompleto ?? false, avisos: r.avisos ?? [], custoTotal: r.custoTotal });
     }
     default:
       console.log(AJUDA);
       console.log(`Esquemas de cor: ${Object.keys(ESQUEMAS).join(', ')}`);
+      if (comando) throw new Error(`Comando desconhecido: ${comando}`);
   }
 }
 

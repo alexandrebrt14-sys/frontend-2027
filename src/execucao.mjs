@@ -13,6 +13,7 @@ import { diagnoseSite, planEvolution, compareDiagnoses, finalRound, premisesForW
 import { mapRepo, repoMapToMarkdown, readGit, filesChangedSince } from './adaptadores/repositorio.mjs';
 import { inspectDelivery, planNextCycle, continuationPrompt, inspectionToMarkdown } from './algoritmos/qualidade/continuidade.mjs';
 import { noiseOf } from './algoritmos/qualidade/premissas.mjs';
+import { dataBlock, AVISO_DE_DADO } from './algoritmos/codigo/fronteira.mjs';
 import { summarizeTrace } from './algoritmos/qualidade/rastro.mjs';
 import { AGENTES, LEITORES, runnerPadrao, encerrarRestos, TIMEOUT_AGENTE_MS } from './runner.mjs';
 import { abrirRastro, lerRastro } from './rastro.mjs';
@@ -207,9 +208,10 @@ const eventoDeChamada = (ctx, etapa, nome, r) => registrarEvento(ctx, etapa, {
   modelo: r.modelo ?? ctx.o.modelo ?? null, tokens: r.uso ?? null, custoUsd: r.custoUsd ?? null,
 });
 
+// Only publishing runs with the deploy credentials in the environment; the build never needs them.
 async function rodarShell(ctx, etapa, comando) {
   ctx.etapa = etapa;
-  const r = await ctx.runner.shell(comando, ctx.alvo);
+  const r = await ctx.runner.shell(comando, ctx.alvo, { completo: etapa === 'publicacao' });
   registrarEvento(ctx, etapa, { ok: r.ok, ms: r.ms ?? null, codigo: r.codigo ?? null });
   return r;
 }
@@ -259,7 +261,7 @@ async function isolarAlvo(ctx) {
   const perdida = isolamento?.modo === 'worktree' && !existsSync(isolamento.pasta ?? '');
   if (!isolamento?.modo || !isolamento.pasta || perdida) {
     const { repo, raizWorktrees, isolar, preparar } = ctx.o;
-    const shell = (comando, pasta) => ctx.runner.shell(comando, pasta);
+    const shell = (comando, pasta) => ctx.runner.shell(comando, pasta, { completo: true });
     isolamento = await abrirIsolamento({ repo, corrida: ctx.corrida, git: ctx.git, ...(raizWorktrees ? { raiz: raizWorktrees } : { destino: join(ctx.dir, 'alvo') }), isolar, preparar, shell, log: ctx.log });
     // No silent fallback to the owner's tree: working in place is only ever the owner's choice.
     if (isolamento.modo === 'indisponivel') throw new Error(`Não foi possível isolar a corrida: ${isolamento.motivo}. Para trabalhar no próprio repositório, rode de novo com --no-lugar.`);
@@ -452,9 +454,15 @@ async function passoBuild(ctx, w, tocados) {
     const erro = b.erro || b.saida;
     const lista = tocados();
     licao(ctx, { tipo: 'build', texto: `wave ${w.wave} quebrou o build${tentativa === 2 ? ' de novo' : ''} em ${arquivoDoErro(erro, lista)}: ${primeiraLinha(erro)}`, prova: primeiraLinha(erro) });
-    const prompt = tentativa === 1
-      ? `O build quebrou depois da wave ${w.wave}. Corrija a causa, sem desfazer a wave, e faça commit.\n\n${erro}`
-      : `O build quebrou de novo depois da wave ${w.wave}. Arquivos tocados nesta wave:\n${lista.map((f) => `- ${f}`).join('\n') || '- (nenhum identificado)'}\n\nIsole o arquivo culpado, corrija só ele sem desfazer a wave e faça commit.\n\n${erro}`;
+    // The log is data (E9). The error usually closes it, so a long one keeps the beginning and the end.
+    const saida = String(erro ?? '').replace(/\u001B\[[0-9;]*m/g, '').split(/\r?\n/).filter((l) => l.trim());
+    const recorte = saida.length > 40 ? [...saida.slice(0, 24), `(${saida.length - 39} linha(s) omitida(s) no meio)`, ...saida.slice(-15)] : saida;
+    const instrucao = tentativa === 1
+      ? `O build quebrou depois da wave ${w.wave}. Corrija a causa, sem desfazer a wave, e faça commit.`
+      : `O build quebrou de novo depois da wave ${w.wave}. ${lista.length ? 'Os arquivos tocados nesta wave vêm no bloco abaixo.' : 'Nenhum arquivo tocado foi identificado.'} Isole o arquivo culpado, corrija só ele sem desfazer a wave e faça commit.`;
+    // File names come from the repository: they go after the notice, quoted like the log (E9).
+    const arquivos = tentativa === 2 ? dataBlock('Arquivos tocados nesta wave', lista, { limite: 40, max: 300 }) : [];
+    const prompt = [instrucao, '', AVISO_DE_DADO, '', ...(arquivos.length ? [...arquivos, ''] : []), ...dataBlock('Saída do build', recorte, { max: 300, limite: 40 })].join('\n');
     const reparo = await chamarExecutor(ctx, { wave: w.wave, efeito, etapa: 'reparo', prompt });
     // A repair that did not finish is spent: nothing of it is committed or built.
     if (reparo.ok === false) continue;
@@ -870,6 +878,8 @@ async function fechar(ctx, fechamento, podaInicio) {
 // from wherever a moved run folder happens to sit.
 function podar(ctx) {
   const host = ctx.pastaDoHost;
+  // A dry run only reads and writes its own folder: it never removes a capture of another run.
+  if (!ctx.executar) return { arquivos: 0, mb: 0 };
   const motivo = ['.git', 'package.json'].some((f) => existsSync(join(host, f))) ? `${host} é um projeto`
     : ctx.retomada && resolve(host) !== resolve(ctx.estado.pastaDoHost ?? '') ? 'a pasta do host não é a gravada na corrida'
       : null;
@@ -880,6 +890,8 @@ function podar(ctx) {
 
 async function conduzir(ctx) {
   const podaInicio = podar(ctx);
+  const fora = ctx.runner.ambiente?.retiradas ?? [];
+  if (ctx.executar && fora.length) ctx.log(`Agente, build e git rodam sem ${fora.length} variável(is) com cara de credencial: ${fora.slice(0, 12).join(', ')}${fora.length > 12 ? '…' : ''}. Use --manter para deixar alguma.`);
   salvarEstado(ctx);
   if (ctx.retomada) registrarEvento(ctx, 'retomada', { wave: ctx.estado.proximaWave, motivo: ctx.motivoAnterior });
   ctx.mapa = await mapearRepositorio(ctx);

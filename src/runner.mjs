@@ -18,10 +18,12 @@ const FOLGA_DOS_CANOS_MS = 2000;
 
 // ---------- command lines ----------
 
-export function comandoDoAgente(agente, repo, { leitura = false, modelo = null, tetoUsd = null } = {}) {
+export function comandoDoAgente(agente, repo, { leitura = false, modelo = null, tetoUsd = null, permitidos = null } = {}) {
   if (agente === 'claude') {
     const args = ['-p', '--permission-mode', leitura ? 'plan' : 'acceptEdits', '--output-format', 'json',
-      ...(modelo ? ['--model', modelo] : []), ...(tetoUsd ? ['--max-budget-usd', String(tetoUsd)] : [])];
+      ...(modelo ? ['--model', modelo] : []), ...(tetoUsd ? ['--max-budget-usd', String(tetoUsd)] : []),
+      // The owner's list, fixed before the target repository is read. Only the writing mode takes it.
+      ...(!leitura && permitidos?.length ? ['--allowedTools', ...permitidos] : [])];
     return { comando: 'claude', args, cwd: repo };
   }
   if (agente === 'codex') {
@@ -156,18 +158,39 @@ export function encerrarRestos(pid, desde = null) {
   }
   const encerrados = [];
   if (encerrarArvore(pid)) encerrados.push(pid);
+  const r = spawnSync(POWERSHELL(), argumentosDaConsulta(pid), { encoding: 'utf8', windowsHide: true, timeout: 30000 });
+  for (const n of filhosCriadosDesde(r.stdout, desde)) if (encerrarArvore(n)) encerrados.push(n);
+  return encerrados;
+}
+
+const POWERSHELL = () => join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+const argumentosDaConsulta = (pid) => ['-NoProfile', '-NonInteractive', '-Command',
+  `Get-CimInstance Win32_Process -Filter 'ParentProcessId=${pid}' | ForEach-Object { '{0} {1}' -f $_.ProcessId, $_.CreationDate.ToUniversalTime().ToString('o') }`];
+// Lines "<pid> <creation date>": only processes created since `desde` (a reused parent pid has older children).
+function filhosCriadosDesde(saida, desde) {
   const inicio = desde ? Date.parse(desde) - 5000 : null;
-  const powershell = join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-  const consulta = `Get-CimInstance Win32_Process -Filter 'ParentProcessId=${pid}' | ForEach-Object { '{0} {1}' -f $_.ProcessId, $_.CreationDate.ToUniversalTime().ToString('o') }`;
-  const r = spawnSync(powershell, ['-NoProfile', '-NonInteractive', '-Command', consulta], { encoding: 'utf8', windowsHide: true, timeout: 30000 });
-  for (const linha of String(r.stdout ?? '').split(/\r?\n/)) {
+  const pids = [];
+  for (const linha of String(saida ?? '').split(/\r?\n/)) {
     const [filho, criado] = linha.trim().split(' ');
     const n = Number(filho);
-    if (!Number.isInteger(n) || n === process.pid) continue;
+    if (!Number.isInteger(n) || n <= 1 || n === process.pid) continue;
     if (inicio !== null && !(Date.parse(criado) >= inicio)) continue;
-    if (encerrarArvore(n)) encerrados.push(n);
+    pids.push(n);
   }
-  return encerrados;
+  return pids;
+}
+
+// The same second pass after a deadline, without holding the caller: the query takes a few seconds on
+// Windows, and the tree itself is already dead when it starts.
+function encerrarRestosDepois(pid, desde) {
+  if (!WINDOWS || !Number.isInteger(pid) || pid <= 1) return;
+  try {
+    const consulta = spawn(POWERSHELL(), argumentosDaConsulta(pid), { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+    let saida = '';
+    consulta.stdout.on('data', (d) => { saida += d; });
+    consulta.on('error', () => {});
+    consulta.on('close', () => { for (const n of filhosCriadosDesde(saida, desde)) encerrarArvore(n); });
+  } catch { /* best effort: the first pass already ended the tree */ }
 }
 
 export async function executar({ comando, args = [], cwd, input = '', env = process.env, timeoutMs = TIMEOUT_AGENTE_MS, maxBuffer = MAX_BUFFER, shell = false, aoIniciar = null }) {
@@ -208,6 +231,9 @@ export async function executar({ comando, args = [], cwd, input = '', env = proc
     const prazo = setTimeout(() => {
       estourouPrazo = true;
       if (!encerrarArvore(filho.pid)) filho.kill('SIGKILL');
+      // taskkill works on a snapshot: a child created while the tree was dying escapes it. With the parent
+      // dead nothing new can be born, so a second pass by parent pid closes the gap.
+      encerrarRestosDepois(filho.pid, new Date(inicio).toISOString());
       // POSIX needs the SIGKILL turn to happen before giving up on the pipes.
       folga ??= setTimeout(fim, ESPERA_SIGKILL_MS + FOLGA_DOS_CANOS_MS);
     }, timeoutMs);
@@ -301,11 +327,43 @@ export function lerSaidaDoAgente(agente, stdout) {
 // the command runs in (a run started from a git hook or script inherits them).
 const REDIRECIONAM_O_GIT = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_NAMESPACE', 'GIT_ALTERNATE_OBJECT_DIRECTORIES'];
 
-export function criarRunner({ modelo = null, tetoUsd = null, env = process.env, git = 'git' } = {}) {
-  const envDoGit = Object.fromEntries(Object.entries(env).filter(([nome]) => !REDIRECIONAM_O_GIT.includes(nome.toUpperCase())));
+// Deploy credentials the executor and the build never need: publishing is the orchestrator's step, by the
+// owner's command. A text planted in the target repository or in a build log cannot publish with a token
+// that is not in the environment.
+export const SEGREDOS_DA_PUBLICACAO = ['VERCEL_TOKEN', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_API_KEY', 'NETLIFY_AUTH_TOKEN', 'FIREBASE_TOKEN', 'FLY_API_TOKEN', 'RENDER_API_KEY', 'SUPABASE_ACCESS_TOKEN', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN'];
+// A fixed list never keeps up with every provider: any name that looks like a credential leaves too.
+const PARECE_SEGREDO = /TOKEN|SECRET|SEGREDO|PASSWORD|PASSWD|SENHA|API_?KEY|ACCESS_?KEY|PRIVATE_?KEY|CHAVE|CREDENTIAL|CREDENCIA/i;
+// What the agent CLI itself needs to talk to its own provider stays.
+export const CHAVES_DO_AGENTE = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CLAUDE_CODE_OAUTH_TOKEN', 'OPENAI_API_KEY', 'CODEX_API_KEY'];
+const semVariaveis = (env, nomes) => { const fora = new Set(nomes.map((n) => String(n).toUpperCase())); return Object.fromEntries(Object.entries(env).filter(([nome]) => !fora.has(nome.toUpperCase()))); };
+
+// Names (never values) of what the executor, the build and git run without, and of what looked like a
+// credential and stayed.
+export function ambienteDoExecutor(env, { segredos = [], manter = [] } = {}) {
+  const fica = new Set([...CHAVES_DO_AGENTE, ...manter].map((n) => String(n).toUpperCase()));
+  const sai = new Set([...SEGREDOS_DA_PUBLICACAO, ...segredos].map((n) => String(n).toUpperCase()));
+  const retiradas = [];
+  const mantidas = [];
+  const limpo = {};
+  for (const [nome, valor] of Object.entries(env)) {
+    const chave = nome.toUpperCase();
+    const suspeita = sai.has(chave) || PARECE_SEGREDO.test(nome);
+    // An explicit name in `segredos` wins over `manter`; the pattern alone does not.
+    if (sai.has(chave) && !manter.some((m) => String(m).toUpperCase() === chave) ? true : suspeita && !fica.has(chave)) { retiradas.push(nome); continue; }
+    if (suspeita) mantidas.push(nome);
+    limpo[nome] = valor;
+  }
+  return { env: limpo, retiradas: retiradas.sort(), mantidas: mantidas.sort() };
+}
+
+export function criarRunner({ modelo = null, tetoUsd = null, env = process.env, git = 'git', permitidos = null, segredos = [], manter = [] } = {}) {
+  const ambiente = ambienteDoExecutor(env, { segredos, manter });
+  const envDoExecutor = ambiente.env;
+  // Hooks of the target repository run inside git: they get the executor's environment, never the owner's.
+  const envDoGit = semVariaveis(envDoExecutor, REDIRECIONAM_O_GIT);
   const chamar = async (agente, prompt, repo, leitura, { aoIniciar = null } = {}) => {
-    const c = comandoDoAgente(agente, repo, { leitura, modelo, tetoUsd });
-    const p = await executar({ ...c, input: prompt, env, timeoutMs: TIMEOUT_AGENTE_MS, aoIniciar });
+    const c = comandoDoAgente(agente, repo, { leitura, modelo, tetoUsd, permitidos });
+    const p = await executar({ ...c, input: prompt, env: envDoExecutor, timeoutMs: TIMEOUT_AGENTE_MS, aoIniciar });
     const lido = analisar(agente, p.saida);
     const erro = p.erro.slice(-2000);
     return {
@@ -329,8 +387,10 @@ export function criarRunner({ modelo = null, tetoUsd = null, env = process.env, 
   return {
     agente: (agente, prompt, repo, opcoes) => chamar(agente, prompt, repo, false, opcoes),
     leitor: (agente, prompt, repo, opcoes) => chamar(agente, prompt, repo, true, opcoes),
-    async shell(comando, repo) {
-      const p = await executar({ comando, cwd: repo, env, timeoutMs: TIMEOUT_SHELL_MS, shell: true });
+    // `completo` is for the owner's own commands that publish or install (preview, production, --preparar):
+    // they get the whole environment. Build and anything else run without the deploy credentials.
+    async shell(comando, repo, { completo = false } = {}) {
+      const p = await executar({ comando, cwd: repo, env: completo ? env : envDoExecutor, timeoutMs: TIMEOUT_SHELL_MS, shell: true });
       return { ok: p.ok, saida: p.saida.slice(-3000), erro: p.erro.slice(-2000), codigo: p.codigo, estourouPrazo: p.estourouPrazo, ms: p.ms };
     },
     async git(args, cwd) {
@@ -339,6 +399,7 @@ export function criarRunner({ modelo = null, tetoUsd = null, env = process.env, 
     },
     esperar: (ms) => new Promise((ok) => setTimeout(ok, ms)),
     buscar: async (url) => (await fetch(url, { redirect: 'follow' })).text(),
+    ambiente: { retiradas: ambiente.retiradas, mantidas: ambiente.mantidas },
   };
 }
 

@@ -21,7 +21,7 @@ export const PORTOES = {
   css: (artefato) => auditCss(artefato),
   // Visible text only: strips tags and scripts before the writing audit.
   texto: (artefato) => {
-    const visivel = artefato.replace(/<(script|style)[\s\S]*?<\/>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const visivel = artefato.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
     const r = auditCopy(visivel);
     return { aprovado: r.pontuacao >= 70, problemas: r.problemas.map((p) => (typeof p === 'string' ? p : p.mensagem ?? p.problema ?? JSON.stringify(p))), pontuacao: r.pontuacao };
   },
@@ -31,10 +31,11 @@ export const PORTOES = {
   },
 };
 
-// Pulls the first fenced code block, or the whole text if none.
+// Pulls the first fenced code block, or the whole text if none. Both fences must be whole lines, so
+// three backticks inside a string of the code do not cut the artifact.
 export function extractArtifact(texto) {
-  const m = texto.match(/```[\w-]*\n([\s\S]*?)```/);
-  return (m ? m[1] : texto).trim();
+  const m = texto.match(/^```[\w-]*[ \t]*\r?\n([\s\S]*?)^```[ \t]*\r?$/m);
+  return (m ? m[1] : texto).replace(/\r\n/g, '\n').trim();
 }
 
 export function runGates(categoria, artefato) {
@@ -47,10 +48,12 @@ export function runGates(categoria, artefato) {
 // the generation). Cost is measured by the orchestrator FinOps on the real run.
 export function simulate(categoria, brief, orquestrador) {
   const geracao = orquestrador.aliasFor('codigo');
+  // The review prompt carries the artifact: about 4 characters per token of the generation ceiling.
+  const artefatoEstimado = 'x'.repeat(4 * orquestrador.config.tarefas.codigo.maxTokens);
   const etapas = [
     { etapa: 'planejar', tarefa: 'planejamento', alias: orquestrador.aliasFor('planejamento', { prompt: brief }) },
     { etapa: 'gerar', tarefa: 'codigo', alias: geracao },
-    { etapa: 'revisar', tarefa: 'revisao', alias: orquestrador.aliasFor('revisao', { excluirProvedor: providerOf(geracao, orquestrador.config) }) },
+    { etapa: 'revisar', tarefa: 'revisao', alias: orquestrador.aliasFor('revisao', { excluirProvedor: providerOf(geracao, orquestrador.config), prompt: artefatoEstimado }) },
   ];
   return [
     ...etapas,
@@ -59,15 +62,45 @@ export function simulate(categoria, brief, orquestrador) {
   ];
 }
 
-export async function runPipeline(categoria, brief, roteador, { log = () => {} } = {}) {
+// `aoEtapa` receives each paid answer as soon as it arrives, so the caller can save it right away.
+// A failed plan or generation rejects, with `parcial` holding the spend and what was already paid for. Once there is
+// an artifact, a failed review or reinforcement only adds to `avisos` and marks `incompleto`.
+export async function runPipeline(categoria, brief, roteador, { log = () => {}, aoEtapa = () => {} } = {}) {
   const valores = { brief, categoria: categoria.titulo, formato: categoria.formato };
+  const feito = { plano: null, geracao: null, revisao: null, artefato: null };
 
+  const concluir = async (etapa, { texto, alias, provedor, custo }) => {
+    try {
+      await aoEtapa({ etapa, texto, alias, provedor, custo: custo ?? null });
+    } catch (e) {
+      log(`Aviso: a gravação da etapa "${etapa}" falhou (${e.message}); o pipeline segue`);
+    }
+  };
+
+  const antes = roteador.registro.length;
+
+  try {
+    const r = await executarEtapas(categoria, valores, roteador, { log, concluir, feito });
+    const semCusto = r.chamadas.slice(antes).filter((c) => c.custo === null).length;
+    if (semCusto) r.avisos.push(`custo não informado em ${semCusto} chamada(s): o teto pode ter deixado passar mais do que promete`);
+    return r;
+  } catch (erro) {
+    if (roteador.registro.length > antes) {
+      erro.parcial = { ...feito, custoTotal: Number(roteador.gasto.toFixed(4)), chamadas: roteador.registro };
+    }
+    throw erro;
+  }
+}
+
+async function executarEtapas(categoria, valores, roteador, { log, concluir, feito }) {
   log('Planejando');
   const plano = await roteador.call('planejamento', {
     sistema: SISTEMA,
     mensagens: [{ papel: 'user', conteudo: fillTemplate(categoria.prompts.planejar, valores) }],
     maxTokens: 2000,
   });
+  feito.plano = plano.texto;
+  await concluir('planejar', plano);
 
   log(`Gerando (${categoria.formato})`);
   const geracao = await roteador.call('codigo', {
@@ -75,11 +108,26 @@ export async function runPipeline(categoria, brief, roteador, { log = () => {} }
     mensagens: [{ papel: 'user', conteudo: fillTemplate(categoria.prompts.gerar, { ...valores, plano: plano.texto }) }],
     maxTokens: 8000,
   });
+  feito.geracao = geracao.texto;
   let artefato = extractArtifact(geracao.texto);
+  feito.artefato = artefato;
+  await concluir('gerar', geracao);
   let portoes = runGates(categoria, artefato);
 
+  // Advisory steps: with an artifact in hand, their failure never blocks delivery.
+  const avisos = [];
+  const consultar = async (etapa, tarefa, pedido) => {
+    try {
+      return await roteador.call(tarefa, pedido);
+    } catch (e) {
+      avisos.push(`${etapa}: ${e.message}`);
+      log(`Aviso: a etapa "${etapa}" falhou (${e.message}); a entrega segue`);
+      return null;
+    }
+  };
+
   log('Revisão cruzada');
-  const revisao = await roteador.call('revisao', {
+  const revisao = await consultar('revisar', 'revisao', {
     sistema: SISTEMA,
     excluirProvedor: geracao.provedor,
     mensagens: [{
@@ -93,30 +141,45 @@ export async function runPipeline(categoria, brief, roteador, { log = () => {} }
     maxTokens: 2000,
   });
 
-  const pedeReforco = /^\s*REFORÇAR/im.test(revisao.texto);
+  let revisaoCruzada = null;
+  if (revisao) {
+    feito.revisao = revisao.texto;
+    await concluir('revisar', revisao);
+    revisaoCruzada = revisao.provedor !== geracao.provedor;
+    if (!revisaoCruzada) log('Aviso: a revisão saiu no mesmo provedor da geração');
+  }
+
+  const pedeReforco = /^\s*REFORÇAR/im.test(revisao?.texto ?? '');
   let correcao = null;
   if (!portoes.forte || pedeReforco) {
     log('Reforçando');
-    correcao = await roteador.call('codigo', {
+    correcao = await consultar('reforcar', 'codigo', {
       sistema: SISTEMA,
       mensagens: [
         { papel: 'user', conteudo: fillTemplate(categoria.prompts.gerar, { ...valores, plano: plano.texto }) },
         { papel: 'assistant', conteudo: geracao.texto },
         {
           papel: 'user',
-          conteudo: `Deixe o artefato mais potente. Sugestões dos portões automáticos:\n${portoes.sugestoes.join('\n') || 'nenhuma'}\n\nParecer da revisão:\n${revisao.texto}\n\nDevolva só o artefato completo num bloco de código.`,
+          conteudo: `Deixe o artefato mais potente. Sugestões dos portões automáticos:\n${portoes.sugestoes.join('\n') || 'nenhuma'}\n\nParecer da revisão:\n${revisao?.texto ?? 'não veio'}\n\nDevolva só o artefato completo num bloco de código.`,
         },
       ],
       maxTokens: 8000,
     });
-    artefato = extractArtifact(correcao.texto);
-    portoes = runGates(categoria, artefato);
+    if (correcao) {
+      artefato = extractArtifact(correcao.texto);
+      feito.artefato = artefato;
+      await concluir('reforcar', correcao);
+      portoes = runGates(categoria, artefato);
+    }
   }
 
   return {
     artefato,
     plano: plano.texto,
-    revisao: revisao.texto,
+    revisao: revisao?.texto ?? null,
+    revisaoCruzada,
+    avisos,
+    incompleto: avisos.length > 0,
     corrigido: Boolean(correcao),
     portoes,
     custoTotal: Number(roteador.gasto.toFixed(4)),

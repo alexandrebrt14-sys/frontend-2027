@@ -20,7 +20,7 @@ Ordem dos domínios: `direcao` > `fundamentos` > `layout` > `dados` > `diagramas
 | `diagramas` | É um diagrama técnico mantido como código, uma peça visual de comunicação ou uma rede de nós? | `diagramas-e-formatos` | `diagramas`, `formatos-visuais`, `grafos-rede` | `diagramas/diagramas.mjs`, `diagramas/formatos.mjs`, `diagramas/quadros.mjs`, `diagramas/grafos.mjs`, `diagramas/svg-legivel.mjs`, `diagramas/uml.mjs` |
 | `imersivo` | Que cena 3D ou sistema vivo mostra a máquina trabalhando, com quantos elementos ao mesmo tempo, e roda lisa? | `cenas-da-maquina` | `cenas-imersivas`, `sistemas-vivos` | `imersivo/cena-3d.mjs`, `imersivo/renderizacao.mjs`, `imersivo/assets-3d.mjs`, `imersivo/sistema-vivo.mjs` |
 | `midia` | Em que tamanho, ritmo e série a peça de mídia sai, e o que se deriva dela? | `video-e-pecas` | `video`, `pecas-sociais`, `apresentacoes`, `ilustracao-imagem` | `midia/tamanhos.mjs`, `midia/video.mjs`, `midia/legenda.mjs`, `midia/pecas.mjs` |
-| `codigo` | Com que stack, onde mora cada estado e como o código fica limpo? | `stack-moderna-2027` | - | `codigo/react.mjs`, `codigo/typescript.mjs`, `codigo/defasagem.mjs`, `codigo/agentes.mjs` |
+| `codigo` | Com que stack, onde mora cada estado e como o código fica limpo? | `stack-moderna-2027` | - | `codigo/react.mjs`, `codigo/typescript.mjs`, `codigo/defasagem.mjs`, `codigo/agentes.mjs`, `codigo/fronteira.mjs` |
 | `qualidade` | A peça ficou potente, sem cara de IA, e o código está limpo? (só sugere, nunca bloqueia) | `frontend-exuberante` | - | `qualidade/exuberancia.mjs`, `qualidade/css.mjs`, `qualidade/svg.mjs`, `qualidade/tela.mjs`, `qualidade/referencias.mjs`, `qualidade/diagnostico.mjs`, `qualidade/clareza.mjs`, `qualidade/continuidade.mjs`, `qualidade/cara-de-ia.mjs`, `qualidade/premissas.mjs`, `qualidade/duas-leituras.mjs`, `qualidade/rastro.mjs` |
 
 ## Fronteiras entre categorias vizinhas
@@ -315,6 +315,7 @@ Skill: `skills/stack-moderna-2027/SKILL.md`. Guias: `orientacoes/codigo/`. Recei
 - `src/algoritmos/codigo/typescript.mjs`: `TS_VERSOES`, `CHAVES_RIGOR`, `tsconfigFor`, `deprecatedOptions`, `runStrategy`, `erasableSyntaxCheck`, `TS_ERROS`, `tsErrorFix`, `PASSOS_MIGRACAO`, `migrationPlan`, `tokensToTypes`, `variantPropsType`, `buttonStateMachine`, `nextButtonState`, `agentTypeLoop`, `preDeployChecks`
 - `src/algoritmos/codigo/defasagem.mjs`: `OBSERVAR_MAJOR_DIAS`, `CATALOGO_VELHO_DIAS`, `parseVersion`, `versionGap`, `catalogFromStack`, `stackDrift`, `upgradeOrder`
 - `src/algoritmos/codigo/agentes.mjs`: `ROBOS_IA`, `parseRobots`, `agentReadiness`, `SUPERFICIES_AGENTES`, `agentSurfacePlan`
+- `src/algoritmos/codigo/fronteira.mjs`: `asData`, `oneLine`, `asPath`, `safeVersion`, `safePackage`, `safePath`, `dataBlock`, `AVISO_DE_DADO`
 
 ## Qualidade (`qualidade`)
 
