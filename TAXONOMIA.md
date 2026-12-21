@@ -21,7 +21,7 @@ Ordem dos domínios: `direcao` > `fundamentos` > `layout` > `dados` > `diagramas
 | `imersivo` | Que cena 3D ou sistema vivo mostra a máquina trabalhando, com quantos elementos ao mesmo tempo, e roda lisa? | `cenas-da-maquina` | `cenas-imersivas`, `sistemas-vivos` | `imersivo/cena-3d.mjs`, `imersivo/renderizacao.mjs`, `imersivo/assets-3d.mjs`, `imersivo/sistema-vivo.mjs` |
 | `midia` | Em que tamanho, ritmo e série a peça de mídia sai, e o que se deriva dela? | `video-e-pecas` | `video`, `pecas-sociais`, `apresentacoes`, `ilustracao-imagem` | `midia/tamanhos.mjs`, `midia/video.mjs`, `midia/legenda.mjs`, `midia/pecas.mjs` |
 | `codigo` | Com que stack, onde mora cada estado e como o código fica limpo? | `stack-moderna-2027` | - | `codigo/react.mjs`, `codigo/typescript.mjs`, `codigo/defasagem.mjs`, `codigo/agentes.mjs` |
-| `qualidade` | A peça ficou potente, sem cara de IA, e o código está limpo? (só sugere, nunca bloqueia) | `frontend-exuberante` | - | `qualidade/exuberancia.mjs`, `qualidade/css.mjs`, `qualidade/svg.mjs`, `qualidade/tela.mjs`, `qualidade/referencias.mjs`, `qualidade/diagnostico.mjs`, `qualidade/clareza.mjs`, `qualidade/continuidade.mjs`, `qualidade/cara-de-ia.mjs`, `qualidade/premissas.mjs`, `qualidade/duas-leituras.mjs` |
+| `qualidade` | A peça ficou potente, sem cara de IA, e o código está limpo? (só sugere, nunca bloqueia) | `frontend-exuberante` | - | `qualidade/exuberancia.mjs`, `qualidade/css.mjs`, `qualidade/svg.mjs`, `qualidade/tela.mjs`, `qualidade/referencias.mjs`, `qualidade/diagnostico.mjs`, `qualidade/clareza.mjs`, `qualidade/continuidade.mjs`, `qualidade/cara-de-ia.mjs`, `qualidade/premissas.mjs`, `qualidade/duas-leituras.mjs`, `qualidade/rastro.mjs` |
 
 ## Fronteiras entre categorias vizinhas
 
@@ -361,3 +361,4 @@ Skill: `skills/frontend-exuberante/SKILL.md`. Guias: `orientacoes/qualidade/`. R
 - `src/algoritmos/qualidade/cara-de-ia.mjs`: `FAIXAS_CARA_DE_IA`, `SINAIS_CARA_DE_IA`, `aiLookFromRender`
 - `src/algoritmos/qualidade/premissas.mjs`: `RUIDO_DA_NOTA`, `noiseOf`, `confidenceLabel`, `areaConfidence`, `effectiveGain`, `overallGain`, `expectedGains`, `EFEITOS_CRUZADOS`, `MODOS_DA_WAVE`, `waveMode`, `wavePremises`, `checkPremises`, `rankDecisions`, `scoreNoise`
 - `src/algoritmos/qualidade/duas-leituras.mjs`: `FAIXAS_DUAS_LEITURAS`, `twoReadingsAudit`, `compareTwoReadings`
+- `src/algoritmos/qualidade/rastro.mjs`: `summarizeTrace`

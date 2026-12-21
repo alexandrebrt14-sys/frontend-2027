@@ -1216,7 +1216,7 @@
         "qualidade/continuidade.mjs",
         "qualidade/cara-de-ia.mjs",
         "qualidade/premissas.mjs",
-        "qualidade/duas-leituras.mjs"
+        "qualidade/duas-leituras.mjs", "qualidade/rastro.mjs"
       ],
       "decisoes": [
         {

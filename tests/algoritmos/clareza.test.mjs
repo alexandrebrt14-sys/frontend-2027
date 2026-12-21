@@ -119,3 +119,14 @@ test('limpeza não prescreve mais ornamentos nas waves nem na rodada final', () 
   }
   assert.match(diagnosisToMarkdown(d), /nota de exuberância.*secundária/);
 });
+
+import { clarityWavePlan } from '../../src/algoritmos/qualidade/clareza.mjs';
+
+test('clarityWavePlan: cada wave traz o domínio e o critério dela; fora das cinco vem o fechamento', () => {
+  assert.deepEqual([1, 2, 3, 4, 5].map((n) => clarityWavePlan(n).dominio), ['fundamentos', 'layout', 'dados', 'fundamentos', 'qualidade']);
+  const dois = clarityWavePlan(2);
+  assert.equal(dois.metas[0], dois.criterio);
+  assert.deepEqual(dois.decisoes, [{ decisao: dois.entrega, funcao: 'auditClarity', cli: null }]);
+  const fora = clarityWavePlan(6);
+  assert.deepEqual([fora.wave, fora.dominio, fora.titulo], [6, 'qualidade', 'Fechamento da clareza']);
+});

@@ -379,3 +379,44 @@ test('staggerCss, textFitHero e randomScatterCss trazem reserva determinística'
   assert.match(r, /random\(--r, -6deg, 6deg\)/);
   assert.match(r, /nth-child\(3n\)/);
 });
+
+import { fluidClamp, weightFor } from '../../src/algoritmos/fundamentos/tipografia.mjs';
+import { linearGradient, mulberry32 } from '../../src/algoritmos/fundamentos/paleta.mjs';
+import { oklchCss, relativeLuminance, rgbToHex } from '../../src/algoritmos/fundamentos/cor.mjs';
+import { scrollProgressCss } from '../../src/algoritmos/fundamentos/rolagem.mjs';
+
+test('fluidClamp e weightFor: a reta vai do mínimo ao máximo entre as duas larguras e o peso cresce até 900', () => {
+  assert.equal(fluidClamp(16, 32, [400, 1200]), 'clamp(1rem, 0.5rem + 2vw, 2rem)');
+  assert.deepEqual([8, 16, 32, 64, 4096].map(weightFor), [400, 400, 560, 720, 900]);
+});
+
+test('linearGradient: interpola em oklch no ângulo pedido e mantém a ordem das cores', () => {
+  assert.equal(linearGradient(['red', 'blue']), 'linear-gradient(135deg in oklch, red, blue)');
+  assert.equal(linearGradient(['red', 'lime', 'blue'], 90), 'linear-gradient(90deg in oklch, red, lime, blue)');
+});
+
+test('mulberry32: a mesma semente repete a sequência, outra semente muda, valores em [0, 1)', () => {
+  const sequencia = (semente) => { const rnd = mulberry32(semente); return Array.from({ length: 50 }, rnd); };
+  assert.deepEqual(sequencia(7), sequencia(7));
+  assert.notDeepEqual(sequencia(7), sequencia(8));
+  assert.equal(new Set(sequencia(7)).size, 50);
+  assert.ok(sequencia(7).every((v) => v >= 0 && v < 1));
+});
+
+test('oklchCss, rgbToHex e relativeLuminance: notação, limites e pesos por canal', () => {
+  assert.equal(oklchCss(0.12345, 0.25, -30), 'oklch(0.123 0.25 330)');
+  assert.equal(oklchCss(0.7, 0.1, 300, 0.4), 'oklch(0.7 0.1 300 / 0.4)');
+  assert.equal(rgbToHex([1, 0, 0.5]), '#ff0080');
+  assert.equal(rgbToHex([-1, 2, 0]), '#00ff00');
+  assert.ok(Math.abs(relativeLuminance('#ffffff') - 1) < 1e-9);
+  assert.equal(relativeLuminance('#000000'), 0);
+  assert.equal(relativeLuminance('#ff0000'), 0.2126);
+  assert.equal(relativeLuminance([0, 1, 0]), 0.7152);
+});
+
+test('scrollProgressCss: barra no seletor pedido, presa à rolagem da raiz e crescendo de zero', () => {
+  const css = scrollProgressCss('.barra');
+  assert.match(css, /\.barra \{[^}]*animation-timeline: scroll\(root block\);/);
+  assert.match(css, /from \{ transform: scaleX\(0\); \} to \{ transform: scaleX\(1\); \}/);
+  assert.match(scrollProgressCss(), /\.progresso-leitura \{/);
+});

@@ -152,3 +152,11 @@ test('wave 4 combina objetivo, perfil e semente na assinatura e nos apoios', () 
   assert.equal(painel.escolhas.assinatura, 'movimento-funcional');
   assert.ok(painel.escolhas.apoios.every((id) => !['cena-webgl-fixa', 'cursor-reativo'].includes(id)));
 });
+
+import { tecnicaPorId } from '../../src/algoritmos/fundamentos/assinatura.mjs';
+
+test('tecnicaPorId: devolve a técnica pedida e null para id desconhecido', () => {
+  assert.equal(tecnicaPorId('rive').nome, 'Rive com máquina de estados');
+  assert.equal(tecnicaPorId('rolagem-virtual').papel, 'apoio');
+  assert.equal(tecnicaPorId('nao-existe'), null);
+});

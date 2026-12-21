@@ -9,3 +9,4 @@ export * from './continuidade.mjs';
 export * from './cara-de-ia.mjs';
 export * from './premissas.mjs';
 export * from './duas-leituras.mjs';
+export * from './rastro.mjs';

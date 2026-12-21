@@ -54,12 +54,18 @@ Entrada normal: um link
           [--revisao url] [--producao-por-wave] [--referencias url,url] [--revisor codex] [--git cmd]
           [--ousadia 1..3] [--semente n] [--objetivo <objetivo criativo>] [--orcamento-kb n]
           [--modo auto|limpeza|evolucao] [--pedido "<demanda>"] [--executar]
+          [--modelo nome] [--teto-usd n] [--ate-wave n] [--no-lugar] [--preparar cmd] [--worktrees pasta]
                                          mapa do repo + diagnóstico + plano fixo de 5 waves + rodada final;
                                          com --executar roda o agente no repo, builda (dois reparos, depois
                                          reverte), publica a prévia por wave e a produção uma vez no fim,
                                          espera a sentinela e mede de novo. --revisor só quando o dono pedir.
                                          --modo e --pedido também valem em diagnosticar; limpeza compara
                                          clareza e preservação de funções, sem impor mais ornamentos.
+                                         com --executar a corrida roda numa worktree própria do repositório
+                                         alvo (--no-lugar desliga; --preparar instala dependências nela), grava
+                                         uma pasta por corrida com eventos.jsonl (tokens, custo e tempo por
+                                         etapa) e pausa com ponto de retomada quando o agente falha duas vezes.
+  evoluir --retomar <pasta da corrida>   continua uma corrida pausada ou interrompida, da wave em que parou
 
 Entrada para agentes:
   waves "<pedido>" [--wave n] [--janela 24000] [--repo pasta] [--modo auto|limpeza|evolucao] [--json]
@@ -149,7 +155,7 @@ const { positionals, values } = parseArgs({
     formato: { type: 'string' }, duracao: { type: 'string' }, camadas: { type: 'string' },
     genero: { type: 'string' }, promessa: { type: 'string' }, prova: { type: 'string' }, leitor: { type: 'string' },
     paginas: { type: 'string' }, agente: { type: 'string' }, build: { type: 'string' }, publicar: { type: 'string' }, executar: { type: 'boolean' }, revisao: { type: 'string' },
-    previa: { type: 'string' }, 'producao-por-wave': { type: 'boolean' }, referencias: { type: 'string' }, revisor: { type: 'string' }, git: { type: 'string' }, ousadia: { type: 'string' }, semente: { type: 'string' },
+    previa: { type: 'string' }, 'producao-por-wave': { type: 'boolean' }, retomar: { type: 'string' }, 'ate-wave': { type: 'string' }, modelo: { type: 'string' }, 'teto-usd': { type: 'string' }, 'no-lugar': { type: 'boolean' }, preparar: { type: 'string' }, worktrees: { type: 'string' }, referencias: { type: 'string' }, revisor: { type: 'string' }, git: { type: 'string' }, ousadia: { type: 'string' }, semente: { type: 'string' },
     wave: { type: 'string' }, janela: { type: 'string' }, repo: { type: 'string' }, larguras: { type: 'string' },
     modo: { type: 'string' }, pedido: { type: 'string' }, objetivo: { type: 'string' },
     presentes: { type: 'string' }, stack: { type: 'string' }, 'orcamento-kb': { type: 'string' }, 'peso-cena-kb': { type: 'string' },
@@ -410,6 +416,36 @@ async function main() {
       const referencias = (values.referencias ?? '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 3);
       const ousadia = Number(values.ousadia ?? 2);
       const semente = values.semente != null ? Number(values.semente) : null;
+      const { criarRunner } = await import('./runner.mjs');
+      const numeroDe = (nome, { min, max = Infinity, inteiro = false }) => {
+        if (values[nome] == null) return null;
+        const n = Number(values[nome]);
+        if (!Number.isFinite(n) || n < min || n > max || (inteiro && !Number.isInteger(n))) throw new Error(`--${nome} inválido: ${values[nome]}`);
+        return n;
+      };
+      const modelo = values.modelo ?? null;
+      const tetoUsd = numeroDe('teto-usd', { min: 0.01 });
+      const ateWave = numeroDe('ate-wave', { min: 1, max: 6, inteiro: true });
+      // A paused or interrupted run comes back from its own folder: URL, repository and commands are in estado.json.
+      const imprimirCorrida = (r) => {
+        const comum = { estado: r.estado ?? 'concluida', corrida: r.corrida ?? null, pasta: r.pasta, trabalho: r.isolamento?.modo === 'worktree' ? `branch ${r.isolamento.branch} (worktree em ${r.isolamento.pasta})` : r.isolamento?.motivo ?? null, vereditos: r.vereditos ?? [], rastro: r.rastro?.total ?? null };
+        if (r.estado === 'pausada') return imprimir(values.json ? { ...comum, retomada: r.retomada } : JSON.stringify({ ...comum, motivo: r.retomada?.motivo ?? null, wave: r.retomada?.wave ?? null }, null, 2) + `\n\nA automação pausou; a última versão com build verde continua disponível. Para continuar:\n${r.retomada?.comando ?? ''}\n`);
+        const resumo = { ...comum, inicial: r.inicial, final: r.final, modo: r.modo, gapsRestantes: r.gapsRestantes, vistoria: r.vistoria?.estado ?? null, arquivoPrompt: r.arquivoPrompt };
+        return imprimir(values.json ? { ...resumo, proximoCiclo: r.proximoCiclo, promptContinuacao: r.promptContinuacao } : JSON.stringify(resumo, null, 2) + '\n\n' + (r.promptContinuacao ?? ''));
+      };
+      if (values.retomar) {
+        const { abrirEstado } = await import('./estado.mjs');
+        const salvo = abrirEstado(values.retomar).ler();
+        if (!salvo) throw new Error(`Nada para retomar em ${values.retomar}: estado.json não encontrado.`);
+        const cap = salvo.metadados?.captura ?? {};
+        const capturarSalvo = (alvo, pasta) => captureSite(alvo, { maxPaginas: Number(values.paginas ?? cap.paginas ?? 5), larguras: String(values.larguras ?? cap.larguras ?? '390,1440').split(',').map(Number), pasta });
+        const r = await runEvolution({
+          retomar: values.retomar, executar: true, ateWave, capturar: capturarSalvo, log: (m) => console.error(`> ${m}`),
+          runner: criarRunner({ modelo: modelo ?? salvo.opcoes?.modelo ?? null, tetoUsd: tetoUsd ?? salvo.opcoes?.tetoUsd ?? null, git: values.git ?? salvo.metadados?.git ?? 'git' }),
+        });
+        return imprimirCorrida(r);
+      }
+      if (!args[0]) throw new Error('Informe a URL do site, ou --retomar <pasta da corrida>.');
       if (!values.executar) {
         const { mapRepo } = await import('./adaptadores/repositorio.mjs');
         const base = join('saida', 'evolucao', new URL(args[0]).hostname);
@@ -422,11 +458,12 @@ async function main() {
       }
       const r = await runEvolution({
         url: args[0], urlRevisao: values.revisao ?? null, repo: values.repo ?? null, agente: values.agente ?? 'claude', revisor: values.revisor ?? null,
-        build: values.build ?? null, previa: values.previa ?? null, publicar: values.publicar ?? null, producaoPorWave: Boolean(values['producao-por-wave']), git: values.git ?? null,
+        build: values.build ?? null, previa: values.previa ?? null, publicar: values.publicar ?? null, producaoPorWave: Boolean(values['producao-por-wave']),
         referencias, ousadia, semente, objetivoCriativo, orcamentoCriativoKb, modoRefinamento: modo, pedido: values.pedido ?? '', contextoDados, executar: true, capturar, log: (m) => console.error(`> ${m}`),
+        runner: criarRunner({ modelo, tetoUsd, git: values.git ?? 'git' }), modelo, tetoUsd, ateWave, isolar: !values['no-lugar'], preparar: values.preparar ?? null, raizWorktrees: values.worktrees ?? null,
+        metadados: { captura: { paginas: values.paginas ?? null, larguras: values.larguras ?? null }, git: values.git ?? null },
       });
-      const resumo = { inicial: r.inicial, final: r.final, modo: r.modo, vereditos: r.vereditos, gapsRestantes: r.gapsRestantes, vistoria: r.vistoria.estado, arquivoPrompt: r.arquivoPrompt, pasta: r.pasta };
-      return imprimir(values.json ? { ...resumo, proximoCiclo: r.proximoCiclo, promptContinuacao: r.promptContinuacao } : JSON.stringify(resumo, null, 2) + '\n\n' + r.promptContinuacao);
+      return imprimirCorrida(r);
     }
     case 'vistoriar': {
       if (!args[0] || !args[1]) throw new Error('Informe os diagnósticos inicial e final em JSON.');
