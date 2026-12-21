@@ -260,3 +260,13 @@ export function scoreNoise(diagnosticos = []) {
     limite: 'Amplitude de poucas repetições no mesmo ambiente: limiar prático de ruído, não intervalo de confiança.',
   };
 }
+
+// Noise of this site, from captures of the same page without any change: the diagnosis of median overall
+// score stands as "before" and the dispersion replaces the constant measured elsewhere.
+export function baselineNoise(diagnosticos = []) {
+  const validos = diagnosticos.map((d, i) => ({ d, i })).filter(({ d }) => finito(d?.pontuacao));
+  const ordenados = [...validos].sort((a, b) => a.d.pontuacao - b.d.pontuacao || a.i - b.i);
+  const indice = ordenados.length ? ordenados[Math.floor((ordenados.length - 1) / 2)].i : diagnosticos.length ? 0 : null;
+  const { limiar } = scoreNoise(validos.map((v) => v.d));
+  return { indice, ruido: limiar ? { ...limiar, amostras: validos.length, fonte: `${validos.length} capturas da linha de base sem mudança no site (scoreNoise)` } : null };
+}

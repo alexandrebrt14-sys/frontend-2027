@@ -40,17 +40,52 @@ test('CSS inacessível fica desconhecido e não cria a falsa ausência de recurs
   assert.ok(d.cobertura.pendencias.some((s) => /CSSOM/.test(s)));
 });
 
-test('mesmas telas são comparáveis, rota perdida não resolve lacunas e hostname de prévia pode mudar', () => {
+test('mesmas telas são comparáveis, rota perdida é listada e hostname de prévia pode mudar', () => {
   const a = diagnoseSite(capturaFraca);
   assert.equal(compareDiagnosticSamples(a, a).comparavel, true);
   const b = diagnoseSite({ ...capturaFraca, paginas: capturaFraca.paginas.slice(0, 1) });
   const r = compareDiagnoses(a, b);
-  assert.equal(r.veredito, 'inconclusiva');
-  assert.equal(r.delta, null);
-  assert.deepEqual(r.resolvidos, []);
+  assert.equal(r.amostra.comparavel, true);
+  assert.equal(r.amostra.rotasPerdidas.length, 1);
+  assert.equal(r.veredito, 'parada');
   const c = copy(capturaFraca);
   c.paginas.forEach((p) => { p.url = p.url.replace('exemplo.com', 'previa.exemplo.com'); });
   assert.equal(compareDiagnosticSamples(a, diagnoseSite(c)).comparavel, true);
+});
+
+test('rota nova não torna a comparação inconclusiva: compara as rotas dos dois lados e lista a nova', () => {
+  const c = copy(capturaFraca);
+  c.paginas.push({ ...copy(c.paginas[0]), url: 'https://exemplo.com/rota-nova/' });
+  const r = compareDiagnoses(diagnoseSite(capturaFraca), diagnoseSite(c));
+  assert.deepEqual(r.amostra.motivos, []);
+  assert.notEqual(r.veredito, 'inconclusiva');
+  assert.deepEqual([r.amostra.rotasNovas, r.amostra.rotasPerdidas], [['/rota-nova'], []]);
+  // A capture that holds the same page with and without the trailing slash scores it once.
+  const dupla = copy(capturaFraca);
+  dupla.paginas.push({ ...copy(dupla.paginas[1]), url: `${dupla.paginas[1].url}/` });
+  assert.equal(diagnoseSite(dupla).cobertura.amostras.length, diagnoseSite(capturaFraca).cobertura.amostras.length);
+});
+
+test('a nota sai das rotas comuns: página nova forte não dá ganho e página fraca apagada também não', () => {
+  const c = copy(capturaFraca);
+  c.paginas.push({ ...copy(capturaForte.paginas[0]), url: 'https://exemplo.com/campanha' });
+  const a = diagnoseSite(capturaFraca), b = diagnoseSite(c);
+  assert.notEqual(a.pontuacao, b.pontuacao);
+  for (const [antes, depois] of [[a, b], [b, a]]) {
+    const r = compareDiagnoses(antes, depois);
+    assert.deepEqual([r.delta, r.antes, r.depois], [0, a.pontuacao, a.pontuacao]);
+  }
+  const semBrutas = compareDiagnoses({ ...a, brutas: undefined }, b);
+  assert.ok(semBrutas.amostra.motivos.includes('notas calculadas sobre conjuntos de rotas diferentes; sem métricas brutas para repontuar'));
+});
+
+test('fórmulas diferentes: com métricas brutas repontua os dois lados; sem elas fica inconclusiva', () => {
+  const d = diagnoseSite(capturaFraca);
+  const antiga = { ...d, formula: undefined, pontuacao: d.pontuacao - 20 };
+  assert.equal(compareDiagnoses(antiga, d).delta, 0);
+  const r = compareDiagnoses({ ...antiga, brutas: undefined }, d);
+  assert.equal(r.veredito, 'inconclusiva');
+  assert.ok(r.amostra.motivos.includes('fórmulas de versões diferentes'));
 });
 
 test('recurso falho, estado diferente, ambiente ou áreas diferentes impedem conclusão comparativa', () => {

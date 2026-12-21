@@ -62,7 +62,6 @@ export const INSPECIONAR = ({ plataforma = {}, renomeados = [] } = {}) => {
   const bytesJs = recursos.filter((r) => r.initiatorType === 'script').reduce((t, r) => t + (r.transferSize || 0), 0);
   const lcp = window.__feLcp ?? null;
   const cls = window.__feCls ?? null;
-  const h1 = document.querySelector('h1');
   const origem = location.origin;
   const mesmos = (sel) => [...new Set([...document.querySelectorAll(sel)].map((a) => a.href.split('#')[0]).filter((h) => { try { return new URL(h).origin === origem && /^https?:/.test(h); } catch { return false; } }))];
   // Bounded inventory, without form values. Counts are observations, not permission to remove UI.
@@ -166,9 +165,121 @@ export const INSPECIONAR = ({ plataforma = {}, renomeados = [] } = {}) => {
   const sinaisIa = { heroiCentralizado, seloAcimaDoTitulo, textoEmGradiente, gradienteAzulVioleta, trioDeCartoes, emojis, eyebrows, copyGenerica };
   const sistema = { versao: 1, tema: document.documentElement.dataset.theme ?? document.documentElement.getAttribute('data-color-mode') ?? 'padrao', acoes, secoes, componentes, navegacao, funcoes,
     movimentos: { continuos }, camadas: { quantidade: externos.length, fracaoViewport: areaFixa / (innerWidth * innerHeight) }, truncado };
+  // Applied, not declared (bank of 21/12/2026): a CSS feature, an animation or a library only counts
+  // when it reaches an element the visitor sees, weighted by area. Same visibility rule as MEDIR.
+  const MIN_AREA = 256;
+  const tela = innerWidth * innerHeight;
+  const areaVista = (el, { animaOpacidade = false } = {}) => {
+    if (!(el instanceof Element)) return 0;
+    let { left, top, right, bottom } = el.getBoundingClientRect();
+    for (let e = el; e; e = e.parentElement) {
+      const s = getComputedStyle(e);
+      if (s.display === 'none' || (e === el && s.visibility === 'hidden') || (!animaOpacidade && Number(s.opacity) === 0 && s.animationName === 'none')) return 0;
+      if (e !== el && e !== document.body && e !== document.documentElement && /hidden|clip/.test(`${s.overflowX} ${s.overflowY}`)) {
+        const c = e.getBoundingClientRect();
+        left = Math.max(left, c.left); top = Math.max(top, c.top); right = Math.min(right, c.right); bottom = Math.min(bottom, c.bottom);
+      }
+    }
+    left = Math.max(left, -scrollX); top = Math.max(top, -scrollY);
+    right = Math.min(right, Math.max(innerWidth, document.documentElement.scrollWidth) - scrollX);
+    const area = Math.max(0, right - left) * Math.max(0, bottom - top);
+    return area >= MIN_AREA ? area : 0;
+  };
+  // Full weight at 2% of the screen (a card, a small chart); several small elements add up.
+  const peso = (area) => Number(Math.min(1, area / (tela * 0.02)).toFixed(3));
+  const somaDe = (lista) => lista.reduce((t, el) => t + peso(areaVista(el)), 0);
+
+  // Style rules that are in force (matching @media and @supports), with the grouping they sit in.
+  const regras = [];
+  const quadrosDefinidos = new Set();
+  const propriedadesRegistradas = [];
+  let transicaoDeDocumento = false;
+  const andar = (lista, ctx) => {
+    for (const r of lista) {
+      const tipo = r.constructor.name;
+      if (r.selectorText !== undefined) {
+        let sel = r.selectorText;
+        if (ctx.pai) sel = sel.includes('&') ? sel.replaceAll('&', `:is(${ctx.pai})`) : `:is(${ctx.pai}) ${sel}`;
+        if (ctx.escopo) sel = sel.includes(':scope') ? sel.replaceAll(':scope', `:is(${ctx.escopo})`) : `:is(${ctx.escopo}) ${sel}`;
+        regras.push({ sel, css: r.style?.cssText ?? '', ctx });
+        if (r.cssRules?.length) andar(r.cssRules, { ...ctx, pai: sel, escopo: null });
+      } else if (tipo === 'CSSNestedDeclarations') regras.push({ sel: ctx.pai ?? ctx.escopo ?? '*', css: r.style?.cssText ?? '', ctx });
+      else if (tipo === 'CSSKeyframesRule') quadrosDefinidos.add(r.name);
+      else if (tipo === 'CSSPropertyRule') propriedadesRegistradas.push(r.name);
+      else if (/^@view-transition/.test(r.cssText)) transicaoDeDocumento = true;
+      else if (r.styleSheet) { try { andar(r.styleSheet.cssRules, ctx); } catch { /* importada de outra origem */ } }
+      else if (r.cssRules) {
+        if (tipo === 'CSSMediaRule' && !matchMedia(r.media.mediaText).matches) continue;
+        if (tipo === 'CSSSupportsRule' && !CSS.supports(r.conditionText)) continue;
+        andar(r.cssRules, { ...ctx, container: ctx.container || tipo === 'CSSContainerRule', layer: ctx.layer || tipo === 'CSSLayerBlockRule', scope: ctx.scope || tipo === 'CSSScopeRule', escopo: tipo === 'CSSScopeRule' ? r.start ?? ctx.escopo : ctx.escopo });
+      }
+    }
+  };
+  for (const folha of [...document.styleSheets, ...(document.adoptedStyleSheets ?? [])]) { try { andar(folha.cssRules, {}); } catch { /* folha de outra origem */ } }
+  const casados = new Map();
+  const elementosDe = (seletor) => {
+    if (!casados.has(seletor)) {
+      const limpo = seletor.replace(/::[\w-]+(\([^)]*\))?|:(before|after|hover|active|focus-visible|focus-within|focus)\b/g, '').trim();
+      let achados = [];
+      try { achados = [...document.querySelectorAll(!limpo || /[>+~,]$/.test(limpo) ? `${limpo} *` : limpo)].slice(0, 200); } catch { /* seletor que o DOM não consulta */ }
+      casados.set(seletor, achados.map((el) => [el, areaVista(el)]).filter(([, a]) => a > 0));
+    }
+    return casados.get(seletor);
+  };
+  const vivas = regras.map((r) => ({ ...r, els: elementosDe(r.sel), decls: r.css.split(/;\s*/).filter(Boolean) })).filter((r) => r.els.length);
+  // A custom property counts when something applied reads it (directly or through another one).
+  const lidas = new Set();
+  const ler = (t) => { for (const m of t.matchAll(/var\(\s*(--[\w-]+)/g)) lidas.add(m[1]); };
+  for (const r of vivas) for (const d of r.decls) if (!d.startsWith('--')) ler(d);
+  for (const el of document.querySelectorAll('[style*="var("]')) if (areaVista(el)) ler(el.getAttribute('style'));
+  for (let antes = -1; antes !== lidas.size;) { antes = lidas.size; for (const r of vivas) for (const d of r.decls) if (d.startsWith('--') && lidas.has(d.split(':')[0])) ler(d); }
+  const areaDe = Object.fromEntries(Object.keys(PADROES).map((k) => [k, new Map()]));
+  const marcar = (k, el, a) => areaDe[k].set(el, a);
+  for (const r of vivas) {
+    const css = r.decls.filter((d) => !d.startsWith('--') || lidas.has(d.split(':')[0])).join('; ');
+    for (const [el, a] of r.els) {
+      if (r.ctx.container) { let c = el.parentElement; while (c && getComputedStyle(c).containerType === 'normal') c = c.parentElement; if (c) marcar('container', el, a); }
+      if (r.ctx.layer) marcar('layer', el, a);
+      if (r.ctx.scope) marcar('scope', el, a);
+      if (PADROES.has.test(r.sel)) marcar('has', el, a);
+      for (const k of ['oklch', 'colorMix', 'subgrid', 'textWrap']) if (PADROES[k].test(css)) marcar(k, el, a);
+      if (/view-transition-name:\s*(?!none)/.test(css)) marcar('viewTransition', el, a);
+      if (/(anchor-name|position-anchor):\s*(?!none)/.test(css)) marcar('anchor', el, a);
+      if (/(animation-timeline|scroll-timeline(-name)?|view-timeline(-name)?):\s*(?!auto|none)/.test(css) && (!/animation-timeline/.test(css) || getComputedStyle(el).animationName.split(', ').some((n) => quadrosDefinidos.has(n)))) marcar('scrollTimeline', el, a);
+      for (const nome of propriedadesRegistradas) if (lidas.has(nome) && css.includes(`var(${nome}`)) marcar('property', el, a);
+    }
+  }
+  if (transicaoDeDocumento) marcar('viewTransition', document.body, tela);
+  const cssAplicado = Object.fromEntries(Object.entries(areaDe).map(([k, m]) => [k, peso([...m.values()].reduce((t, a) => t + a, 0))]));
+  // @keyframes running on, or named by, something visible (pseudo-elements come from getAnimations).
+  const usados = new Map();
+  const usar = (nome, el) => { if (quadrosDefinidos.has(nome)) usados.set(nome, Math.max(usados.get(nome) ?? 0, peso(areaVista(el, { animaOpacidade: true })))); };
+  for (const el of document.querySelectorAll('body, body *')) { const n = getComputedStyle(el).animationName; if (n !== 'none') for (const nome of n.split(', ')) usar(nome, el); }
+  for (const a of document.getAnimations()) if (a.animationName) usar(a.animationName, a.effect?.target);
+  const webgl = (c) => { try { return c.getContext('2d') === null; } catch { return false; } };
+  const telas3d = [...document.querySelectorAll('canvas')].filter((c) => /^three/i.test(c.dataset.engine ?? '') || (stack.three && webgl(c)));
+  const desenhos = [...document.querySelectorAll('svg')];
+  const limitar1 = (x) => Number(Math.min(1, x).toFixed(3));
+  const aplicado = {
+    css: cssAplicado,
+    keyframes: Number([...usados.values()].reduce((t, w) => t + w, 0).toFixed(3)),
+    keyframesUsados: [...usados.values()].filter(Boolean).length,
+    keyframesDeclarados: quadrosDefinidos.size,
+    // What each library drew: GSAP marks its targets (_gsap), D3 binds data to the SVG nodes.
+    bibliotecas: {
+      gsap: limitar1(somaDe([...document.querySelectorAll('body *')].filter((el) => el._gsap))),
+      three: limitar1(somaDe(telas3d)),
+      d3: limitar1(somaDe(desenhos.filter((v) => v.__data__ !== undefined || [...v.querySelectorAll('*')].some((n) => n.__data__ !== undefined)))),
+      echarts: limitar1(somaDe([...document.querySelectorAll('[_echarts_instance_]')].filter((e) => e.querySelector('canvas, svg')))),
+    },
+    canvas: Number(somaDe([...document.querySelectorAll('canvas')]).toFixed(3)),
+    svgsGrafico: Number(somaDe(desenhos.filter((v) => v.querySelectorAll('rect, path, circle, line').length > 20)).toFixed(3)),
+  };
+  const h1 = [...document.querySelectorAll('h1')].find((e) => areaVista(e, { animaOpacidade: true }) > 0) ?? null;
   return {
     url: location.href,
     titulo: document.title,
+    aplicado,
     sistema,
     stack: Object.keys(stack).filter((k) => stack[k]),
     estrutura: {
@@ -293,7 +404,12 @@ const ACHAR = async ({ seletor, marca, limite = 60, doMenu = false }) => {
   return { x, y, rolou, alvo: `${el.tagName.toLowerCase()}${classe ? `.${classe}` : ''}${texto ? ` "${texto}"` : ''}` };
 };
 
-const ANIMACOES_EM_CURSO = () => (document.getAnimations ? document.getAnimations().filter((a) => a.playState === 'running').length : 0);
+// Only what the action can have started: finite animations and transitions on a box worth seeing.
+const ANIMACOES_EM_CURSO = () => (document.getAnimations ? document.getAnimations().filter((a) => {
+  if (a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity) return false;
+  const r = a.effect?.target?.getBoundingClientRect?.();
+  return Boolean(r) && r.width * r.height >= 256;
+}).length : 0);
 const LIMPAR_MARCAS = () => { for (const el of document.querySelectorAll('[data-fe-alvo]')) el.removeAttribute('data-fe-alvo'); };
 const LINKS_VISIVEIS_NO_MENU = () => {
   const menu = document.querySelector('[data-fe-alvo=menu]');
@@ -453,95 +569,175 @@ export async function readAgentSignals(url, { fetchFn = globalThis.fetch, tetoMs
   return { robots, markdown };
 }
 
-export async function captureSite(url, { maxPaginas = 5, larguras = [390, 1440], pasta = 'saida/diagnostico', env = process.env, rolar = true, estados = true, tetoEstadosMs = 6000, tetoRolagemMs = 4000, agentes = true, fetchFn = globalThis.fetch } = {}) {
+// Page identity: no fragment, no trailing slash (the root keeps it), host in lower case (URL does it).
+// With `base`, anything outside its origin is null.
+export function normalizeUrl(u, base) {
+  try {
+    const x = new URL(u, base);
+    if (base !== undefined) {
+      const b = new URL(base);
+      if (x.protocol !== b.protocol || x.host !== b.host) return null;
+    }
+    x.hash = '';
+    if (x.pathname.startsWith('/')) x.pathname = x.pathname.replace(/\/+$/, '') || '/';
+    return x.href;
+  } catch { return null; }
+}
+
+const FORA_DA_CAPTURA = /\/(logout|signout|sair|delete|excluir)(\/|$)/i;
+
+// Adds the same-origin pages of `links` to the queue ({ chave, href }), once per identity. The href is
+// kept for navigation: a directory served without redirect needs its trailing slash.
+export function queueLinks(fila, links, base, vistas = new Set()) {
+  for (const l of links) {
+    const chave = normalizeUrl(l, base);
+    if (!chave || fila.length >= 100 || vistas.has(chave) || fila.some((f) => f.chave === chave)) continue;
+    const { pathname } = new URL(chave);
+    if (!ARQUIVO.test(pathname) && !FORA_DA_CAPTURA.test(pathname)) fila.push({ chave, href: String(l).split('#')[0] });
+  }
+  return fila;
+}
+
+// Fixed routes of a baseline, moved to the origin now being measured (preview host, local server port).
+export function pinRoutes(rotas, url) {
+  const alvo = new URL(url);
+  const fila = rotas.map((r) => {
+    const x = new URL(r, alvo);
+    const chave = normalizeUrl(/^https?:$/.test(alvo.protocol) ? new URL(x.pathname + x.search, alvo.origin).href : x.href);
+    return { chave, href: chave };
+  });
+  return fila.filter((f, i) => fila.findIndex((g) => g.chave === f.chave) === i);
+}
+
+// The reserve page: the first internal link that no captured page covers.
+export function pickReserve(links, capturadas, base) {
+  return queueLinks([], links, base, new Set(capturadas))[0] ?? null;
+}
+
+// The capture without screenshot paths and timings of the collection: same shape, so it can be scored
+// again by another version of the formula.
+export function compactCapture({ url, data, ambiente = null, agentesSite = null, paginas = [] }) {
+  return JSON.parse(JSON.stringify({ url, data, ambiente, agentesSite, paginas }, (k, v) => (['captura', 'capturaPath', 'capturaTransformada', 'duracaoMs'].includes(k) ? undefined : v)));
+}
+
+export async function captureSite(url, { maxPaginas = 5, larguras = [390, 1440], pasta = 'saida/diagnostico', env = process.env, rolar = true, estados = true, tetoEstadosMs = 6000, tetoRolagemMs = 4000, agentes = true, fetchFn = globalThis.fetch, rotas = null, reserva = false, paralelo = 1 } = {}) {
   if (!Number.isInteger(maxPaginas) || maxPaginas < 1 || maxPaginas > 20) throw new Error('Use de 1 a 20 páginas por captura.');
   if (!larguras.length || larguras.length > 5 || larguras.some((n) => !Number.isInteger(n) || n < 240 || n > 3840)) throw new Error('Use de 1 a 5 larguras entre 240 e 3840 px.');
   larguras = [...new Set(larguras)];
   const { chromium } = await loadPlaywright(env);
   mkdirSync(pasta, { recursive: true });
   const navegador = await chromium.launch();
+  // Navigation uses the address as given or as linked; identity is the normalized one.
+  const entrada = normalizeUrl(url) ?? url;
+  const fila = rotas?.length ? pinRoutes(rotas, url) : [{ chave: entrada, href: url.split('#')[0] }];
+  const limite = rotas?.length ? Math.min(fila.length, 20) : maxPaginas;
   const paginas = [];
-  const fila = [url.split('#')[0]];
+  const daReserva = [];
+  const sobras = [];
   const vistas = new Set();
+  const finais = new Set();
   const maior = Math.max(...larguras);
-  try {
-    while (fila.length && paginas.length < maxPaginas) {
-      const alvo = fila.shift();
-      if (vistas.has(alvo)) continue;
-      vistas.add(alvo);
-      const registro = { url: alvo, telas: [] };
-      if (estados) registro.estados = [];
-      for (const largura of [...larguras].sort((a, b) => b - a)) {
-        const pagina = await navegador.newPage({ viewport: { width: largura, height: largura < 600 ? 844 : 900 } });
-        const tela = { largura, recursosFalhos: [], errosRuntime: [], erros: [] };
-        const recurso = (u) => { try { const x = new URL(u); return x.origin + x.pathname; } catch { return 'recurso'; } };
-        pagina.on('requestfailed', (r) => { if (tela.recursosFalhos.length < 20) tela.recursosFalhos.push(recurso(r.url())); });
-        pagina.on('response', (r) => { if (r.status() >= 400 && tela.recursosFalhos.length < 20) tela.recursosFalhos.push(`${r.status()} ${recurso(r.url())}`); });
-        pagina.on('pageerror', (e) => { if (tela.errosRuntime.length < 20) tela.errosRuntime.push(String(e.message).slice(0, 180)); });
-        await pagina.addInitScript({ content: `window.__feClsSessionValue = ${clsSessionValue.toString()};` });
-        await pagina.addInitScript(() => {
-          window.__feLcp = null;
-          window.__feCls = null;
-          try {
-            new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__feLcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true });
-          } catch { /* unsupported stays null */ }
-          try {
-            const shifts = [];
-            new PerformanceObserver((l) => {
-              for (const e of l.getEntries()) shifts.push({ startTime: e.startTime, value: e.value, hadRecentInput: e.hadRecentInput });
-              window.__feCls = window.__feClsSessionValue(shifts);
-            }).observe({ type: 'layout-shift', buffered: true });
-            window.__feCls = 0;
-          } catch { /* unsupported stays null */ }
-        });
+
+  const capturarPagina = async ({ chave, href: alvo }, doRegistro) => {
+    const registro = { url: chave, telas: [] };
+    const links = [];
+    if (estados) registro.estados = [];
+    for (const largura of [...doRegistro].sort((a, b) => b - a)) {
+      const pagina = await navegador.newPage({ viewport: { width: largura, height: largura < 600 ? 844 : 900 } });
+      const tela = { largura, recursosFalhos: [], errosRuntime: [], erros: [] };
+      const recurso = (u) => { try { const x = new URL(u); return x.origin + x.pathname; } catch { return 'recurso'; } };
+      pagina.on('requestfailed', (r) => { if (tela.recursosFalhos.length < 20) tela.recursosFalhos.push(recurso(r.url())); });
+      pagina.on('response', (r) => { if (r.status() >= 400 && tela.recursosFalhos.length < 20) tela.recursosFalhos.push(`${r.status()} ${recurso(r.url())}`); });
+      pagina.on('pageerror', (e) => { if (tela.errosRuntime.length < 20) tela.errosRuntime.push(String(e.message).slice(0, 180)); });
+      await pagina.addInitScript({ content: `window.__feClsSessionValue = ${clsSessionValue.toString()};` });
+      await pagina.addInitScript(() => {
+        window.__feLcp = null;
+        window.__feCls = null;
         try {
-          const resposta = await pagina.goto(alvo, { waitUntil: 'domcontentloaded', timeout: 30000 });
-          tela.navegacao = { ok: resposta ? resposta.ok() : new URL(alvo).protocol === 'file:', status: resposta?.status() ?? null, urlFinal: pagina.url() };
-        } catch (error) {
-          tela.navegacao = { ok: false, status: null, urlFinal: pagina.url() };
-          tela.erros.push(`Navegação: ${String(error.message).slice(0, 160)}`);
-        }
-        if (!tela.navegacao.ok) { registro.telas.push(tela); await pagina.close(); continue; }
-        await pagina.waitForTimeout(900);
-        const nome = `${new URL(alvo).pathname.replace(/\W+/g, '-').slice(0, 70) || 'inicio'}-${createHash('sha256').update(alvo).digest('hex').slice(0, 10)}`;
-        if (rolar) {
-          tela.rolagem = await scrollToEnd(pagina, { tetoMs: tetoRolagemMs }).catch(() => null);
-          if (largura === maior) registro.rolagem = tela.rolagem;
-        }
-        // Measure first (see captureAndMeasure): the full-page capture stretches the viewport and fires every observer.
-        await aguardarAssentar(pagina);
-        tela.metricas = await pagina.evaluate(MEDIR).catch((e) => { tela.erros.push(`Medição: ${e.message}`); return null; });
-        tela.inspecao = await pagina.evaluate(INSPECIONAR, { plataforma: DETECCAO_PLATAFORMA, renomeados: PLATAFORMA_RENOMEADOS }).catch((e) => { tela.erros.push(`Inspeção: ${e.message}`); return null; });
-        const captura = join(pasta, `${nome}-${largura}.png`);
-        // Scroll-driven reveals (animation-timeline: view()) keep everything below the fold at opacity 0
-        // while the page sits at the top, so a full-page capture would show blank blocks where the cards
-        // are. For the capture only, the scroll timelines are frozen at their end state; the measurement
-        // that follows runs with the style removed, on what the first screens paint.
-        const congelar = largura >= 1000 ? await pagina.addStyleTag({ content: '* { animation-timeline: auto !important; }' }).catch(() => null) : null;
-        if (congelar) await pagina.waitForTimeout(120);
-        const capturada = await pagina.screenshot({ path: captura, fullPage: largura >= 1000 }).then(() => true).catch((e) => { tela.erros.push(`Captura: ${e.message}`); return false; });
-        if (congelar) await congelar.evaluate((el) => el.remove()).catch(() => {});
-        tela.captura = capturada ? captura : null;
-        tela.capturaTransformada = Boolean(congelar);
-        registro.telas.push(tela);
-        if (largura === maior || !registro.inspecao) {
-          registro.inspecao = tela.inspecao;
-          for (const l of [...(registro.inspecao?.navLinks ?? []), ...(registro.inspecao?.links ?? [])]) {
-            const destino = new URL(l);
-            if (destino.origin === new URL(url).origin && !vistas.has(l) && !fila.includes(l) && !ARQUIVO.test(destino.pathname) && !/\/(logout|signout|sair|delete|excluir)(\/|$)/i.test(destino.pathname) && fila.length < 100) fila.push(l);
-          }
-        }
-        if (estados) {
-          const r = await captureStates(pagina, { largura, pasta, nome, repouso: tela.metricas, tetoMs: tetoEstadosMs / larguras.length }).catch((e) => ({ largura, estados: [], pulados: [], erros: [{ estado: 'captura', motivo: e.message }] }));
-          registro.estados.push(r);
-        }
-        await pagina.close();
+          new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__feLcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true });
+        } catch { /* unsupported stays null */ }
+        try {
+          const shifts = [];
+          new PerformanceObserver((l) => {
+            for (const e of l.getEntries()) shifts.push({ startTime: e.startTime, value: e.value, hadRecentInput: e.hadRecentInput });
+            window.__feCls = window.__feClsSessionValue(shifts);
+          }).observe({ type: 'layout-shift', buffered: true });
+          window.__feCls = 0;
+        } catch { /* unsupported stays null */ }
+      });
+      try {
+        const resposta = await pagina.goto(alvo, { waitUntil: 'domcontentloaded', timeout: 30000 });
+        tela.navegacao = { ok: resposta ? resposta.ok() : new URL(alvo).protocol === 'file:', status: resposta?.status() ?? null, urlFinal: pagina.url() };
+      } catch (error) {
+        tela.navegacao = { ok: false, status: null, urlFinal: pagina.url() };
+        tela.erros.push(`Navegação: ${String(error.message).slice(0, 160)}`);
       }
-      paginas.push(registro);
+      if (!tela.navegacao.ok) { registro.telas.push(tela); await pagina.close(); continue; }
+      await pagina.waitForTimeout(900);
+      const nome = `${new URL(alvo).pathname.replace(/\W+/g, '-').slice(0, 70) || 'inicio'}-${createHash('sha256').update(alvo).digest('hex').slice(0, 10)}`;
+      if (rolar) {
+        tela.rolagem = await scrollToEnd(pagina, { tetoMs: tetoRolagemMs }).catch(() => null);
+        if (largura === maior) registro.rolagem = tela.rolagem;
+      }
+      // Measure first (see captureAndMeasure): the full-page capture stretches the viewport and fires every observer.
+      await aguardarAssentar(pagina);
+      tela.metricas = await pagina.evaluate(MEDIR).catch((e) => { tela.erros.push(`Medição: ${e.message}`); return null; });
+      tela.inspecao = await pagina.evaluate(INSPECIONAR, { plataforma: DETECCAO_PLATAFORMA, renomeados: PLATAFORMA_RENOMEADOS }).catch((e) => { tela.erros.push(`Inspeção: ${e.message}`); return null; });
+      const captura = join(pasta, `${nome}-${largura}.png`);
+      // Scroll-driven reveals (animation-timeline: view()) keep everything below the fold at opacity 0
+      // while the page sits at the top, so a full-page capture would show blank blocks where the cards
+      // are. For the capture only, the scroll timelines are frozen at their end state; the measurement
+      // that follows runs with the style removed, on what the first screens paint.
+      const congelar = largura >= 1000 ? await pagina.addStyleTag({ content: '* { animation-timeline: auto !important; }' }).catch(() => null) : null;
+      if (congelar) await pagina.waitForTimeout(120);
+      const capturada = await pagina.screenshot({ path: captura, fullPage: largura >= 1000 }).then(() => true).catch((e) => { tela.erros.push(`Captura: ${e.message}`); return false; });
+      if (congelar) await congelar.evaluate((el) => el.remove()).catch(() => {});
+      tela.captura = capturada ? captura : null;
+      tela.capturaTransformada = Boolean(congelar);
+      registro.telas.push(tela);
+      if (largura === maior || !registro.inspecao) {
+        registro.inspecao = tela.inspecao;
+        links.push(...(registro.inspecao?.navLinks ?? []), ...(registro.inspecao?.links ?? []));
+      }
+      if (estados) {
+        const r = await captureStates(pagina, { largura, pasta, nome, repouso: tela.metricas, tetoMs: tetoEstadosMs / doRegistro.length }).catch((e) => ({ largura, estados: [], pulados: [], erros: [{ estado: 'captura', motivo: e.message }] }));
+        registro.estados.push(r);
+      }
+      await pagina.close();
+    }
+    return { registro, links };
+  };
+  const finalDe = (registro) => {
+    const ok = registro.telas.find((t) => t.navegacao?.ok);
+    return ok ? normalizeUrl(ok.navegacao.urlFinal) : null;
+  };
+
+  try {
+    // One page at a time by default: speed is measured in the same pass, and a second tab loading at the
+    // same time would change it. `paralelo` > 1 trades that for time; the order of the pages is kept.
+    while (fila.length && paginas.length < limite) {
+      const lote = fila.splice(0, Math.max(1, Math.min(paralelo, limite - paginas.length)));
+      for (const f of lote) vistas.add(f.chave);
+      for (const { registro, links } of await Promise.all(lote.map((f) => capturarPagina(f, larguras)))) {
+        const final = finalDe(registro);
+        if (final) vistas.add(final);
+        if (final && finais.has(final)) continue;
+        if (final) finais.add(final);
+        paginas.push(registro);
+        sobras.push(...links);
+        if (!rotas?.length) queueLinks(fila, links, url, vistas);
+      }
+    }
+    if (reserva) {
+      const extra = pickReserve(sobras, [...paginas.map((p) => p.url), ...finais], url);
+      if (extra) daReserva.push((await capturarPagina(extra, [1440])).registro);
+      daReserva.push((await capturarPagina({ chave: entrada, href: url.split('#')[0] }, [1024])).registro);
     }
   } finally {
     await navegador.close();
   }
   const agentesSite = agentes && /^https?:/.test(url) && paginas.some((p) => p.inspecao) ? await readAgentSignals(url, { fetchFn }).catch(() => null) : null;
-  return { url, data: new Date().toISOString(), paginas, agentesSite, ambiente: { navegador: 'chromium', versao: navegador.version(), larguras: [...larguras].sort((a, b) => a - b), rolar, estados, tetoEstadosMs, tetoRolagemMs }, cobertura: { pendentes: fila.slice(0, 100), maxPaginas } };
+  const data = new Date().toISOString();
+  const saida = { url: entrada, data, paginas, agentesSite, ambiente: { navegador: 'chromium', versao: navegador.version(), larguras: [...larguras].sort((a, b) => a - b), rolar, estados, tetoEstadosMs, tetoRolagemMs }, cobertura: { pendentes: fila.slice(0, 100).map((f) => f.chave), maxPaginas }, rotas: paginas.map((p) => p.url) };
+  return { ...saida, ...(reserva ? { reserva: { paginas: daReserva } } : {}), brutas: compactCapture(saida) };
 }

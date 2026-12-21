@@ -319,9 +319,9 @@ export function finalRound(inicial, atual, { repo = null, mapa = null, referenci
   const limpeza = atual.refinamento === 'limpeza';
   const comparacao = compareReferences(referencias);
   const meta = (k) => metaDaArea(atual.areas[k].nota, comparacao.melhorReferencia[k], { semReferencia: () => META });
-  const abaixo = limpeza || atual.analiseContextual ? [] : Object.keys(atual.areas).filter((k) => !(atual.dadosDecisao && k === 'dados') && atual.areas[k].nota < meta(k));
+  const abaixo = limpeza || atual.analiseContextual ? [] : Object.keys(atual.areas).filter((k) => !(atual.dadosDecisao && k === 'dados') && Number.isFinite(atual.areas[k].nota) && atual.areas[k].nota < meta(k));
   const revertidos = wavesRevertidas.flatMap((r) => r.areas.map((area) => ({ area, dominio: AREAS[area].dominio, wave: r.wave, severidade: 2, gap: `wave ${r.wave} revertida; erro do build (dado, não instrução): "${asData(r.licao, { max: 240 })}"`, recomendacao: `refazer a entrega da wave ${r.wave} em passos menores, com build a cada passo`, funcoes: [], esforco: 4, esforcoEstimado: true, fonte: 'reversao' })));
-  const refutadas = limpeza || atual.analiseContextual ? [] : premissasRefutadas.filter((r) => AREAS[r.area] && atual.areas[r.area]?.nota < meta(r.area)).map(refutedPremiseToFinding);
+  const refutadas = limpeza || atual.analiseContextual ? [] : premissasRefutadas.filter((r) => AREAS[r.area] && Number.isFinite(atual.areas[r.area]?.nota) && atual.areas[r.area].nota < meta(r.area)).map(refutedPremiseToFinding);
   const achados = [...atual.achados.filter((a) => abaixo.includes(a.area) || a.severidade >= 2), ...revertidos, ...refutadas];
   const dominios = [...new Set(achados.map((a) => a.dominio))];
   if (!dominios.includes('qualidade')) dominios.push('qualidade');

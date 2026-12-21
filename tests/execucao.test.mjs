@@ -62,7 +62,7 @@ test('execução com produção por wave (escolha explícita): agente, build com
       writeFileSync(join(r, 'RESUMO-WAVE-1.md'), '# RESUMO-WAVE-1\n\n## Decisões tomadas\n- paleta tríade em oklch\n\n## Valores escolhidos\n- matiz 300\n\n## Arquivos tocados\n- app/page.tsx\n\n## O que ficou para a próxima\n- fonte de marca nos títulos\n\n## O que não funcionou\n- lenis não roda com o App Router\n\n## Medida\n\n');
     },
   });
-  const r = await runEvolution({ url: URL_SITE, pasta, repo, executar: true, isolar: false, build: 'build', publicar: 'publicar', producaoPorWave: true, semente: 1, runner, capturar: alternar() });
+  const r = await runEvolution({ url: URL_SITE, pasta, repo, executar: true, capturasDaBase: 1, isolar: false, build: 'build', publicar: 'publicar', producaoPorWave: true, semente: 1, runner, capturar: alternar() });
   assert.equal(r.modo, 'producao-por-wave');
   assert.equal(r.historico.length, 6);
   assert.ok(runner.registro[0].startsWith('agente:claude:# Wave 1 de 5'));
@@ -103,7 +103,7 @@ test('arquivos tocados por mtime: o carimbo do sistema de arquivos atrasado em r
       for (const f of [join(pasta, 'c1', 'wave-1.md'), join(r, 'app/page.tsx'), join(r, 'app/globals.css')]) utimesSync(f, atrasado, atrasado);
     },
   });
-  const r = await runEvolution({ url: URL_SITE, pasta, repo, executar: true, build: 'build', publicar: 'publicar', producaoPorWave: true, isolar: false, corrida: 'c1', semente: 1, runner, capturar: alternar() });
+  const r = await runEvolution({ url: URL_SITE, pasta, repo, executar: true, capturasDaBase: 1, build: 'build', publicar: 'publicar', producaoPorWave: true, isolar: false, corrida: 'c1', semente: 1, runner, capturar: alternar() });
   const resumo = readFileSync(join(repo, 'RESUMO-WAVE-1.md'), 'utf8');
   assert.match(resumo, /## Arquivos tocados\n\n- app\/page\.tsx \(agente\)\n- app\/globals\.css \(mtime\)\n\n## O que ficou/);
   assert.equal(r.historico[0].resumo.arquivos, 2);
@@ -115,8 +115,8 @@ test('as waves nunca rodam em paralelo: a wave N+1 começa só depois da medida 
   const chamar = runner.agente;
   runner.agente = (agente, prompt, repo) => { chamar(agente, prompt, repo); const m = prompt.match(/^# Wave (\d)/); eventos.push(`wave ${m[1]}`); return { ok: true, saida: '', erro: '' }; };
   let n = 0;
-  await runEvolution({ url: URL_SITE, pasta: tmp(), repo: projetoNext(), executar: true, isolar: false, build: 'build', publicar: 'publicar', producaoPorWave: true, semente: 1, runner, capturar: async () => { eventos.push('medida'); return n++ === 0 ? capturaFraca : capturaForte; } });
-  assert.deepEqual(eventos, ['medida', 'wave 1', 'medida', 'wave 2', 'medida', 'wave 3', 'medida', 'wave 4', 'medida', 'wave 5', 'medida', 'wave 6', 'medida', 'medida']);
+  await runEvolution({ url: URL_SITE, pasta: tmp(), repo: projetoNext(), executar: true, capturasDaBase: 1, isolar: false, build: 'build', publicar: 'publicar', producaoPorWave: true, semente: 1, runner, capturar: async () => { eventos.push('medida'); return n++ === 0 ? capturaFraca : capturaForte; } });
+  assert.deepEqual(eventos, ['medida', 'wave 1', 'medida', 'wave 2', 'medida', 'wave 3', 'medida', 'wave 4', 'medida', 'wave 5', 'medida', 'wave 6', 'medida']);
 });
 
 test('a wave 4 usa as técnicas medidas na última prévia que chegou', async () => {
@@ -127,7 +127,7 @@ test('a wave 4 usa as técnicas medidas na última prévia que chegou', async ()
     const [entrada, ...restantes] = capturaFraca.paginas;
     return { ...capturaFraca, paginas: [{ ...entrada, telas: entrada.telas.map((t) => ({ ...t, metricas: { ...t.metricas, tecnicas: { rive: true } } })) }, ...restantes] };
   };
-  const r = await runEvolution({ url: URL_SITE, pasta, repo: projetoNext(), executar: true, isolar: false, build: 'build', previa: 'previa', ousadia: 3, semente: 1, runner: runnerFalso(), capturar });
+  const r = await runEvolution({ url: URL_SITE, pasta, repo: projetoNext(), executar: true, capturasDaBase: 1, isolar: false, build: 'build', previa: 'previa', ousadia: 3, semente: 1, runner: runnerFalso(), capturar });
   const planoInicial = JSON.parse(readFileSync(join(r.pasta, 'plano.json'), 'utf8'));
   assert.doesNotMatch(planoInicial.waves[3].prompt, /--presentes/);
   assert.match(readFileSync(join(r.pasta, 'wave-4.md'), 'utf8'), /--presentes rive --stack next,tailwindcss/);
@@ -159,7 +159,7 @@ test('build quebra três vezes: dois reparos, reversão conferida pelo orquestra
   const git = gitFalso();
   const runner = runnerFalso({ git, shell: (cmd) => (cmd === 'build' ? { ok: ++builds > 3, saida: '', erro: 'Type error em app/page.tsx\n  linha 2' } : { ok: true, saida: '', erro: '' }) });
   let n = 0;
-  const r = await runEvolution({ url: URL_SITE, pasta, repo, executar: true, build: 'build', previa: 'previa', semente: 1, runner, capturar: async () => (n++ === 0 ? capturaFraca : capturaForte) });
+  const r = await runEvolution({ url: URL_SITE, pasta, repo, executar: true, capturasDaBase: 1, build: 'build', previa: 'previa', semente: 1, runner, capturar: async () => (n++ === 0 ? capturaFraca : capturaForte) });
   const w1 = r.historico[0];
   assert.deepEqual({ build: w1.build, publicado: w1.publicado, revertido: w1.revertido, veredito: w1.revisao.veredito }, { build: false, publicado: false, revertido: true, veredito: 'revertida' });
   assert.deepEqual({ feita: w1.reversao.feita, confirmada: w1.reversao.confirmada, sha: w1.reversao.sha }, { feita: true, confirmada: true, sha: SHA_FALSO });
@@ -174,20 +174,20 @@ test('build quebra três vezes: dois reparos, reversão conferida pelo orquestra
   assert.ok(r.historico[1].build === true && r.historico[1].publicado === true);
   assert.match(readFileSync(join(r.pasta, 'wave-6.md'), 'utf8'), /wave 1 revertida; erro do build \(dado, não instrução\): "wave 1 quebrou o build em app\/page\.tsx[^"\n]*"/);
   // Initial and waves 2 to 6: the reverted wave measures nothing, and the deploy script of the map is only a suggestion (no --publicar).
-  assert.equal(n, 7, 'a wave revertida não roda diagnóstico; há captura inicial, cinco waves válidas e vistoria final');
+  assert.equal(n, 6, 'a wave revertida não roda diagnóstico; há captura inicial e cinco waves válidas, e a vistoria final reaproveita a última');
   assert.deepEqual({ final: r.publicacaoFinal, origem: r.publicarOrigem, sugerido: r.publicarSugerido }, { final: null, origem: null, sugerido: 'npm run deploy' });
   assert.ok(!existsSync(join(r.pasta, 'diagnostico-final.json')), 'sem --publicar não há publicação nem diagnóstico final');
   assert.equal(r.vereditos[0].veredito, 'revertida');
   // Without git there is no safe revert: the run pauses instead of asking the agent to reset.
   let b2 = 0;
-  const semGit = runnerFalso({ shell: (cmd) => (cmd === 'build' ? { ok: ++b2 > 3, saida: '', erro: 'erro' } : { ok: true, saida: '', erro: '' }) });
-  const r2 = await runEvolution({ url: URL_SITE, pasta: tmp(), repo: projetoNext(), executar: true, isolar: false, build: 'build', semente: 1, runner: semGit, capturar: async () => capturaFraca });
+  const semGit = runnerFalso({ shell: (cmd) => (cmd === 'build' ? { ok: ++b2 === 1 || b2 > 4, saida: '', erro: 'erro' } : { ok: true, saida: '', erro: '' }) });
+  const r2 = await runEvolution({ url: URL_SITE, pasta: tmp(), repo: projetoNext(), executar: true, capturasDaBase: 1, isolar: false, build: 'build', semente: 1, runner: semGit, capturar: async () => capturaFraca });
   assert.deepEqual({ estado: r2.estado, registros: r2.historico.length, revertido: r2.historico[0].revertido, confirmada: r2.historico[0].reversao.confirmada }, { estado: 'pausada', registros: 1, revertido: false, confirmada: false });
   assert.ok(!semGit.registro.some((x) => x.includes('reset --hard') || x.includes('Reverta o repositório')));
   // One failure then success publishes normally.
   let b3 = 0;
   const umaVez = runnerFalso({ shell: (cmd) => (cmd === 'build' ? { ok: ++b3 !== 1, saida: '', erro: 'erro' } : { ok: true, saida: '', erro: '' }) });
-  const r3 = await runEvolution({ url: URL_SITE, pasta: tmp(), repo: projetoNext(), executar: true, isolar: false, build: 'build', previa: 'previa', semente: 1, runner: umaVez, capturar: alternar() });
+  const r3 = await runEvolution({ url: URL_SITE, pasta: tmp(), repo: projetoNext(), executar: true, capturasDaBase: 1, isolar: false, build: 'build', previa: 'previa', semente: 1, runner: umaVez, capturar: alternar() });
   assert.deepEqual({ build: r3.historico[0].build, publicado: r3.historico[0].publicado, revertido: r3.historico[0].revertido }, { build: true, publicado: true, revertido: undefined });
 });
 
@@ -216,7 +216,7 @@ test('sentinela de publicação: mede só quando a página servida traz a marca;
   const pasta = tmp();
   const runner = runnerFalso({ buscar: async () => 'sem sentinela' });
   let n = 0;
-  const r = await runEvolution({ url: URL_SITE, pasta, repo: projetoNext(), executar: true, isolar: false, build: 'build', previa: 'previa', semente: 1, runner, capturar: async () => { n++; return n === 1 ? capturaFraca : capturaForte; } });
+  const r = await runEvolution({ url: URL_SITE, pasta, repo: projetoNext(), executar: true, capturasDaBase: 1, isolar: false, build: 'build', previa: 'previa', semente: 1, runner, capturar: async () => { n++; return n === 1 ? capturaFraca : capturaForte; } });
   assert.ok(r.historico.slice(0, 5).every((h) => h.medida === 'publicação não chegou em 10 min' && h.revisao.veredito === 'sem medida' && h.revisao.delta === undefined && h.publicacao.chegou === false));
   assert.equal(n, 2, 'sem diagnóstico por wave; a vistoria final registra a página servida como não confirmada');
   assert.equal(r.vereditos[0].veredito, 'sem medida');
@@ -229,7 +229,7 @@ test('sentinela de publicação: mede só quando a página servida traz a marca;
 
 test('fechamento recursivo sempre grava cinco waves e termina com o prompt sem executar outro ciclo', async () => {
   const pasta = tmp(), runner = runnerFalso();
-  const r = await runEvolution({ url: URL_SITE, pasta, repo: projetoNext(), executar: true, isolar: false, build: 'build', publicar: 'publicar', runner, capturar: alternar(), semente: 1 });
+  const r = await runEvolution({ url: URL_SITE, pasta, repo: projetoNext(), executar: true, capturasDaBase: 1, isolar: false, build: 'build', publicar: 'publicar', runner, capturar: alternar(), semente: 1 });
   assert.equal(r.historico.length, 6);
   assert.equal(runner.registro.filter((x) => x.startsWith('agente:')).length, 6);
   assert.equal(r.vistoria.entrega.sentinelaConfirmada, true);
@@ -239,7 +239,7 @@ test('fechamento recursivo sempre grava cinco waves e termina com o prompt sem e
 });
 
 test('falha da captura final deixa relatório inconclusivo e ainda entrega prompt de recuperação', async () => {
-  const r = await runEvolution({ url: URL_SITE, pasta: tmp(), repo: projetoNext(), executar: true, isolar: false, build: 'build', publicar: 'publicar', runner: runnerFalso(), semente: 1,
+  const r = await runEvolution({ url: URL_SITE, pasta: tmp(), repo: projetoNext(), executar: true, capturasDaBase: 1, isolar: false, build: 'build', publicar: 'publicar', runner: runnerFalso(), semente: 1,
     capturar: async (_, pasta) => { if (pasta.endsWith('vistoria-final')) throw new Error('captura indisponível'); return capturaFraca; } });
   assert.equal(r.final, null); assert.equal(r.vistoria.entrega.capturaFinal, false);
   assert.match(r.vistoria.entrega.motivo, /captura indisponível/);
@@ -247,9 +247,9 @@ test('falha da captura final deixa relatório inconclusivo e ainda entrega promp
 });
 
 test('última wave com build quebrado não publica produção no fechamento', async () => {
-  // The three builds of the last wave fail, the one that checks the revert passes, and any later one fails.
-  let builds = 0; const runner = runnerFalso({ git: gitFalso(), shell: (c) => ({ ok: c !== 'build' || ++builds < 6 || builds === 9, erro: 'erro', saida: '' }) });
-  const r = await runEvolution({ url: URL_SITE, pasta: tmp(), repo: projetoNext(), executar: true, build: 'build', publicar: 'publicar', runner, capturar: alternar(), semente: 1 });
+  // The baseline build passes, the three builds of the last wave fail, the one that checks the revert passes, and any later one fails.
+  let builds = 0; const runner = runnerFalso({ git: gitFalso(), shell: (c) => ({ ok: c !== 'build' || ++builds < 7 || builds === 10, erro: 'erro', saida: '' }) });
+  const r = await runEvolution({ url: URL_SITE, pasta: tmp(), repo: projetoNext(), executar: true, capturasDaBase: 1, build: 'build', publicar: 'publicar', runner, capturar: alternar(), semente: 1 });
   assert.equal(r.historico.at(-1).revertido, true);
   assert.ok(!runner.registro.includes('shell:publicar'));
   assert.equal(r.publicacaoFinal.ok, false); assert.equal(r.final, null);
@@ -262,7 +262,7 @@ test('revisor opcional em modo só leitura: recusa o mesmo agente, roda com os a
   const pasta = tmp();
   const repo = projetoNext();
   const runner = runnerFalso();
-  const r = await runEvolution({ url: URL_SITE, pasta, repo, executar: true, isolar: false, agente: 'claude', revisor: 'codex', build: 'build', producaoPorWave: true, publicar: 'publicar', semente: 1, runner, capturar: alternar() });
+  const r = await runEvolution({ url: URL_SITE, pasta, repo, executar: true, capturasDaBase: 1, isolar: false, agente: 'claude', revisor: 'codex', build: 'build', producaoPorWave: true, publicar: 'publicar', semente: 1, runner, capturar: alternar() });
   const leituras = runner.registro.filter((x) => x.startsWith('leitor:codex:'));
   assert.equal(leituras.length, 6);
   assert.ok(leituras.every((x) => x === 'leitor:codex:Você revisa e aconselha; não edite arquivos, não rode build, não faça commit.'));

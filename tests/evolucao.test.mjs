@@ -6,12 +6,14 @@ import { mkdtempSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import {
-  diagnoseSite, planEvolution, finalRound, compareDiagnoses, profileSite, diagnosisToMarkdown, evolutionToMarkdown, wavePrompt,
+  diagnoseSite, planEvolution, finalRound, compareDiagnoses, confirmVerdict, profileSite, diagnosisToMarkdown, evolutionToMarkdown, wavePrompt,
   synthesizeFindings, summarySkeleton, parseSummary, renderSummary, freeChoices, SECOES_RESUMO, tokensRule, componentsRule, reviewPrompt, AREAS,
+  VERSAO_DA_FORMULA,
 } from '../src/evolucao.mjs';
+import { compactCapture } from '../src/adaptadores/site.mjs';
 import { runEvolution } from '../src/execucao.mjs';
 import { mapRepo } from '../src/adaptadores/repositorio.mjs';
-import { capturaFraca, capturaForte, inspecao, telaFraca } from './apoio/capturas.mjs';
+import { capturaFraca, capturaForte, inspecao, telaFraca, aplicado } from './apoio/capturas.mjs';
 import { projetoNext } from './apoio/projetos.mjs';
 
 // Before/after must use the same routes and viewports; a missing route is not a fix.
@@ -27,6 +29,37 @@ test('site fraco: nota baixa, gaps graves primeiro, cada um com área, wave, esf
   assert.ok(d.achados.some((a) => a.gap.includes('rolagem horizontal')));
   assert.ok(d.achados.some((a) => a.area === 'consistencia'), 'páginas com escalas diferentes');
   assert.match(diagnosisToMarkdown(d), /Nota geral \*\*\d+ de 100\*\*/);
+});
+
+test('enfeite invisível não sobe a nota: CSS sem uso, global vazia, canvas e sombras de 1 px', () => {
+  // What the capture reports for the bank's page: every raw counter up, nothing applied or visible.
+  const enfeite = structuredClone(capturaFraca);
+  const nada = { sombras: 0, vidros: 0, transform3d: 0, transformados: 0, animacoes: 0, scrollTimeline: false, viewTransition: false, canvas: 0, webgl: 0, cores: telaFraca(1440).metricas.cores, fontesPx: [16, 40], ocultos: { sombras: 8, animacoes: 8, canvas: 5 } };
+  for (const p of enfeite.paginas) {
+    p.inspecao = { ...p.inspecao, stack: ['gsap', 'three', 'd3'], movimento: { transicoes: 10, keyframes: 15 }, dados: { canvas: 5, svgsGrafico: 0, svgs: 5 }, cssModerno: Object.fromEntries(Object.keys(p.inspecao.cssModerno).map((k) => [k, true])), aplicado: aplicado(0, { keyframesDeclarados: 15 }) };
+    for (const t of p.telas) Object.assign(t.metricas, { sombras: 8, animacoes: 8, canvas: 5, webgl: 5, visto: nada });
+  }
+  const d = diagnoseSite(enfeite);
+  assert.equal(d.pontuacao, diagnoseSite(capturaFraca).pontuacao);
+  assert.ok(['CSS container sem elemento visível', 'biblioteca gsap sem nada desenhado na tela', '15 @keyframes sem elemento visível', '5 canvas em elemento invisível ou minúsculo'].every((x) => d.declaradoSemUso.includes(x)), d.declaradoSemUso.join('; '));
+  assert.match(diagnosisToMarkdown(d), /Declarado sem uso \(não pontua\)/);
+});
+
+test('o diagnóstico salvo repontua a partir de d.brutas', () => {
+  const d = diagnoseSite({ ...capturaForte, brutas: compactCapture(capturaForte) });
+  assert.equal(d.formula, VERSAO_DA_FORMULA);
+  const outra = diagnoseSite(JSON.parse(JSON.stringify(d.brutas)));
+  assert.equal(outra.pontuacao, d.pontuacao);
+  assert.deepEqual(Object.values(outra.areas).map((a) => a.nota), Object.values(d.areas).map((a) => a.nota));
+});
+
+test('estados interativos entram em movimento e fluxos', () => {
+  const parado = diagnoseSite(capturaFraca);
+  const metricas = { ...telaFraca(1440).metricas, sombras: 3, transformados: 1, animacoesEmCurso: 1 };
+  const comEstados = { ...capturaFraca, paginas: capturaFraca.paginas.map((p) => ({ ...p, estados: [{ largura: 1440, estados: [{ estado: 'hover-botao', metricas, detalhes: {} }] }] })) };
+  const d = diagnoseSite(comEstados);
+  assert.ok(d.areas.movimento.nota > parado.areas.movimento.nota);
+  assert.ok(d.areas.fluxos.nota > parado.areas.fluxos.nota);
 });
 
 test('site forte: nota alta, stack detectada e poucos gaps', () => {
@@ -321,4 +354,23 @@ test('executor em ensaio: diagnóstico, plano, seis prompts, esqueletos e relat�
   const final = readFileSync(join(r.pasta, 'RELATORIO-FINAL.md'), 'utf8');
   assert.match(final, /\n## Lacunas\n[\s\S]*\n## Próximos passos recomendados\n/);
   assert.match(final, /modo de publicação build-apenas \(ensaio: nada rodou\)/);
+});
+
+test('veredito resiste ao ruído: já na meta, segunda captura para mudança pequena e área sem medida fora da meta', () => {
+  const d = diagnoseSite(capturaFraca);
+  const com = (notas, pontuacao = d.pontuacao) => ({ ...d, pontuacao, achados: [], areas: Object.fromEntries(Object.entries(d.areas).map(([k, a]) => [k, { ...a, nota: k in notas ? notas[k] : a.nota }])) });
+  const areas = ['layout', 'fluxos'];
+  const alta = com({ layout: 90, fluxos: null });
+  assert.equal(compareDiagnoses(alta, alta, { areas }).veredito, 'ja-na-meta');
+  const antes = com({ layout: 40, fluxos: 40 });
+  const pequena = compareDiagnoses(antes, com({ layout: 43, fluxos: 40 }), { areas });
+  assert.deepEqual([pequena.veredito, pequena.pedeSegundaCaptura], ['avancou', true]);
+  assert.equal(compareDiagnoses(antes, com({ layout: 44, fluxos: 40 }), { areas }).pedeSegundaCaptura, false);
+  const cruza = compareDiagnoses(com({ layout: 74 }), com({ layout: 80 }), { areas: ['layout'], ruido: { geral: 1, area: 2, porArea: { layout: 5 } } });
+  assert.deepEqual([cruza.veredito, cruza.pedeSegundaCaptura], ['pronta', true]);
+  assert.equal(confirmVerdict(pequena, pequena), pequena);
+  const negada = confirmVerdict(pequena, compareDiagnoses(antes, antes, { areas }));
+  assert.deepEqual([negada.veredito, negada.motivoVeredito], ['parada', 'a segunda captura não confirmou a mudança']);
+  const semMedida = com({ layout: null });
+  assert.ok(!finalRound(semMedida, semMedida).metasPorArea.some((m) => m.area === 'layout'));
 });

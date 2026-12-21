@@ -73,7 +73,7 @@ test('limites fixos do runner', () => {
   assert.equal(TIMEOUT_AGENTE_MS, 3 * 60 * 60 * 1000);
   assert.equal(TIMEOUT_SHELL_MS, 60 * 60 * 1000);
   assert.equal(MAX_BUFFER, 64 * 1024 * 1024);
-  assert.deepEqual(Object.keys(runnerPadrao), ['agente', 'leitor', 'shell', 'git', 'esperar', 'buscar', 'ambiente']);
+  assert.deepEqual(Object.keys(runnerPadrao), ['agente', 'leitor', 'shell', 'iniciar', 'git', 'esperar', 'buscar', 'ambiente']);
 });
 
 test('executar: sucesso com entrada pelo stdin, e código diferente de zero', async () => {

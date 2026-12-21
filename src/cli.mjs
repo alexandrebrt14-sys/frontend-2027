@@ -14,7 +14,7 @@ import { auditCopy, headlineVariants } from './algoritmos/direcao/escrita.mjs';
 import { loadTaxonomy, plan, planToMarkdown } from './taxonomia.mjs';
 import { planWaves, wavesToMarkdown } from './waves.mjs';
 import { diagnoseSite, diagnosisToMarkdown, evolutionToMarkdown } from './evolucao.mjs';
-import { runEvolution, saveClosure } from './execucao.mjs';
+import { runEvolution, saveClosure, podarCapturas } from './execucao.mjs';
 import { decisionDataToMarkdown } from './dados-decisao.mjs';
 import { auditRenderedExuberance, combineAudits } from './algoritmos/qualidade/tela.mjs';
 import { scoreNoise, RUIDO_DA_NOTA } from './algoritmos/qualidade/premissas.mjs';
@@ -55,6 +55,7 @@ Entrada normal: um link
           [--ousadia 1..3] [--semente n] [--objetivo <objetivo criativo>] [--orcamento-kb n]
           [--modo auto|limpeza|evolucao] [--pedido "<demanda>"] [--executar]
           [--modelo nome] [--teto-usd n] [--ate-wave n] [--no-lugar] [--preparar cmd] [--worktrees pasta]
+          [--servir cmd --url-local url] [--capturas-da-base n]
           [--permitir "<ferramentas>"] [--segredos VAR1,VAR2] [--manter VAR1,VAR2]
                                          mapa do repo + diagnóstico + plano fixo de 5 waves + rodada final;
                                          com --executar roda o agente no repo, builda (dois reparos, depois
@@ -62,6 +63,10 @@ Entrada normal: um link
                                          espera a sentinela e mede de novo. --revisor só quando o dono pedir.
                                          --modo e --pedido também valem em diagnosticar; limpeza compara
                                          clareza e preservação de funções, sem impor mais ornamentos.
+                                         sem --previa nem --revisao, cada wave é medida no build local
+                                         servido em 127.0.0.1 (dist, out, build, _site, public ou a raiz
+                                         com index.html); --servir com --url-local troca isso pelo seu
+                                         comando. --capturas-da-base (3) mede o ruído do próprio site.
                                          com --executar a corrida roda numa worktree própria do repositório
                                          alvo (--no-lugar desliga; --preparar instala dependências nela), grava
                                          uma pasta por corrida com eventos.jsonl (tokens, custo e tempo por
@@ -166,6 +171,7 @@ const { positionals, values } = parseArgs({
     presentes: { type: 'string' }, stack: { type: 'string' }, 'orcamento-kb': { type: 'string' }, 'peso-cena-kb': { type: 'string' },
     'contexto-dados': { type: 'string' },
     evidencias: { type: 'string' },
+    servir: { type: 'string' }, 'url-local': { type: 'string' }, 'capturas-da-base': { type: 'string' },
     antes: { type: 'string' },
     dominio: { type: 'string' },
     perfil: { type: 'string' }, tecnicas: { type: 'boolean' }, titulo: { type: 'string' }, subtitulo: { type: 'string' }, rotulo: { type: 'string' }, marca: { type: 'string' }, numeros: { type: 'string' }, url: { type: 'string' }, base: { type: 'string' },
@@ -196,6 +202,9 @@ const lerContextoDados = (arquivo) => {
   if (!c || typeof c !== 'object' || Array.isArray(c)) throw new Error('O contexto de dados deve ser um objeto JSON.');
   return c;
 };
+
+// Same age and size rule as the runs; never inside a folder that is a project of its own.
+const podarSaida = (pasta) => { if (!['.git', 'package.json'].some((f) => existsSync(join(pasta, f)))) podarCapturas(pasta); };
 
 async function main() {
   switch (comando) {
@@ -404,6 +413,7 @@ async function main() {
       const contextoDados = lerContextoDados(values['contexto-dados']);
       const { captureSite } = await import('./adaptadores/site.mjs');
       const d = diagnoseSite(await captureSite(args[0], { maxPaginas: Number(values.paginas ?? 5), larguras: (values.larguras ?? '390,1440').split(',').map(Number) }), { modo, pedido: values.pedido ?? '', contextoDados });
+      podarSaida('saida/diagnostico');
       return imprimir(values.json ? d : diagnosisToMarkdown(d));
     }
     case 'mapa': {
@@ -418,7 +428,7 @@ async function main() {
       const modo = refinementIntent(values.pedido ?? '', { modo: values.modo ?? 'auto' });
       const contextoDados = lerContextoDados(values['contexto-dados']);
       const { captureSite } = await import('./adaptadores/site.mjs');
-      const capturar = (alvo, pasta) => captureSite(alvo, { maxPaginas: Number(values.paginas ?? 5), larguras: (values.larguras ?? '390,1440').split(',').map(Number), pasta });
+      const capturar = (alvo, pasta, extra) => captureSite(alvo, { maxPaginas: Number(values.paginas ?? 5), larguras: (values.larguras ?? '390,1440').split(',').map(Number), pasta, ...extra });
       const referencias = (values.referencias ?? '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 3);
       const ousadia = Number(values.ousadia ?? 2);
       const semente = values.semente != null ? Number(values.semente) : null;
@@ -432,6 +442,8 @@ async function main() {
       const modelo = values.modelo ?? null;
       const tetoUsd = numeroDe('teto-usd', { min: 0.01 });
       const ateWave = numeroDe('ate-wave', { min: 1, max: 6, inteiro: true });
+      const capturasDaBase = numeroDe('capturas-da-base', { min: 1, max: 9, inteiro: true }) ?? 3;
+      const medida = { servir: values.servir ?? null, urlLocal: values['url-local'] ?? null, capturasDaBase };
       // The owner's lists, fixed here, before anything of the target repository is read.
       const lista = (texto) => String(texto ?? '').split(/[,\s]+(?![^()]*\))/).map((x) => x.trim()).filter(Boolean);
       const permitidos = values.permitir ? lista(values.permitir) : null;
@@ -453,7 +465,7 @@ async function main() {
         const salvo = abrirEstado(values.retomar).ler();
         if (!salvo) throw new Error(`Nada para retomar em ${values.retomar}: estado.json não encontrado.`);
         const cap = salvo.metadados?.captura ?? {};
-        const capturarSalvo = (alvo, pasta) => captureSite(alvo, { maxPaginas: Number(values.paginas ?? cap.paginas ?? 5), larguras: String(values.larguras ?? cap.larguras ?? '390,1440').split(',').map(Number), pasta });
+        const capturarSalvo = (alvo, pasta, extra) => captureSite(alvo, { maxPaginas: Number(values.paginas ?? cap.paginas ?? 5), larguras: String(values.larguras ?? cap.larguras ?? '390,1440').split(',').map(Number), pasta, ...extra });
         const r = await runEvolution({
           retomar: values.retomar, executar: true, ateWave, capturar: capturarSalvo, log: (m) => console.error(`> ${m}`),
           runner: criarRunner({ modelo: modelo ?? salvo.opcoes?.modelo ?? null, tetoUsd: tetoUsd ?? salvo.opcoes?.tetoUsd ?? null, git: values.git ?? salvo.metadados?.git ?? 'git', permitidos: permitidos ?? salvo.metadados?.permitidos ?? null, segredos: segredos.length ? segredos : salvo.metadados?.segredos ?? [], manter: manter.length ? manter : salvo.metadados?.manter ?? [] }),
@@ -478,7 +490,7 @@ async function main() {
       const r = await runEvolution({
         url: args[0], urlRevisao: values.revisao ?? null, repo: values.repo ?? null, agente: values.agente ?? 'claude', revisor: values.revisor ?? null,
         build: values.build ?? null, previa: values.previa ?? null, publicar: values.publicar ?? null, producaoPorWave: Boolean(values['producao-por-wave']),
-        referencias, ousadia, semente, objetivoCriativo, orcamentoCriativoKb, modoRefinamento: modo, pedido: values.pedido ?? '', contextoDados, executar: true, capturar, log: (m) => console.error(`> ${m}`),
+        referencias, ousadia, semente, objetivoCriativo, orcamentoCriativoKb, modoRefinamento: modo, pedido: values.pedido ?? '', contextoDados, executar: true, capturar, ...medida, log: (m) => console.error(`> ${m}`),
         runner: criarRunner({ modelo, tetoUsd, git: values.git ?? 'git', permitidos, segredos, manter }), modelo, tetoUsd, ateWave, isolar: !values['no-lugar'], preparar: values.preparar ?? null, raizWorktrees: values.worktrees ?? null,
         metadados: { captura: { paginas: values.paginas ?? null, larguras: values.larguras ?? null }, git: values.git ?? null, permitidos, segredos, manter },
       });
@@ -512,6 +524,7 @@ async function main() {
       const { captureAndMeasure } = await import('./adaptadores/navegador.mjs');
       const larguras = (values.larguras ?? '390,1440').split(',').map(Number);
       const capturas = await captureAndMeasure(args[0], { larguras });
+      podarSaida('saida/capturas');
       const telas = capturas.map((c) => {
         const a = auditRenderedExuberance(c.metricas);
         const falhas = c.recursosFalhos ?? [];

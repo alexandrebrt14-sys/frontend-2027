@@ -12,7 +12,10 @@ import { dirname, join, resolve } from 'node:path';
 import { diagnoseSite, planEvolution, compareDiagnoses, finalRound, premisesForWave, diagnosisToMarkdown, wavePrompt, reviewPrompt, summarySkeleton, parseSummary, renderSummary, synthesizeFindings, finalReportToMarkdown, freeChoicesForDiagnosis, newSeed } from './evolucao.mjs';
 import { mapRepo, repoMapToMarkdown, readGit, filesChangedSince } from './adaptadores/repositorio.mjs';
 import { inspectDelivery, planNextCycle, continuationPrompt, inspectionToMarkdown } from './algoritmos/qualidade/continuidade.mjs';
-import { noiseOf } from './algoritmos/qualidade/premissas.mjs';
+// Namespaces: baselineNoise and confirmVerdict are also injectable, and an absent one just keeps the default noise.
+import * as premissasDaMedida from './algoritmos/qualidade/premissas.mjs';
+import * as comparacaoDaMedida from './evolucao/comparacao.mjs';
+import { findStaticOutput, startStaticServer } from './servidor.mjs';
 import { dataBlock, AVISO_DE_DADO } from './algoritmos/codigo/fronteira.mjs';
 import { summarizeTrace } from './algoritmos/qualidade/rastro.mjs';
 import { AGENTES, LEITORES, runnerPadrao, encerrarRestos, TIMEOUT_AGENTE_MS } from './runner.mjs';
@@ -23,9 +26,9 @@ import { abrirIsolamento, commitDaWave, reverterPara, cabecaDe, arquivosDaWave }
 export { TIMEOUT_AGENTE_MS, MAX_BUFFER, AGENTES, LEITORES, runnerPadrao } from './runner.mjs';
 
 // Also used after a manual five-wave execution: evidence remains explicit, never inferred from prose.
-export function saveClosure(inicial, final, { pasta, repo = null, ciclo = 2, concluidas = [], ...evidencias } = {}) {
+export function saveClosure(inicial, final, { pasta, repo = null, ciclo = 2, concluidas = [], ruido, ...evidencias } = {}) {
   mkdirSync(pasta, { recursive: true });
-  const vistoria = inspectDelivery(inicial, final, { ...evidencias, comparacao: compareDiagnoses(inicial, final) });
+  const vistoria = inspectDelivery(inicial, final, { ...evidencias, comparacao: compareDiagnoses(inicial, final, { ruido }) });
   const proximoCiclo = planNextCycle(vistoria, { ciclo, concluidas });
   const promptContinuacao = continuationPrompt(vistoria, proximoCiclo, { repo });
   writeFileSync(join(pasta, 'VISTORIA-FINAL.json'), JSON.stringify(vistoria, null, 2));
@@ -37,6 +40,11 @@ export function saveClosure(inicial, final, { pasta, repo = null, ciclo = 2, con
 
 const SEM_BUILD = 'sem comando de build; publicado sem compilar';
 const SEM_PREVIA = 'sem medida: este modo não publica por wave';
+const AVISO_LOCAL = 'Medida no build local; a URL de produção só é medida na publicação final.';
+const NADA_PARA_SERVIR = 'nada para servir localmente';
+const TETO_DO_SERVIDOR_MS = 60000;
+// The local server did not come up: the wave stays without a measure, the run goes on.
+class SemServidor extends Error {}
 
 // Polls the URL until the served HTML carries the wave sentinel, so the diagnosis never measures the
 // previous deployment. The elapsed time counts by interval, so an injected `esperar` keeps tests fast.
@@ -143,6 +151,7 @@ function abrirCorrida({ retomar, corrida, pasta, executar, ateWave, metadados, a
   // A resumed run is always an execution, with the options it started with; `ateWave` is per call.
   const o = salvo ? { ...opcoes, ...salvo.opcoes, ateWave } : { ...opcoes, semente: opcoes.semente ?? newSeed(), ateWave };
   const executa = salvo ? true : executar;
+  if (Boolean(o.servir) !== Boolean(o.urlLocal)) throw new Error('Informe --servir e --url-local juntos: o comando que sobe o site e a URL em que ele responde.');
   if (!AGENTES[o.agente]) throw new Error(`Agente desconhecido: ${o.agente} (use claude ou codex)`);
   if (o.revisor && !LEITORES[o.revisor]) throw new Error(`Revisor desconhecido: ${o.revisor} (use claude ou codex)`);
   if (o.revisor && o.revisor === o.agente) throw new Error('O revisor precisa ser um agente diferente do executor: "Quem escreve não corrige a própria prova".');
@@ -249,6 +258,10 @@ function definirModo(ctx) {
   ctx.publicaNaWave = ctx.modo === 'previa' || (ctx.modo === 'producao-por-wave' && Boolean(ctx.comandos.publicar));
   ctx.medeNaWave = ctx.modo !== 'build-apenas' || Boolean(o.urlRevisao);
   ctx.urlMedida = o.urlRevisao ?? o.url;
+  // Without a preview or a review URL, the executed run measures the local build of its own tree.
+  ctx.local = ctx.executar && !ctx.medeNaWave;
+  ctx.medicao = !ctx.executar ? null : o.urlRevisao ? 'revisao' : ctx.modo === 'previa' ? 'previa' : ctx.medeNaWave ? 'producao' : null;
+  if (o.servir && !ctx.local) ctx.log('--servir ignorado: esta corrida mede numa URL publicada.');
 }
 
 async function isolarAlvo(ctx) {
@@ -272,18 +285,152 @@ async function isolarAlvo(ctx) {
   salvarEstado(ctx, { isolamento });
 }
 
-async function diagnosticar(ctx, alvo, rotulo) {
+const opcoesDoDiagnostico = (ctx, rotulo) => ({ modo: ctx.o.modoRefinamento, pedido: ctx.o.pedido, contextoDados: rotulo.startsWith('referencia-') ? null : ctx.o.contextoDados });
+
+function gravarDiagnostico(ctx, rotulo, d) {
+  gravarJson(join(ctx.dir, `diagnostico-${rotulo}.json`), d);
+  writeFileSync(join(ctx.dir, `diagnostico-${rotulo}.md`), diagnosisToMarkdown(d));
+}
+
+// `extra` ({ rotas, reserva }) goes to the camera for captures of the site itself, never for references.
+async function diagnosticar(ctx, alvo, rotulo, extra = null) {
   ctx.etapa = 'diagnostico';
   ctx.log(`Diagnosticando ${alvo} (${rotulo})`);
   const inicio = Date.now();
-  const captura = await ctx.capturar(alvo, join(ctx.dir, rotulo));
+  const captura = await ctx.capturar(alvo, join(ctx.dir, rotulo), ...(extra ? [extra] : []));
   for (const p of (captura.paginas ?? []).filter((p) => !p.inspecao)) licao(ctx, { tipo: 'captura', texto: `página sem leitura: ${p.url}`, prova: p.erro ?? p.url });
-  const d = diagnoseSite(captura, { modo: ctx.o.modoRefinamento, pedido: ctx.o.pedido, contextoDados: rotulo.startsWith('referencia-') ? null : ctx.o.contextoDados });
+  const d = diagnoseSite(captura, opcoesDoDiagnostico(ctx, rotulo));
   d.provasCaptura = (captura.paginas ?? []).flatMap((p) => (p.telas ?? []).map((t) => ({ pagina: p.url, largura: t.largura, arquivo: t.captura ?? null, transformada: t.capturaTransformada ?? false })));
-  gravarJson(join(ctx.dir, `diagnostico-${rotulo}.json`), d);
-  writeFileSync(join(ctx.dir, `diagnostico-${rotulo}.md`), diagnosisToMarkdown(d));
+  gravarDiagnostico(ctx, rotulo, d);
   registrarEvento(ctx, 'diagnostico', { rotulo, ok: true, ms: Date.now() - inicio });
+  return { d, captura };
+}
+
+// ---------- where and how the site is measured ----------
+
+// The routes of the baseline, moved to the address of this measure (the local port changes each time).
+const rotasEm = (rotas, url) => rotas?.map((r) => { try { const u = new URL(r); return new URL(u.pathname + u.search, url).href; } catch { return r; } }) ?? null;
+
+// The held-back pages are scored apart: never in a prompt, a lesson or a verdict.
+function notaDaReserva(ctx, captura) {
+  const paginas = captura.reserva?.paginas;
+  return paginas?.length ? diagnoseSite({ ...captura, reserva: undefined, paginas }, opcoesDoDiagnostico(ctx, 'reserva')).pontuacao : null;
+}
+
+// What identifies a measure: where, which sentinel and which commit. Equal on all three, it is not taken again.
+const medidaFeita = async (ctx, url, sentinela, arquivo) => ({ alvo: ctx.local && url !== ctx.o.url ? 'local' : url, sentinela, commit: await cabecaDe({ isolamento: ctx.estado.isolamento, git: ctx.git }), arquivo });
+
+async function responde(ctx, url) {
+  let prazo;
+  try {
+    await Promise.race([ctx.runner.buscar(url), new Promise((_, falha) => { prazo = setTimeout(() => falha(new Error('sem resposta')), 5000); })]);
+    return true;
+  } catch { return false; } finally { clearTimeout(prazo); }
+}
+
+const naPagina = async (ctx, url, sentinela) => (await aguardarPublicacao(url, sentinela, { buscar: ctx.runner.buscar, esperar: ctx.runner.esperar, intervaloMs: 1000, tetoMs: 10000 })).chegou;
+
+// Serves the local build (or runs the owner's command), measures and always takes the server down.
+async function comServidor(ctx, usar) {
+  const { servir, urlLocal, url } = ctx.o;
+  ctx.etapa = 'servidor';
+  if (ctx.medicao === 'local-comando') {
+    // Something already answering there is not this tree (the owner's own server, most likely).
+    if (await responde(ctx, urlLocal)) throw new SemServidor('a URL local já respondia antes de iniciar o comando');
+    if (!ctx.runner.iniciar) throw new SemServidor('o executor não sabe iniciar o comando de --servir');
+    let processo;
+    try { processo = ctx.runner.iniciar(servir, ctx.alvo); }
+    catch (e) { throw new SemServidor(`o comando de --servir não iniciou: ${primeiraLinha(e.message)}`); }
+    try {
+      const inicio = Date.now();
+      for (let decorrido = 0; !(await responde(ctx, urlLocal)); decorrido += 1000) {
+        if (Math.max(decorrido, Date.now() - inicio) >= TETO_DO_SERVIDOR_MS) throw new SemServidor('a URL local não respondeu em 60 s');
+        await ctx.runner.esperar(1000);
+      }
+      ctx.urlMedida = urlLocal;
+      return await usar(urlLocal);
+    } finally { await processo.parar(); }
+  }
+  const pasta = findStaticOutput(ctx.alvo);
+  if (!pasta) throw new SemServidor(NADA_PARA_SERVIR);
+  let servidor;
+  try { servidor = await startStaticServer(pasta); }
+  catch (e) { throw new SemServidor(`o servidor local não subiu: ${primeiraLinha(e.message)}`); }
+  try {
+    // The same path as the public URL, when the build has it.
+    const caminho = new URL(url).pathname;
+    const existe = [caminho, `${caminho}.html`].some((c) => existsSync(join(pasta, c)));
+    ctx.urlMedida = existe ? new URL(caminho, servidor.url).href : servidor.url;
+    return await usar(ctx.urlMedida);
+  } finally { await servidor.fechar(); }
+}
+
+// The baseline of a run that measures each wave: captured more than once, the median is the "before" and
+// the spread between the captures is the noise of this site.
+async function capturarBase(ctx, url) {
+  const medidas = [await diagnosticar(ctx, url, 'inicial', { reserva: true })];
+  const rotas = medidas[0].captura.rotas ?? null;
+  for (let i = 2; i <= ctx.o.capturasDaBase; i++) {
+    try { medidas.push(await diagnosticar(ctx, url, `inicial-${i}`, { rotas, reserva: true })); }
+    catch (e) { licao(ctx, { tipo: 'captura', texto: 'uma das capturas da linha de base falhou', prova: `${url}: ${primeiraLinha(e.message)}` }); }
+  }
+  const ruido = medidas.length > 1 ? ctx.ruidoDaBase?.(medidas.map((m) => m.d)) : null;
+  const escolhida = medidas[ruido?.indice ?? 0];
+  if (escolhida !== medidas[0]) gravarDiagnostico(ctx, 'inicial', escolhida.d);
+  ctx.rotas = escolhida.captura.rotas ?? rotas;
+  ctx.ruido = ruido?.ruido ?? null;
+  if (ctx.ruido) gravarJson(join(ctx.dir, 'ruido.json'), ctx.ruido);
+  ctx.reserva = notaDaReserva(ctx, escolhida.captura);
+  ctx.ultimaMedida = await medidaFeita(ctx, url, null, 'diagnostico-inicial.json');
+  return escolhida.d;
+}
+
+// Returns the reason why the local build cannot be measured, or null. The baseline is the build of the
+// commit the run started from.
+async function prepararMedidaLocal(ctx) {
+  ctx.medicao = ctx.o.servir ? 'local-comando' : 'local-estatico';
+  if (ctx.comandos.build && !(await rodarShell(ctx, 'build', ctx.comandos.build)).ok) return 'o build do commit de partida falhou';
+  return ctx.medicao === 'local-estatico' && !findStaticOutput(ctx.alvo) ? NADA_PARA_SERVIR : null;
+}
+
+async function linhaDeBase(ctx) {
+  const { url } = ctx.o;
+  if (!ctx.executar) return (await diagnosticar(ctx, url, 'inicial')).d;
+  let d = null;
+  if (!ctx.local) d = await capturarBase(ctx, url);
+  else {
+    let motivo = await prepararMedidaLocal(ctx);
+    if (!motivo) {
+      ctx.log(AVISO_LOCAL);
+      try { d = await comServidor(ctx, (local) => capturarBase(ctx, local)); }
+      // A failure of the measuring machinery never ends the run: it goes on without a measure per wave.
+      catch (e) {
+        motivo = e instanceof SemServidor ? e.message : `a captura local da linha de base falhou: ${primeiraLinha(e.message)}`;
+        licao(ctx, { tipo: 'captura', texto: motivo, prova: primeiraLinha(e.message) });
+      }
+    }
+    if (motivo) {
+      ctx.medicao = 'sem-medida';
+      ctx.motivoSemMedida = `sem medida: ${motivo}`;
+      ctx.log(`Aviso: as waves não serão medidas (${motivo}).`);
+      d = (await diagnosticar(ctx, url, 'inicial')).d;
+    }
+  }
+  salvarEstado(ctx, { medicao: { modo: ctx.medicao, motivo: ctx.motivoSemMedida ?? null, rotas: ctx.rotas ?? null, ruido: ctx.ruido ?? null, reserva: ctx.reserva ?? null, ultima: ctx.ultimaMedida ?? null } });
   return d;
+}
+
+// A resumed run measures as it started. A run from before the local measure keeps not measuring: its
+// baseline came from the public URL.
+function retomarMedida(ctx) {
+  const salva = ctx.estado.medicao;
+  ctx.medicao = salva?.modo ?? (ctx.local ? 'sem-medida' : ctx.medicao);
+  ctx.motivoSemMedida = salva ? salva.motivo : ctx.local ? SEM_PREVIA : null;
+  ctx.rotas = salva?.rotas ?? null;
+  ctx.ruido = salva?.ruido ?? null;
+  // A null recorded by the last measured wave is that wave's answer, not a missing value.
+  ctx.reserva = Object.hasOwn(ctx.estado, 'reserva') ? ctx.estado.reserva : salva?.reserva ?? null;
+  ctx.ultimaMedida = ctx.estado.ultimaMedida ?? salva?.ultima ?? null;
 }
 
 // References, initial diagnosis and plan; a resumed run reads them back instead of measuring again.
@@ -295,16 +442,18 @@ async function planejar(ctx) {
     ctx.plano = lerJson(arquivoPlano);
     ctx.refs = referencias.map((_, i) => lerJson(join(ctx.dir, `diagnostico-referencia-${i + 1}.json`)));
     ctx.inicial = lerJson(join(ctx.dir, 'diagnostico-inicial.json'));
+    retomarMedida(ctx);
     const atual = ctx.estado.atual;
     ctx.atual = atual && atual !== 'diagnostico-inicial.json' ? lerJson(join(ctx.dir, atual)) : ctx.inicial;
   } else {
     ctx.refs = [];
-    for (const [i, r] of referencias.entries()) ctx.refs.push(await diagnosticar(ctx, r, `referencia-${i + 1}`));
-    ctx.inicial = await diagnosticar(ctx, o.url, 'inicial');
+    for (const [i, r] of referencias.entries()) ctx.refs.push((await diagnosticar(ctx, r, `referencia-${i + 1}`)).d);
+    ctx.inicial = await linhaDeBase(ctx);
     ctx.plano = planEvolution(ctx.inicial, { repo: o.repo, mapa, referencias: ctx.refs, ousadia: o.ousadia, semente: o.semente, objetivoCriativo: o.objetivoCriativo, orcamentoCriativoKb: o.orcamentoCriativoKb });
     gravarAtomico(arquivoPlano, ctx.plano);
     ctx.atual = ctx.inicial;
   }
+  if (ctx.local) ctx.medeNaWave = ctx.medicao !== 'sem-medida';
   // Records of a wave that did not finish are dropped: the wave runs again and writes its own.
   const arquivoHistorico = join(ctx.dir, 'historico.json');
   ctx.historico = ctx.retomada ? lerHistorico(ctx, arquivoHistorico) : [];
@@ -540,24 +689,80 @@ async function passoRevisor(ctx, w, registro, depois) {
   registro.revisor = revisor;
 }
 
-// Measure only after the publication arrived (sentinel in the served HTML); never "delta: 0" by mistake.
-async function passoMedida(ctx, w, registro, publicou) {
-  const chegada = publicou ? await esperarSentinela(ctx, ctx.urlMedida, registro.sentinela) : { chegou: true, tentativas: 0, ms: 0 };
-  registro.publicacao = chegada;
-  if (!chegada.chegou) return semMedida(registro, 'publicação não chegou em 10 min');
-  let depois;
-  try { depois = await diagnosticar(ctx, ctx.urlMedida, `wave-${w.wave}`); } catch (e) {
-    licao(ctx, { tipo: 'captura', texto: `wave ${w.wave}: a captura falhou`, prova: `${ctx.urlMedida}: ${primeiraLinha(e.message)}` });
-    return semMedida(registro, 'sem medida: captura falhou');
+const apostasRefutadas = (revisao) => (revisao?.veredito === 'ja-na-meta' || revisao?.segundaCapturaFalhou ? [] : revisao?.premissas?.refutadas ?? []);
+
+// The new diagnosis of a wave, its comparison (confirmed by a second capture when a small move asks for
+// it) and the lessons it leaves. Returns the diagnosis, or null without a measure.
+async function medirWave(ctx, w, registro, url) {
+  const extra = { rotas: rotasEm(ctx.rotas, url), reserva: true };
+  let medida;
+  try { medida = await diagnosticar(ctx, url, `wave-${w.wave}`, extra); } catch (e) {
+    licao(ctx, { tipo: 'captura', texto: `wave ${w.wave}: a captura falhou`, prova: `${url}: ${primeiraLinha(e.message)}` });
+    semMedida(registro, 'sem medida: captura falhou');
+    return null;
   }
-  registro.revisao = compareDiagnoses(ctx.atual, depois, { areas: w.areas, metas: w.metasPorArea, premissas: w.premissas });
+  const depois = medida.d;
+  const ruido = ctx.ruido ?? undefined;
+  const comparar = (d) => compareDiagnoses(ctx.atual, d, { areas: w.areas, metas: w.metasPorArea, premissas: w.premissas, ruido });
+  let revisao = comparar(depois);
+  let naoConfirmada = false;
+  if (revisao.pedeSegundaCaptura && ctx.confirmar) {
+    try {
+      const segunda = await diagnosticar(ctx, url, `wave-${w.wave}-confirma`, extra);
+      const confirmada = ctx.confirmar(revisao, comparar(segunda.d));
+      naoConfirmada = confirmada.veredito !== revisao.veredito;
+      revisao = confirmada;
+    } catch (e) {
+      // Not measured twice is not confirmed.
+      revisao = { ...revisao, veredito: 'parada', motivoVeredito: 'a segunda captura falhou e a mudança não foi confirmada', segundaCapturaFalhou: true };
+      naoConfirmada = true;
+      licao(ctx, { tipo: 'captura', texto: `wave ${w.wave}: a captura de confirmação falhou`, prova: `${url}: ${primeiraLinha(e.message)}` });
+    }
+  }
+  registro.revisao = revisao;
   // A drop inside the measured noise of the area (desempenho swings 5 points unchanged) is not a lesson.
-  for (const a of registro.revisao.areas.filter((x) => x.delta <= -5 && -x.delta > noiseOf(x.area))) ctx.licoesDaWave.push({ tipo: 'regressao', texto: `${a.titulo} caiu de ${a.antes} para ${a.depois} depois da wave ${w.wave}`, prova: `${a.antes} para ${a.depois}` });
+  // 'ja-na-meta' closes the wave with nothing to learn: the areas were already there before it.
+  const jaNaMeta = revisao.veredito === 'ja-na-meta';
+  const quedas = naoConfirmada || jaNaMeta ? [] : revisao.areas.filter((x) => x.delta <= -5 && -x.delta > premissasDaMedida.noiseOf(x.area, ruido));
+  for (const a of quedas) ctx.licoesDaWave.push({ tipo: 'regressao', texto: `${a.titulo} caiu de ${a.antes} para ${a.depois} depois da wave ${w.wave}`, prova: `${a.antes} para ${a.depois}` });
   // A refuted bet: the area did not move with these functions; the next wave and the final round know it.
-  for (const r of registro.revisao.premissas?.refutadas ?? []) ctx.licoesDaWave.push({ tipo: 'premissa', texto: `a aposta em ${r.titulo} não se confirmou (esperado +${r.esperado}, medido ${r.medido > 0 ? '+' : ''}${r.medido}) com ${registro.funcoes.slice(0, 3).join(', ') || 'as decisões da wave'}`, prova: `${r.titulo}: ${r.medido > 0 ? '+' : ''}${r.medido}` });
+  for (const r of apostasRefutadas(revisao)) ctx.licoesDaWave.push({ tipo: 'premissa', texto: `a aposta em ${r.titulo} não se confirmou (esperado +${r.esperado}, medido ${r.medido > 0 ? '+' : ''}${r.medido}) com ${registro.funcoes.slice(0, 3).join(', ') || 'as decisões da wave'}`, prova: `${r.titulo}: ${r.medido > 0 ? '+' : ''}${r.medido}` });
+  const reserva = notaDaReserva(ctx, medida.captura);
+  if (reserva !== null || (ctx.reserva ?? null) !== null) {
+    const antes = ctx.reserva ?? null;
+    registro.reserva = { antes, depois: reserva, delta: antes !== null && reserva !== null ? reserva - antes : null };
+  }
+  ctx.reserva = reserva;
   ctx.atual = depois;
   ctx.medidaNova = `diagnostico-wave-${w.wave}.json`;
-  if (ctx.o.revisor) await passoRevisor(ctx, w, registro, depois);
+  ctx.ultimaMedida = await medidaFeita(ctx, url, registro.sentinela, ctx.medidaNova);
+  return depois;
+}
+
+// Measure only after the publication arrived (sentinel in the served HTML); never "delta: 0" by mistake.
+// The local build is served for the measure only, and its sentinel is checked there.
+async function passoMedida(ctx, w, registro, publicou) {
+  let depois = null;
+  if (ctx.local) {
+    try {
+      depois = await comServidor(ctx, async (url) => {
+        if (await naPagina(ctx, url, registro.sentinela)) return medirWave(ctx, w, registro, url);
+        semMedida(registro, 'sem medida: a sentinela da wave não apareceu no build local');
+        return null;
+      });
+    } catch (e) {
+      if (!(e instanceof SemServidor)) throw e;
+      licao(ctx, { tipo: 'captura', texto: `wave ${w.wave}: ${e.message}`, prova: ctx.o.urlLocal ?? e.message });
+      semMedida(registro, `sem medida: ${e.message}`);
+    }
+  } else {
+    const chegada = publicou ? await esperarSentinela(ctx, ctx.urlMedida, registro.sentinela) : { chegou: true, tentativas: 0, ms: 0 };
+    registro.publicacao = chegada;
+    if (!chegada.chegou) return semMedida(registro, 'publicação não chegou em 10 min');
+    depois = await medirWave(ctx, w, registro, ctx.urlMedida);
+  }
+  // The reviewer runs with the server already down.
+  if (depois && ctx.o.revisor) await passoRevisor(ctx, w, registro, depois);
 }
 
 // Complete the handoff summary: touched files (agent plus mtime, origin marked) and the measure. The
@@ -606,7 +811,7 @@ function concluirWave(ctx, w, registro, { assinaturas = null, presa = false, sem
   // Only now do the measure and the lessons of the comparison count: a run resumed in the middle of the
   // wave still compares it with the previous one.
   for (const dados of ctx.licoesDaWave) licao(ctx, dados);
-  salvarEstado(ctx, { wavesConcluidas: [...estado.wavesConcluidas, w.wave], proximaWave: w.wave + 1, etapa: 'entre-waves', ...(ctx.medidaNova ? { atual: ctx.medidaNova } : {}) });
+  salvarEstado(ctx, { wavesConcluidas: [...estado.wavesConcluidas, w.wave], proximaWave: w.wave + 1, etapa: 'entre-waves', ...(ctx.medidaNova ? { atual: ctx.medidaNova, reserva: ctx.reserva, ultimaMedida: ctx.ultimaMedida } : {}) });
   const { ateWave } = ctx.o;
   return ateWave != null && w.wave >= ateWave ? `pausa pedida: --ate-wave ${ateWave}` : null;
 }
@@ -688,7 +893,7 @@ async function executarWave(ctx, w) {
     licao(ctx, { tipo: 'publicacao', texto: `wave ${w.wave}: a publicação falhou`, prova: falhaDaPublicacao });
     semMedida(registro, 'sem medida: publicação falhou');
   } else if (ctx.medeNaWave) await passoMedida(ctx, w, registro, publicou);
-  else registro.medida = SEM_PREVIA;
+  else registro.medida = ctx.motivoSemMedida ?? SEM_PREVIA;
 
   passoResumo(ctx, w, registro, tocados);
   return concluirWave(ctx, w, registro);
@@ -712,12 +917,15 @@ async function prepararRodadaFinal(ctx) {
   if (ctx.executar && ultima?.publicado && ultima.revisao?.veredito === 'sem medida') {
     const chegada = await esperarSentinela(ctx, ctx.urlMedida, ultima.sentinela);
     if (chegada.chegou) {
-      try { ctx.atual = await diagnosticar(ctx, ctx.urlMedida, 'antes-da-rodada-final'); }
+      try {
+        ctx.atual = (await diagnosticar(ctx, ctx.urlMedida, 'antes-da-rodada-final', { rotas: rotasEm(ctx.rotas, ctx.urlMedida), reserva: false })).d;
+        ctx.ultimaMedida = await medidaFeita(ctx, ctx.urlMedida, ultima.sentinela, 'diagnostico-antes-da-rodada-final.json');
+      }
       catch (e) { licao(ctx, { tipo: 'captura', texto: 'captura antes da rodada final falhou', prova: `${ctx.urlMedida}: ${primeiraLinha(e.message)}` }); }
     }
   }
   // Bets that did not hold come back to the final round asking for another approach, never the same functions.
-  const premissasRefutadas = historico.flatMap((h) => (h.revisao?.premissas?.refutadas ?? []).map((r) => ({ ...r, wave: h.wave, funcoes: h.funcoes ?? [] })));
+  const premissasRefutadas = historico.flatMap((h) => apostasRefutadas(h.revisao).map((r) => ({ ...r, wave: h.wave, funcoes: h.funcoes ?? [] })));
   return finalRound(ctx.inicial, ctx.atual, { repo: o.repo, mapa: ctx.mapa, referencias: ctx.refs, wavesRevertidas: ctx.revertidas, premissasRefutadas });
 }
 
@@ -734,6 +942,7 @@ function cabecalhoDoRelatorio(ctx, estado) {
     agente: o.agente,
     revisor: o.revisor,
     modo: ctx.modo,
+    medida: ctx.medicao,
     comandos: ctx.comandos,
     buildOrigem: ctx.buildOrigem,
     publicarOrigem: ctx.publicarOrigem,
@@ -816,25 +1025,78 @@ async function publicarNoFim(ctx) {
   return { ok: r.ok, chegada, aviso };
 }
 
+// The final inspection. It is not captured again when address, sentinel and commit are those of the last
+// measure (and nothing was published in between).
+async function vistoriarEntrega(ctx, entrega, publicacaoFinal) {
+  const ultima = ctx.historico.at(-1);
+  const alvo = entrega.alvo;
+  const u = ctx.ultimaMedida;
+  const reaproveita = !publicacaoFinal && u?.alvo === alvo && u.sentinela === entrega.sentinela && u.commit === await cabecaDe({ isolamento: ctx.estado.isolamento, git: ctx.git });
+  const confirmar = (chegou) => { entrega.sentinelaConfirmada = chegou && ultima?.build !== false && ultima?.agente?.ok !== false && (publicacaoFinal ? publicacaoFinal.ok === true : !ctx.publicaNaWave || ultima?.publicado === true); };
+  const capturar = async (url) => {
+    ctx.atual = (await diagnosticar(ctx, url, 'vistoria-final', { rotas: rotasEm(ctx.rotas, url), reserva: false })).d;
+    entrega.capturaFinal = true;
+  };
+  const semCaptura = (error) => {
+    entrega.motivo = `Vistoria final sem captura: ${String(error.message).slice(0, 300)}`;
+    licao(ctx, { tipo: 'captura', texto: entrega.motivo, prova: alvo });
+  };
+  if (reaproveita) {
+    gravarDiagnostico(ctx, 'vistoria-final', ctx.atual);
+    entrega.capturaFinal = true;
+    confirmar(true);
+  } else if (alvo === 'local') {
+    try {
+      await comServidor(ctx, async (url) => {
+        entrega.alvo = url;
+        confirmar(entrega.sentinela ? await naPagina(ctx, url, entrega.sentinela) : false);
+        await capturar(url);
+      });
+    } catch (error) { semCaptura(error); }
+  } else {
+    const chegada = publicacaoFinal?.chegada ?? (entrega.sentinela ? await esperarSentinela(ctx, alvo, entrega.sentinela) : { chegou: false });
+    confirmar(chegada.chegou);
+    try { await capturar(alvo); } catch (error) { semCaptura(error); }
+  }
+}
+
+// In a locally measured run the evolution is local build against local build. The published page is
+// captured apart, as evidence of the delivery: network, CDN and configuration are not the agent's work.
+async function capturarProducao(ctx, entrega, publicacaoFinal) {
+  const { url } = ctx.o;
+  entrega.producao = { url, nota: null, capturada: false, sentinelaConfirmada: publicacaoFinal.ok === true && publicacaoFinal.chegada?.chegou === true };
+  try {
+    const { d } = await diagnosticar(ctx, url, 'producao-final', { rotas: rotasEm(ctx.rotas, url), reserva: false });
+    Object.assign(entrega.producao, { nota: d.pontuacao, capturada: true });
+  } catch (e) {
+    licao(ctx, { tipo: 'captura', texto: 'a captura da produção depois de publicar falhou', prova: `${url}: ${primeiraLinha(e.message)}` });
+  }
+}
+
+function linhasDaEntrega({ vistoria, comparacao }) {
+  const p = vistoria.entrega.producao;
+  if (!p) return [];
+  const nota = (n) => n ?? 'sem nota';
+  return ['', `Evolução, entre dois builds locais: nota geral de ${nota(comparacao.antes)} para ${nota(comparacao.depois)} (${comparacao.veredito}).`,
+    '', `Produção depois de publicar, fora dessa comparação: ${p.capturada ? `nota ${nota(p.nota)}` : 'sem captura'} em ${p.url}${p.sentinelaConfirmada ? '' : ' (versão nova não confirmada no ar)'}.`];
+}
+
 async function fechar(ctx, fechamento, podaInicio) {
   const { o, comandos, historico, executar } = ctx;
   ctx.waveAtual = fechamento?.wave ?? historico.at(-1)?.wave ?? 0;
   const publicacaoFinal = await publicarNoFim(ctx);
   // Never silently close with wave 5/6 or the initial screenshot. A missing sentinel means the
   // observed page is useful evidence, but not proof that our final delivery is online.
-  const alvoFinal = comandos.publicar ? o.url : ctx.medeNaWave ? ctx.urlMedida : null;
+  const medidaLocal = ctx.local && ctx.medeNaWave;
+  const alvoFinal = medidaLocal ? 'local' : comandos.publicar ? o.url : ctx.medeNaWave ? ctx.urlMedida : null;
   const entrega = { executado: executar, alvo: alvoFinal, capturaFinal: false, sentinela: ultimaSentinela(ctx), sentinelaConfirmada: false, motivo: null };
-  if (executar && alvoFinal) {
-    const ultima = historico.at(-1);
-    const chegada = publicacaoFinal?.chegada ?? (entrega.sentinela ? await esperarSentinela(ctx, alvoFinal, entrega.sentinela) : { chegou: false });
-    entrega.sentinelaConfirmada = chegada.chegou && ultima?.build !== false && ultima?.agente?.ok !== false && (publicacaoFinal ? publicacaoFinal.ok === true : !ctx.publicaNaWave || ultima?.publicado === true);
-    try { ctx.atual = await diagnosticar(ctx, alvoFinal, 'vistoria-final'); entrega.capturaFinal = true; }
-    catch (error) { entrega.motivo = `Vistoria final sem captura: ${String(error.message).slice(0, 300)}`; licao(ctx, { tipo: 'captura', texto: entrega.motivo, prova: alvoFinal }); }
-  } else entrega.motivo = executar ? 'Sem URL de prévia ou publicação para conferir a entrega.' : 'Ensaio: nenhuma entrega executada.';
+  if (executar && alvoFinal) await vistoriarEntrega(ctx, entrega, medidaLocal ? null : publicacaoFinal);
+  else entrega.motivo = executar ? 'Sem URL de prévia ou publicação para conferir a entrega.' : 'Ensaio: nenhuma entrega executada.';
+  if (medidaLocal && publicacaoFinal) await capturarProducao(ctx, entrega, publicacaoFinal);
   ctx.etapa = 'fechamento';
   const { inicial, atual, mapa } = ctx;
-  const fechamentoRecursivo = saveClosure(inicial, atual, { pasta: ctx.dir, repo: o.repo, entrega, historico });
-  const comparacao = compareDiagnoses(inicial, atual);
+  const fechamentoRecursivo = saveClosure(inicial, atual, { pasta: ctx.dir, repo: o.repo, entrega, historico, ruido: ctx.ruido ?? undefined });
+  const comparacao = compareDiagnoses(inicial, atual, { ruido: ctx.ruido ?? undefined });
   if (!fechamentoRecursivo.vistoria.comparavel) Object.assign(comparacao, { veredito: 'inconclusiva', delta: null, resolvidos: [], amostra: { comparavel: false, motivos: fechamentoRecursivo.vistoria.motivos } });
 
   const podaFim = podar(ctx);
@@ -864,7 +1126,7 @@ async function fechar(ctx, fechamento, podaInicio) {
   gravarAtomico(join(ctx.dir, 'relatorio.json'), relatorio);
   // Right under the title: the report ends with the continuation prompt.
   const [titulo, ...corpo] = finalReportToMarkdown(relatorio).split('\n');
-  writeFileSync(join(ctx.dir, 'RELATORIO-FINAL.md'), [titulo, ...(relatorio.trabalho ? ['', relatorio.trabalho] : []), ...corpo].join('\n'));
+  writeFileSync(join(ctx.dir, 'RELATORIO-FINAL.md'), [titulo, ...(relatorio.trabalho ? ['', relatorio.trabalho] : []), ...linhasDaEntrega(relatorio), ...corpo].join('\n'));
   if (relatorio.trabalho) ctx.log(relatorio.trabalho);
   if (pendencia) {
     esquecerEfeitos(ctx, 'final');
@@ -927,6 +1189,11 @@ export async function runEvolution({
   build = null,
   previa = null,
   publicar = null,
+  servir = null,
+  urlLocal = null,
+  capturasDaBase = 3,
+  ruidoDaBase = premissasDaMedida.baselineNoise,
+  confirmar = comparacaoDaMedida.confirmVerdict,
   producaoPorWave = false,
   referencias = [],
   executar = false,
@@ -955,9 +1222,10 @@ export async function runEvolution({
   runner = runnerPadrao,
   log = () => {},
 }) {
-  const opcoes = { url, urlRevisao, repo, agente, revisor, build, previa, publicar, producaoPorWave, referencias, ousadia, objetivoCriativo, orcamentoCriativoKb, modoRefinamento, pedido, contextoDados, semente, modelo, tetoUsd, ateWave, intervaloMs, tetoMs, isolar, raizWorktrees, preparar };
+  const opcoes = { url, urlRevisao, repo, agente, revisor, build, previa, publicar, producaoPorWave, referencias, ousadia, objetivoCriativo, orcamentoCriativoKb, modoRefinamento, pedido, contextoDados, semente, modelo, tetoUsd, ateWave, intervaloMs, tetoMs, isolar, raizWorktrees, preparar, servir, urlLocal, capturasDaBase };
   const ctx = abrirCorrida({ retomar, corrida, pasta, executar, ateWave, metadados, agora, runner, capturar, mapear, leitor, log, opcoes });
   if (ctx.pronto) return ctx.pronto;
+  Object.assign(ctx, { ruidoDaBase, confirmar });
   try {
     return await conduzir(ctx);
   } catch (e) {

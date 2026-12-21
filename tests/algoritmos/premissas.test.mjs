@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   areaConfidence, overallGain, expectedGains, waveMode, wavePremises, checkPremises, rankDecisions, scoreNoise,
-  RUIDO_DA_NOTA, noiseOf, MODOS_DA_WAVE, EFEITOS_CRUZADOS, confidenceLabel, effectiveGain,
+  RUIDO_DA_NOTA, noiseOf, baselineNoise, MODOS_DA_WAVE, EFEITOS_CRUZADOS, confidenceLabel, effectiveGain,
 } from '../../src/algoritmos/qualidade/premissas.mjs';
 import { scoreComposition } from '../../src/algoritmos/qualidade/tela.mjs';
 
@@ -137,4 +137,12 @@ test('composição devolve quanto cada problema tira do eixo, para o ganho sair 
   assert.equal(c.penalidades.visualSecoes, 0.12);
   assert.equal(Number(Object.values(c.penalidades).reduce((s, v) => s + v, 0).toFixed(2)), Number((1 - c.pontos).toFixed(2)));
   assert.deepEqual(scoreComposition({}).penalidades, {});
+});
+
+test('ruído da linha de base: a captura mediana vira o antes e a dispersão vira o ruído; uma captura só não mede', () => {
+  const d = (geral, desempenho) => ({ pontuacao: geral, areas: { desempenho: { nota: desempenho } } });
+  const r = baselineNoise([d(70, 50), d(64, 58), d(66, 52)]);
+  assert.equal(r.indice, 2);
+  assert.deepEqual([r.ruido.geral, r.ruido.area, r.ruido.porArea, r.ruido.amostras], [6, 2, { desempenho: 8 }, 3]);
+  assert.deepEqual(baselineNoise([d(70, 50)]), { indice: 0, ruido: null });
 });

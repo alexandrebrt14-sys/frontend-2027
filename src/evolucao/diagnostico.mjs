@@ -1,5 +1,5 @@
 // Evolution, part 1: per-area scores, site profile, findings and their synthesis by common cause.
-import { auditRenderedExuberance, scoreComposition } from '../algoritmos/qualidade/tela.mjs';
+import { auditRenderedExuberance, scoreComposition, scoreStates, mergeStatesIntoMetrics } from '../algoritmos/qualidade/tela.mjs';
 import { areaConfidence, overallGain, confidenceLabel } from '../algoritmos/qualidade/premissas.mjs';
 import { scoreSharePreview } from '../algoritmos/fundamentos/compartilhamento.mjs';
 import { platformOpportunities } from '../algoritmos/fundamentos/plataforma.mjs';
@@ -36,6 +36,9 @@ export const AREAS = {
 // Always an estimate, marked as such on every finding.
 const ESFORCO = { identidade: 2, tipografia: 2, consistencia: 4, layout: 4, fluxos: 4, conversao: 2, dados: 8, movimento: 2, profundidade: 4, cssModerno: 2, desempenho: 4 };
 export const META = 80;
+// Version of the scoring formula. 2 (21/12/2026): CSS, libraries, canvas and animations only score on
+// visible elements, weighted by area, and the captured interactive states enter motion and flows.
+export const VERSAO_DA_FORMULA = 2;
 // Weight of each area in the overall score; the same weights turn an area gain into overall points.
 export const PESOS_DAS_AREAS = { identidade: 13, tipografia: 11, consistencia: 5, layout: 11, fluxos: 9, conversao: 10, dados: 11, movimento: 11, profundidade: 9, cssModerno: 5, desempenho: 5 };
 const ROTULOS_CONVERSAO = { estrutura: 'estrutura', cta: 'CTA', prova: 'prova', oferta: 'oferta', objecoes: 'objeções', velocidade: 'velocidade', geo: 'GEO' };
@@ -65,6 +68,57 @@ const achado = (area, severidade, gap, recomendacao, funcoes = [], esforco = ESF
 // proof is the observation going away.
 const comGanho = (a, mapa = {}) => ({ ...a, ganho: Object.fromEntries(Object.entries(mapa).map(([k, v]) => [k, Math.max(0, Math.round(v))]).filter(([, v]) => v > 0)) });
 
+// The metrics the formula reads: the counters filtered by what is visible (`visto`, from MEDIR) over
+// the raw ones. Older captures have no `visto` and score on the raw counters.
+const comoVisto = (m) => (m?.visto ? { ...m, ...m.visto } : m ?? {});
+// Resting screen plus what its interactive states showed, and how many of them answered.
+const comEstadosDaTela = (pagina, tela) => {
+  const repouso = comoVisto(tela.metricas);
+  const lista = (pagina.estados ?? []).filter((r) => r.largura === tela.largura).flatMap((r) => r.estados ?? []);
+  const pontuados = scoreStates(lista.map((e) => ({ ...e, metricas: e.metricas && comoVisto(e.metricas) })), repouso).estados;
+  const deAcao = pontuados.filter((e) => e.estado !== 'tema-escuro');
+  return {
+    metricas: pontuados.length ? mergeStatesIntoMetrics(repouso, pontuados) : repouso,
+    respostas: deAcao.map((e) => (['menu', 'modal'].includes(e.estado) ? e.detalhes.aberto ?? e.reage : e.reage)),
+  };
+};
+
+const BIBLIOTECAS_PONTUADAS = ['gsap', 'three', 'd3', 'echarts'];
+const RECURSOS_DE_GRADE = ['container', 'subgrid', 'has'];
+
+// What the pages declare and where it lands. `peso(k)`, `lib(k)` and `keyframes(i)` are 0 to 1 (or a
+// count) by what reaches a visible element; without the `aplicado` block (older capture) a declaration
+// counts in full, as before, and `medido` says so.
+function aplicacao(paginas) {
+  const inspecoes = (p) => [p.inspecao, ...p.telas.map((t) => t.inspecao)].filter(Boolean);
+  const todas = paginas.flatMap(inspecoes);
+  const medidas = todas.map((i) => i.aplicado).filter(Boolean);
+  const medido = medidas.length > 0;
+  const declarouCss = (k) => todas.some((i) => i.cssModerno?.[k]);
+  const temLib = (k) => todas.some((i) => i.stack?.includes(k));
+  const maior = (xs) => Math.max(0, ...xs.filter(Number.isFinite));
+  const peso = (k) => (medido ? maior(medidas.map((a) => a.css?.[k])) : declarouCss(k) ? 1 : 0);
+  const lib = (k) => (medido ? maior(medidas.map((a) => a.bibliotecas?.[k])) : temLib(k) ? 1 : 0);
+  // Per page, the best width: the same element is not counted twice.
+  const porPagina = (p, k, bruto) => { const xs = inspecoes(p).map((i) => i.aplicado?.[k]).filter(Number.isFinite); return xs.length ? Math.max(...xs) : bruto ?? 0; };
+  const graficos = paginas.reduce((s, p) => s + porPagina(p, 'canvas', p.inspecao.dados?.canvas) + porPagina(p, 'svgsGrafico', p.inspecao.dados?.svgsGrafico), 0);
+  const keyframes = paginas.reduce((s, p) => s + porPagina(p, 'keyframes', p.inspecao.movimento?.keyframes), 0);
+
+  const semUso = [];
+  if (medido) {
+    for (const k of Object.keys(todas[0]?.cssModerno ?? {})) if (declarouCss(k) && !peso(k)) semUso.push(`CSS ${k} sem elemento visível`);
+    for (const k of BIBLIOTECAS_PONTUADAS) if (temLib(k) && !lib(k)) semUso.push(`biblioteca ${k} sem nada desenhado na tela`);
+    const quadros = maior(medidas.map((a) => (a.keyframesDeclarados ?? 0) - (a.keyframesUsados ?? 0)));
+    if (quadros > 0) semUso.push(`${quadros} @keyframes sem elemento visível`);
+  }
+  const ocultos = paginas.flatMap((p) => p.telas.map((t) => t.metricas?.visto?.ocultos)).filter(Boolean);
+  for (const [k, rotulo] of [['canvas', 'canvas'], ['sombras', 'sombra(s)'], ['animacoes', 'animação(ões)']]) {
+    const n = maior(ocultos.map((o) => o[k]));
+    if (n > 0) semUso.push(`${n} ${rotulo} em elemento invisível ou minúsculo`);
+  }
+  return { medido, peso, lib, graficos: Number(graficos.toFixed(1)), keyframes, semUso };
+}
+
 // Full diagnosis of a captured site: per-area score, findings with severity, estimated effort, the
 // function that answers each one and the points it gives back, confidence of each area score, rendered
 // score per page and width, stack, profile and the synthesis.
@@ -78,17 +132,25 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
   const investigacoes = diagnosticProbePlan(captura);
   const paginas = (captura.paginas ?? []).filter((p) => p.inspecao).map((p) => ({ ...p, telas: (p.telas ?? []).filter((t) => cobertura.amostras.some((a) => a.pagina === p.url && a.largura === t.largura && a.valida)) })).filter((p) => p.telas.length);
   const paginaEntrada = captura.url?.split('#')[0] ?? null;
+  const { brutas: guardadas, ...propria } = captura;
+  const rastro = { formula: VERSAO_DA_FORMULA, brutas: guardadas ?? propria };
   if (!paginas.length) return {
-    url: captura.url, data: captura.data, paginas: [], stack: [], perfil: 'desconhecido', sinais: {}, pontuacao: null, confianca: 0,
+    ...rastro, declaradoSemUso: [], url: captura.url, data: captura.data, paginas: [], stack: [], perfil: 'desconhecido', sinais: {}, pontuacao: null, confianca: 0,
     areas: Object.fromEntries(Object.entries(AREAS).map(([k, a]) => [k, { titulo: a.titulo, wave: a.wave, nota: null, estado: 'nao-medido', confianca: 0, nivelConfianca: 'baixa', semMedida: ['nenhuma tela válida'] }])),
     telas: [], assinatura: { pagina: paginaEntrada, larguras: [], presentes: [], medido: false }, achados: [], lacunas: [], navegacao: null, sintese: synthesizeFindings([]), proximosPassos: [], cobertura, investigacoes, refinamento, clareza, pedido, dadosDecisao, analiseContextual,
   };
-  const telas = paginas.flatMap((p) => p.telas.map((t) => ({ url: p.url, ...auditRenderedExuberance(t.metricas ?? {}), largura: t.largura, metricas: t.metricas ?? {} })));
+  const respostas = [];
+  const telas = paginas.flatMap((p) => p.telas.map((t) => {
+    const vista = comEstadosDaTela(p, t);
+    respostas.push(...vista.respostas);
+    return { url: p.url, ...auditRenderedExuberance(vista.metricas), largura: t.largura, metricas: vista.metricas };
+  }));
   const desktop = telas.filter((t) => t.largura >= 1000);
   const celular = telas.filter((t) => t.largura < 600);
   const ins = paginas.map((p) => p.inspecao);
   const eixo = (k, lista = telas) => media(lista.map((t) => t.eixos?.[k] ?? 0));
   const qualquer = (f) => ins.some(f);
+  const uso = aplicacao(paginas);
   const total = (f) => ins.reduce((s, i) => s + (f(i) || 0), 0);
   // What each composition problem takes off the composition axis, averaged over the screens.
   const penas = telas.map((t) => scoreComposition(t.metricas, { perfil: t.perfil }).penalidades ?? {});
@@ -106,9 +168,8 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
   // white page) leave the axis at 0.25 to 0.30, so the color has to come from the section surfaces.
   const cor = eixo('cor');
   const leitura = telas.some((t) => t.perfil === 'leitura');
-  const temOklch = qualquer((i) => i.cssModerno.oklch);
-  const temColorMix = qualquer((i) => i.cssModerno.colorMix);
-  notas.identidade = registrar('identidade', cor * 80 + (temOklch ? 10 : 0) + (temColorMix ? 10 : 0));
+  const temOklch = uso.peso('oklch') > 0;
+  notas.identidade = registrar('identidade', cor * 80 + uso.peso('oklch') * 10 + uso.peso('colorMix') * 10);
   const ganhoCor = { identidade: Math.max(0, 0.8 - cor) * 80 };
   if (cor < 0.5) achados.push(comGanho(leitura
     ? achado('identidade', 3, `pouca cor viva na tela (eixo ${cor.toFixed(2)} de 1)`, 'superfícies alternadas por seção com sectionSurfaces (base, tingida pela marca em 8 a 24%, invertida a cada 3 ou 4 seções e uma malha no herói), sobre a paleta no limite do gamut em oklch; acento só em título e chip não sai de 0,30', ['sectionSurfaces', 'vividPalette', 'designTokensToTheme'])
@@ -119,7 +180,7 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
     notas.identidade = registrar('identidade', brutas.identidade - Math.round((1 - r.pontos) * 20));
     if (r.problemas.length) achados.push(comGanho(achado('identidade', r.pontos < 0.7 ? 3 : 2, `thumb e favicon: ${r.problemas.slice(0, 3).join('; ')}`, 'thumb próprio da página em 1200 x 630 renderizado em 2x (2400 x 1260, JPEG 88, até 600 KB) com título, número e marca, e favicon completo em vetor: SVG com variante escura, PNG de 32, apple-touch-icon de 180, manifesto com 192, 512 e maskable (regra do dono)', ['thumbSvg', 'thumbTags', 'faviconPlan'], 2), { identidade: (1 - r.pontos) * 20 }));
   }
-  if (cssLido && !temOklch) achados.push(comGanho(achado('identidade', 2, 'cores fora de oklch', 'tokens de cor em oklch com display-p3 e color-mix para variações', ['vividPalette', 'designTokensToTheme']), { identidade: 10 + (temColorMix ? 0 : 10) }));
+  if (cssLido && !temOklch) achados.push(comGanho(achado('identidade', 2, 'cores fora de oklch', 'tokens de cor em oklch com display-p3 e color-mix para variações', ['vividPalette', 'designTokensToTheme']), { identidade: 10 + (1 - uso.peso('colorMix')) * 10 }));
   // The AI look on the rendered page (19/11/2026): up to 12 points off identity, 3 per signal, and one
   // finding with the replacements. Older captures without the signals stay unmeasured.
   const caraDeIa = aiLookFromRender(paginas.map((p) => ({ ...p.inspecao, url: p.url })));
@@ -144,7 +205,7 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
   // Owner's rule (12/11/2026): improved pages justify every paragraph for a regular reading rhythm.
   if (comps.some((c) => (c.paragrafos ?? 0) >= 3) && justificados < 0.7) achados.push(comGanho(achado('tipografia', 2, `${Math.round((1 - justificados) * 100)}% dos parágrafos sem justificar`, 'parágrafos com text-align: justify, hyphens: auto e lang no html, medida de 60 a 75 caracteres: leitura regular (regra do dono)', ['displayScale'], 1), { tipografia: (1 - justificados) * 5, layout: pen('justificados') * 26 }));
   if (soSistema) achados.push(comGanho(achado('tipografia', 3, `só fontes de sistema (${(comps[0]?.familiaTitulo ?? familias[0] ?? 'sistema')})`, 'fonte de marca para títulos e texto, variável, carregada do projeto (fontPairing)', ['fontPairing', 'displayScale']), { tipografia: 15, layout: pen('fonteDeSistema') * 26 }));
-  if (cssLido && !qualquer((i) => i.cssModerno.textWrap)) achados.push(achado('tipografia', 1, 'títulos sem text-wrap balance', 'text-wrap: balance nos títulos e pretty nos parágrafos', ['progressiveCss'], 1));
+  if (cssLido && !uso.peso('textWrap')) achados.push(achado('tipografia', 1, 'títulos sem text-wrap balance', 'text-wrap: balance nos títulos e pretty nos parágrafos', ['progressiveCss'], 1));
 
   // 3. Consistency across pages
   const variacaoH1 = desvio(ins.map((i) => i.tipografia.h1Px ?? 0));
@@ -155,7 +216,7 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
   // 4. Layout, including what the composition block of the capture saw: overlapping siblings,
   // clipped text, page length per section and media on screen.
   const overflow = celular.filter((t) => t.metricas.overflowHorizontal).length;
-  const gradeModerna = ['container', 'subgrid', 'has'].filter((k) => qualquer((i) => i.cssModerno[k])).length;
+  const gradeModerna = RECURSOS_DE_GRADE.reduce((s, k) => s + uso.peso(k), 0);
   const sobrepostos = Math.max(0, ...comps.map((c) => c.sobrepostos ?? 0));
   const cortados = Math.max(0, ...comps.map((c) => c.textoCortado ?? 0));
   // Height judged on the desktop capture when there is one: a 390 px column is taller by nature.
@@ -170,12 +231,14 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
   if (cortados) achados.push(comGanho(achado('layout', 2, `${cortados} bloco(s) de texto cortados por overflow`, 'quebra de linha em código e rótulos, largura mínima das tabelas pela coluna', [], 1), { layout: pen('textoCortado', 'blocosRolando') * 26 }));
   if (semMidia) achados.push(comGanho(achado('layout', 2, 'nenhuma imagem, vídeo, canvas ou SVG grande na tela', 'uma peça visual na primeira tela (captura, diagrama, cena ou produto) e uma por grupo de seções', ['chooseVisualFormat', 'canvasTier'], 4), { layout: pen('semMidia') * 26 }));
   if (overflow) achados.push(comGanho(achado('layout', 3, `rolagem horizontal em ${overflow} página(s) no celular`, 'grade pelo contêiner e mídia com max-inline-size: 100%', ['bentoLayout'], 2), { layout: overflow * 15 }));
-  if (gradeModerna < 2) achados.push(comGanho(achado('layout', 2, 'grade sem container queries ou subgrid', 'bento de 12 colunas no painel e cartões que se adaptam ao contêiner', ['bentoLayout']), { layout: ['container', 'subgrid'].filter((k) => !qualquer((i) => i.cssModerno[k])).length * 8 }));
+  if (gradeModerna < 2) achados.push(comGanho(achado('layout', 2, 'grade sem container queries ou subgrid', 'bento de 12 colunas no painel e cartões que se adaptam ao contêiner', ['bentoLayout']), { layout: ['container', 'subgrid'].reduce((s, k) => s + (1 - uso.peso(k)) * 8, 0) }));
 
   // 5. Navigation and flows
   const navLinks = Math.max(0, ...ins.map((i) => i.navLinks?.length ?? 0));
-  const viewTransition = qualquer((i) => i.cssModerno.viewTransition);
-  notas.fluxos = registrar('fluxos', 60 + (viewTransition ? 15 : 0) + (qualquer((i) => i.estrutura.headerFixo) ? 10 : 0) - (navLinks > 12 ? 15 : 0) + Math.min(15, total((i) => i.estrutura.botoes) / 10));
+  const viewTransition = uso.peso('viewTransition');
+  // Interactive states: up to 10 points by the share of menu, dialog, hover and focus that answer.
+  const respondem = respostas.length ? respostas.filter(Boolean).length / respostas.length : 0;
+  notas.fluxos = registrar('fluxos', 60 + viewTransition * 15 + respondem * 10 + (qualquer((i) => i.estrutura.headerFixo) ? 10 : 0) - (navLinks > 12 ? 15 : 0) + Math.min(15, total((i) => i.estrutura.botoes) / 10));
   // Measured navigation (layout/navegabilidade.mjs): the desktop capture decides what exists; missing
   // items and problems become findings of wave 2, and the plan keeps what works.
   const navMedida = [...desktop, ...telas].map((t) => t.navegacao).find((n) => n?.medido) ?? null;
@@ -190,6 +253,7 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
   }
   if (navLinks > 12) achados.push(comGanho(achado('fluxos', 2, `${navLinks} destinos na navegação`, 'navegação por forma certa para o volume (mega menu ou paleta de comandos com estado na URL)', ['navForm', 'commandSearch']), { fluxos: 15 * fatorNav }));
   if (!viewTransition) achados.push(comGanho(achado('fluxos', 2, 'troca de página sem transição', 'View Transitions entre páginas e entre estados do mesmo fluxo', ['progressiveCss'], 2), { fluxos: 15 * fatorNav }));
+  if (respostas.length && respondem < 1) achados.push(comGanho(achado('fluxos', 1, `${respostas.filter((r) => !r).length} de ${respostas.length} estados interativos não respondem`, 'hover, foco, menu e modal com resposta visível na mesma rota e largura', ['buttonStateTokens'], 1), { fluxos: (1 - respondem) * 10 * fatorNav }));
   if (total((i) => i.estrutura.botoes) > 0) achados.push(achado('fluxos', 1, 'botões e chamadas sem hierarquia medida', 'oito níveis de hierarquia, dez estados e rótulo com verbo e objeto', ['buttonElement'], 2));
 
   // 5b. Conversion and communication (landing anatomy, CTAs, proof, speed as the audit sees it). Axes
@@ -206,12 +270,12 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
   // 6. Data, charts and dashboards. Visual coverage per section and icons score in the composition axis
   // (layout), not in this area: their gain is booked where the formula counts it.
   const numeros = media(telas.map((t) => t.metricas.numerosVisiveis ?? 0));
-  const graficos = total((i) => i.dados.canvas + i.dados.svgsGrafico);
+  const graficos = uso.graficos;
   const linhas = Math.max(0, ...ins.map((i) => i.estrutura.linhasDeTabela));
-  const temBibliotecaGrafico = qualquer((i) => i.stack.includes('echarts') || i.stack.includes('d3'));
-  notas.dados = registrar('dados', 40 + Math.min(30, graficos * 6) + eixo('densidade') * 20 + (temBibliotecaGrafico ? 10 : 0));
+  const bibliotecaGrafico = Math.max(uso.lib('echarts'), uso.lib('d3'));
+  notas.dados = registrar('dados', 40 + Math.min(30, graficos * 6) + eixo('densidade') * 20 + bibliotecaGrafico * 10);
   const poucosGraficos = numeros > 15 && graficos < 2;
-  if (poucosGraficos) achados.push(comGanho(achado('dados', 3, `${Math.round(numeros)} números por tela e ${graficos} gráfico(s)`, 'gráfico pela pergunta de quem lê, KPI com denominador e sparkline, tema ECharts da paleta', ['chartForQuestion', 'echartsTheme']), { dados: 12 - Math.min(30, graficos * 6) + (temBibliotecaGrafico ? 0 : 10), layout: pen('visualGraficos') * 26 }));
+  if (poucosGraficos) achados.push(comGanho(achado('dados', 3, `${Math.round(numeros)} números por tela e ${graficos} gráfico(s)`, 'gráfico pela pergunta de quem lê, KPI com denominador e sparkline, tema ECharts da paleta', ['chartForQuestion', 'echartsTheme']), { dados: 12 - Math.min(30, graficos * 6) + (1 - bibliotecaGrafico) * 10, layout: pen('visualGraficos') * 26 }));
   if (linhas > 50) achados.push(achado('dados', 2, `tabela com até ${linhas} linhas`, 'estratégia pela quantidade de linhas (virtualização, filtro e coluna fixa)', ['tableStrategy']));
   const coberturas = comps.filter((c) => c.secoes && c.secoesComVisual != null).map((c) => c.secoesComVisual / c.secoes);
   const coberturaVisual = coberturas.length ? Math.min(...coberturas) : null;
@@ -222,7 +286,7 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
 
   // 7. Motion
   const mov = eixo('movimento');
-  const scroll = qualquer((i) => i.cssModerno.scrollTimeline);
+  const scroll = uso.peso('scrollTimeline');
   const comAssinatura = telas.filter((t) => t.assinatura?.medido);
   const assinaturasDaEntrada = comAssinatura.filter((t) => t.url === paginaEntrada);
   const assinatura = {
@@ -234,7 +298,7 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
   const temAssinatura = comAssinatura.some((t) => t.assinatura.assinaturas.length > 0);
   const apoios = Math.max(0, ...comAssinatura.map((t) => t.assinatura.apoios.length));
   const faltamAssinatura = [...new Set(comAssinatura.flatMap((t) => t.assinatura.faltam.map((f) => f.nome)))].slice(0, 3);
-  notas.movimento = registrar('movimento', mov * 55 + (scroll ? 20 : 0) + (qualquer((i) => i.stack.includes('gsap')) ? 10 : 0) + Math.min(15, total((i) => i.movimento.keyframes)) + (temAssinatura ? 10 : 0));
+  notas.movimento = registrar('movimento', mov * 55 + scroll * 20 + uso.lib('gsap') * 10 + Math.min(15, uso.keyframes) + (temAssinatura ? 10 : 0));
   if (comAssinatura.length && !temAssinatura) achados.push(comGanho(achado('movimento', 2, `nenhuma assinatura de movimento na tela (as referências de vanguarda usam ${faltamAssinatura.join(', ') || 'cena fixa, Rive, vídeo e narrativa fixa'})`, 'uma assinatura no herói escolhida por signaturePlan pelo perfil e pela ousadia, com reserva escrita (guia 44)', ['signaturePlan'], 4), { movimento: 10 }));
   if (comAssinatura.length && temAssinatura && apoios < 2) achados.push(achado('movimento', 1, 'assinatura de movimento sem técnicas de apoio', 'duas a quatro técnicas das referências: fonte variável em movimento, transição de página, letreiro, máscaras (signaturePlan)', ['signaturePlan'], 2));
   if (mov < 0.5) achados.push(comGanho(achado('movimento', 2, `pouco movimento em curso (eixo ${mov.toFixed(2)})`, 'assinatura com mola via linear(), entrada escalonada e número que conta', ['springEasing', 'staggerCss']), { movimento: Math.max(0, 0.8 - mov) * 55 }));
@@ -243,14 +307,14 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
   // 8. Depth and immersion
   const prof = eixo('profundidade');
   const rico = eixo('render-rico');
-  notas.profundidade = registrar('profundidade', prof * 50 + rico * 40 + (qualquer((i) => i.stack.includes('three')) ? 10 : 0));
+  notas.profundidade = registrar('profundidade', prof * 50 + rico * 40 + uso.lib('three') * 10);
   if (prof < 0.5) achados.push(comGanho(achado('profundidade', 2, 'tela chapada', 'sombra colorida, vidro com backdrop-filter e camadas com perspectiva', ['vividPalette'], 2), { profundidade: Math.max(0, 0.8 - prof) * 50, layout: Math.max(0, 0.8 - prof) * 10 }));
   if (rico < 0.5) achados.push(comGanho(achado('profundidade', 1, 'sem canvas nem WebGL', 'uma cena leve no herói com tier e orçamento de quadro, carregada sob demanda', ['canvasTier', 'chooseRenderBackend']), { profundidade: Math.max(0, 0.8 - rico) * 40 }));
 
   // 9. Modern CSS and platform
   const recursos = ins[0] ? Object.keys(ins[0].cssModerno) : [];
-  const usados = recursos.filter((k) => qualquer((i) => i.cssModerno[k]));
-  notas.cssModerno = cobertura.cssParcial ? null : registrar('cssModerno', (usados.length / Math.max(1, recursos.length)) * 100);
+  const usados = recursos.filter((k) => uso.peso(k) > 0);
+  notas.cssModerno = cobertura.cssParcial ? null : registrar('cssModerno', (recursos.reduce((s, k) => s + uso.peso(k), 0) / Math.max(1, recursos.length)) * 100);
   const faltam = recursos.filter((k) => !usados.includes(k));
   if (cssLido && faltam.length) achados.push({ ...comGanho(achado('cssModerno', faltam.length > 6 ? 2 : 1, `recursos de CSS não detectados: ${faltam.join(', ')}`, 'selecionar pelo problema da tela, versão e selo Baseline; testar o valor exato com @supports e reserva', ['platformAdoption', 'progressiveCss', 'baselinePolicy']), { cssModerno: META - (notas.cssModerno ?? META) }), tipo: 'oportunidade' });
   // Platform of 19/11/2026: features of the catalog still absent, ranked by profile, and renamed syntax.
@@ -291,20 +355,21 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
   const pesosConv = conv[0]?.pesos ?? {};
   const eixoComDado = (k) => conv.some((c) => c.eixos[k] && !c.eixos[k].semDados);
   const bytesParciais = desempenhos.some((d) => d.recursosSemTamanho > 0);
+  // Each list names the terms of that area's formula, weighted as the formula weighs them.
   const sinais = {
-    identidade: [['cores computadas na tela', 70, telas.some((t) => (t.metricas.cores ?? []).length > 0)], ['CSS legível (oklch e color-mix)', 20, cssLido], ['thumb e favicon', 10, partilhas.length > 0], ['sinais de cara de IA', 10, Boolean(caraDeIa.medido)]],
-    tipografia: [['tamanho do título principal', 40, ins.every((i) => Number.isFinite(i.tipografia?.h1Px))], ['escala de fontes na tela', 20, temMetrica('fontesPx')], ['composição (títulos, parágrafos, fonte)', 30, comps.length > 0], ['CSS legível (text-wrap)', 10, cssLido]],
+    identidade: [['cores computadas na tela', 80, telas.some((t) => (t.metricas.cores ?? []).length > 0)], ['CSS legível (oklch e color-mix)', 20, cssLido], ['thumb e favicon', 20, partilhas.length > 0], ['sinais de cara de IA', 12, Boolean(caraDeIa.medido)]],
+    tipografia: [['tamanho do título principal', 50, ins.every((i) => Number.isFinite(i.tipografia?.h1Px))], ['escala de fontes na tela', 20, temMetrica('fontesPx')], ['composição (títulos, parágrafos, fonte)', 30, comps.length > 0]],
     consistencia: [['segunda página', 60, paginas.length >= 2], ['terceira página ou mais', 40, paginas.length >= 3]],
-    layout: [['composição da tela', 35, comps.length > 0], ['captura no celular', 20, celular.length > 0], ['captura no desktop', 15, desktop.length > 0], ['CSS legível (container, subgrid, :has)', 20, cssLido], ['sombras e camadas', 10, temMetrica('sombras')]],
-    fluxos: [['navegação medida na tela', 50, Boolean(navMedida)], ['estados interativos (menu, modal)', 20, comEstados], ['CSS legível (View Transitions)', 15, cssLido], ['botões e links contados', 15, true]],
+    layout: [['composição da tela', 36, comps.length > 0], ['captura no celular', 15, celular.length > 0], ['CSS legível (container, subgrid, :has)', 24, cssLido], ['sombras e camadas', 10, temMetrica('sombras')]],
+    fluxos: [['navegação medida na tela', 50, Boolean(navMedida)], ['estados interativos (menu, modal, hover, foco)', 10, respostas.length > 0], ['CSS legível (View Transitions)', 15, cssLido], ['cabeçalho, botões e destinos contados', 25, true]],
     conversao: Object.entries(pesosConv).map(([k, w]) => [ROTULOS_CONVERSAO[k] ?? k, w, eixoComDado(k)]),
-    dados: [['gráficos, canvas e SVG', 30, ins.every((i) => i.dados)], ['números visíveis', 20, temMetrica('numerosVisiveis')], ['elemento visual por seção', 30, coberturas.length > 0], ['ícones', 10, iconesMin !== null], ['tabelas', 10, true]],
-    movimento: [['animações em curso', 45, temMetrica('animacoes')], ['CSS legível (scroll-timeline e keyframes)', 25, cssLido], ['assinatura de movimento', 15, comAssinatura.length > 0], ['estados interativos', 15, comEstados]],
-    profundidade: [['sombras, vidro e 3D', 50, temMetrica('sombras')], ['canvas e WebGL', 40, temMetrica('canvas')], ['stack detectada', 10, true]],
-    cssModerno: [['CSS legível', 80, cssLido], ['catálogo de plataforma de 2026', 20, comPlataforma.length > 0]],
-    desempenho: [['LCP', 30, desempenhos.some((d) => Number.isFinite(d.lcpMs))], ['CLS', 20, desempenhos.some((d) => Number.isFinite(d.cls))], ['bytes de JavaScript completos', 15, desempenhos.some((d) => Number.isFinite(d.bytesJs)) && !bytesParciais], ['formato das imagens', 15, imgs === 0 || formatosConhecidos > 0], ['quadros por segundo', 20, fps > 0]],
+    dados: [['gráficos, canvas e SVG visíveis', 30, ins.every((i) => i.dados)], ['números visíveis', 20, temMetrica('numerosVisiveis')], ['biblioteca de gráfico desenhando', 10, uso.medido]],
+    movimento: [['animações em curso', 55, temMetrica('animacoes')], ['CSS legível (scroll-timeline e keyframes)', 35, cssLido], ['biblioteca de movimento desenhando', 10, uso.medido], ['assinatura de movimento', 10, comAssinatura.length > 0], ['estados interativos', 10, comEstados]],
+    profundidade: [['sombras, vidro e 3D', 50, temMetrica('sombras')], ['canvas e WebGL', 40, temMetrica('canvas')], ['biblioteca 3D desenhando', 10, uso.medido]],
+    cssModerno: [['CSS legível', 80, cssLido], ['aplicação em elemento visível', 20, uso.medido]],
+    desempenho: [['LCP', 30, desempenhos.some((d) => Number.isFinite(d.lcpMs))], ['CLS', 20, desempenhos.some((d) => Number.isFinite(d.cls))], ['bytes de JavaScript completos', 15, desempenhos.some((d) => Number.isFinite(d.bytesJs)) && !bytesParciais], ['formato das imagens', 15, imgs === 0 || formatosConhecidos > 0], ['quadros por segundo', 15, fps > 0]],
   };
-  const confiancas = areaConfidence(sinais, { fatorCobertura: cobertura.telasSolicitadas ? cobertura.telasMedidas / cobertura.telasSolicitadas : 0 });
+  const confiancas = areaConfidence(sinais, { fatorCobertura: (cobertura.telasSolicitadas ? cobertura.telasMedidas / cobertura.telasSolicitadas : 0) * (uso.medido ? 1 : 0.8) });
 
   const PESOS = PESOS_DAS_AREAS;
   const medidos = Object.entries(PESOS).filter(([k]) => Number.isFinite(notas[k]));
@@ -319,6 +384,8 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
     .sort((a, b) => b.severidade - a.severidade || b.ganhoGeral - a.ganhoGeral);
   const sintese = synthesizeFindings(ordenados);
   return {
+    ...rastro,
+    declaradoSemUso: uso.semUso,
     url: captura.url,
     data: captura.data,
     cobertura,
@@ -467,6 +534,7 @@ export function diagnosisToMarkdown(d) {
     `# Diagnóstico: ${d.url}`,
     '',
     `Nota geral **${d.pontuacao == null ? 'não medida' : `${d.pontuacao} de 100`}**${d.confianca != null ? ` · confiança da medida ${virgula(d.confianca)}` : ''} · perfil ${d.perfil}${d.perfilAmbiguo ? ` (em dúvida com ${(d.alternativas ?? []).join(', ')})` : ''} · ${d.paginas.length} página(s) · stack ${d.stack.join(', ') || 'não detectada'}`,
+    ...(d.declaradoSemUso?.length ? ['', `Declarado sem uso (não pontua): ${d.declaradoSemUso.join('; ')}.`] : []),
     ...(d.dadosDecisao ? ['', decisionDataToMarkdown(d.dadosDecisao)] : []),
     ...(d.clareza ? ['', '## Clareza e visão sistêmica', '', `Modo: ${d.refinamento}. ${d.clareza.criterio}`, `Inventário ${d.clareza.estado}: ${d.clareza.amostras.length} amostra(s), ${d.clareza.achados.length} sinal(is) a confirmar.`, ...d.clareza.pendencias.map((p) => `- ${p}`), ...(d.refinamento === 'limpeza' ? ['- A nota de exuberância abaixo é secundária; o veredito usa clareza e preservação de funções.'] : []), ...d.clareza.achados.flatMap((a) => [`- ${a.gap}`, ...a.evidencias.slice(0, 4).map((e) => `  - ${e.pagina} · ${e.largura} px · ${e.alvo ?? e.regiao ?? 'primeira tela'}`)])] : []),
     ...(d.cobertura ? ['', '## Cobertura e limites', '', `Estado: ${d.cobertura.estado}; ${d.cobertura.telasMedidas}/${d.cobertura.telasSolicitadas} telas medidas.`, ...[...d.cobertura.pendencias, ...d.cobertura.limites].map((p) => `- ${p}`)] : []),
