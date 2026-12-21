@@ -233,6 +233,12 @@ test('veredito da comparação sai do diagnóstico: pronta, avancou, regrediu, p
   const areasFortes = Object.keys(forte.areas).filter((k) => forte.areas[k].nota >= 80);
   assert.ok(areasFortes.length >= 2);
   assert.equal(compareDiagnoses(fraco, forte, { areas: areasFortes.slice(0, 2) }).veredito, 'pronta');
+  // A destination that disappears takes "pronta" away, outside the cleanup mode too.
+  const com = (base, navegacao) => ({ ...base, clareza: { estado: 'amostra-medida', achados: [], amostras: [{ pagina: 'https://exemplo.com/', rota: '/', largura: 390, tema: 'claro', navegacao }] } });
+  const perda = compareDiagnoses(com(fraco, [{ rotulo: 'Sobre', destino: '/sobre' }]), com(forte, []), { areas: areasFortes.slice(0, 2) });
+  assert.equal(perda.veredito, 'avancou');
+  assert.match(perda.motivoVeredito, /destino \/sobre/);
+  assert.deepEqual(perda.funcoes.perdidas, [{ pagina: 'https://exemplo.com/', largura: 390, funcao: 'destino:/sobre' }]);
   const prompt = reviewPrompt({ wave: 1, titulo: 'Fundação', areas: ['identidade'] }, { comparacao: compareDiagnoses(fraco, forte), diag: forte, resumo: null });
   assert.match(prompt, /^Você revisa e aconselha; não edite arquivos, não rode build, não faça commit\.\n/);
   assert.match(prompt, /RESUMO não encontrado/);
@@ -256,22 +262,24 @@ test('referências: a meta sobe para a melhor referência mais cinco; sem refer�
   assert.equal(finalRound(d, d).metas.find((m) => m.startsWith('Identidade')).endsWith('para 80 ou mais'), true);
 });
 
-test('resumo de passagem: esqueleto com os seis cabeçalhos, leitura por cabeçalho e reescrita', () => {
+test('resumo de passagem: esqueleto com os sete cabeçalhos, leitura por cabeçalho e reescrita', () => {
   const esq = summarySkeleton(2, 'Estrutura');
-  assert.equal(SECOES_RESUMO.length, 6);
+  assert.equal(SECOES_RESUMO.length, 7);
   for (const s of SECOES_RESUMO) assert.match(esq, new RegExp(`^## ${s}$`, 'm'));
   const preenchido = esq
     .replace('## Decisões tomadas\n', '## Decisões tomadas\n- bento de 12 colunas\n- paleta de comandos\n')
     .replace('## Valores escolhidos\n', '## Valores escolhidos\n- gap 24px\n')
     .replace('## Arquivos tocados\n', '## Arquivos tocados\n- app/page.tsx\n')
     .replace('## O que ficou para a próxima\n', '## O que ficou para a próxima\n- tabela virtualizada\n')
-    .replace('## O que não funcionou\n', '## O que não funcionou\n- lenis não roda com o App Router\n');
+    .replace('## O que não funcionou\n', '## O que não funcionou\n- lenis não roda com o App Router\n')
+    .replace('## Medição contestada ou wave impossível\n', '## Medição contestada ou wave impossível\n- o LCP foi medido sem cache\n');
   const p = parseSummary(preenchido);
-  assert.deepEqual(p, { decisoes: ['bento de 12 colunas', 'paleta de comandos'], valores: ['gap 24px'], arquivos: ['app/page.tsx'], proxima: ['tabela virtualizada'], naoFuncionou: ['lenis não roda com o App Router'], medida: '' });
+  assert.deepEqual(p, { decisoes: ['bento de 12 colunas', 'paleta de comandos'], valores: ['gap 24px'], arquivos: ['app/page.tsx'], proxima: ['tabela virtualizada'], naoFuncionou: ['lenis não roda com o App Router'], contestacao: ['o LCP foi medido sem cache'], medida: '' });
   const r = renderSummary(2, { ...p, arquivos: ['app/page.tsx (agente)', 'app/globals.css (mtime)'], medida: 'veredito avancou' }, 'Estrutura');
   assert.deepEqual(parseSummary(r).arquivos, ['app/page.tsx (agente)', 'app/globals.css (mtime)']);
   assert.equal(parseSummary(r).medida, 'veredito avancou');
-  assert.deepEqual(parseSummary(''), { decisoes: [], valores: [], arquivos: [], proxima: [], naoFuncionou: [], medida: '' });
+  assert.deepEqual(parseSummary(r).contestacao, ['o LCP foi medido sem cache']);
+  assert.deepEqual(parseSummary(''), { decisoes: [], valores: [], arquivos: [], proxima: [], naoFuncionou: [], contestacao: [], medida: '' });
   const d = diagnoseSite(capturaFraca);
   const w = planEvolution(d, { semente: 1 }).waves[1];
   const prompt = wavePrompt(w, { url: 'u', repo: null, diag: d, passagem: { proxima: p.proxima, naoFuncionou: p.naoFuncionou } });

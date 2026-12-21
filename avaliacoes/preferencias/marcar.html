@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marcar preferências</title>
+<style>
+  :root { --fundo: #EEF2F0; --tinta: #132238; --cinza: #5B6676; --acento: #E8590C; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: var(--fundo); color: var(--tinta); font: 16px/1.5 system-ui, "Segoe UI", sans-serif; }
+  h1 { margin: 0 0 16px; font-size: 24px; }
+  [hidden] { display: none !important; }
+  label { display: block; margin-bottom: 16px; }
+  input { display: block; margin-top: 4px; font: inherit; }
+  button { font: inherit; padding: 10px 18px; border: 1px solid var(--tinta); border-radius: 6px; background: #fff; color: var(--tinta); cursor: pointer; }
+  button:disabled { opacity: .4; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+  .principal { background: var(--acento); border-color: var(--acento); color: #fff; }
+  .lados { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 12px 0; align-items: start; }
+  @media (max-width: 700px) { .lados { grid-template-columns: 1fr; } }
+  figure { margin: 0; padding: 8px; background: #fff; border: 1px solid #CBD2D0; border-radius: 8px; }
+  figcaption { margin-bottom: 6px; color: var(--cinza); }
+  img { display: block; width: 100%; height: auto; max-height: 72vh; object-fit: contain; object-position: top; }
+  .sem-imagem { display: grid; place-items: center; height: 40vh; color: var(--cinza); }
+  .botoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+  .discreto { color: var(--cinza); }
+  .rodape { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<h1>Qual versão você prefere?</h1>
+
+<section id="inicio">
+  <label>Escolha o arquivo pares.json
+    <input type="file" id="arquivo-json" accept=".json,application/json">
+  </label>
+  <label>Escolha as imagens dos pares (selecione todas de uma vez)
+    <input type="file" id="arquivo-imagens" accept="image/*" multiple>
+  </label>
+  <button type="button" id="comecar" class="principal">Começar a marcar</button>
+</section>
+
+<p id="aviso" role="status"></p>
+
+<section id="marcacao" hidden>
+  <p id="progresso" aria-live="polite"></p>
+  <div id="par">
+    <div class="lados">
+      <figure><figcaption>Versão A</figcaption><div id="lado-esquerdo"></div></figure>
+      <figure><figcaption>Versão B</figcaption><div id="lado-direito"></div></figure>
+    </div>
+    <div class="botoes">
+      <button type="button" id="preferir-esquerda">Prefiro a versão A</button>
+      <button type="button" id="preferir-empate">Empate</button>
+      <button type="button" id="preferir-direita">Prefiro a versão B</button>
+    </div>
+    <p class="discreto">Teclado: seta esquerda escolhe a versão A, seta direita a versão B, e a barra de espaço marca empate.</p>
+  </div>
+  <p id="fim" hidden>Você marcou todos os pares. Baixe o arquivo e substitua o pares.json.</p>
+  <div class="rodape">
+    <button type="button" id="voltar">Voltar um par</button>
+    <button type="button" id="baixar">Baixar pares.json</button>
+  </div>
+</section>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const nomeDe = (caminho) => String(caminho ?? '').split(/[\\/]/).pop();
+  let dados = null;
+  let fila = [];
+  let posicao = 0;
+  const imagens = new Map();
+
+  function embaralhar(lista) {
+    for (let i = lista.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [lista[i], lista[j]] = [lista[j], lista[i]];
+    }
+    return lista;
+  }
+
+  async function comecar() {
+    const json = $('arquivo-json').files[0];
+    if (!json) { $('aviso').textContent = 'Escolha o arquivo pares.json.'; return; }
+    let pares;
+    try {
+      dados = JSON.parse((await json.text()).replace(/^\uFEFF/, ''));
+      pares = Array.isArray(dados) ? dados : dados.pares;
+      if (!Array.isArray(pares)) throw new Error('não há lista de pares');
+    } catch (erro) {
+      $('aviso').textContent = 'Não consegui ler o pares.json: ' + erro.message;
+      return;
+    }
+    // Images are matched by file name, so two different paths must not share one.
+    const caminhos = [...new Set(pares.flatMap((p) => [p.antes, p.depois]))];
+    const repetidos = caminhos.map(nomeDe).filter((n, i, todos) => todos.indexOf(n) !== i);
+    if (repetidos.length) { $('aviso').textContent = 'Renomeie as imagens: há nomes repetidos (' + [...new Set(repetidos)].join(', ') + ').'; return; }
+
+    imagens.forEach((url) => URL.revokeObjectURL(url));
+    imagens.clear();
+    for (const arquivo of $('arquivo-imagens').files) imagens.set(arquivo.name, URL.createObjectURL(arquivo));
+
+    const pendentes = pares.filter((p) => !p.escolha);
+    const completos = pendentes.filter((p) => p.exemplo || (imagens.has(nomeDe(p.antes)) && imagens.has(nomeDe(p.depois))));
+    if (!completos.length) {
+      $('aviso').textContent = pendentes.length ? 'Faltam as imagens. Selecione os arquivos citados no pares.json.' : 'Todos os pares deste arquivo já estão marcados.';
+      return;
+    }
+    const semImagem = pendentes.length - completos.length;
+    $('aviso').textContent = semImagem ? semImagem + ' par(es) ficaram de fora por falta de imagem.' : '';
+    // Each pair gets a random side for "antes"; the screen never says which is which.
+    fila = embaralhar(completos.slice()).map((par) => ({ par, lados: embaralhar(['antes', 'depois']) }));
+    posicao = 0;
+    $('inicio').hidden = true;
+    $('marcacao').hidden = false;
+    document.activeElement?.blur();
+    mostrar();
+  }
+
+  function preencher(id, caminho, rotulo) {
+    const url = imagens.get(nomeDe(caminho));
+    const no = document.createElement(url ? 'img' : 'div');
+    if (url) { no.src = url; no.alt = 'Captura da ' + rotulo; }
+    else { no.className = 'sem-imagem'; no.textContent = 'Par de exemplo, sem imagem'; }
+    $(id).replaceChildren(no);
+  }
+
+  function mostrar() {
+    const acabou = posicao >= fila.length;
+    $('par').hidden = acabou;
+    $('fim').hidden = !acabou;
+    $('voltar').disabled = posicao === 0;
+    $('baixar').className = acabou ? 'principal' : '';
+    const faltam = fila.length - posicao;
+    $('progresso').textContent = acabou ? fila.length + ' par(es) marcados.' : 'Par ' + (posicao + 1) + ' de ' + fila.length + '. Faltam ' + faltam + '.';
+    if (acabou) return;
+    const { par, lados } = fila[posicao];
+    preencher('lado-esquerdo', par[lados[0]], 'esquerda');
+    preencher('lado-direito', par[lados[1]], 'direita');
+    window.scrollTo(0, 0);
+  }
+
+  // indice: 0 = left, 1 = right, null = tie.
+  function marcar(indice) {
+    if (posicao >= fila.length) return;
+    const { par, lados } = fila[posicao];
+    par.escolha = indice === null ? 'empate' : lados[indice];
+    posicao++;
+    mostrar();
+  }
+
+  function voltar() {
+    if (posicao === 0) return;
+    posicao--;
+    fila[posicao].par.escolha = null;
+    mostrar();
+  }
+
+  function baixar() {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(dados, null, 2) + '\n'], { type: 'application/json' }));
+    link.download = 'pares.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  $('comecar').addEventListener('click', comecar);
+  $('preferir-esquerda').addEventListener('click', () => marcar(0));
+  $('preferir-direita').addEventListener('click', () => marcar(1));
+  $('preferir-empate').addEventListener('click', () => marcar(null));
+  $('voltar').addEventListener('click', voltar);
+  $('baixar').addEventListener('click', baixar);
+
+  const TECLAS = { ArrowLeft: 0, ArrowRight: 1, ' ': null };
+  document.addEventListener('keydown', (e) => {
+    if ($('marcacao').hidden || !(e.key in TECLAS) || e.altKey || e.ctrlKey || e.metaKey) return;
+    // Space on a button that still has focus would also click it.
+    e.preventDefault();
+    if (!e.repeat) marcar(TECLAS[e.key]);
+  });
+  document.addEventListener('keyup', (e) => {
+    if (!$('marcacao').hidden && e.key === ' ') e.preventDefault();
+  });
+})();
+</script>
+</body>
+</html>

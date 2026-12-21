@@ -7,8 +7,9 @@
 // by design (tokens before layout, layout before motion) and all compete for the same CSS and pages.
 // Each run has its own folder (state, trace, lock) and works on an isolated git worktree; a run that
 // cannot go on safely pauses with a resume point instead of failing.
-import { mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync, statSync, unlinkSync, renameSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync, statSync, unlinkSync, renameSync, copyFileSync, utimesSync, rmSync } from 'node:fs';
+import { dirname, extname, join, resolve } from 'node:path';
+import { createHash } from 'node:crypto';
 import { diagnoseSite, planEvolution, compareDiagnoses, finalRound, premisesForWave, diagnosisToMarkdown, wavePrompt, reviewPrompt, summarySkeleton, parseSummary, renderSummary, synthesizeFindings, finalReportToMarkdown, freeChoicesForDiagnosis, newSeed } from './evolucao.mjs';
 import { mapRepo, repoMapToMarkdown, readGit, filesChangedSince } from './adaptadores/repositorio.mjs';
 import { inspectDelivery, planNextCycle, continuationPrompt, inspectionToMarkdown } from './algoritmos/qualidade/continuidade.mjs';
@@ -16,7 +17,10 @@ import { inspectDelivery, planNextCycle, continuationPrompt, inspectionToMarkdow
 import * as premissasDaMedida from './algoritmos/qualidade/premissas.mjs';
 import * as comparacaoDaMedida from './evolucao/comparacao.mjs';
 import { findStaticOutput, startStaticServer } from './servidor.mjs';
-import { dataBlock, AVISO_DE_DADO } from './algoritmos/codigo/fronteira.mjs';
+import { dataBlock, asData, oneLine, AVISO_DE_DADO } from './algoritmos/codigo/fronteira.mjs';
+import { acceptanceCriteria, checkAcceptance, auditSummary } from './algoritmos/qualidade/aceite.mjs';
+import { parseReview, judgePrompt, parseJudgment, medianJudgment, criteriaFromStyle } from './algoritmos/qualidade/revisao.mjs';
+import { RAIZ } from './taxonomia.mjs';
 import { summarizeTrace } from './algoritmos/qualidade/rastro.mjs';
 import { AGENTES, LEITORES, runnerPadrao, encerrarRestos, TIMEOUT_AGENTE_MS } from './runner.mjs';
 import { abrirRastro, lerRastro } from './rastro.mjs';
@@ -154,6 +158,7 @@ function abrirCorrida({ retomar, corrida, pasta, executar, ateWave, metadados, a
   if (Boolean(o.servir) !== Boolean(o.urlLocal)) throw new Error('Informe --servir e --url-local juntos: o comando que sobe o site e a URL em que ele responde.');
   if (!AGENTES[o.agente]) throw new Error(`Agente desconhecido: ${o.agente} (use claude ou codex)`);
   if (o.revisor && !LEITORES[o.revisor]) throw new Error(`Revisor desconhecido: ${o.revisor} (use claude ou codex)`);
+  if (o.juizVisual && !LEITORES[o.juizVisual]) throw new Error(`Juiz desconhecido: ${o.juizVisual} (use claude ou codex)`);
   if (o.revisor && o.revisor === o.agente) throw new Error('O revisor precisa ser um agente diferente do executor: "Quem escreve não corrige a própria prova".');
   if (executa && !o.repo) throw new Error('Para executar, informe --repo com a pasta do código do site.');
   const pastaDoHost = salvo ? dirname(retomar) : pasta ?? join('saida', 'evolucao', new URL(o.url).hostname);
@@ -484,7 +489,7 @@ function ajustarWave(ctx, w) {
   return w;
 }
 
-const promptDaWave = (ctx, w, sentinela) => wavePrompt(w, { url: ctx.o.url, repo: ctx.alvo, diag: ctx.inicial, mapa: ctx.mapa, parecer: ctx.estado.parecer, passagem: ctx.estado.passagem, licoes: lerLicoes(ctx.pastaDoHost), sentinela });
+const promptDaWave = (ctx, w, sentinela) => wavePrompt(w, { url: ctx.o.url, repo: ctx.alvo, diag: ctx.inicial, mapa: ctx.mapa, parecer: ctx.estado.parecer, passagem: ctx.estado.passagem, licoes: lerLicoes(ctx.pastaDoHost), sentinela, criterios: ctx.criteriosDaWave ?? [] });
 
 function novoRegistro(ctx, w, shaAntes, sentinela) {
   return { wave: w.wave, titulo: w.titulo, prompt: join(ctx.dir, `wave-${w.wave}.md`), sentinela, shaAntes, passos: [], modo: w.modo ?? null, funcoes: (w.decisoes ?? []).filter((d) => !d.extra).map((d) => d.funcao).filter(Boolean) };
@@ -530,7 +535,7 @@ const guardarPid = (ctx, wave, efeito) => (pid) => {
 // The terminal closed in the middle of a call leaves the old agent writing: end it before going on. The age
 // limit keeps a recycled pid from being touched.
 function encerrarAnteriores(ctx, wave) {
-  for (const efeito of ['agente', 'reparo-1', 'reparo-2', 'revisor']) {
+  for (const efeito of ['agente', 'reparo-1', 'reparo-2', 'revisor', 'juiz']) {
     if (efeitoPendente(ctx.estado, wave, efeito) !== 'incerto') continue;
     const { pid, iniciadoEm } = marcaDe(ctx, wave, efeito);
     if (!pid || !(ctx.agora().getTime() - Date.parse(iniciadoEm) < TIMEOUT_AGENTE_MS)) continue;
@@ -625,6 +630,7 @@ async function passoBuild(ctx, w, tocados) {
 // Third build failure: the orchestrator reverts and checks; the executor is never asked to reset.
 async function passoReversao(ctx, w, registro, texto) {
   ctx.etapa = 'reversao';
+  registro.contestacao = contestacaoDe(parseSummary(conteudoDe(join(ctx.alvo, `RESUMO-WAVE-${w.wave}.md`)) ?? ''));
   marcar(ctx, w.wave, 'reversao', 'antes', { texto });
   const r = await reverterPara({ isolamento: ctx.estado.isolamento, git: ctx.git, sha: registro.shaAntes, build: () => ctx.runner.shell(ctx.comandos.build, ctx.alvo) });
   marcar(ctx, w.wave, 'reversao', 'depois', { feita: r.feita, confirmada: r.confirmada });
@@ -669,24 +675,195 @@ function semMedida(registro, motivo) {
   registro.revisao = { veredito: 'sem medida' };
 }
 
-async function passoRevisor(ctx, w, registro, depois) {
+// ---------- judgement beyond the score: criteria, reviewer and visual judge ----------
+// All of it only adds fields to the record of the wave: a failure becomes `estado: 'falhou'` there and
+// never changes a verdict, pauses or publishes.
+
+const falhou = (e) => ({ estado: 'falhou', motivo: oneLine(e?.message ?? e, { max: 300 }) });
+const semResumos = (arquivos) => arquivos.filter((f) => !/(^|\/)RESUMO-WAVE-[^/]*\.md$/.test(f));
+
+const SEM_CRITERIOS_DE_ANTES = 'critérios não foram gravados antes do executor';
+
+// The acceptance criteria are fixed before the executor runs. Once it has run, only the file written then
+// counts: criteria made up after the work would be fitted to it.
+function criteriosDaWave(ctx, w, agenteFeito) {
+  const arquivo = join(ctx.dir, `criterios-wave-${w.wave}.json`);
+  ctx.motivoSemCriterios = agenteFeito ? SEM_CRITERIOS_DE_ANTES : 'os critérios de aceite não foram gerados';
+  try {
+    if (agenteFeito) {
+      const gravados = lerJson(arquivo);
+      return Array.isArray(gravados) ? gravados : null;
+    }
+    const criterios = acceptanceCriteria(ctx.atual, w);
+    gravarAtomico(arquivo, criterios);
+    return criterios;
+  } catch (e) {
+    registrarEvento(ctx, 'criterios', { ok: false, motivo: primeiraLinha(e.message) });
+    return null;
+  }
+}
+
+function conferirAceite(ctx, depois, comparacao) {
+  if (!ctx.criteriosDaWave) return falhou(ctx.motivoSemCriterios);
+  try { return { estado: 'ok', ...checkAcceptance(ctx.criteriosDaWave, ctx.atual, depois, comparacao) }; } catch (e) { return falhou(e); }
+}
+
+// null means the query failed (nothing can be checked), which is not the same as an empty list or diff.
+async function mudancasDaWave(ctx, registro, tocados) {
+  const isolamento = ctx.estado.isolamento;
+  try {
+    if (isolamento.modo !== 'worktree') return semResumos(tocados());
+    if (!ctx.git || !registro.shaAntes) return null;
+    // arquivosDaWave skips a command that fails: the answers are watched here.
+    let falha = false;
+    const git = async (args, cwd) => {
+      try {
+        const r = await ctx.git(args, cwd);
+        falha ||= !r.ok;
+        return r;
+      } catch (e) { falha = true; throw e; }
+    };
+    const arquivos = await arquivosDaWave({ isolamento, git, desde: registro.shaAntes });
+    return falha ? null : semResumos(arquivos);
+  } catch { return null; }
+}
+
+// Without the summaries: the executor's own words would prove every line of them. Without git there is no
+// diff to begin with ('').
+async function diffDaWave(ctx, registro) {
+  if (ctx.estado.isolamento.modo !== 'worktree') return '';
+  if (!ctx.git || !registro.shaAntes) return null;
+  try {
+    const r = await ctx.git(['diff', registro.shaAntes, '--', ':/', ':(exclude,top,glob)**/RESUMO-WAVE-*.md'], ctx.alvo);
+    return r.ok ? r.saida : null;
+  } catch { return null; }
+}
+
+// Screenshots on disk of one diagnosis, the entry page first. Pages are matched by path: the port of the
+// local server changes at each measure.
+const caminhoDaPagina = (u) => { try { const p = new URL(u); return p.pathname + p.search; } catch { return String(u); } };
+const provasEmDisco = (d) => (d?.provasCaptura ?? []).filter((p) => p.arquivo && existsSync(p.arquivo));
+
+function capturasParaRevisar(antes, depois) {
+  const grupos = {};
+  for (const [momento, d] of [['antes', antes], ['depois', depois]]) {
+    const inicial = d?.provasCaptura?.[0]?.pagina;
+    for (const p of provasEmDisco(d).filter((p) => caminhoDaPagina(p.pagina) === caminhoDaPagina(inicial))) (grupos[`${momento} ${p.largura} px`] ??= []).push(resolve(p.arquivo));
+  }
+  return grupos;
+}
+
+async function passoRevisor(ctx, w, registro, { antes, depois, tocados }) {
   ctx.etapa = 'revisor';
   const { revisor } = ctx.o;
   const arquivo = join(ctx.dir, `REVISAO-WAVE-${w.wave}.md`);
-  let parecer;
-  // An opinion already written before an interruption is read back, not asked again.
-  if (efeitoPendente(ctx.estado, w.wave, 'revisor') === 'concluido' && existsSync(arquivo)) parecer = readFileSync(arquivo, 'utf8').trimEnd();
-  else {
-    marcar(ctx, w.wave, 'revisor', 'antes');
-    const r = await ctx.runner.leitor(revisor, reviewPrompt(w, { comparacao: registro.revisao, diag: depois, resumo: conteudoDe(join(ctx.alvo, `RESUMO-WAVE-${w.wave}.md`)) }), ctx.alvo, { aoIniciar: guardarPid(ctx, w.wave, 'revisor') });
-    eventoDeChamada(ctx, 'revisor', revisor, r);
-    parecer = (r.saida || r.erro || 'Revisor sem resposta.').trim().split('\n').slice(0, 20).join('\n');
-    writeFileSync(arquivo, `${parecer}\n`);
-    marcar(ctx, w.wave, 'revisor', 'depois');
-  }
-  ctx.estado.parecer = parecer;
   registro.parecer = arquivo;
   registro.revisor = revisor;
+  ctx.estado.parecer = null;
+  try {
+    let resposta;
+    let saiuBem;
+    let explicacao = '';
+    // An answer already written before an interruption is read back, not asked again.
+    if (efeitoPendente(ctx.estado, w.wave, 'revisor') === 'concluido' && existsSync(arquivo)) {
+      resposta = readFileSync(arquivo, 'utf8').trim();
+      saiuBem = marcaDe(ctx, w.wave, 'revisor').ok !== false;
+    } else {
+      const prompt = reviewPrompt(w, {
+        comparacao: registro.revisao, diag: depois, resumo: conteudoDe(join(ctx.alvo, `RESUMO-WAVE-${w.wave}.md`)),
+        criterios: registro.aceite?.itens ?? ctx.criteriosDaWave ?? [], arquivosDaWave: await mudancasDaWave(ctx, registro, tocados) ?? [], capturas: capturasParaRevisar(antes, depois),
+      });
+      marcar(ctx, w.wave, 'revisor', 'antes');
+      const r = await ctx.runner.leitor(revisor, prompt, ctx.alvo, { aoIniciar: guardarPid(ctx, w.wave, 'revisor') });
+      eventoDeChamada(ctx, 'revisor', revisor, r);
+      // Only stdout is an answer; stderr just explains a failure.
+      resposta = String(r.saida ?? '').trim();
+      explicacao = oneLine(r.erro, { max: 200 });
+      saiuBem = r.ok !== false && !r.codigo;
+      writeFileSync(arquivo, `${resposta || 'Revisor sem resposta.'}\n`);
+      marcar(ctx, w.wave, 'revisor', 'depois', { ok: saiuBem });
+    }
+    const lido = saiuBem && resposta ? parseReview(resposta) : null;
+    if (!lido?.ok) {
+      registro.parecerDoRevisor = falhou([!saiuBem ? 'o revisor saiu com erro' : lido?.erro ?? 'resposta vazia', explicacao].filter(Boolean).join(': '));
+      return;
+    }
+    registro.parecerDoRevisor = { estado: 'ok', ...lido.dados };
+    // Only the advice goes to the next wave, one line of data per item.
+    ctx.estado.parecer = lido.dados.conselho.slice(0, 10).map((l) => asData(l, { max: 500 })).filter(Boolean).join('\n') || null;
+  } catch (e) {
+    registro.parecerDoRevisor = falhou(e);
+  }
+}
+
+const JULGAMENTOS = 3;
+
+// The score and the judge point to opposite sides. 'nao-mexer' sides with the screen from before.
+const divergem = (revisao, preferida) => (revisao?.delta > 0 && ['antes', 'nao-mexer'].includes(preferida)) || (revisao?.delta < 0 && preferida === 'depois');
+
+// The entry page at 1440 px, before and after, under neutral names and in an order drawn from the seed of
+// the run; the reader runs inside the folder that only holds the two images.
+async function julgar(ctx, w, registro, antes, depois) {
+  const larga = (d, pagina) => provasEmDisco(d).find((p) => p.largura === 1440 && caminhoDaPagina(p.pagina) === pagina);
+  const inicial = caminhoDaPagina(antes?.provasCaptura?.[0]?.pagina);
+  const provas = { antes: larga(antes, inicial), depois: larga(depois, inicial) };
+  if (!provas.antes || !provas.depois) return { estado: 'sem capturas' };
+  const estilo = criteriaFromStyle(readFileSync(join(RAIZ, 'skills', 'direcao-de-arte', 'estilo-aprovado.md'), 'utf8'));
+  const areas = (registro.revisao?.areas ?? []).filter((a) => w.areas.includes(a.area)).map((a) => ({ id: `area-${a.area}`, texto: a.titulo }));
+  const aceitos = [];
+  const ordem = [];
+  marcar(ctx, w.wave, 'juiz', 'antes');
+  for (let i = 1; i <= JULGAMENTOS; i++) {
+    const raiz = resolve(ctx.dir, `juiz-wave-${w.wave}`);
+    const arquivoDoVoto = join(raiz, `voto-${i}.json`);
+    // A vote already paid for before an interruption is on disk.
+    let voto = null;
+    try { voto = lerJson(arquivoDoVoto); } catch { /* not asked yet */ }
+    if (!voto?.dados) {
+      const pasta = join(raiz, `julgamento-${i}`);
+      mkdirSync(pasta, { recursive: true });
+      // The second judgment takes the opposite order of the first, so a judge that always picks one
+      // position can never give the three votes to the same screen.
+      const sorteio = (n) => (createHash('sha256').update(`${ctx.o.semente}:${w.wave}:${n}`).digest()[0] % 2 ? 'B' : 'A');
+      const antesEm = i === 2 ? (sorteio(1) === 'A' ? 'B' : 'A') : sorteio(i);
+      const imagem = {};
+      const instante = new Date();
+      // Always A then B, with the same date: neither order nor time of the files tells which is which.
+      for (const letra of ['A', 'B']) {
+        const { arquivo } = provas[letra === antesEm ? 'antes' : 'depois'];
+        imagem[letra] = join(pasta, `${letra}${extname(arquivo)}`);
+        copyFileSync(arquivo, imagem[letra]);
+        utimesSync(imagem[letra], instante, instante);
+      }
+      const r = await ctx.runner.leitor(ctx.o.juizVisual, judgePrompt({ criterios: [...estilo, ...areas], rotuloA: imagem.A, rotuloB: imagem.B }), pasta, { aoIniciar: guardarPid(ctx, w.wave, 'juiz') });
+      eventoDeChamada(ctx, 'juiz', ctx.o.juizVisual, r);
+      const lido = r.ok !== false && !r.codigo ? parseJudgment(r.saida) : null;
+      if (!lido?.ok) continue;
+      voto = { ordem: antesEm, resposta: r.saida, dados: lido.dados };
+      gravarAtomico(arquivoDoVoto, voto);
+    }
+    aceitos.push(voto.dados);
+    ordem.push(voto.ordem);
+  }
+  // One answer alone is not a median.
+  const resultado = aceitos.length < 2 ? falhou(`só ${aceitos.length} de ${JULGAMENTOS} julgamentos com resposta válida`) : (() => {
+    const { preferida, votos } = medianJudgment(aceitos, { ordem });
+    return { estado: 'ok', preferida, votos };
+  })();
+  marcar(ctx, w.wave, 'juiz', 'depois', { resultado });
+  return resultado;
+}
+
+async function passoJuiz(ctx, w, registro, antes, depois) {
+  ctx.etapa = 'juiz';
+  try {
+    // Three paid calls: a resumed run takes the result recorded with the mark.
+    const feito = efeitoPendente(ctx.estado, w.wave, 'juiz') === 'concluido' ? marcaDe(ctx, w.wave, 'juiz').resultado : null;
+    const juiz = feito ?? await julgar(ctx, w, registro, antes, depois);
+    registro.juiz = juiz.estado === 'ok' ? { ...juiz, divergencia: divergem(registro.revisao, juiz.preferida) } : juiz;
+  } catch (e) {
+    registro.juiz = falhou(e);
+  }
 }
 
 const apostasRefutadas = (revisao) => (revisao?.veredito === 'ja-na-meta' || revisao?.segundaCapturaFalhou ? [] : revisao?.premissas?.refutadas ?? []);
@@ -720,6 +897,7 @@ async function medirWave(ctx, w, registro, url) {
     }
   }
   registro.revisao = revisao;
+  registro.aceite = conferirAceite(ctx, depois, revisao);
   // A drop inside the measured noise of the area (desempenho swings 5 points unchanged) is not a lesson.
   // 'ja-na-meta' closes the wave with nothing to learn: the areas were already there before it.
   const jaNaMeta = revisao.veredito === 'ja-na-meta';
@@ -741,8 +919,9 @@ async function medirWave(ctx, w, registro, url) {
 
 // Measure only after the publication arrived (sentinel in the served HTML); never "delta: 0" by mistake.
 // The local build is served for the measure only, and its sentinel is checked there.
-async function passoMedida(ctx, w, registro, publicou) {
+async function passoMedida(ctx, w, registro, publicou, tocados) {
   let depois = null;
+  const antes = ctx.atual;
   if (ctx.local) {
     try {
       depois = await comServidor(ctx, async (url) => {
@@ -761,18 +940,42 @@ async function passoMedida(ctx, w, registro, publicou) {
     if (!chegada.chegou) return semMedida(registro, 'publicação não chegou em 10 min');
     depois = await medirWave(ctx, w, registro, ctx.urlMedida);
   }
-  // The reviewer runs with the server already down.
-  if (depois && ctx.o.revisor) await passoRevisor(ctx, w, registro, depois);
+  // Judge and reviewer run with the server already down.
+  if (depois && ctx.o.juizVisual) await passoJuiz(ctx, w, registro, antes, depois);
+  if (depois && ctx.o.revisor) await passoRevisor(ctx, w, registro, { antes, depois, tocados });
+}
+
+const SEM_PROVA = '(afirmado sem prova no registro)';
+const semMarca = (l) => l.replace(` ${SEM_PROVA}`, '');
+const contestacaoDe = (lido) => (lido.contestacao ?? []).slice(0, 10);
+
+// Checks what the executor says against the record of the wave and marks the lines without proof.
+async function conferirRelato(ctx, registro, lido, tocados) {
+  try {
+    const arquivosDaWave = await mudancasDaWave(ctx, registro, tocados);
+    const diffTexto = await diffDaWave(ctx, registro);
+    const { linhas, semProva } = auditSummary(lido, { arquivosDaWave, diffTexto });
+    registro.relato = { ...(arquivosDaWave === null || diffTexto === null ? { estado: 'sem evidência' } : {}), semProva, linhas };
+  } catch (e) {
+    registro.relato = falhou(e);
+  }
+  return new Set((registro.relato.linhas ?? []).filter((l) => l.comprovada === false).map((l) => l.linha));
 }
 
 // Complete the handoff summary: touched files (agent plus mtime, origin marked) and the measure. The
 // executor's text is input, never judgement.
-function passoResumo(ctx, w, registro, tocados) {
+async function passoResumo(ctx, w, registro, tocados) {
   ctx.etapa = 'resumo';
   const arquivoResumo = join(ctx.alvo, `RESUMO-WAVE-${w.wave}.md`);
   const lido = parseSummary(conteudoDe(arquivoResumo) ?? '');
+  for (const chave of ['decisoes', 'valores', 'arquivos']) lido[chave] = lido[chave].map(semMarca);
+  const semProva = await conferirRelato(ctx, registro, lido, tocados);
+  const marcada = (original, linha = original) => (semProva.has(original) ? `${linha} ${SEM_PROVA}` : linha);
+  registro.contestacao = contestacaoDe(lido);
   const doAgente = lido.arquivos;
-  lido.arquivos = [...doAgente.map((a) => `${a} (agente)`), ...tocados().filter((f) => !doAgente.includes(f)).map((f) => `${f} (mtime)`)];
+  lido.arquivos = [...doAgente.map((a) => marcada(a, `${a} (agente)`)), ...tocados().filter((f) => !doAgente.includes(f)).map((f) => `${f} (mtime)`)];
+  lido.decisoes = lido.decisoes.map((l) => marcada(l));
+  lido.valores = lido.valores.map((l) => marcada(l));
   const rev = registro.revisao;
   lido.medida = rev?.areas
     ? [`veredito ${rev.veredito}: nota geral de ${rev.antes} para ${rev.depois}${rev.motivoVeredito ? `; ${rev.motivoVeredito}` : ''}`, ...rev.areas.filter((a) => w.areas.includes(a.area)).map((a) => `${a.titulo}: ${a.antes} para ${a.depois}`), ...(rev.premissas?.linhas ?? []).map((l) => `aposta: ${l}`)].join('\n')
@@ -781,7 +984,7 @@ function passoResumo(ctx, w, registro, tocados) {
   writeFileSync(arquivoResumo, completo);
   writeFileSync(join(ctx.dir, `resumo-wave-${w.wave}.md`), completo);
   registro.resumo = { decisoes: lido.decisoes.length, arquivos: lido.arquivos.length, naoFuncionou: lido.naoFuncionou };
-  for (const linha of lido.naoFuncionou) licao(ctx, { tipo: tipoDaLinha(linha), texto: linha, prova: `RESUMO-WAVE-${w.wave}.md` });
+  for (const linha of lido.naoFuncionou.filter((l) => !semProva.has(l))) licao(ctx, { tipo: tipoDaLinha(linha), texto: linha, prova: `RESUMO-WAVE-${w.wave}.md` });
   ctx.estado.passagem = { proxima: lido.proxima, naoFuncionou: lido.naoFuncionou };
 }
 
@@ -828,6 +1031,11 @@ async function executarWave(ctx, w) {
   const sentinela = marca?.sentinela ?? sentinelaDe(ctx, w.wave, shaAntes);
   const inicio = agenteFeito ? marca.inicio : Date.now();
   const registro = novoRegistro(ctx, w, shaAntes, sentinela);
+  registro.aceite = { estado: 'sem medida' };
+  ctx.criteriosDaWave = criteriosDaWave(ctx, w, agenteFeito);
+  if (agenteFeito && !ctx.criteriosDaWave) registro.aceite = falhou(ctx.motivoSemCriterios);
+  // New work makes the votes of the judge on the earlier one worthless.
+  if (!agenteFeito) rmSync(join(ctx.dir, `juiz-wave-${w.wave}`), { recursive: true, force: true });
   ctx.log(`Wave ${w.wave}: ${w.titulo}`);
   if (situacao === 'incerto') registrarEvento(ctx, 'retomada', { motivo: 'resultado incerto do agente' });
   // A call that was cut or failed before the interruption: the run's own worktree goes back to the
@@ -892,10 +1100,10 @@ async function executarWave(ctx, w) {
     // Measuring now would read the previous deployment and teach false lessons.
     licao(ctx, { tipo: 'publicacao', texto: `wave ${w.wave}: a publicação falhou`, prova: falhaDaPublicacao });
     semMedida(registro, 'sem medida: publicação falhou');
-  } else if (ctx.medeNaWave) await passoMedida(ctx, w, registro, publicou);
+  } else if (ctx.medeNaWave) await passoMedida(ctx, w, registro, publicou, tocados);
   else registro.medida = ctx.motivoSemMedida ?? SEM_PREVIA;
 
-  passoResumo(ctx, w, registro, tocados);
+  await passoResumo(ctx, w, registro, tocados);
   return concluirWave(ctx, w, registro);
 }
 
@@ -903,6 +1111,7 @@ async function rodarWave(ctx, w) {
   ctx.waveAtual = w.wave;
   ctx.medidaNova = null;
   ctx.licoesDaWave = [];
+  ctx.criteriosDaWave = null;
   const ajustada = ajustarWave(ctx, w);
   if (ctx.executar) return executarWave(ctx, ajustada);
   ensaiarWave(ctx, ajustada);
@@ -941,6 +1150,7 @@ function cabecalhoDoRelatorio(ctx, estado) {
     executado: ctx.executar,
     agente: o.agente,
     revisor: o.revisor,
+    juizVisual: o.juizVisual ?? null,
     modo: ctx.modo,
     medida: ctx.medicao,
     comandos: ctx.comandos,
@@ -1186,6 +1396,7 @@ export async function runEvolution({
   agente = 'claude',
   revisor = null,
   leitor = null,
+  juizVisual = null,
   build = null,
   previa = null,
   publicar = null,
@@ -1222,7 +1433,7 @@ export async function runEvolution({
   runner = runnerPadrao,
   log = () => {},
 }) {
-  const opcoes = { url, urlRevisao, repo, agente, revisor, build, previa, publicar, producaoPorWave, referencias, ousadia, objetivoCriativo, orcamentoCriativoKb, modoRefinamento, pedido, contextoDados, semente, modelo, tetoUsd, ateWave, intervaloMs, tetoMs, isolar, raizWorktrees, preparar, servir, urlLocal, capturasDaBase };
+  const opcoes = { url, urlRevisao, repo, agente, revisor, build, previa, publicar, producaoPorWave, referencias, ousadia, objetivoCriativo, orcamentoCriativoKb, modoRefinamento, pedido, contextoDados, semente, modelo, tetoUsd, ateWave, intervaloMs, tetoMs, isolar, raizWorktrees, preparar, servir, urlLocal, capturasDaBase, juizVisual };
   const ctx = abrirCorrida({ retomar, corrida, pasta, executar, ateWave, metadados, agora, runner, capturar, mapear, leitor, log, opcoes });
   if (ctx.pronto) return ctx.pronto;
   Object.assign(ctx, { ruidoDaBase, confirmar });

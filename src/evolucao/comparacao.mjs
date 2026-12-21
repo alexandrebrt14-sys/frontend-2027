@@ -2,7 +2,9 @@
 import { checkPremises, RUIDO_DA_NOTA, noiseOf } from '../algoritmos/qualidade/premissas.mjs';
 import { compareDiagnosticSamples } from '../algoritmos/qualidade/diagnostico.mjs';
 import { compareClarity } from '../algoritmos/qualidade/clareza.mjs';
+import { describeFunction } from '../algoritmos/qualidade/aceite.mjs';
 import { virgula } from './comum.mjs';
+import { oneLine } from '../algoritmos/codigo/fronteira.mjs';
 import { AREAS, META, PESOS_DAS_AREAS, diagnoseSite } from './diagnostico.mjs';
 
 // Canonical route of a page address, the same identity the coverage lists.
@@ -23,6 +25,7 @@ function rescore(d, comuns) {
 // otherwise, and "ja-na-meta" when nothing moved beyond the noise and the areas already met their target
 // before. Areas without a measure stay out of "pronta". Without areas, the overall score against its noise decides. Areas outside the wave that fell
 // beyond their noise come back as side effects; the wave's premises come back confirmed or refuted.
+// Functions and destinations that disappeared are listed in every mode; with a loss "pronta" is "avancou".
 // When the routes or the formula version differ and both sides kept their raw metrics, both are scored
 // again over the common routes before anything is subtracted.
 export function compareDiagnoses(antes, depois, { areas: daWave = null, metas = null, premissas = null, ruido: ruidoDado = RUIDO_DA_NOTA } = {}) {
@@ -42,7 +45,9 @@ export function compareDiagnoses(antes, depois, { areas: daWave = null, metas = 
   } else if (outraFormula && !comBrutas) amostra.motivos.push('fórmulas de versões diferentes');
   if (Boolean(antes.analiseContextual) !== Boolean(depois.analiseContextual)) { amostra.comparavel = false; amostra.motivos.push('Protocolo de decisão analítica diferente.'); }
   const limpeza = antes.refinamento === 'limpeza' || depois.refinamento === 'limpeza';
-  const clareza = limpeza ? compareClarity(...inteiros) : null;
+  const preservacao = compareClarity(...inteiros);
+  const clareza = limpeza ? preservacao : null;
+  const perdidas = preservacao.perdas;
   if ((antes.refinamento ?? 'evolucao') !== (depois.refinamento ?? 'evolucao')) amostra.motivos.push('Modo de refinamento diferente.');
   if (clareza?.motivos.length) amostra.motivos.push(...clareza.motivos);
   if (amostra.motivos.some((m) => m !== 'Captura legada sem protocolo de cobertura; comparação heurística.')) amostra.comparavel = false;
@@ -89,7 +94,11 @@ export function compareDiagnoses(antes, depois, { areas: daWave = null, metas = 
   const decisivas = [...new Set([...mexidas, ...cruzaram])];
   const pedeSegundaCaptura = amostra.comparavel && !limpeza && ['avancou', 'regrediu', 'pronta'].includes(visual) && !(daWave?.length && perdaGeral)
     && decisivas.length === 1 && Math.abs(decisivas[0].delta) <= 1.5 * noiseOf(decisivas[0].area, ruido);
-  const motivoVeredito = delta === null || limpeza || visual === 'pronta' ? null
+  // A wave that hit its targets but lost a function of the page is not finished.
+  const semFuncao = visual === 'pronta' && perdidas.length > 0;
+  const sumidas = [...new Set(perdidas.map((p) => `${describeFunction(p.funcao)} em ${oneLine(rota(p.pagina), { max: 120 })}`))];
+  const motivoVeredito = semFuncao ? `bateu a meta, mas sumiu: ${sumidas.slice(0, 3).join(', ')}${sumidas.length > 3 ? ` (+${sumidas.length - 3})` : ''}`
+    : delta === null || limpeza || visual === 'pronta' ? null
     : visual === 'ja-na-meta' ? 'as áreas já batiam a meta antes e nada passou do ruído medido'
       : visual === 'regrediu' && perdaGeral && deltaDaWave > 0 ? `as áreas da wave subiram (${sinal(deltaDaWave)} ponderado), mas a nota geral caiu ${-delta}: ${colaterais.map((c) => `${c.titulo} ${c.delta}`).join(', ') || 'perda espalhada'}`
       : daWave?.length && pelaGeral ? `nenhuma área da wave tem nota nos dois diagnósticos; veredito pela nota geral (${sinal(delta)}, ruído ${ruido.geral})`
@@ -107,11 +116,12 @@ export function compareDiagnoses(antes, depois, { areas: daWave = null, metas = 
     depois: depois.pontuacao,
     delta,
     deltaDaWave,
-    veredito: !amostra.comparavel ? 'inconclusiva' : limpeza ? falhaNova ? 'regrediu' : clareza.veredito : visual,
+    veredito: !amostra.comparavel ? 'inconclusiva' : limpeza ? falhaNova ? 'regrediu' : clareza.veredito : semFuncao ? 'avancou' : visual,
     ...(motivoVeredito ? { motivoVeredito } : {}),
     pedeSegundaCaptura,
     criterio: limpeza ? 'clareza-e-preservacao' : 'potencia-visual',
     ...(clareza ? { clareza } : {}),
+    funcoes: { perdidas },
     ...(analisePendente ? { analise: 'Comparação visual; contratos, consulta de origem e tarefa gerencial ainda exigem prova. Não é validação estatística.' } : {}),
     amostra,
     ruido: { geral: ruido.geral, area: ruido.area, porArea: ruido.porArea ?? {} },

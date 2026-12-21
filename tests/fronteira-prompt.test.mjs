@@ -229,3 +229,15 @@ test('Adendo H3: os arquivos tocados do segundo reparo entram como dado, depois 
   const citadas = linhas.slice(titulo + 1, fim < 0 ? undefined : fim).filter((l) => l.startsWith('> '));
   assert.equal(citadas.filter((l) => /\.tsx/.test(l)).length, 40);
 });
+
+test('E9: no prompt do revisor com contrato, o texto plantado segue só em bloco de dado', () => {
+  const comparacao = { veredito: 'parada', antes: 40, depois: 40, delta: 0, areas: [] };
+  const prompt = reviewPrompt({ wave: 1, titulo: 'Fundação', areas: [] }, {
+    comparacao, diag: { achados: [] }, resumo: PLANTADO,
+    criterios: [{ id: 'f1', texto: PLANTADO, passou: false, evidencia: PLANTADO }],
+    arquivosDaWave: [PLANTADO], capturas: { antes: [PLANTADO], depois: ['depois-390-topo.png'] },
+  });
+  conferirDado(prompt);
+  assert.ok(prompt.includes('[reprovado]') && prompt.includes('depois: depois-390-topo.png'));
+  assert.ok(prompt.includes('"conselho"'), 'o formato pedido vai no prompt');
+});

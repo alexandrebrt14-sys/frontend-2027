@@ -51,7 +51,7 @@ Entrada normal: um link
                                          compara a entrega com a linha de base e sugere cinco waves dinâmicas;
                                          evidências contêm entrega, provasVisuais, historico, ciclo e concluidas
   evoluir <url> [--repo pasta] [--agente claude|codex] [--build cmd] [--previa cmd] [--publicar cmd]
-          [--revisao url] [--producao-por-wave] [--referencias url,url] [--revisor codex] [--git cmd]
+          [--revisao url] [--producao-por-wave] [--referencias url,url] [--revisor codex] [--juiz-visual claude|codex] [--git cmd]
           [--ousadia 1..3] [--semente n] [--objetivo <objetivo criativo>] [--orcamento-kb n]
           [--modo auto|limpeza|evolucao] [--pedido "<demanda>"] [--executar]
           [--modelo nome] [--teto-usd n] [--ate-wave n] [--no-lugar] [--preparar cmd] [--worktrees pasta]
@@ -76,6 +76,8 @@ Entrada normal: um link
                                          --allowedTools. Saída: 0 concluída, 2 pausada, 1 erro ou corrida em
                                          que nenhuma wave foi executada.
   evoluir --retomar <pasta da corrida>   continua uma corrida pausada ou interrompida, da wave em que parou
+  calibrar <pares.json>                  concordância da nota e do juiz visual com as escolhas do dono
+                                         (desligado por padrão: --juiz-visual liga o juiz no evoluir)
 
 Entrada para agentes:
   waves "<pedido>" [--wave n] [--janela 24000] [--repo pasta] [--modo auto|limpeza|evolucao] [--json]
@@ -165,7 +167,7 @@ const { positionals, values } = parseArgs({
     formato: { type: 'string' }, duracao: { type: 'string' }, camadas: { type: 'string' },
     genero: { type: 'string' }, promessa: { type: 'string' }, prova: { type: 'string' }, leitor: { type: 'string' },
     paginas: { type: 'string' }, agente: { type: 'string' }, build: { type: 'string' }, publicar: { type: 'string' }, executar: { type: 'boolean' }, revisao: { type: 'string' },
-    previa: { type: 'string' }, 'producao-por-wave': { type: 'boolean' }, retomar: { type: 'string' }, 'ate-wave': { type: 'string' }, permitir: { type: 'string' }, segredos: { type: 'string' }, manter: { type: 'string' }, modelo: { type: 'string' }, 'teto-usd': { type: 'string' }, 'no-lugar': { type: 'boolean' }, preparar: { type: 'string' }, worktrees: { type: 'string' }, referencias: { type: 'string' }, revisor: { type: 'string' }, git: { type: 'string' }, ousadia: { type: 'string' }, semente: { type: 'string' },
+    previa: { type: 'string' }, 'producao-por-wave': { type: 'boolean' }, retomar: { type: 'string' }, 'ate-wave': { type: 'string' }, permitir: { type: 'string' }, segredos: { type: 'string' }, manter: { type: 'string' }, modelo: { type: 'string' }, 'teto-usd': { type: 'string' }, 'no-lugar': { type: 'boolean' }, preparar: { type: 'string' }, worktrees: { type: 'string' }, referencias: { type: 'string' }, revisor: { type: 'string' }, 'juiz-visual': { type: 'string' }, git: { type: 'string' }, ousadia: { type: 'string' }, semente: { type: 'string' },
     wave: { type: 'string' }, janela: { type: 'string' }, repo: { type: 'string' }, larguras: { type: 'string' },
     modo: { type: 'string' }, pedido: { type: 'string' }, objetivo: { type: 'string' },
     presentes: { type: 'string' }, stack: { type: 'string' }, 'orcamento-kb': { type: 'string' }, 'peso-cena-kb': { type: 'string' },
@@ -476,7 +478,7 @@ async function main() {
       if (!values.executar) {
         // Dry run through the same path as the real one: plan and the six prompts are written to the run folder.
         const e = await runEvolution({
-          url: args[0], urlRevisao: values.revisao ?? null, repo: values.repo ?? null, agente: values.agente ?? 'claude', revisor: values.revisor ?? null,
+          url: args[0], urlRevisao: values.revisao ?? null, repo: values.repo ?? null, agente: values.agente ?? 'claude', revisor: values.revisor ?? null, juizVisual: values['juiz-visual'] ?? null,
           build: values.build ?? null, previa: values.previa ?? null, publicar: values.publicar ?? null, producaoPorWave: Boolean(values['producao-por-wave']),
           referencias, ousadia, semente, objetivoCriativo, orcamentoCriativoKb, modoRefinamento: modo, pedido: values.pedido ?? '', contextoDados, executar: false, capturar, log: (m) => console.error(`> ${m}`),
         });
@@ -488,13 +490,20 @@ async function main() {
           : `${diagnosisToMarkdown(d)}\n${evolutionToMarkdown(p)}\nPlano e prompts das seis waves gravados em ${e.pasta}\n`);
       }
       const r = await runEvolution({
-        url: args[0], urlRevisao: values.revisao ?? null, repo: values.repo ?? null, agente: values.agente ?? 'claude', revisor: values.revisor ?? null,
+        url: args[0], urlRevisao: values.revisao ?? null, repo: values.repo ?? null, agente: values.agente ?? 'claude', revisor: values.revisor ?? null, juizVisual: values['juiz-visual'] ?? null,
         build: values.build ?? null, previa: values.previa ?? null, publicar: values.publicar ?? null, producaoPorWave: Boolean(values['producao-por-wave']),
         referencias, ousadia, semente, objetivoCriativo, orcamentoCriativoKb, modoRefinamento: modo, pedido: values.pedido ?? '', contextoDados, executar: true, capturar, ...medida, log: (m) => console.error(`> ${m}`),
         runner: criarRunner({ modelo, tetoUsd, git: values.git ?? 'git', permitidos, segredos, manter }), modelo, tetoUsd, ateWave, isolar: !values['no-lugar'], preparar: values.preparar ?? null, raizWorktrees: values.worktrees ?? null,
         metadados: { captura: { paginas: values.paginas ?? null, larguras: values.larguras ?? null }, git: values.git ?? null, permitidos, segredos, manter },
       });
       return imprimirCorrida(r);
+    }
+    case 'calibrar': {
+      if (!args[0]) throw new Error('Informe o arquivo de pares: node src/cli.mjs calibrar pares.json');
+      const { agreement } = await import('./algoritmos/qualidade/calibracao.mjs');
+      const lido = JSON.parse(readFileSync(args[0], 'utf8').replace(/^\uFEFF/, ''));
+      const pares = Array.isArray(lido) ? lido : lido.pares ?? [];
+      return imprimir({ nota: agreement(pares, 'nota'), juiz: agreement(pares, 'juiz') });
     }
     case 'vistoriar': {
       if (!args[0] || !args[1]) throw new Error('Informe os diagnósticos inicial e final em JSON.');
