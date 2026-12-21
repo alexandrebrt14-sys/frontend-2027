@@ -1,0 +1,26 @@
+[
+  {
+    "id": "exemplo-1",
+    "exemplo": true,
+    "pagina": "https://exemplo.invalid/",
+    "largura": 1440,
+    "antes": "imagens/exemplo-1-antes.webp",
+    "depois": "imagens/exemplo-1-depois.webp",
+    "escolha": null,
+    "nota": "depois",
+    "juiz": "nao-mexer",
+    "hash": { "antes": null, "depois": null }
+  },
+  {
+    "id": "exemplo-2",
+    "exemplo": true,
+    "pagina": "https://exemplo.invalid/precos",
+    "largura": 390,
+    "antes": "imagens/exemplo-2-antes.webp",
+    "depois": "imagens/exemplo-2-depois.webp",
+    "escolha": null,
+    "nota": "empate",
+    "juiz": null,
+    "hash": { "antes": null, "depois": null }
+  }
+]

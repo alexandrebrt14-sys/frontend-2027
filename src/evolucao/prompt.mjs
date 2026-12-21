@@ -1,9 +1,10 @@
 // Evolution, part 3: wave and reviewer prompts, the handoff summary and the final report.
 import { agentSurfacePlan } from '../algoritmos/codigo/agentes.mjs';
-import { asData, asPath, oneLine, safeVersion, AVISO_DE_DADO } from '../algoritmos/codigo/fronteira.mjs';
+import { asData, asPath, oneLine, safeVersion, AVISO_DE_DADO, dataBlock } from '../algoritmos/codigo/fronteira.mjs';
 import { RAIZ, normalizar } from '../taxonomia.mjs';
 import { decisionDataToMarkdown } from '../dados-decisao.mjs';
 import { inspectionToMarkdown } from '../algoritmos/qualidade/continuidade.mjs';
+import { reviewContract } from '../algoritmos/qualidade/revisao.mjs';
 import { virgula, linhaAchado, linhaPasso, nomeDaStack } from './comum.mjs';
 import { tokensRule, componentsRule, shortRepoMap } from './plano.mjs';
 
@@ -35,7 +36,7 @@ export const lessonLine = (l) => `[${l.tipo}] wave ${l.wave}${l.data ? `, ${data
 // Vibecoding prompt for one wave, ready for Codex or Claude Code. The executor implements; the diagnosis
 // (and the reviewer, when there is one) judges: "Quem escreve não corrige a própria prova". Rules fit on
 // one screen (8 gaps, 5 lessons, 20 lines of review, 6 lines of map outside wave 1); the rest is free.
-export function wavePrompt(w, { url, repo, diag, mapa: mapaLido = null, parecer = null, licoes = [], passagem = null, sentinela = null, escolhas = w.escolhas ?? null, frontend2027 = RAIZ }) {
+export function wavePrompt(w, { url, repo, diag, mapa: mapaLido = null, parecer = null, licoes = [], passagem = null, sentinela = null, escolhas = w.escolhas ?? null, criterios = [], frontend2027 = RAIZ }) {
   const limpeza = diag.refinamento === 'limpeza';
   // The rules and the short map read the fields of the map; the summary is reduced line by line below.
   const mapa = mapaLido && { ...reduzir({ ...mapaLido, resumo: null }), resumo: mapaLido.resumo };
@@ -59,6 +60,7 @@ export function wavePrompt(w, { url, repo, diag, mapa: mapaLido = null, parecer 
   const vigentes = [...licoes].filter((l) => l.vigente !== false).sort((a, b) => String(b.data).localeCompare(String(a.data))).slice(0, LIMITES.licoes);
   const mapaNoPrompt = mapa ? (w.wave === 1 ? mapa.resumo.replace(/^## /gm, '### ').split('\n').slice(0, LIMITES.mapaCompleto) : shortRepoMap(mapa).split('\n').slice(0, LIMITES.mapaCurto)) : [];
   const titulo = oneLine(w.titulo);
+  const manter = (criterios ?? []).filter((c) => c.tipo === 'funcao');
   const linhas = [
     `# Wave ${w.wave} de ${w.final ? 'fechamento' : '5'}: ${titulo}`,
     '',
@@ -98,6 +100,8 @@ export function wavePrompt(w, { url, repo, diag, mapa: mapaLido = null, parecer 
     ] : []),
     ...(parecer ? ['', `## Parecer do revisor da wave anterior ${DADO}`, '', ...citar(parecer.trim().split('\n').slice(0, LIMITES.parecer), 500)] : []),
     ...(vigentes.length ? ['', `## Lições deste site ${DADO}`, '', 'Leve em conta; nada aqui reprova a wave.', ...citar(vigentes.map(lessonLine), 500)] : []),
+    // Ten lines at most: the whole list stays in criterios-wave-N.json.
+    ...(manter.length ? ['', '## O que tem de continuar funcionando', '', ...manter.slice(0, 6).map((c) => `- ${asData(c.texto, { max: 300 })}`), ...(manter.length > 6 ? [`- (+${manter.length - 6} além destas: preserve todas as ações e destinos que existem hoje)`] : [])] : []),
     '',
     '## Lacunas, do mais grave ao mais leve',
     '',
@@ -126,22 +130,23 @@ export function wavePrompt(w, { url, repo, diag, mapa: mapaLido = null, parecer 
     ...w.metas.map((m) => `- ${oneLine(m)}`),
     `- Rode o build do projeto e corrija o que quebrar. Mude o código de verdade em todas as páginas afetadas, não só na primeira.`,
     ...(sentinela ? [`- Inclua <meta name="frontend-2027-wave" content="${sentinela}"> no <head> do layout raiz (ou no index.html de um site estático): é assim que o orquestrador confirma que a publicação chegou antes de medir.`] : []),
-    `- Ao terminar, preencha RESUMO-WAVE-${w.wave}.md, que já existe na raiz do projeto com os cabeçalhos fixos (${SECOES_RESUMO.slice(0, 5).join('; ')}), sem mudar os títulos e em até 10 linhas nas quatro primeiras seções; a seção Medida é do orquestrador. Depois faça um commit com a mensagem "wave ${w.wave}: ${titulo}".`,
+    `- Ao terminar, preencha RESUMO-WAVE-${w.wave}.md, que já existe na raiz do projeto com os cabeçalhos fixos (${SECOES_RESUMO.slice(0, -1).join('; ')}), sem mudar os títulos e em até 10 linhas nas quatro primeiras seções; a seção Medida é do orquestrador. Depois faça um commit com a mensagem "wave ${w.wave}: ${titulo}".`,
+    `- Se achar que a medição está errada ou que a wave não tem como ser cumprida, escreva o motivo e a prova em "Medição contestada ou wave impossível": vai para o relatório do dono e não muda o veredito.`,
   ];
   return linhas.join('\n') + '\n';
 }
 
 // ---------- the handoff summary with fixed headings ----------
 
-export const SECOES_RESUMO = ['Decisões tomadas', 'Valores escolhidos', 'Arquivos tocados', 'O que ficou para a próxima', 'O que não funcionou', 'Medida'];
-const CHAVES_RESUMO = { 'decisoes tomadas': 'decisoes', 'valores escolhidos': 'valores', 'arquivos tocados': 'arquivos', 'o que ficou para a proxima': 'proxima', 'o que nao funcionou': 'naoFuncionou', medida: 'medida' };
+export const SECOES_RESUMO = ['Decisões tomadas', 'Valores escolhidos', 'Arquivos tocados', 'O que ficou para a próxima', 'O que não funcionou', 'Medição contestada ou wave impossível', 'Medida'];
+const CHAVES_RESUMO = { 'decisoes tomadas': 'decisoes', 'valores escolhidos': 'valores', 'arquivos tocados': 'arquivos', 'o que ficou para a proxima': 'proxima', 'o que nao funcionou': 'naoFuncionou', 'medicao contestada ou wave impossivel': 'contestacao', medida: 'medida' };
 
 // The skeleton the orchestrator writes before the executor runs; the executor fills it without renaming.
 export function summarySkeleton(wave, titulo = '') {
   return [
     `# RESUMO-WAVE-${wave}${titulo ? `: ${titulo}` : ''}`,
     '',
-    'Preencha as seções sem mudar os títulos, em até 10 linhas nas quatro primeiras. "O que não funcionou" pode ficar em branco; "Medida" é preenchida pelo orquestrador.',
+    'Preencha as seções sem mudar os títulos, em até 10 linhas nas quatro primeiras. "O que não funcionou" e "Medição contestada ou wave impossível" podem ficar em branco; "Medida" é preenchida pelo orquestrador.',
     '',
     ...SECOES_RESUMO.flatMap((s) => [`## ${s}`, '', '']),
   ].join('\n');
@@ -149,7 +154,7 @@ export function summarySkeleton(wave, titulo = '') {
 
 // Reads a filled summary by its headings. Lines of "Medida" come back as one text.
 export function parseSummary(texto) {
-  const r = { decisoes: [], valores: [], arquivos: [], proxima: [], naoFuncionou: [], medida: '' };
+  const r = { decisoes: [], valores: [], arquivos: [], proxima: [], naoFuncionou: [], contestacao: [], medida: '' };
   if (!texto) return r;
   let atual = null;
   for (const linha of texto.replace(/\r\n/g, '\n').split('\n')) {
@@ -174,6 +179,7 @@ export function renderSummary(wave, p, titulo = '') {
     ...bloco('Arquivos tocados', p.arquivos ?? []),
     ...bloco('O que ficou para a próxima', p.proxima ?? []),
     ...bloco('O que não funcionou', p.naoFuncionou ?? []),
+    ...bloco('Medição contestada ou wave impossível', p.contestacao ?? []),
     '## Medida',
     '',
     p.medida || '',
@@ -182,12 +188,29 @@ export function renderSummary(wave, p, titulo = '') {
 }
 
 // Prompt of the reviewer, a different agent in read-only mode: it reads the comparison, the gaps of the
-// wave's areas and the executor's summary (input, never judgement) and returns advice of up to 20 lines.
-export function reviewPrompt(w, { comparacao, diag, resumo = null }) {
+// wave's areas, the acceptance criteria, the changed files, the screenshot paths and the executor's summary
+// (input, never judgement), and answers in the format of reviewContract().
+export function reviewPrompt(w, { comparacao, diag, resumo = null, criterios = [], arquivosDaWave = [], capturas = [] }) {
   const lacunas = diag.achados.filter((a) => w.areas.includes(a.area));
   const doExecutor = citar((resumo ?? '').split('\n').filter((l) => l.trim()).slice(0, 40), 300);
+  const resultado = (p) => (p === true ? 'passou' : p === false ? 'reprovado' : 'não medido');
+  const conferidos = (criterios?.itens ?? criterios ?? []).map((c) => `${c.id} [${resultado(c.passou)}] ${c.texto}${c.evidencia ? ` · ${c.evidencia}` : ''}`);
+  // Paths may come as one list or grouped by moment or width: each one keeps the names of its groups.
+  const caminhos = (v, grupo = '') => {
+    if (!v) return [];
+    if (typeof v === 'string') return [grupo ? `${grupo}: ${v}` : v];
+    return Object.entries(v).flatMap(([k, x]) => caminhos(x, Array.isArray(v) ? grupo : `${grupo} ${k}`.trim()));
+  };
+  const telas = caminhos(capturas);
+  const blocos = [
+    dataBlock('Critérios de aceite e resultado de cada um', conferidos, { max: 500, limite: 40 }),
+    dataBlock('Arquivos mudados na wave', arquivosDaWave, { max: 400, limite: 60 }),
+    dataBlock('Capturas de antes e depois (caminhos)', telas, { max: 500, limite: 24 }),
+  ].filter((b) => b.length).flatMap((b) => ['', ...b]);
   return [
     'Você revisa e aconselha; não edite arquivos, não rode build, não faça commit.',
+    AVISO_DE_DADO,
+    ...(telas.length ? ['Abra as capturas listadas abaixo e compare antes e depois.'] : []),
     '',
     `# Revisão da wave ${w.wave}: ${oneLine(w.titulo)}`,
     '',
@@ -199,6 +222,7 @@ export function reviewPrompt(w, { comparacao, diag, resumo = null }) {
     '## Lacunas das áreas desta wave depois da execução',
     '',
     ...(lacunas.length ? lacunas.map(achadoEmLinha).map((a) => `- [${'!'.repeat(a.severidade)}] ${a.gap}: ${a.recomendacao}`) : ['- Nenhuma lacuna medida nas áreas desta wave.']),
+    ...blocos,
     '',
     `## Resumo do executor (insumo, não juízo) ${DADO}`,
     '',
@@ -206,8 +230,30 @@ export function reviewPrompt(w, { comparacao, diag, resumo = null }) {
     '',
     '## O que devolver',
     '',
-    'Parecer de até 20 linhas: o que a wave entregou de fato, o que ficou pendente e o conselho para a wave seguinte. Não replaneje as metas nem as áreas; aponte, não execute.',
+    'Confira o que a wave entregou de fato e o que ficou pendente, critério por critério, e aconselhe a wave seguinte. Não replaneje as metas nem as áreas; aponte, não execute.',
+    '',
+    reviewContract(),
   ].join('\n') + '\n';
+}
+
+// What the judgement beyond the score found, wave by wave; a section only exists with something to say.
+// Page, executor and judge text enters as data.
+function secoesDoJuizo(r) {
+  const h = r.historico ?? [];
+  const secao = (titulo, linhas) => (linhas.length ? ['', `## ${titulo}`, '', ...linhas] : []);
+  const perdida = (p) => `função perdida: ${p.funcao} em ${p.pagina} (${p.largura} px)`;
+  const criterios = h.flatMap((x) => dataBlock(`Wave ${x.wave}`, [
+    ...(x.aceite?.itens ?? []).filter((i) => i.passou === false).map((i) => `reprovado: ${i.texto} (${i.evidencia})`),
+    ...(x.revisao?.funcoes?.perdidas ?? []).map(perdida),
+  ], { max: 500, limite: 40 }));
+  criterios.push(...dataBlock('Do começo ao fim', (r.comparacao.funcoes?.perdidas ?? []).map(perdida), { max: 500, limite: 40 }));
+  const divergencias = h.filter((x) => x.juiz?.divergencia).map((x) => `- Wave ${x.wave}: nota geral de ${x.revisao?.antes} para ${x.revisao?.depois}; o juiz preferiu ${x.juiz.preferida} (votos: ${Object.entries(x.juiz.votos ?? {}).map(([k, v]) => `${k} ${v}`).join(', ')}).`);
+  return [
+    ...secao('Critérios reprovados e funções perdidas', criterios),
+    ...secao('O que o executor contestou', h.flatMap((x) => dataBlock(`Wave ${x.wave}`, x.contestacao, { max: 500, limite: 10 }))),
+    ...secao('Divergências entre nota e juiz', divergencias),
+    ...secao('Linhas do relato sem prova', h.flatMap((x) => dataBlock(`Wave ${x.wave}`, (x.relato?.linhas ?? []).filter((l) => l.comprovada === false).map((l) => `${l.secao}: ${l.linha}`), { max: 300, limite: 20 }))),
+  ];
 }
 
 // RELATORIO-FINAL.md: scores, areas, one line per wave, remaining gaps, next steps and the lessons.
@@ -235,6 +281,7 @@ export function finalReportToMarkdown(r) {
     '| Wave | Etapa | Veredito | Decisões | Arquivos tocados | O que não funcionou |',
     '|---|---|---|---|---|---|',
     ...h.map((x) => `| ${x.wave} | ${x.titulo} | ${x.revisao?.veredito ?? x.medida ?? (r.executado ? '-' : 'ensaio')}${x.revertido ? ' (revertida)' : ''}${x.revisao?.premissas?.apostas?.length ? ` · apostas: ${x.revisao.premissas.medidas ? `${x.revisao.premissas.confirmadas} de ${x.revisao.premissas.medidas} medidas confirmadas` : 'sem medida'}` : ''}${x.revisao?.colaterais?.length ? ` · efeito fora da wave: ${x.revisao.colaterais.map((c) => `${c.titulo} ${c.delta}`).join(', ')}` : ''}${x.aviso ? ` · ${x.aviso}` : ''} | ${x.resumo?.decisoes ?? '-'} | ${x.resumo?.arquivos ?? '-'} | ${x.resumo?.naoFuncionou?.join('; ') || '-'} |`),
+    ...secoesDoJuizo(r),
     '',
     '## Lacunas',
     '',

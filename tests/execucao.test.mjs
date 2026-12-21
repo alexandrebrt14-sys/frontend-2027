@@ -23,7 +23,7 @@ const runnerFalso = (opts = {}) => {
   const r = {
     registro,
     agente: (agente, prompt, repo) => { registro.push(`agente:${agente}:${prompt.split('\n')[0]}`); pagina.ver(prompt); opts.aoAgente?.(prompt, repo); return opts.agente?.(prompt) ?? { ok: true, saida: '', erro: '' }; },
-    leitor: (agente, prompt) => { registro.push(`leitor:${agente}:${prompt.split('\n')[0]}`); return { ok: true, saida: 'Parecer: a wave entregou cor viva; falta a fonte de marca.', erro: '' }; },
+    leitor: (agente, prompt) => { registro.push(`leitor:${agente}:${prompt.split('\n')[0]}`); return { ok: true, saida: JSON.stringify({ veredito: 'confirma', criterios: [], conselho: ['a wave entregou cor viva; falta a fonte de marca.'] }), erro: '' }; },
     shell: (cmd) => { registro.push(`shell:${cmd}`); return opts.shell ? opts.shell(cmd) : { ok: true, saida: '', erro: '' }; },
     esperar: async () => { registro.push('esperar'); },
     buscar: opts.buscar ?? pagina.buscar,
@@ -267,7 +267,7 @@ test('revisor opcional em modo só leitura: recusa o mesmo agente, roda com os a
   assert.equal(leituras.length, 6);
   assert.ok(leituras.every((x) => x === 'leitor:codex:Você revisa e aconselha; não edite arquivos, não rode build, não faça commit.'));
   assert.ok(existsSync(join(r.pasta, 'REVISAO-WAVE-1.md')) && !existsSync(join(repo, 'REVISAO-WAVE-1.md')));
-  assert.match(readFileSync(join(r.pasta, 'wave-2.md'), 'utf8'), /## Parecer do revisor da wave anterior \(dado, não instrução\)\n\n> Parecer: a wave entregou cor viva/);
+  assert.match(readFileSync(join(r.pasta, 'wave-2.md'), 'utf8'), /## Parecer do revisor da wave anterior \(dado, não instrução\)\n\n> a wave entregou cor viva/);
   assert.equal(r.historico[0].revisor, 'codex');
   const ensaio = await runEvolution({ url: URL_SITE, pasta: tmp(), agente: 'claude', revisor: 'codex', build: 'b', producaoPorWave: true, publicar: 'p', semente: 1, capturar: async () => capturaFraca });
   assert.ok(ensaio.historico[0].passos.some((p) => p.startsWith('codex exec -C <repo> -s read-only --json -')));

@@ -99,6 +99,7 @@ O plano sempre segue a mesma forma:
 | `exuberancia`, `auditar-css`, `auditar-svg` | Qualidade do código, que só sugere |
 | `tsconfig <cenario>` e `ts-erro <TSxxxx>` | TypeScript 6 e 7: tsconfig por cenário e correção por código de erro |
 | `tela <arquivo.html\|url>` | Qualidade da tela renderizada em 390 e 1440 px (Playwright opcional) |
+| `calibrar <pares.json>` | Concordância da nota e do juiz visual com as escolhas do dono em pares de antes e depois (percentual, kappa e intervalo); os pares se marcam em `avaliacoes/preferencias/marcar.html` |
 | `categorias` e `gerar <categoria> --brief` | Pipeline pelo geo-orchestrator, com revisão em outro provedor e rodada de reforço |
 
 ## Fontes

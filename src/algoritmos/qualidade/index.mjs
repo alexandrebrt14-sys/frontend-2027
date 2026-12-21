@@ -10,3 +10,6 @@ export * from './cara-de-ia.mjs';
 export * from './premissas.mjs';
 export * from './duas-leituras.mjs';
 export * from './rastro.mjs';
+export * from './aceite.mjs';
+export * from './revisao.mjs';
+export * from './calibracao.mjs';

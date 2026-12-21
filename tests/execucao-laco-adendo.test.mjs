@@ -94,6 +94,8 @@ test('Adendo E: reparo cujo agente falha não ganha commit nem build', async () 
   assert.equal(r.historico[0].revertido, true);
 });
 
+const parecer = (conselho) => JSON.stringify({ veredito: 'confirma', criterios: [], conselho: [conselho] });
+
 test('Adendo F: queda depois do parecer: o revisor não é chamado de novo e o parecer vem do arquivo', async () => {
   const pasta = tmp();
   const repo = projetoNext();
@@ -101,18 +103,18 @@ test('Adendo F: queda depois do parecer: o revisor não é chamado de novo e o p
   let resumo = null;
   const primeiro = runnerFalso({
     leitor: (_, alvo) => {
-      if (++leituras !== 2) return { ok: true, saida: 'Parecer da wave 1.', erro: '' };
+      if (++leituras !== 2) return { ok: true, saida: parecer('Parecer da wave 1.'), erro: '' };
       // A folder where the summary goes makes the run die right after the review of wave 2 is written.
       resumo = join(alvo, 'RESUMO-WAVE-2.md');
       rmSync(resumo, { force: true });
       mkdirSync(resumo);
-      return { ok: true, saida: 'PARECER-ORIGINAL da wave 2.', erro: '' };
+      return { ok: true, saida: parecer('PARECER-ORIGINAL da wave 2.'), erro: '' };
     },
   });
   await assert.rejects(runEvolution(base({ repo, pasta, corrida: 'c1', revisor: 'codex', runner: primeiro, capturar: camera() })));
   assert.ok(existsSync(join(pasta, 'c1', 'REVISAO-WAVE-2.md')));
   rmSync(resumo, { recursive: true, force: true });
-  const segundo = runnerFalso({ marcas: primeiro.marcas, leitor: () => ({ ok: true, saida: 'Parecer da wave 3.', erro: '' }) });
+  const segundo = runnerFalso({ marcas: primeiro.marcas, leitor: () => ({ ok: true, saida: parecer('Parecer da wave 3.'), erro: '' }) });
   const r = await runEvolution({ retomar: join(pasta, 'c1'), executar: true, ateWave: 3, runner: segundo, capturar: camera() });
   assert.deepEqual(segundo.chamadas.agente.map((c) => c.wave), [3]);
   assert.equal(segundo.chamadas.leitor.length, 1, 'só a wave 3 é revisada');
