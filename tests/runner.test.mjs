@@ -1,0 +1,220 @@
+// Runner: real processes with process.execPath and temporary scripts; no network and no agent CLI.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync, chmodSync } from 'node:fs';
+import { join, delimiter } from 'node:path';
+import { tmpdir } from 'node:os';
+import { comandoDoAgente, AGENTES, LEITORES, executar, encerrarArvore, lerSaidaDoAgente, criarRunner, runnerPadrao, TIMEOUT_AGENTE_MS, TIMEOUT_SHELL_MS, MAX_BUFFER } from '../src/runner.mjs';
+
+const tmp = () => mkdtempSync(join(tmpdir(), 'runner-'));
+const script = (pasta, nome, codigo) => { const arquivo = join(pasta, nome); writeFileSync(arquivo, codigo); return arquivo; };
+const dormir = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const no = (args, opcoes = {}) => executar({ comando: process.execPath, args, timeoutMs: 30000, ...opcoes });
+const comPath = (pasta) => ({ ...Object.fromEntries(Object.entries(process.env).filter(([k]) => k.toUpperCase() !== 'PATH')), PATH: [pasta, process.env.PATH].join(delimiter) });
+// Ends only the process the test itself opened, by the PID it wrote down.
+const matar = (arquivoPid) => { try { process.kill(Number(readFileSync(arquivoPid, 'utf8')), 'SIGKILL'); } catch { /* already gone */ } };
+
+const CLAUDE_OK = {
+  type: 'result', subtype: 'success', is_error: false, result: 'wave entregue', total_cost_usd: 0.42, duration_ms: 1000, num_turns: 7,
+  usage: { input_tokens: 10, cache_creation_input_tokens: 20, cache_read_input_tokens: 30, output_tokens: 40 },
+  modelUsage: { 'claude-opus-5-6': {}, 'claude-haiku-5-5': {} }, permission_denials: [{}, {}],
+};
+const jsonl = (...eventos) => eventos.map((e) => JSON.stringify(e)).join('\n');
+
+test('claude: sucesso traz texto, uso, custo, modelo, turnos e negadas', () => {
+  assert.deepEqual(lerSaidaDoAgente('claude', JSON.stringify(CLAUDE_OK)), {
+    texto: 'wave entregue', erroDeclarado: false, uso: { entrada: 10, cacheLido: 30, cacheGravado: 20, saida: 40 }, custoUsd: 0.42, modelo: 'claude-opus-5-6', turnos: 7, negadas: 2,
+  });
+});
+
+test('claude: is_error true com subtype success é erro', () => {
+  const r = lerSaidaDoAgente('claude', `aviso solto\n${JSON.stringify({ type: 'result', subtype: 'success', is_error: true, result: 'API Error: limit' })}\n`);
+  assert.equal(r.erroDeclarado, true);
+  assert.equal(r.texto, 'API Error: limit');
+});
+
+test('claude: campos ausentes ficam null, nunca zero; sem JSON volta o stdout cru', () => {
+  assert.deepEqual(lerSaidaDoAgente('claude', '{"type":"result"}'), { texto: '', erroDeclarado: null, uso: null, custoUsd: null, modelo: null, turnos: null, negadas: null });
+  assert.deepEqual(lerSaidaDoAgente('claude', '{"is_error":false,"usage":{"output_tokens":0}}').uso, { entrada: null, cacheLido: null, cacheGravado: null, saida: 0 });
+  for (const cru of ['{"type":"result", cortado', 'texto comum', '', '[1,2]', '{"outra":1}']) {
+    for (const agente of ['claude', 'codex']) {
+      const r = lerSaidaDoAgente(agente, cru);
+      assert.deepEqual({ texto: r.texto, erroDeclarado: r.erroDeclarado, uso: r.uso, custoUsd: r.custoUsd }, { texto: cru, erroDeclarado: null, uso: null, custoUsd: null }, `${agente}: ${cru}`);
+    }
+  }
+  assert.equal(lerSaidaDoAgente('claude', undefined).texto, '');
+});
+
+test('codex: falha de modelo declara erro; sucesso soma o uso dos turnos e pega a última mensagem', () => {
+  const falha = lerSaidaDoAgente('codex', jsonl({ type: 'thread.started' }, { type: 'turn.started' }, { type: 'item.completed', item: { type: 'error', message: 'x' } }, { type: 'error', message: 'model not found' }, { type: 'turn.failed', error: { message: 'model not found' } }));
+  assert.deepEqual({ erroDeclarado: falha.erroDeclarado, uso: falha.uso, custoUsd: falha.custoUsd }, { erroDeclarado: true, uso: null, custoUsd: null });
+  const ok = lerSaidaDoAgente('codex', jsonl(
+    { type: 'item.completed', item: { type: 'agent_message', text: 'primeira' } },
+    { type: 'turn.completed', usage: { input_tokens: 5, cached_input_tokens: 2, output_tokens: 3 } },
+    { type: 'item.completed', item: { type: 'agent_message', text: 'final' } },
+    { type: 'turn.completed', usage: { input_tokens: 7, output_tokens: 1 } },
+  ) + '\nlinha cortada {');
+  assert.deepEqual(ok, { texto: 'final', erroDeclarado: false, uso: { entrada: 12, cacheLido: 2, cacheGravado: null, saida: 4 }, custoUsd: null, modelo: null, turnos: null, negadas: null });
+  assert.equal(lerSaidaDoAgente('codex', jsonl({ type: 'turn.started' })).erroDeclarado, null);
+});
+
+test('comando de cada agente: escrita, leitura, modelo e teto', () => {
+  assert.deepEqual(comandoDoAgente('claude', 'r'), { comando: 'claude', args: ['-p', '--permission-mode', 'acceptEdits', '--output-format', 'json'], cwd: 'r' });
+  assert.deepEqual(comandoDoAgente('claude', 'r', { leitura: true, modelo: 'opus', tetoUsd: 5 }).args, ['-p', '--permission-mode', 'plan', '--output-format', 'json', '--model', 'opus', '--max-budget-usd', '5']);
+  assert.deepEqual(comandoDoAgente('codex', 'pasta com espaco'), { comando: 'codex', args: ['exec', '-C', 'pasta com espaco', '-s', 'workspace-write', '--json', '-'], cwd: 'pasta com espaco' });
+  assert.deepEqual(comandoDoAgente('codex', 'r', { leitura: true, modelo: 'm', tetoUsd: 5 }).args, ['exec', '-C', 'r', '-s', 'read-only', '--json', '-m', 'm', '-']);
+  assert.deepEqual(AGENTES.claude('r'), comandoDoAgente('claude', 'r'));
+  assert.deepEqual(LEITORES.codex('r', { modelo: 'm' }), comandoDoAgente('codex', 'r', { leitura: true, modelo: 'm' }));
+  assert.throws(() => comandoDoAgente('outro', 'r'), /Agente desconhecido: outro \(use claude ou codex\)/);
+});
+
+test('limites fixos do runner', () => {
+  assert.equal(TIMEOUT_AGENTE_MS, 3 * 60 * 60 * 1000);
+  assert.equal(TIMEOUT_SHELL_MS, 60 * 60 * 1000);
+  assert.equal(MAX_BUFFER, 64 * 1024 * 1024);
+  assert.deepEqual(Object.keys(runnerPadrao), ['agente', 'leitor', 'shell', 'git', 'esperar', 'buscar']);
+});
+
+test('executar: sucesso com entrada pelo stdin, e código diferente de zero', async () => {
+  const pasta = tmp();
+  const eco = script(pasta, 'eco.mjs', 'process.stdin.pipe(process.stdout); process.stderr.write("nota");');
+  const ok = await no([eco], { input: 'olá, ção', cwd: pasta });
+  assert.deepEqual({ ok: ok.ok, codigo: ok.codigo, saida: ok.saida, erro: ok.erro, estourouPrazo: ok.estourouPrazo }, { ok: true, codigo: 0, saida: 'olá, ção', erro: 'nota', estourouPrazo: false });
+  assert.ok(ok.pid > 0 && ok.ms >= 0);
+  const ruim = await no(['-e', 'process.exit(3)'], { input: 'x'.repeat(2 * 1024 * 1024) });
+  assert.deepEqual({ ok: ruim.ok, codigo: ruim.codigo }, { ok: false, codigo: 3 });
+});
+
+test('executar: o teto de saída guarda o fim', async () => {
+  const r = await no(['-e', 'process.stdout.write("a".repeat(300000) + "FIM")'], { maxBuffer: 1000 });
+  assert.equal(r.saida.length, 1000);
+  assert.ok(r.saida.endsWith('aFIM'));
+});
+
+test('executar: comando inexistente resolve com erro, sem lançar', async () => {
+  const r = await executar({ comando: 'comando-que-nao-existe-f27', timeoutMs: 5000 });
+  assert.deepEqual({ ok: r.ok, codigo: r.codigo, estourouPrazo: r.estourouPrazo }, { ok: false, codigo: null, estourouPrazo: false });
+  assert.match(r.erro, /Comando não encontrado: comando-que-nao-existe-f27/);
+  const semPasta = await no(['-e', ''], { cwd: join(tmp(), 'nao-existe') });
+  assert.equal(semPasta.ok, false);
+  assert.match(semPasta.erro, /Não foi possível iniciar/);
+});
+
+const ARGUMENTOS = ['pasta com espaco', 'diz "oi" & fim', '100% de %PATH%', 'barra final com espaco\\', '', 'a^b|c<d>e', '!x! (y), z;', 'barra\\"aspas'];
+const IMPRIME = 'process.stdout.write(JSON.stringify(process.argv.slice(2)));';
+
+test('executar: argumento com espaço e aspas chega inteiro ao executável', async () => {
+  const pasta = join(tmp(), 'pasta com espaco');
+  mkdirSync(pasta);
+  const r = await no([script(pasta, 'args.mjs', IMPRIME), ...ARGUMENTOS], { cwd: pasta });
+  assert.deepEqual(JSON.parse(r.saida), ARGUMENTOS);
+});
+
+test('executar: .cmd no PATH recebe os argumentos inteiros', { skip: process.platform !== 'win32' }, async () => {
+  const pasta = join(tmp(), 'pasta com espaco');
+  mkdirSync(pasta);
+  script(pasta, 'args.mjs', IMPRIME);
+  script(pasta, 'eco-args.cmd', `@echo off\r\n"${process.execPath}" "%~dp0args.mjs" %*\r\n`);
+  const porNome = await executar({ comando: 'eco-args', args: ARGUMENTOS, env: comPath(pasta), timeoutMs: 30000 });
+  assert.equal(porNome.ok, true, porNome.erro);
+  assert.deepEqual(JSON.parse(porNome.saida), ARGUMENTOS);
+  const porCaminho = await executar({ comando: join(pasta, 'eco-args.cmd'), args: ['com espaco', 'com "aspas"'], timeoutMs: 30000 });
+  assert.deepEqual(JSON.parse(porCaminho.saida), ['com espaco', 'com "aspas"']);
+  const quebra = await executar({ comando: join(pasta, 'eco-args.cmd'), args: ['a\nb'], timeoutMs: 30000 });
+  assert.equal(quebra.ok, false);
+  assert.match(quebra.erro, /quebra de linha/);
+});
+
+// The grandchild is detached on Windows on purpose: a plain Node child dies with its parent there (job
+// object), which would hide a kill that misses the tree. On POSIX it stays in the group of the parent.
+const PAI = `import { spawn } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+const [, , filho, marca, pid, modo] = process.argv;
+const c = spawn(process.execPath, [filho, marca], { stdio: 'inherit', detached: modo === 'sai' || process.platform === 'win32' });
+writeFileSync(pid, String(c.pid));
+if (modo === 'sai') c.unref(); else setInterval(() => {}, 1000);
+`;
+const FILHO = `import { writeFileSync } from 'node:fs';
+const marca = process.argv[2];
+writeFileSync(marca + '.inicio', 'x');
+setTimeout(() => writeFileSync(marca, 'x'), 2200);
+`;
+
+for (const shell of [false, true]) {
+  test(`prazo encerra pai e filho do filho (shell: ${shell})`, async () => {
+    const pasta = tmp();
+    const marca = join(pasta, 'marca.txt');
+    const pid = join(pasta, 'filho.pid');
+    const args = [script(pasta, 'pai.mjs', PAI), script(pasta, 'filho.mjs', FILHO), marca, pid];
+    try {
+      const r = shell
+        ? await executar({ comando: [process.execPath, ...args].map((a) => `"${a}"`).join(' '), shell: true, timeoutMs: 1000 })
+        : await no(args, { timeoutMs: 1000 });
+      assert.deepEqual({ ok: r.ok, estourouPrazo: r.estourouPrazo }, { ok: false, estourouPrazo: true });
+      assert.ok(r.ms < 2000, `voltou em ${r.ms} ms`);
+      assert.ok(existsSync(`${marca}.inicio`), 'o filho do filho chegou a rodar');
+      // Wait past the moment the grandchild would have written the mark (2200 ms after it started).
+      await dormir(Math.max(0, 2600 - r.ms));
+      assert.ok(!existsSync(marca), 'o filho do filho seguiu vivo depois do prazo');
+    } finally {
+      matar(pid);
+    }
+  });
+}
+
+test('processo que termina deixando um filho com a saída aberta não segura a chamada até o prazo', async () => {
+  const pasta = tmp();
+  const pid = join(pasta, 'filho.pid');
+  const filho = script(pasta, 'longo.mjs', 'setTimeout(() => {}, 20000);');
+  try {
+    const r = await no([script(pasta, 'pai.mjs', PAI), filho, join(pasta, 'marca'), pid, 'sai']);
+    assert.deepEqual({ ok: r.ok, estourouPrazo: r.estourouPrazo }, { ok: true, estourouPrazo: false });
+    assert.ok(r.ms < 10000, `voltou em ${r.ms} ms`);
+  } finally {
+    matar(pid);
+  }
+});
+
+test('encerrarArvore recusa PID inválido e o próprio processo', () => {
+  for (const pid of [0, 1, -5, 1.5, null, undefined, process.pid]) assert.equal(encerrarArvore(pid), false, String(pid));
+});
+
+// A fake CLI on the PATH: a .cmd shim on Windows, a shebang script elsewhere.
+const cliFalso = (pasta, nome, codigo) => {
+  script(pasta, `${nome}.mjs`, codigo);
+  if (process.platform === 'win32') script(pasta, `${nome}.cmd`, `@echo off\r\n"${process.execPath}" "%~dp0${nome}.mjs" %*\r\n`);
+  else chmodSync(script(pasta, nome, `#!/bin/sh\nexec "${process.execPath}" "$(dirname "$0")/${nome}.mjs" "$@"\n`), 0o755);
+};
+
+test('criarRunner: agente e leitor juntam processo e saída estruturada', async () => {
+  const pasta = tmp();
+  const repo = join(tmp(), 'pasta com espaco');
+  mkdirSync(repo);
+  cliFalso(pasta, 'claude', `let p = ''; process.stdin.on('data', (d) => { p += d; }).on('end', () => {
+  const falhar = p.startsWith('falhe');
+  if (falhar) process.stderr.write('detalhe do stderr');
+  process.stdout.write(JSON.stringify({ type: 'result', subtype: 'success', is_error: falhar, result: falhar ? 'API Error: limit' : p + ' | ' + process.argv.slice(2).join(' '), total_cost_usd: 0.1 }));
+});`);
+  cliFalso(pasta, 'codex', `process.stdin.resume().on('end', () => { console.log(JSON.stringify({ type: 'item.completed', item: { type: 'agent_message', text: process.argv[4] } })); });`);
+  const runner = criarRunner({ env: comPath(pasta), modelo: 'pedido' });
+  const ok = await runner.agente('claude', 'faça', repo);
+  assert.deepEqual({ ok: ok.ok, codigo: ok.codigo, custoUsd: ok.custoUsd, modelo: ok.modelo, uso: ok.uso, turnos: ok.turnos, negadas: ok.negadas, erro: ok.erro }, { ok: true, codigo: 0, custoUsd: 0.1, modelo: 'pedido', uso: null, turnos: null, negadas: null, erro: '' });
+  assert.equal(ok.saida, 'faça | -p --permission-mode acceptEdits --output-format json --model pedido');
+  assert.match((await runner.leitor('claude', 'revise', repo)).saida, /--permission-mode plan/);
+  const falha = await runner.agente('claude', 'falhe', repo);
+  assert.deepEqual({ ok: falha.ok, codigo: falha.codigo }, { ok: false, codigo: 0 });
+  assert.equal(falha.erro, 'API Error: limit\ndetalhe do stderr');
+  const codex = await runner.agente('codex', 'x', repo);
+  assert.equal(codex.saida, repo);
+});
+
+test('criarRunner: shell roda a linha do dono e git devolve o stdout inteiro, sem shell', async () => {
+  const runner = criarRunner();
+  const pasta = tmp();
+  script(pasta, 'longo.mjs', 'process.stdout.write("x".repeat(5000)); process.exit(Number(process.argv[2]));');
+  const s = await runner.shell(`node longo.mjs 2`, pasta);
+  assert.deepEqual({ ok: s.ok, codigo: s.codigo, tamanho: s.saida.length, estourouPrazo: s.estourouPrazo }, { ok: false, codigo: 2, tamanho: 3000, estourouPrazo: false });
+  const g = await runner.git(['-c', 'alias.longo=!node longo.mjs 0', 'longo'], pasta);
+  assert.deepEqual({ ok: g.ok, codigo: g.codigo, tamanho: g.saida.length }, { ok: true, codigo: 0, tamanho: 5000 });
+  assert.equal((await runner.git(['rev-parse', '--verify', 'HEAD'], pasta)).ok, false);
+});

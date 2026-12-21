@@ -157,11 +157,11 @@ test('execução simulada em que nada muda: cada wave fica parada, a aposta vira
   assert.ok(r.historico[0].funcoes.length > 0);
   const licoes = JSON.parse(readFileSync(join(pasta, 'licoes.json'), 'utf8'));
   assert.ok(licoes.some((l) => l.tipo === 'premissa' && /a aposta em Identidade e cor não se confirmou/.test(l.texto)));
-  assert.match(readFileSync(join(pasta, 'wave-6.md'), 'utf8'), /aposta da wave 1 em Identidade e cor não se confirmou[^\n]*já tentado:/);
+  assert.match(readFileSync(join(r.pasta, 'wave-6.md'), 'utf8'), /aposta da wave 1 em Identidade e cor não se confirmou[^\n]*já tentado:/);
   assert.match(readFileSync(join(repo, 'RESUMO-WAVE-1.md'), 'utf8'), /aposta: Identidade e cor: esperado \+\d+, medido 0 \(refutada\)/);
   assert.match(readFileSync(join(repo, 'RESUMO-WAVE-1.md'), 'utf8'), /veredito parada: nota geral de \d+ para \d+; nenhuma área da wave passou do ruído medido/);
-  assert.match(readFileSync(join(pasta, 'RELATORIO-FINAL.md'), 'utf8'), /apostas: 0 de \d+ medidas confirmadas/);
-  assert.ok(JSON.parse(readFileSync(join(pasta, 'plano.json'), 'utf8')).premissas.length === 5);
+  assert.match(readFileSync(join(r.pasta, 'RELATORIO-FINAL.md'), 'utf8'), /apostas: 0 de \d+ medidas confirmadas/);
+  assert.ok(JSON.parse(readFileSync(join(r.pasta, 'plano.json'), 'utf8')).premissas.length === 5);
 });
 
 test('layout no piso 0: a lacuna promete o que a fórmula devolve, não o termo inteiro', () => {

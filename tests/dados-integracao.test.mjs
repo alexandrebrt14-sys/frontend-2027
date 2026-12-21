@@ -78,11 +78,11 @@ test('execução em ensaio conserva modo, briefing e plano até o relatório fin
   const pasta = mkdtempSync(join(tmpdir(), 'fe-decisao-'));
   const r = await runEvolution({ url: capturaForte.url, pasta, modoRefinamento: 'limpeza', contextoDados: ctx(), pedido: 'Preservar a fila', capturar: async () => capturaForte, semente: 1 });
   assert.equal(r.dadosDecisao.estrategia.nivel, 'operacional');
-  const d = JSON.parse(readFileSync(join(pasta, 'diagnostico-inicial.json'), 'utf8'));
+  const d = JSON.parse(readFileSync(join(r.pasta, 'diagnostico-inicial.json'), 'utf8'));
   assert.equal(d.refinamento, 'limpeza');
   assert.equal(d.pedido, 'Preservar a fila');
-  assert.match(readFileSync(join(pasta, 'wave-3.md'), 'utf8'), /Abrir a fila da equipe selecionada/);
-  assert.match(readFileSync(join(pasta, 'RELATORIO-FINAL.md'), 'utf8'), /Não é validação estatística/);
+  assert.match(readFileSync(join(r.pasta, 'wave-3.md'), 'utf8'), /Abrir a fila da equipe selecionada/);
+  assert.match(readFileSync(join(r.pasta, 'RELATORIO-FINAL.md'), 'utf8'), /Não é validação estatística/);
 });
 
 test('CLI lê contexto limitado e gera propostas e waves sem navegador nem consulta de dados', () => {

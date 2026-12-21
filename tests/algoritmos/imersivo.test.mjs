@@ -187,3 +187,12 @@ test('sistema vivo: plano lê sinais, conta elementos e escolhe camadas', () => 
   assert.ok(p.desenho.atribuicoes.every((a) => a.tipo === 'logos' || a.tipo === 'rotulos' || a.camada !== 'dom-svg'));
   assert.equal(livingSystemPlan('braço robótico na fábrica').padroes.some((x) => x.id === 'gemeo-digital'), true);
 });
+
+import { canvasTier } from '../../src/algoritmos/imersivo/cena-3d.mjs';
+
+test('canvasTier: a base desenha sob demanda e sem extras; só a vitrine liga quadro contínuo, sombras e pós-processamento', () => {
+  assert.deepEqual(canvasTier(), { dpr: [1, 1.5], frameloop: 'demand', sombras: false, posProcessamento: [] });
+  const vitrine = canvasTier('vitrine');
+  assert.deepEqual([vitrine.dpr, vitrine.frameloop, vitrine.sombras, vitrine.posProcessamento], [[1, 2], 'always', true, ['bloom']]);
+  assert.deepEqual(canvasTier('outro'), canvasTier('base'));
+});

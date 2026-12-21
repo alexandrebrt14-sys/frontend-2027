@@ -11,6 +11,7 @@ import { diagnoseSite, planEvolution, wavePrompt } from '../src/evolucao.mjs';
 import { mapRepo, filesChangedSince } from '../src/adaptadores/repositorio.mjs';
 import { capturaFraca, capturaForte } from './apoio/capturas.mjs';
 import { projetoNext } from './apoio/projetos.mjs';
+import { gitFalso, SHA_FALSO } from './apoio/git.mjs';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'execucao-'));
 const URL_SITE = 'https://exemplo.com/';
@@ -20,12 +21,14 @@ const runnerFalso = (opts = {}) => {
   const registro = [];
   const r = {
     registro,
-    agente: (agente, prompt, repo) => { registro.push(`agente:${agente}:${prompt.split('\n')[0]}`); opts.aoAgente?.(prompt, repo); return { ok: true, saida: '', erro: '' }; },
+    agente: (agente, prompt, repo) => { registro.push(`agente:${agente}:${prompt.split('\n')[0]}`); opts.aoAgente?.(prompt, repo); return opts.agente?.(prompt) ?? { ok: true, saida: '', erro: '' }; },
     leitor: (agente, prompt) => { registro.push(`leitor:${agente}:${prompt.split('\n')[0]}`); return { ok: true, saida: 'Parecer: a wave entregou cor viva; falta a fonte de marca.', erro: '' }; },
     shell: (cmd) => { registro.push(`shell:${cmd}`); return opts.shell ? opts.shell(cmd) : { ok: true, saida: '', erro: '' }; },
     esperar: async () => { registro.push('esperar'); },
     buscar: opts.buscar ?? (async () => SENTINELAS),
   };
+  // Without `git` the run stays in place and no revert is safe; with it, the run goes to a worktree.
+  if (opts.git) r.git = opts.git;
   return r;
 };
 const alternar = () => { let n = 0; return async () => (n++ === 0 ? capturaFraca : { ...capturaForte, paginas: capturaFraca.paginas.map((p) => ({ ...capturaForte.paginas[0], url: p.url })) }); };
@@ -34,10 +37,10 @@ test('mapa no executor: build e publicação vêm do mapa quando o dono não pas
   const pasta = tmp();
   const repo = projetoNext();
   const r = await runEvolution({ url: URL_SITE, pasta, repo, semente: 1, capturar: async () => capturaFraca });
-  assert.ok(existsSync(join(pasta, 'mapa-do-repo.json')) && existsSync(join(pasta, 'mapa-do-repo.md')));
+  assert.ok(existsSync(join(r.pasta, 'mapa-do-repo.json')) && existsSync(join(r.pasta, 'mapa-do-repo.md')));
   assert.deepEqual({ build: r.comandos.build, publicar: r.comandos.publicar, bo: r.buildOrigem, po: r.publicarOrigem, sugerido: r.publicarSugerido }, { build: 'npm run build', publicar: null, bo: 'mapa', po: null, sugerido: 'npm run deploy' });
   assert.ok(r.historico[0].passos.includes('npm run build'));
-  assert.match(readFileSync(join(pasta, 'wave-1.md'), 'utf8'), /\n## Mapa do repositório\n/);
+  assert.match(readFileSync(join(r.pasta, 'wave-1.md'), 'utf8'), /\n## Mapa do repositório\n/);
   assert.equal(r.mapa.parcial, false);
   const dono = await runEvolution({ url: URL_SITE, pasta: tmp(), repo, build: 'pnpm build', semente: 1, capturar: async () => capturaFraca });
   assert.deepEqual({ build: dono.comandos.build, bo: dono.buildOrigem }, { build: 'pnpm build', bo: 'dono' });
@@ -67,15 +70,15 @@ test('execução com produção por wave (escolha explícita): agente, build com
   assert.equal(r.publicacaoFinal, null);
   assert.ok(r.historico.every((h) => h.build && h.publicado && h.publicacao.chegou && h.revisao?.veredito));
   assert.equal(r.historico[0].sentinela, '1-abcdef1');
-  assert.match(readFileSync(join(pasta, 'wave-1.md'), 'utf8'), /<meta name="frontend-2027-wave" content="1-abcdef1">/);
+  assert.match(readFileSync(join(r.pasta, 'wave-1.md'), 'utf8'), /<meta name="frontend-2027-wave" content="1-abcdef1">/);
   assert.equal(r.vereditos[0].veredito, 'pronta');
   assert.ok(r.final > r.inicial);
   assert.ok(r.licoes.some((l) => l.tipo === 'build' && l.texto.includes('wave 1 quebrou o build em app/page.tsx')));
   const resumo = readFileSync(join(repo, 'RESUMO-WAVE-1.md'), 'utf8');
   assert.match(resumo, /## Arquivos tocados\n\n- app\/page\.tsx \(agente\)\n- app\/globals\.css \(mtime\)/);
   assert.match(resumo, /## Medida\n\nveredito pronta: nota geral de \d+ para \d+\nIdentidade e cor: \d+ para \d+/);
-  assert.equal(readFileSync(join(pasta, 'resumo-wave-1.md'), 'utf8'), resumo);
-  assert.match(readFileSync(join(pasta, 'wave-2.md'), 'utf8'), /## Passagem da wave anterior\n\nO que ficou para a próxima:\n- fonte de marca nos títulos\nO que não funcionou:\n- lenis não roda com o App Router/);
+  assert.equal(readFileSync(join(r.pasta, 'resumo-wave-1.md'), 'utf8'), resumo);
+  assert.match(readFileSync(join(r.pasta, 'wave-2.md'), 'utf8'), /## Passagem da wave anterior\n\nO que ficou para a próxima:\n- fonte de marca nos títulos\nO que não funcionou:\n- lenis não roda com o App Router/);
   assert.ok(r.licoes.some((l) => l.tipo === 'biblioteca' && l.texto === 'lenis não roda com o App Router'));
   assert.deepEqual(r.historico[0].resumo, { decisoes: 1, arquivos: 2, naoFuncionou: ['lenis não roda com o App Router'] });
   assert.ok(AGENTES.codex('x').args.includes('exec'));
@@ -96,10 +99,10 @@ test('arquivos tocados por mtime: o carimbo do sistema de arquivos atrasado em r
       // A filesystem clock 6 ms behind Date.now(): everything written in this window, the wave prompt
       // included, carries the lagging stamp, as the kernel's tick clock does on Linux.
       const atrasado = new Date(Date.now() - 6);
-      for (const f of [join(pasta, 'wave-1.md'), join(r, 'app/page.tsx'), join(r, 'app/globals.css')]) utimesSync(f, atrasado, atrasado);
+      for (const f of [join(pasta, 'c1', 'wave-1.md'), join(r, 'app/page.tsx'), join(r, 'app/globals.css')]) utimesSync(f, atrasado, atrasado);
     },
   });
-  const r = await runEvolution({ url: URL_SITE, pasta, repo, executar: true, build: 'build', publicar: 'publicar', producaoPorWave: true, semente: 1, runner, capturar: alternar() });
+  const r = await runEvolution({ url: URL_SITE, pasta, repo, executar: true, build: 'build', publicar: 'publicar', producaoPorWave: true, corrida: 'c1', semente: 1, runner, capturar: alternar() });
   const resumo = readFileSync(join(repo, 'RESUMO-WAVE-1.md'), 'utf8');
   assert.match(resumo, /## Arquivos tocados\n\n- app\/page\.tsx \(agente\)\n- app\/globals\.css \(mtime\)\n\n## O que ficou/);
   assert.equal(r.historico[0].resumo.arquivos, 2);
@@ -122,17 +125,17 @@ test('a wave 4 usa as técnicas medidas na última prévia que chegou', async ()
     const [entrada, ...restantes] = capturaFraca.paginas;
     return { ...capturaFraca, paginas: [{ ...entrada, telas: entrada.telas.map((t) => ({ ...t, metricas: { ...t.metricas, tecnicas: { rive: true } } })) }, ...restantes] };
   };
-  await runEvolution({ url: URL_SITE, pasta, repo: projetoNext(), executar: true, build: 'build', previa: 'previa', ousadia: 3, semente: 1, runner: runnerFalso(), capturar });
-  const planoInicial = JSON.parse(readFileSync(join(pasta, 'plano.json'), 'utf8'));
+  const r = await runEvolution({ url: URL_SITE, pasta, repo: projetoNext(), executar: true, build: 'build', previa: 'previa', ousadia: 3, semente: 1, runner: runnerFalso(), capturar });
+  const planoInicial = JSON.parse(readFileSync(join(r.pasta, 'plano.json'), 'utf8'));
   assert.doesNotMatch(planoInicial.waves[3].prompt, /--presentes/);
-  assert.match(readFileSync(join(pasta, 'wave-4.md'), 'utf8'), /--presentes rive --stack next,tailwindcss/);
+  assert.match(readFileSync(join(r.pasta, 'wave-4.md'), 'utf8'), /--presentes rive --stack next,tailwindcss/);
 });
 
 test('modos de publicação em ensaio: build-apenas mede só no fim, prévia mede a prévia por wave, produção por wave é decisão do dono', async () => {
   const base = { url: URL_SITE, agente: 'claude', build: 'npm run build', semente: 1, capturar: async () => capturaFraca };
   const a = await runEvolution({ ...base, pasta: tmp(), publicar: 'npm run deploy' });
   assert.equal(a.modo, 'build-apenas');
-  assert.ok(a.historico.every((h) => h.medida === 'sem prévia' && !h.passos.includes('npm run deploy') && !h.passos.some((p) => p.startsWith('node src/cli.mjs diagnosticar'))));
+  assert.ok(a.historico.every((h) => h.medida === 'sem medida: este modo não publica por wave' && !h.passos.includes('npm run deploy') && !h.passos.some((p) => p.startsWith('node src/cli.mjs diagnosticar'))));
   assert.equal(a.publicacaoFinal.passos[0], 'npm run deploy');
   assert.match(readFileSync(join(a.pasta, 'RELATORIO-FINAL.md'), 'utf8'), /modo de publicação build-apenas/);
   const b = await runEvolution({ ...base, pasta: tmp(), previa: 'vercel', urlRevisao: 'https://previa.exemplo.com/', publicar: 'vercel --prod' });
@@ -147,36 +150,38 @@ test('modos de publicação em ensaio: build-apenas mede só no fim, prévia med
   assert.ok(d.historico.every((h) => h.aviso === 'sem comando de build; publicado sem compilar'));
 });
 
-test('build quebra três vezes: dois reparos, reversão, lição, nada publicado, lição no prompt seguinte e gaps de volta na wave 6; quebra uma vez e passa: publica', async () => {
+test('build quebra três vezes: dois reparos, reversão conferida pelo orquestrador, lição, nada publicado, lição no prompt seguinte e gaps de volta na wave 6; quebra uma vez e passa: publica', async () => {
   const pasta = tmp();
   const repo = projetoNext();
   let builds = 0;
-  const runner = runnerFalso({ shell: (cmd) => (cmd === 'build' ? { ok: ++builds > 3, saida: '', erro: 'Type error em app/page.tsx\n  linha 2' } : { ok: true, saida: '', erro: '' }) });
+  const git = gitFalso();
+  const runner = runnerFalso({ git, shell: (cmd) => (cmd === 'build' ? { ok: ++builds > 3, saida: '', erro: 'Type error em app/page.tsx\n  linha 2' } : { ok: true, saida: '', erro: '' }) });
   let n = 0;
   const r = await runEvolution({ url: URL_SITE, pasta, repo, executar: true, build: 'build', previa: 'previa', semente: 1, runner, capturar: async () => (n++ === 0 ? capturaFraca : capturaForte) });
   const w1 = r.historico[0];
   assert.deepEqual({ build: w1.build, publicado: w1.publicado, revertido: w1.revertido, veredito: w1.revisao.veredito }, { build: false, publicado: false, revertido: true, veredito: 'revertida' });
-  assert.match(w1.reversao, /agente executor/);
+  assert.deepEqual({ feita: w1.reversao.feita, confirmada: w1.reversao.confirmada, sha: w1.reversao.sha }, { feita: true, confirmada: true, sha: SHA_FALSO });
+  assert.ok(git.chamadas.includes(`reset --hard ${SHA_FALSO}`));
   assert.ok(runner.registro.some((x) => x.startsWith('agente:claude:O build quebrou de novo depois da wave 1')));
-  assert.ok(runner.registro.some((x) => x === 'agente:claude:Reverta o repositório ao commit abcdef1 com git reset --hard abcdef1. Não faça mais nada.'));
+  assert.ok(!runner.registro.some((x) => x.includes('Reverta o repositório')));
   const ateWave2 = runner.registro.slice(0, runner.registro.findIndex((x) => x.startsWith('agente:claude:# Wave 2 de 5')));
   assert.ok(!ateWave2.includes('shell:previa'), 'nada publicado na wave revertida');
   const licoes = JSON.parse(readFileSync(join(pasta, 'licoes.json'), 'utf8'));
   assert.ok(licoes.some((l) => l.tipo === 'build' && l.texto === 'wave 1 quebrou o build em app/page.tsx: Type error em app/page.tsx' && l.ocorrencias === 2));
-  assert.match(readFileSync(join(pasta, 'wave-2.md'), 'utf8'), /## Lições deste site\n\nLeve em conta; nada aqui reprova a wave\.\n- \[build\] wave 1, \d\d\/\d\d: wave 1 quebrou o build/);
+  assert.match(readFileSync(join(r.pasta, 'wave-2.md'), 'utf8'), /## Lições deste site\n\nLeve em conta; nada aqui reprova a wave\.\n- \[build\] wave 1, \d\d\/\d\d: wave 1 quebrou o build/);
   assert.ok(r.historico[1].build === true && r.historico[1].publicado === true);
-  assert.match(readFileSync(join(pasta, 'wave-6.md'), 'utf8'), /wave 1 revertida: wave 1 quebrou o build em app\/page\.tsx/);
+  assert.match(readFileSync(join(r.pasta, 'wave-6.md'), 'utf8'), /wave 1 revertida: wave 1 quebrou o build em app\/page\.tsx/);
   // Initial and waves 2 to 6: the reverted wave measures nothing, and the deploy script of the map is only a suggestion (no --publicar).
   assert.equal(n, 7, 'a wave revertida não roda diagnóstico; há captura inicial, cinco waves válidas e vistoria final');
   assert.deepEqual({ final: r.publicacaoFinal, origem: r.publicarOrigem, sugerido: r.publicarSugerido }, { final: null, origem: null, sugerido: 'npm run deploy' });
-  assert.ok(!existsSync(join(pasta, 'diagnostico-final.json')), 'sem --publicar não há publicação nem diagnóstico final');
+  assert.ok(!existsSync(join(r.pasta, 'diagnostico-final.json')), 'sem --publicar não há publicação nem diagnóstico final');
   assert.equal(r.vereditos[0].veredito, 'revertida');
-  // Owner's git command: the revert runs through the shell instead of the agent.
+  // Without git there is no safe revert: the run pauses instead of asking the agent to reset.
   let b2 = 0;
-  const comGit = runnerFalso({ shell: (cmd) => (cmd === 'build' ? { ok: ++b2 > 3, saida: '', erro: 'erro' } : { ok: true, saida: '', erro: '' }) });
-  const r2 = await runEvolution({ url: URL_SITE, pasta: tmp(), repo: projetoNext(), executar: true, build: 'build', git: 'git', semente: 1, runner: comGit, capturar: async () => capturaFraca });
-  assert.ok(comGit.registro.includes('shell:git reset --hard abcdef1'));
-  assert.match(r2.historico[0].reversao, /comando git do dono/);
+  const semGit = runnerFalso({ shell: (cmd) => (cmd === 'build' ? { ok: ++b2 > 3, saida: '', erro: 'erro' } : { ok: true, saida: '', erro: '' }) });
+  const r2 = await runEvolution({ url: URL_SITE, pasta: tmp(), repo: projetoNext(), executar: true, build: 'build', semente: 1, runner: semGit, capturar: async () => capturaFraca });
+  assert.deepEqual({ estado: r2.estado, registros: r2.historico.length, revertido: r2.historico[0].revertido, confirmada: r2.historico[0].reversao.confirmada }, { estado: 'pausada', registros: 1, revertido: false, confirmada: false });
+  assert.ok(!semGit.registro.some((x) => x.includes('reset --hard') || x.includes('Reverta o repositório')));
   // One failure then success publishes normally.
   let b3 = 0;
   const umaVez = runnerFalso({ shell: (cmd) => (cmd === 'build' ? { ok: ++b3 !== 1, saida: '', erro: 'erro' } : { ok: true, saida: '', erro: '' }) });
@@ -195,9 +200,9 @@ test('lições por site: repetida vira uma com ocorrencias 2; o prompt traz a se
   assert.doesNotMatch(wavePrompt(w, { url: 'u', repo: null, diag: d }), /Lições deste site/);
   assert.match(wavePrompt(w, { url: 'u', repo: null, diag: d, licoes: lerLicoes(pasta) }), /## Lições deste site\n\nLeve em conta; nada aqui reprova a wave\.\n- \[build\] wave 1, \d\d\/\d\d: wave 1 quebrou o build em x\.css: erro \(erro\) · 2 vezes/);
   const r = await runEvolution({ url: URL_SITE, pasta, semente: 1, capturar: async () => capturaFraca });
-  assert.match(readFileSync(join(pasta, 'wave-1.md'), 'utf8'), /\[build\] wave 1, .*x\.css/);
+  assert.match(readFileSync(join(r.pasta, 'wave-1.md'), 'utf8'), /\[build\] wave 1, .*x\.css/);
   assert.equal(r.licoes.length, 1);
-  assert.match(readFileSync(join(pasta, 'RELATORIO-FINAL.md'), 'utf8'), /## Lições deste site/);
+  assert.match(readFileSync(join(r.pasta, 'RELATORIO-FINAL.md'), 'utf8'), /## Lições deste site/);
 });
 
 test('sentinela de publicação: mede só quando a página servida traz a marca; sem chegada em 10 min, sem medida e sem delta', async () => {
@@ -227,8 +232,8 @@ test('fechamento recursivo sempre grava cinco waves e termina com o prompt sem e
   assert.equal(runner.registro.filter((x) => x.startsWith('agente:')).length, 6);
   assert.equal(r.vistoria.entrega.sentinelaConfirmada, true);
   assert.equal(r.proximoCiclo.waves.length, 5);
-  for (const f of ['diagnostico-vistoria-final.json', 'VISTORIA-FINAL.json', 'VISTORIA-FINAL.md', 'PROXIMO-CICLO.json', 'PROMPT-CONTINUACAO.md']) assert.ok(existsSync(join(pasta, f)), f);
-  assert.ok(readFileSync(join(pasta, 'RELATORIO-FINAL.md'), 'utf8').trimEnd().endsWith(r.promptContinuacao.trimEnd()));
+  for (const f of ['diagnostico-vistoria-final.json', 'VISTORIA-FINAL.json', 'VISTORIA-FINAL.md', 'PROXIMO-CICLO.json', 'PROMPT-CONTINUACAO.md']) assert.ok(existsSync(join(r.pasta, f)), f);
+  assert.ok(readFileSync(join(r.pasta, 'RELATORIO-FINAL.md'), 'utf8').trimEnd().endsWith(r.promptContinuacao.trimEnd()));
 });
 
 test('falha da captura final deixa relatório inconclusivo e ainda entrega prompt de recuperação', async () => {
@@ -240,7 +245,8 @@ test('falha da captura final deixa relatório inconclusivo e ainda entrega promp
 });
 
 test('última wave com build quebrado não publica produção no fechamento', async () => {
-  let builds = 0; const runner = runnerFalso({ shell: (c) => ({ ok: c !== 'build' || ++builds < 6, erro: 'erro', saida: '' }) });
+  // Only the three builds of the last wave fail; the one that checks the revert passes.
+  let builds = 0; const runner = runnerFalso({ git: gitFalso(), shell: (c) => ({ ok: c !== 'build' || ++builds < 6 || builds > 8, erro: 'erro', saida: '' }) });
   const r = await runEvolution({ url: URL_SITE, pasta: tmp(), repo: projetoNext(), executar: true, build: 'build', publicar: 'publicar', runner, capturar: alternar(), semente: 1 });
   assert.equal(r.historico.at(-1).revertido, true);
   assert.ok(!runner.registro.includes('shell:publicar'));
@@ -249,8 +255,8 @@ test('última wave com build quebrado não publica produção no fechamento', as
 
 test('revisor opcional em modo só leitura: recusa o mesmo agente, roda com os argumentos de leitura, grava o parecer fora do repo e a wave seguinte o recebe', async () => {
   await assert.rejects(runEvolution({ url: URL_SITE, pasta: tmp(), agente: 'claude', revisor: 'claude', capturar: async () => capturaFraca }), /Quem escreve não corrige a própria prova/);
-  assert.deepEqual(LEITORES.claude('r').args, ['-p', '--permission-mode', 'plan']);
-  assert.deepEqual(LEITORES.codex('r').args, ['exec', '-C', 'r', '-s', 'read-only', '-']);
+  assert.deepEqual(LEITORES.claude('r').args, ['-p', '--permission-mode', 'plan', '--output-format', 'json']);
+  assert.deepEqual(LEITORES.codex('r').args, ['exec', '-C', 'r', '-s', 'read-only', '--json', '-']);
   const pasta = tmp();
   const repo = projetoNext();
   const runner = runnerFalso();
@@ -258,11 +264,11 @@ test('revisor opcional em modo só leitura: recusa o mesmo agente, roda com os a
   const leituras = runner.registro.filter((x) => x.startsWith('leitor:codex:'));
   assert.equal(leituras.length, 6);
   assert.ok(leituras.every((x) => x === 'leitor:codex:Você revisa e aconselha; não edite arquivos, não rode build, não faça commit.'));
-  assert.ok(existsSync(join(pasta, 'REVISAO-WAVE-1.md')) && !existsSync(join(repo, 'REVISAO-WAVE-1.md')));
-  assert.match(readFileSync(join(pasta, 'wave-2.md'), 'utf8'), /## Parecer do revisor da wave anterior\n\nParecer: a wave entregou cor viva/);
+  assert.ok(existsSync(join(r.pasta, 'REVISAO-WAVE-1.md')) && !existsSync(join(repo, 'REVISAO-WAVE-1.md')));
+  assert.match(readFileSync(join(r.pasta, 'wave-2.md'), 'utf8'), /## Parecer do revisor da wave anterior\n\nParecer: a wave entregou cor viva/);
   assert.equal(r.historico[0].revisor, 'codex');
   const ensaio = await runEvolution({ url: URL_SITE, pasta: tmp(), agente: 'claude', revisor: 'codex', build: 'b', producaoPorWave: true, publicar: 'p', semente: 1, capturar: async () => capturaFraca });
-  assert.ok(ensaio.historico[0].passos.some((p) => p.startsWith('codex exec -C <repo> -s read-only -')));
+  assert.ok(ensaio.historico[0].passos.some((p) => p.startsWith('codex exec -C <repo> -s read-only --json -')));
 });
 
 test('leitor barato do mapa só quando o mapa é parcial', async () => {
@@ -282,9 +288,9 @@ test('referências em ensaio: uma captura por referência, arquivos gravados e m
   const chamadas = [];
   const r = await runEvolution({ url: URL_SITE, pasta, referencias: ['https://ref1.com/', 'https://ref2.com/'], semente: 1, capturar: async (alvo) => { chamadas.push(alvo); return alvo.includes('ref') ? { ...capturaForte, url: alvo } : capturaFraca; } });
   assert.deepEqual(chamadas, ['https://ref1.com/', 'https://ref2.com/', URL_SITE]);
-  assert.ok(existsSync(join(pasta, 'diagnostico-referencia-1.json')) && existsSync(join(pasta, 'diagnostico-referencia-2.md')));
+  assert.ok(existsSync(join(r.pasta, 'diagnostico-referencia-1.json')) && existsSync(join(r.pasta, 'diagnostico-referencia-2.md')));
   assert.equal(r.referencias.length, 2);
-  const plano = JSON.parse(readFileSync(join(pasta, 'plano.json'), 'utf8'));
+  const plano = JSON.parse(readFileSync(join(r.pasta, 'plano.json'), 'utf8'));
   assert.ok(plano.waves[0].metasPorArea.some((m) => m.melhorReferencia != null && m.meta > 80));
 });
 
