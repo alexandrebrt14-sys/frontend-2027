@@ -172,11 +172,12 @@ export const RADAR_2026_11 = [
 const nivel = (o) => (typeof o === 'number' ? Math.min(3, Math.max(1, Math.round(o))) : NIVEIS[o] ?? 2);
 const dias = (de, ate) => Math.floor((Date.parse(ate) - Date.parse(de)) / DIA);
 const somarDias = (iso, n) => new Date(Date.parse(iso) + n * DIA).toISOString().slice(0, 10);
+const dataAtual = () => new Date().toISOString().slice(0, 10);
 const porId = (id) => RADAR_2026_11.find((t) => t.id === id) ?? TENDENCIAS_2026.find((t) => t.id === id) ?? null;
 
 // Freshness of one direction on a date: 1 while inside `ate`, otherwise half-life decay since `desde`,
 // weighted by phase. A direction older than a year outside `ate` is flagged as expired.
-export function trendFreshness(t, { hoje = RADAR_REVISAO, meiaVida = RADAR_MEIA_VIDA_DIAS } = {}) {
+export function trendFreshness(t, { hoje = dataAtual(), meiaVida = RADAR_MEIA_VIDA_DIAS } = {}) {
   const idade = Math.max(0, dias(t.desde, hoje));
   const vigente = Boolean(t.ate) && Date.parse(hoje) <= Date.parse(t.ate);
   const base = vigente ? 1 : 0.5 ** (idade / meiaVida);
@@ -185,7 +186,7 @@ export function trendFreshness(t, { hoje = RADAR_REVISAO, meiaVida = RADAR_MEIA_
 
 // The radar for a briefing: up to `limite` directions to adopt (domain, boldness and freshness), the
 // saturating ones of the domain with their replacement, and an alert when the radar itself is old.
-export function trendRadar({ dominio = null, ousadia = 'media', hoje = RADAR_REVISAO, limite = 3, catalogo = RADAR_2026_11 } = {}) {
+export function trendRadar({ dominio = null, ousadia = 'media', hoje = dataAtual(), limite = 3, catalogo = RADAR_2026_11 } = {}) {
   const alvo = nivel(ousadia);
   const doDominio = (t) => !dominio || t.dominios.includes(dominio);
   const pontos = (t) => trendFreshness(t, { hoje }).frescor * (doDominio(t) ? 1 : 0.4) * (1 - 0.25 * Math.abs(t.ousadia - alvo));

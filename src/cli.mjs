@@ -8,7 +8,7 @@ import { listCategories, loadCategory } from './categorias.mjs';
 import { Orquestrador } from './orquestrador.mjs';
 import { runPipeline, simulate } from './pipeline.mjs';
 import { loadEnv } from './env.mjs';
-import { loadStack, installPlan } from './stacks.mjs';
+import { loadStack, installPlan, idadeDoCatalogo } from './stacks.mjs';
 import { tsconfigFor, tsErrorFix } from './algoritmos/codigo/typescript.mjs';
 import { auditCopy, headlineVariants } from './algoritmos/direcao/escrita.mjs';
 import { loadTaxonomy, plan, planToMarkdown, RAIZ } from './taxonomia.mjs';
@@ -17,6 +17,8 @@ import { checkRequests, evaluateRouter } from './avaliacao.mjs';
 import { evaluateSkills, skillsEvaluationToText, runResultFromReport } from './avaliacao-skills.mjs';
 import { diagnoseSite, diagnosisToMarkdown, evolutionToMarkdown } from './evolucao.mjs';
 import { runEvolution, saveClosure, podarCapturas } from './execucao.mjs';
+import { abrirBase } from './base.mjs';
+import { learningTable, learningTableToMarkdown, learningProposal, corridasNaBase } from './algoritmos/qualidade/licoes.mjs';
 import { decisionDataToMarkdown } from './dados-decisao.mjs';
 import { auditRenderedExuberance, combineAudits } from './algoritmos/qualidade/tela.mjs';
 import { scoreNoise, RUIDO_DA_NOTA } from './algoritmos/qualidade/premissas.mjs';
@@ -77,7 +79,13 @@ Entrada normal: um link
                                          (--segredos acrescenta nomes, --manter deixa); --permitir chega ao claude como
                                          --allowedTools. Saída: 0 concluída, 2 pausada, 1 erro ou corrida em
                                          que nenhuma wave foi executada.
+  evoluir --continuar <PROXIMO-CICLO.json> --repo <pasta>   roda as cinco waves do ciclo seguinte; a URL vem do arquivo
+                                         (--manter-melhor desfaz a wave medida que regredir além do ruído)
   evoluir --retomar <pasta da corrida>   continua uma corrida pausada ou interrompida, da wave em que parou
+  aprender [--base saida/base] [--propor] [--json]
+                                         funções que rendem ganho por perfil e a que custo, nas corridas
+                                         registradas; --propor grava a proposta de guia, skill ou limiar
+                                         com a evidência e o comando do PR (quem abre é o dono)
   calibrar <pares.json>                  concordância da nota e do juiz visual com as escolhas do dono
                                          (desligado por padrão: --juiz-visual liga o juiz no evoluir)
 
@@ -175,7 +183,7 @@ const { positionals, values } = parseArgs({
     formato: { type: 'string' }, duracao: { type: 'string' }, camadas: { type: 'string' },
     genero: { type: 'string' }, promessa: { type: 'string' }, prova: { type: 'string' }, leitor: { type: 'string' },
     paginas: { type: 'string' }, agente: { type: 'string' }, build: { type: 'string' }, publicar: { type: 'string' }, executar: { type: 'boolean' }, revisao: { type: 'string' },
-    previa: { type: 'string' }, 'producao-por-wave': { type: 'boolean' }, retomar: { type: 'string' }, 'ate-wave': { type: 'string' }, permitir: { type: 'string' }, segredos: { type: 'string' }, manter: { type: 'string' }, modelo: { type: 'string' }, 'teto-usd': { type: 'string' }, 'no-lugar': { type: 'boolean' }, preparar: { type: 'string' }, worktrees: { type: 'string' }, referencias: { type: 'string' }, revisor: { type: 'string' }, 'juiz-visual': { type: 'string' }, git: { type: 'string' }, ousadia: { type: 'string' }, semente: { type: 'string' },
+    previa: { type: 'string' }, 'producao-por-wave': { type: 'boolean' }, retomar: { type: 'string' }, 'ate-wave': { type: 'string' }, permitir: { type: 'string' }, segredos: { type: 'string' }, manter: { type: 'string' }, modelo: { type: 'string' }, 'teto-usd': { type: 'string' }, 'no-lugar': { type: 'boolean' }, 'manter-melhor': { type: 'boolean' }, continuar: { type: 'string' }, preparar: { type: 'string' }, worktrees: { type: 'string' }, referencias: { type: 'string' }, revisor: { type: 'string' }, 'juiz-visual': { type: 'string' }, git: { type: 'string' }, ousadia: { type: 'string' }, semente: { type: 'string' },
     wave: { type: 'string' }, janela: { type: 'string' }, repo: { type: 'string' }, larguras: { type: 'string' },
     modo: { type: 'string' }, pedido: { type: 'string' }, objetivo: { type: 'string' },
     presentes: { type: 'string' }, stack: { type: 'string' }, 'orcamento-kb': { type: 'string' }, 'peso-cena-kb': { type: 'string' },
@@ -184,6 +192,7 @@ const { positionals, values } = parseArgs({
     arquivos: { type: 'string' }, repeticoes: { type: 'string' },
     servir: { type: 'string' }, 'url-local': { type: 'string' }, 'capturas-da-base': { type: 'string' },
     antes: { type: 'string' },
+    propor: { type: 'boolean' },
     dominio: { type: 'string' },
     perfil: { type: 'string' }, tecnicas: { type: 'boolean' }, titulo: { type: 'string' }, subtitulo: { type: 'string' }, rotulo: { type: 'string' }, marca: { type: 'string' }, numeros: { type: 'string' }, url: { type: 'string' }, base: { type: 'string' },
     brief: { type: 'string' }, simular: { type: 'boolean' }, teto: { type: 'string' }, saida: { type: 'string' },
@@ -377,6 +386,7 @@ async function main() {
         ...(values.pontos && { desenho: renderTechnique(Number(values.pontos)) }),
         ...(values.linhas && { tabela: tableStrategy({ linhas: Number(values.linhas) }) }),
         ...(values.nos && { grafo: graphEngine(Number(values.nos)) }),
+        ...(idadeDoCatalogo() && { catalogo: idadeDoCatalogo() }),
       });
     case 'formato': {
       if (values.id) return imprimir(buildVisualPrompt(values.id, { contexto: values.contexto ?? '' }));
@@ -489,7 +499,19 @@ async function main() {
     case 'evoluir': {
       const objetivoCriativo = lerObjetivoCriativo(values.objetivo);
       const orcamentoCriativoKb = lerPeso('orcamento-kb', undefined);
-      const modo = refinementIntent(values.pedido ?? '', { modo: values.modo ?? 'auto' });
+      // The next-cycle file is data of an earlier run: checked and reduced before anything uses it.
+      let ciclo = null;
+      if (values.continuar && !values.retomar) {
+        const { readCycle } = await import('./evolucao.mjs');
+        if (statSync(values.continuar).size > 1024 * 1024) throw new Error('PROXIMO-CICLO.json recusado: arquivo acima de 1 MiB.');
+        let lido;
+        try { lido = JSON.parse(readFileSync(values.continuar, 'utf8').replace(/^\uFEFF/, '')); } catch { throw new Error('PROXIMO-CICLO.json recusado: não é um JSON válido.'); }
+        ciclo = readCycle(lido);
+      }
+      const url = args[0] ?? ciclo?.url;
+      const pedido = values.pedido ?? ciclo?.pedido ?? '';
+      const modo = refinementIntent(pedido, { modo: values.modo ?? ciclo?.modo ?? 'auto' });
+      const manterMelhor = Boolean(values['manter-melhor']);
       const contextoDados = lerContextoDados(values['contexto-dados']);
       const { captureSite } = await import('./adaptadores/site.mjs');
       const capturar = (alvo, pasta, extra) => captureSite(alvo, { maxPaginas: Number(values.paginas ?? 5), larguras: (values.larguras ?? '390,1440').split(',').map(Number), pasta, ...extra });
@@ -536,13 +558,13 @@ async function main() {
         });
         return imprimirCorrida(r);
       }
-      if (!args[0]) throw new Error('Informe a URL do site, ou --retomar <pasta da corrida>.');
+      if (!url) throw new Error('Informe a URL do site, --continuar <PROXIMO-CICLO.json> ou --retomar <pasta da corrida>.');
       if (!values.executar) {
         // Dry run through the same path as the real one: plan and the six prompts are written to the run folder.
         const e = await runEvolution({
-          url: args[0], urlRevisao: values.revisao ?? null, repo: values.repo ?? null, agente: values.agente ?? 'claude', revisor: values.revisor ?? null, juizVisual: values['juiz-visual'] ?? null,
+          url, ciclo, manterMelhor, urlRevisao: values.revisao ?? null, repo: values.repo ?? null, agente: values.agente ?? 'claude', revisor: values.revisor ?? null, juizVisual: values['juiz-visual'] ?? null,
           build: values.build ?? null, previa: values.previa ?? null, publicar: values.publicar ?? null, producaoPorWave: Boolean(values['producao-por-wave']),
-          referencias, ousadia, semente, objetivoCriativo, orcamentoCriativoKb, modoRefinamento: modo, pedido: values.pedido ?? '', contextoDados, executar: false, capturar, log: (m) => console.error(`> ${m}`),
+          referencias, ousadia, semente, objetivoCriativo, orcamentoCriativoKb, modoRefinamento: modo, pedido, contextoDados, executar: false, capturar, log: (m) => console.error(`> ${m}`),
         });
         const lerDaCorrida = (nome) => { const arquivo = join(e.pasta, nome); return existsSync(arquivo) ? JSON.parse(readFileSync(arquivo, 'utf8')) : null; };
         const d = lerDaCorrida('diagnostico-inicial.json');
@@ -552,13 +574,27 @@ async function main() {
           : `${diagnosisToMarkdown(d)}\n${evolutionToMarkdown(p)}\nPlano e prompts das seis waves gravados em ${e.pasta}\n`);
       }
       const r = await runEvolution({
-        url: args[0], urlRevisao: values.revisao ?? null, repo: values.repo ?? null, agente: values.agente ?? 'claude', revisor: values.revisor ?? null, juizVisual: values['juiz-visual'] ?? null,
+        url, ciclo, manterMelhor, urlRevisao: values.revisao ?? null, repo: values.repo ?? null, agente: values.agente ?? 'claude', revisor: values.revisor ?? null, juizVisual: values['juiz-visual'] ?? null,
         build: values.build ?? null, previa: values.previa ?? null, publicar: values.publicar ?? null, producaoPorWave: Boolean(values['producao-por-wave']),
-        referencias, ousadia, semente, objetivoCriativo, orcamentoCriativoKb, modoRefinamento: modo, pedido: values.pedido ?? '', contextoDados, executar: true, capturar, ...medida, log: (m) => console.error(`> ${m}`),
+        referencias, ousadia, semente, objetivoCriativo, orcamentoCriativoKb, modoRefinamento: modo, pedido, contextoDados, executar: true, capturar, ...medida, log: (m) => console.error(`> ${m}`),
         runner: criarRunner({ modelo, tetoUsd, git: values.git ?? 'git', permitidos, segredos, manter }), modelo, tetoUsd, ateWave, isolar: !values['no-lugar'], preparar: values.preparar ?? null, raizWorktrees: values.worktrees ?? null,
         metadados: { captura: { paginas: values.paginas ?? null, larguras: values.larguras ?? null }, git: values.git ?? null, permitidos, segredos, manter },
       });
       return imprimirCorrida(r);
+    }
+    case 'aprender': {
+      const base = abrirBase(values.base ?? 'saida/base', { aviso: (m) => console.error(`> ${m}`) });
+      const corridas = base.lerCorridas();
+      if (values.propor) {
+        const data = new Date().toISOString().slice(0, 10);
+        const arquivo = join(base.pasta, `proposta-${data}.md`);
+        const texto = learningProposal(corridas, { data, arquivo });
+        mkdirSync(base.pasta, { recursive: true });
+        writeFileSync(arquivo, texto);
+        return imprimir(values.json ? { arquivo, corridas: corridasNaBase(corridas), tabela: learningTable(corridas) } : `${texto}\nProposta gravada em ${arquivo}`);
+      }
+      const tabela = learningTable(corridas);
+      return imprimir(values.json ? { corridas: corridasNaBase(corridas), tabela } : learningTableToMarkdown(tabela));
     }
     case 'calibrar': {
       if (!args[0]) throw new Error('Informe o arquivo de pares: node src/cli.mjs calibrar pares.json');

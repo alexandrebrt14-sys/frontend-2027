@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadStack, installPlan } from '../src/stacks.mjs';
+import { loadStack, installPlan, idadeDoCatalogo } from '../src/stacks.mjs';
 
 const raiz = fileURLToPath(new URL('../', import.meta.url));
 const ler = (p) => readFileSync(join(raiz, p), 'utf8');
@@ -40,6 +40,13 @@ test('catálogo traz os 146 recursos do curso com nível', () => {
       assert.ok(evidencia.pacote && evidencia.versao && evidencia.observacao, id);
     }
   }
+});
+
+test('catálogo data cada recurso e a idade aparece depois de 90 dias', () => {
+  const { recursos } = JSON.parse(ler('bibliotecas/catalogo.json'));
+  assert.ok(recursos.every((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.conferidoEm)));
+  assert.equal(idadeDoCatalogo('2027-03-02'), null);
+  assert.equal(idadeDoCatalogo('2027-03-03'), 'conferido há 91 dias');
 });
 
 test('cada guia de orientacoes/<dominio>/ abre com título e fonte', () => {

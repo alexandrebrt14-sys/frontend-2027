@@ -14,3 +14,4 @@ export * from './aceite.mjs';
 export * from './revisao.mjs';
 export * from './calibracao.mjs';
 export * from './passagem.mjs';
+export * from './licoes.mjs';

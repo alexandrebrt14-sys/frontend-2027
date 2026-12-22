@@ -70,7 +70,7 @@ O plano sempre segue a mesma forma:
 | `AGENTS.md` | Protocolo para qualquer agente e regras do repositório; `CLAUDE.md` importa este arquivo |
 | `MISSAO.md` | O que é e o que não é função do repositório |
 | `taxonomia.json` e `TAXONOMIA.md` | O mapa: domínios, decisões com função, módulos, categorias, skills, guias, receitas e fronteiras entre categorias |
-| `src/algoritmos/<dominio>/` | <!-- numeros:modulos -->63<!-- /numeros --> módulos com <!-- numeros:exportacoes -->492<!-- /numeros --> exportações (<!-- numeros:funcoes -->352<!-- /numeros --> funções puras e as tabelas que elas consultam), sem dependência, exportadas por `src/algoritmos/index.mjs` |
+| `src/algoritmos/<dominio>/` | <!-- numeros:modulos -->64<!-- /numeros --> módulos com <!-- numeros:exportacoes -->508<!-- /numeros --> exportações (<!-- numeros:funcoes -->368<!-- /numeros --> funções puras e as tabelas que elas consultam), sem dependência, exportadas por `src/algoritmos/index.mjs` |
 | `src/waves.mjs` | O planejador de waves: lê intenção, escopo, arquivos, stack e pressa, e fatia o trabalho por etapa dentro da janela de contexto |
 | `src/taxonomia.mjs` | O roteador: pedido vira domínios, categoria, skills, decisões, guias e comandos (<!-- numeros:pedidos -->120<!-- /numeros --> pedidos de avaliação em `avaliacoes/`; acerto de categoria de 0,98 no conjunto de ajuste e de 0,44 no conjunto reservado de 64 pedidos novos, que só mede; `avaliar-roteador` refaz a conta) |
 | `skills/` | <!-- numeros:skills -->9<!-- /numeros --> skills: o orquestrador `frontend-exuberante` e uma por domínio |
@@ -100,6 +100,9 @@ O plano sempre segue a mesma forma:
 | `exuberancia`, `auditar-css`, `auditar-svg` | Qualidade do código, que só sugere |
 | `tsconfig <cenario>` e `ts-erro <TSxxxx>` | TypeScript 6 e 7: tsconfig por cenário e correção por código de erro |
 | `tela <arquivo.html\|url>` | Qualidade da tela renderizada em 390 e 1440 px (Playwright opcional) |
+| `aprender [--propor]` | O que as corridas registradas ensinaram: funções que rendem ganho por perfil de site e a que custo; com `--propor`, escreve a proposta de mudança com a evidência |
+| `evoluir --continuar <PROXIMO-CICLO.json> --repo <pasta>` | Roda as waves do ciclo seguinte pelo mesmo laço; `--manter-melhor` desfaz a wave que regride |
+| `npm run mcp` | Servidor MCP só de leitura, por stdio: plano de waves, taxonomia, diagnóstico salvo e lições do site |
 | `avaliar-roteador` | Acerto de categoria, cobertura e excesso de domínios do roteador em dois conjuntos lado a lado: o de ajuste e o reservado, que só mede e nunca ajusta gatilho |
 | `avaliar-skills <url> --repo <pasta> --arquivos a,b` | Roda a mesma wave com e sem um arquivo de leitura, várias vezes, e mostra veredito, custo, tokens e tempo de cada corrida, com mediana e dispersão; `--teto-usd` para as corridas |
 | `calibrar <pares.json>` | Concordância da nota e do juiz visual com as escolhas do dono em pares de antes e depois (percentual, kappa e intervalo); os pares se marcam em `avaliacoes/preferencias/marcar.html` |

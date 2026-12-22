@@ -4,6 +4,7 @@ import { handoffFromRecord } from '../algoritmos/qualidade/passagem.mjs';
 import { agentSurfacePlan } from '../algoritmos/codigo/agentes.mjs';
 import { asData, asPath, oneLine, safeVersion, AVISO_DE_DADO, dataBlock } from '../algoritmos/codigo/fronteira.mjs';
 import { RAIZ, normalizar } from '../taxonomia.mjs';
+import { lessonsForPrompt, stackOf } from '../algoritmos/qualidade/licoes.mjs';
 import { decisionDataToMarkdown } from '../dados-decisao.mjs';
 import { inspectionToMarkdown } from '../algoritmos/qualidade/continuidade.mjs';
 import { reviewContract } from '../algoritmos/qualidade/revisao.mjs';
@@ -80,7 +81,11 @@ export function wavePrompt(w, { url, repo, diag, mapa: mapaLido = null, parecer 
     restantes = Math.max(0, w.achados.length - LIMITES.lacunas);
   }
   if (restantes) lacunas.push(`- (+${restantes} lacuna(s) no plano.json, fora do prompt para não pesar)`);
-  const vigentes = [...licoes].filter((l) => l.vigente !== false).sort((a, b) => String(b.data).localeCompare(String(a.data))).slice(0, LIMITES.licoes);
+  const { confirmadas, aTestar } = lessonsForPrompt(licoes, { stack: stackOf(mapaLido), perfil: diag.perfil, limite: LIMITES.licoes });
+  const vistas = [
+    ...confirmadas.map((l) => `${lessonLine(l)} · confirmada`),
+    ...aTestar.map((l) => `${lessonLine(l)} · a testar${l.origem === 'outro-site' ? ', veio de outro site' : ''}`),
+  ];
   const mapaNoPrompt = mapa ? (w.wave === 1 ? mapa.resumo.replace(/^## /gm, '### ').split('\n').slice(0, LIMITES.mapaCompleto) : shortRepoMap(mapa).split('\n').slice(0, LIMITES.mapaCurto)) : [];
   const titulo = oneLine(w.titulo);
   const raiz = asPath(frontend2027.replace(/\\/g, '/').replace(/\/$/, ''));
@@ -123,7 +128,7 @@ export function wavePrompt(w, { url, repo, diag, mapa: mapaLido = null, parecer 
     // Only the request is no handoff: before the first finished wave there is no section.
     ...(passagem.some((l) => l.origem !== 'pedido do dono') ? ['', `## O que as waves anteriores deixaram ${DADO}`, '', ...citar(passagem.map((l) => `[${l.origem}] ${l.texto}`), 240)] : []),
     ...(parecer ? ['', `## Parecer do revisor da wave anterior ${DADO}`, '', ...citar(parecer.trim().split('\n').slice(0, LIMITES.parecer), 500)] : []),
-    ...(vigentes.length ? ['', `## Lições deste site ${DADO}`, '', 'Leve em conta; nada aqui reprova a wave.', ...citar(vigentes.map(lessonLine), 500)] : []),
+    ...(vistas.length ? ['', `## Lições deste site ${DADO}`, '', 'Leve em conta; nada aqui reprova a wave.', ...citar(vistas, 600)] : []),
     // Ten lines at most: the whole list stays in criterios-wave-N.json.
     ...(manter.length ? ['', '## O que tem de continuar funcionando', '', ...manter.slice(0, 6).map((c) => `- ${asData(c.texto, { max: 300 })}`), ...(manter.length > 6 ? [`- (+${manter.length - 6} além destas: preserve todas as ações e destinos que existem hoje)`] : [])] : []),
     '',
