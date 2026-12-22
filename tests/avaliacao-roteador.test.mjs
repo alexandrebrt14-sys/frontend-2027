@@ -2,9 +2,12 @@
 // expected category (>= 0.9) and keep the expected domains in the plan (>= 0.9).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { plan } from '../src/taxonomia.mjs';
-import { evaluateRouter, loadRequests } from '../src/avaliacao.mjs';
+import { evaluateRouter, evaluateSets, loadRequests, setsToText } from '../src/avaliacao.mjs';
 
 const pedidos = loadRequests(fileURLToPath(new URL('../avaliacoes/pedidos.jsonl', import.meta.url)));
 
@@ -23,8 +26,22 @@ test('roteador: acerto de categoria e cobertura de domínios >= 0,9', () => {
   assert.ok(r.coberturaDominios >= 0.9, `cobertura ${r.coberturaDominios}\n${resumo}`);
 });
 
-test('excesso de domínios: fração dos escolhidos que o rótulo não tem', () => {
-  const planejador = (pedido) => ({ categoria: 'x', dominios: pedido === 'a' ? ['layout', 'dados', 'midia', 'codigo'] : ['layout'] });
-  const r = evaluateRouter([{ pedido: 'a', categoria: 'x', dominios: ['layout', 'dados'] }, { pedido: 'b', categoria: 'x', dominios: ['layout'] }], planejador);
+test('por categoria e excesso em duas contas: sem os domínios de base e com eles', () => {
+  const planejador = (pedido) => ({ categoria: 'x', dominios: pedido === 'a' ? ['direcao', 'layout', 'dados', 'midia', 'codigo'] : ['direcao', 'layout'] });
+  const r = evaluateRouter([{ pedido: 'a', categoria: 'x', dominios: ['layout', 'dados'] }, { pedido: 'b', categoria: 'y', dominios: ['layout'] }], planejador);
   assert.equal(r.excessoDeDominios, 0.4);
+  assert.equal(r.excessoComBase, 4 / 7);
+  assert.deepEqual(r.porCategoria, { x: { total: 1, acertos: 1 }, y: { total: 1, acertos: 0 } });
+});
+
+test('avaliar-roteador: conjunto sem arquivo aparece como ausente e linha inválida é listada', () => {
+  const pasta = mkdtempSync(join(tmpdir(), 'f27-roteador-'));
+  try {
+    writeFileSync(join(pasta, 'pedidos.jsonl'), '{"pedido":"a","categoria":"nenhuma","dominios":[]}\n');
+    const conjuntos = evaluateSets(pasta, plan);
+    assert.deepEqual(conjuntos.map((c) => c.ausente), [false, true, true]);
+    assert.match(setsToText(conjuntos), /menor acerto em teste: ausente[\s\S]*pedidos\.jsonl:1/);
+  } finally {
+    rmSync(pasta, { recursive: true, force: true });
+  }
 });

@@ -16,6 +16,7 @@
     "mcp": "node src/mcp.mjs",
     "skills": "node scripts/instalar-skills.mjs",
     "indices": "node scripts/gerar-indices.mjs",
+    "roteador": "node scripts/derivar-roteador.mjs",
     "plano": "node src/cli.mjs plano",
     "wiki": "node scripts/gerar-wiki.mjs"
   },
