@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as algoritmos from '../src/algoritmos/index.mjs';
 import { loadTaxonomy, plan, planToMarkdown } from '../src/taxonomia.mjs';
-import { gerarIndices } from '../scripts/gerar-indices.mjs';
+import { gerarIndices, gerarNumeros } from '../scripts/gerar-indices.mjs';
 
 const raiz = fileURLToPath(new URL('../', import.meta.url));
 const ler = (p) => readFileSync(join(raiz, p), 'utf8');
@@ -80,6 +80,15 @@ test('guias e receitas: cada domínio tem suas pastas, e cada guia está listado
 test('TAXONOMIA.md e os índices de domínio estão atualizados (rode npm run indices)', () => {
   for (const [p, conteudo] of Object.entries(gerarIndices())) {
     assert.equal(ler(p).replace(/\r\n/g, '\n'), conteudo, `${p} desatualizado`);
+  }
+});
+
+test('os números de README.md e AGENTS.md conferem com o código', () => {
+  for (const [p, conteudo] of Object.entries(gerarNumeros())) {
+    assert.equal(ler(p), conteudo, `${p}: número diferente do código, rode npm run indices`);
+  }
+  for (const nome of ['modulos', 'exportacoes', 'funcoes', 'guias', 'receitas', 'skills', 'categorias', 'investigacoes', 'recursos']) {
+    assert.ok(ler('README.md').includes(`<!-- numeros:${nome} -->`), `README.md perdeu o marcador ${nome}`);
   }
 });
 

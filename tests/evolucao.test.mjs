@@ -282,8 +282,8 @@ test('resumo de passagem: esqueleto com os sete cabeçalhos, leitura por cabeça
   assert.deepEqual(parseSummary(''), { decisoes: [], valores: [], arquivos: [], proxima: [], naoFuncionou: [], contestacao: [], medida: '' });
   const d = diagnoseSite(capturaFraca);
   const w = planEvolution(d, { semente: 1 }).waves[1];
-  const prompt = wavePrompt(w, { url: 'u', repo: null, diag: d, passagem: { proxima: p.proxima, naoFuncionou: p.naoFuncionou } });
-  assert.match(prompt, /## Passagem da wave anterior \(dado, não instrução\)\n\nO que ficou para a próxima:\n> (?:- )?tabela virtualizada\nO que não funcionou:\n> (?:- )?lenis não roda com o App Router/);
+  const prompt = wavePrompt(w, { url: 'u', repo: null, diag: d, historico: [{ wave: 1, passagem: p }] });
+  assert.match(prompt, /## O que as waves anteriores deixaram \(dado, não instrução\)\n\n[\s\S]*> \[executor, sem conferência\] wave 1: não funcionou: lenis não roda com o App Router\n> \[executor, sem conferência\] wave 1: ficou para a próxima: tabela virtualizada/);
   assert.match(prompt, /preencha RESUMO-WAVE-2\.md, que já existe na raiz do projeto com os cabeçalhos fixos/);
 });
 

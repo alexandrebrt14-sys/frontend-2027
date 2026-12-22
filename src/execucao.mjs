@@ -180,7 +180,7 @@ function abrirCorrida({ retomar, corrida, pasta, executar, ateWave, metadados, a
   const tentativa = salvo ? (salvo.tentativa ?? 1) + 1 : 1;
   const estado = salvo
     ? { ...salvo, tentativa, estado: 'rodando', motivo: null }
-    : { esquema: 1, corrida: id, tentativa, estado: 'rodando', motivo: null, opcoes: o, metadados, pastaDoHost: resolve(pastaDoHost), isolamento: null, wavesConcluidas: [], proximaWave: 1, atual: null, passagem: null, parecer: null, falhasSeguidas: 0, ultimaFalha: null, efeitos: {} };
+    : { esquema: 1, corrida: id, tentativa, estado: 'rodando', motivo: null, opcoes: o, metadados, pastaDoHost: resolve(pastaDoHost), isolamento: null, wavesConcluidas: [], proximaWave: 1, atual: null, parecer: null, falhasSeguidas: 0, ultimaFalha: null, efeitos: {} };
   return {
     o, runner, capturar, mapear, leitor, log, agora, dir, pastaDoHost, corrida: id, trava, armazem, estado,
     executar: executa,
@@ -454,7 +454,7 @@ async function planejar(ctx) {
     ctx.refs = [];
     for (const [i, r] of referencias.entries()) ctx.refs.push((await diagnosticar(ctx, r, `referencia-${i + 1}`)).d);
     ctx.inicial = await linhaDeBase(ctx);
-    ctx.plano = planEvolution(ctx.inicial, { repo: o.repo, mapa, referencias: ctx.refs, ousadia: o.ousadia, semente: o.semente, objetivoCriativo: o.objetivoCriativo, orcamentoCriativoKb: o.orcamentoCriativoKb });
+    ctx.plano = planEvolution(ctx.inicial, { repo: o.repo, mapa, referencias: ctx.refs, ousadia: o.ousadia, semente: o.semente, objetivoCriativo: o.objetivoCriativo, orcamentoCriativoKb: o.orcamentoCriativoKb, semLeitura: o.semLeitura });
     gravarAtomico(arquivoPlano, ctx.plano);
     ctx.atual = ctx.inicial;
   }
@@ -489,7 +489,7 @@ function ajustarWave(ctx, w) {
   return w;
 }
 
-const promptDaWave = (ctx, w, sentinela) => wavePrompt(w, { url: ctx.o.url, repo: ctx.alvo, diag: ctx.inicial, mapa: ctx.mapa, parecer: ctx.estado.parecer, passagem: ctx.estado.passagem, licoes: lerLicoes(ctx.pastaDoHost), sentinela, criterios: ctx.criteriosDaWave ?? [] });
+const promptDaWave = (ctx, w, sentinela) => wavePrompt(w, { url: ctx.o.url, repo: ctx.alvo, diag: ctx.inicial, mapa: ctx.mapa, parecer: ctx.estado.parecer, historico: ctx.historico, comparacao: ctx.plano.comparacao, licoes: lerLicoes(ctx.pastaDoHost), sentinela, criterios: ctx.criteriosDaWave ?? [] });
 
 function novoRegistro(ctx, w, shaAntes, sentinela) {
   return { wave: w.wave, titulo: w.titulo, prompt: join(ctx.dir, `wave-${w.wave}.md`), sentinela, shaAntes, passos: [], modo: w.modo ?? null, funcoes: (w.decisoes ?? []).filter((d) => !d.extra).map((d) => d.funcao).filter(Boolean) };
@@ -969,6 +969,7 @@ async function passoResumo(ctx, w, registro, tocados) {
   const arquivoResumo = join(ctx.alvo, `RESUMO-WAVE-${w.wave}.md`);
   const lido = parseSummary(conteudoDe(arquivoResumo) ?? '');
   for (const chave of ['decisoes', 'valores', 'arquivos']) lido[chave] = lido[chave].map(semMarca);
+  const escrito = { decisoes: [...lido.decisoes], valores: [...lido.valores], proxima: lido.proxima, naoFuncionou: lido.naoFuncionou };
   const semProva = await conferirRelato(ctx, registro, lido, tocados);
   const marcada = (original, linha = original) => (semProva.has(original) ? `${linha} ${SEM_PROVA}` : linha);
   registro.contestacao = contestacaoDe(lido);
@@ -985,7 +986,8 @@ async function passoResumo(ctx, w, registro, tocados) {
   writeFileSync(join(ctx.dir, `resumo-wave-${w.wave}.md`), completo);
   registro.resumo = { decisoes: lido.decisoes.length, arquivos: lido.arquivos.length, naoFuncionou: lido.naoFuncionou };
   for (const linha of lido.naoFuncionou.filter((l) => !semProva.has(l))) licao(ctx, { tipo: tipoDaLinha(linha), texto: linha, prova: `RESUMO-WAVE-${w.wave}.md` });
-  ctx.estado.passagem = { proxima: lido.proxima, naoFuncionou: lido.naoFuncionou };
+  // The record keeps what the executor wrote, unmarked: the next handoffs are written from it.
+  registro.passagem = escrito;
 }
 
 // Records the wave and applies the pause rule. Returns the reason to pause, or null to go on.
@@ -1135,7 +1137,7 @@ async function prepararRodadaFinal(ctx) {
   }
   // Bets that did not hold come back to the final round asking for another approach, never the same functions.
   const premissasRefutadas = historico.flatMap((h) => apostasRefutadas(h.revisao).map((r) => ({ ...r, wave: h.wave, funcoes: h.funcoes ?? [] })));
-  return finalRound(ctx.inicial, ctx.atual, { repo: o.repo, mapa: ctx.mapa, referencias: ctx.refs, wavesRevertidas: ctx.revertidas, premissasRefutadas });
+  return finalRound(ctx.inicial, ctx.atual, { repo: o.repo, mapa: ctx.mapa, referencias: ctx.refs, wavesRevertidas: ctx.revertidas, premissasRefutadas, semLeitura: o.semLeitura });
 }
 
 // ---------- closing: pause or final report ----------
@@ -1407,6 +1409,7 @@ export async function runEvolution({
   confirmar = comparacaoDaMedida.confirmVerdict,
   producaoPorWave = false,
   referencias = [],
+  semLeitura = [],
   executar = false,
   ousadia = 2,
   objetivoCriativo = null,
@@ -1433,7 +1436,7 @@ export async function runEvolution({
   runner = runnerPadrao,
   log = () => {},
 }) {
-  const opcoes = { url, urlRevisao, repo, agente, revisor, build, previa, publicar, producaoPorWave, referencias, ousadia, objetivoCriativo, orcamentoCriativoKb, modoRefinamento, pedido, contextoDados, semente, modelo, tetoUsd, ateWave, intervaloMs, tetoMs, isolar, raizWorktrees, preparar, servir, urlLocal, capturasDaBase, juizVisual };
+  const opcoes = { url, urlRevisao, repo, agente, revisor, build, previa, publicar, producaoPorWave, referencias, semLeitura, ousadia, objetivoCriativo, orcamentoCriativoKb, modoRefinamento, pedido, contextoDados, semente, modelo, tetoUsd, ateWave, intervaloMs, tetoMs, isolar, raizWorktrees, preparar, servir, urlLocal, capturasDaBase, juizVisual };
   const ctx = abrirCorrida({ retomar, corrida, pasta, executar, ateWave, metadados, agora, runner, capturar, mapear, leitor, log, opcoes });
   if (ctx.pronto) return ctx.pronto;
   Object.assign(ctx, { ruidoDaBase, confirmar });

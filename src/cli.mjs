@@ -11,8 +11,10 @@ import { loadEnv } from './env.mjs';
 import { loadStack, installPlan } from './stacks.mjs';
 import { tsconfigFor, tsErrorFix } from './algoritmos/codigo/typescript.mjs';
 import { auditCopy, headlineVariants } from './algoritmos/direcao/escrita.mjs';
-import { loadTaxonomy, plan, planToMarkdown } from './taxonomia.mjs';
+import { loadTaxonomy, plan, planToMarkdown, RAIZ } from './taxonomia.mjs';
 import { planWaves, wavesToMarkdown } from './waves.mjs';
+import { checkRequests, evaluateRouter } from './avaliacao.mjs';
+import { evaluateSkills, skillsEvaluationToText, runResultFromReport } from './avaliacao-skills.mjs';
 import { diagnoseSite, diagnosisToMarkdown, evolutionToMarkdown } from './evolucao.mjs';
 import { runEvolution, saveClosure, podarCapturas } from './execucao.mjs';
 import { decisionDataToMarkdown } from './dados-decisao.mjs';
@@ -80,10 +82,16 @@ Entrada normal: um link
                                          (desligado por padrão: --juiz-visual liga o juiz no evoluir)
 
 Entrada para agentes:
-  waves "<pedido>" [--wave n] [--janela 24000] [--repo pasta] [--modo auto|limpeza|evolucao] [--json]
+  waves "<pedido>" [--wave n] [--janela <tokens>] [--repo pasta] [--modo auto|limpeza|evolucao] [--json]
                                          lê intenção, escopo e stack do pedido e divide o trabalho em
                                          waves por etapa do frontend, cada uma com o que carregar
   plano "<pedido>" [--json]              domínios, categoria, skills, decisões em ordem, guias e comandos
+  avaliar-roteador [--json]              acerto de categoria, cobertura e excesso de domínios no conjunto de
+                                         ajuste e no reservado (avaliacoes/)
+  avaliar-skills <url> --repo <pasta> --arquivos a,b [--repeticoes 3] [--teto-usd n] [--build cmd]
+          [--agente claude|codex] [--modelo nome] [--semente 7] [--ousadia 1..3] [--json]
+                                         roda a wave 1 com e sem os arquivos de leitura, em corridas pagas,
+                                         e compara veredito, custo, tokens e tempo (mediana e dispersão)
   taxonomia                              os 9 domínios com pergunta, skill e categorias
   dominio <id>                           decisões, módulos, guias e receitas de um domínio
 
@@ -173,6 +181,7 @@ const { positionals, values } = parseArgs({
     presentes: { type: 'string' }, stack: { type: 'string' }, 'orcamento-kb': { type: 'string' }, 'peso-cena-kb': { type: 'string' },
     'contexto-dados': { type: 'string' },
     evidencias: { type: 'string' },
+    arquivos: { type: 'string' }, repeticoes: { type: 'string' },
     servir: { type: 'string' }, 'url-local': { type: 'string' }, 'capturas-da-base': { type: 'string' },
     antes: { type: 'string' },
     dominio: { type: 'string' },
@@ -224,11 +233,64 @@ async function main() {
     case 'waves': {
       const pedido = args.join(' ').trim();
       if (!pedido) throw new Error('Informe o pedido: node src/cli.mjs waves "Landing do curso com herói 3D"');
-      const r = planWaves(pedido, { janela: Number(values.janela ?? 24000), repo: values.repo ?? null, modo: values.modo ?? 'auto', contextoDados: lerContextoDados(values['contexto-dados']) });
+      const r = planWaves(pedido, { janela: values.janela ? Number(values.janela) : undefined, repo: values.repo ?? null, modo: values.modo ?? 'auto', contextoDados: lerContextoDados(values['contexto-dados']) });
       const so = values.wave ? Number(values.wave) : null;
       if (so !== null && !r.waves.some((w) => w.wave === so)) throw new Error(`A wave ${values.wave} não existe: este pedido tem ${r.waves.length} wave(s).`);
       if (values.json) return imprimir(so ? { ...r.waves.find((w) => w.wave === so), ...(r.dadosDecisao ? { dadosDecisao: r.dadosDecisao } : {}) } : r);
       return imprimir(wavesToMarkdown(r, { so }));
+    }
+    case 'avaliar-roteador': {
+      const conjuntos = [['ajuste', 'pedidos.jsonl'], ['reservado', 'pedidos-reservados.jsonl']].map(([conjunto, arquivo]) => {
+        const { pedidos, invalidas } = checkRequests(join(RAIZ, 'avaliacoes', arquivo));
+        return { conjunto, arquivo: `avaliacoes/${arquivo}`, tamanho: pedidos.length, ...evaluateRouter(pedidos, plan), invalidas };
+      });
+      if (values.json) return imprimir({ conjuntos });
+      const [a, r] = conjuntos;
+      const linha = (nome, x, y) => `${nome.padEnd(22)}${String(x).padStart(10)}${String(y).padStart(12)}`;
+      const pct = (v) => v.toFixed(3).replace('.', ',');
+      return imprimir([
+        linha('', a.conjunto, r.conjunto),
+        linha('pedidos', a.tamanho, r.tamanho),
+        linha('acerto de categoria', pct(a.acertoCategoria), pct(r.acertoCategoria)),
+        linha('cobertura de domínios', pct(a.coberturaDominios), pct(r.coberturaDominios)),
+        linha('excesso de domínios', pct(a.excessoDeDominios), pct(r.excessoDeDominios)),
+        ...conjuntos.flatMap((c) => c.invalidas.map((i) => `linha inválida, fora da conta: ${c.arquivo}:${i.linha} (${i.motivo})`)),
+      ].join('\n'));
+    }
+    case 'avaliar-skills': {
+      const url = args[0];
+      const arquivos = listaCsv(values.arquivos);
+      if (!url || !values.repo || !arquivos.length) throw new Error('Informe: node src/cli.mjs avaliar-skills <url> --repo <pasta> --arquivos a,b');
+      // A mistyped file would compare two identical arms and still charge for them.
+      const ausentes = arquivos.filter((f) => !existsSync(join(RAIZ, f)));
+      if (ausentes.length) throw new Error(`Arquivo de leitura não encontrado no frontend-2027: ${ausentes.join(', ')}`);
+      const numero = (nome, padrao, ok) => {
+        if (values[nome] == null) return padrao;
+        const n = Number(values[nome]);
+        if (!values[nome].trim() || !ok(n)) throw new Error(`--${nome} inválido: ${values[nome]}`);
+        return n;
+      };
+      const repeticoes = numero('repeticoes', 3, (n) => Number.isInteger(n) && n >= 1);
+      const tetoUsd = numero('teto-usd', null, (n) => Number.isFinite(n) && n > 0);
+      // Same seed and boldness in every run: the only difference between the arms is the reading.
+      const semente = numero('semente', 7, Number.isInteger);
+      const ousadia = numero('ousadia', 2, (n) => [1, 2, 3].includes(n));
+      const modelo = values.modelo ?? null;
+      const { captureSite } = await import('./adaptadores/site.mjs');
+      const { criarRunner } = await import('./runner.mjs');
+      const capturar = (alvo, pasta, extra) => captureSite(alvo, { maxPaginas: Number(values.paginas ?? 5), larguras: (values.larguras ?? '390,1440').split(',').map(Number), pasta, ...extra });
+      const base = join('saida', 'avaliacao-skills', new Date().toISOString().replace(/[:.]/g, '-'));
+      const rodar = async ({ semLeitura, repeticao }) => {
+        // One host folder per run, so the lessons of one run never reach the next.
+        const relatorio = await runEvolution({
+          url, repo: values.repo, agente: values.agente ?? 'claude', build: values.build ?? null, executar: true, ateWave: 1, semLeitura,
+          pasta: join(base, `${repeticao}-${semLeitura.length ? 'sem' : 'com'}`), semente, ousadia, modelo, tetoUsd, capturar,
+          runner: criarRunner({ modelo, tetoUsd }), log: (m) => console.error(`> ${m}`),
+        });
+        return runResultFromReport(relatorio);
+      };
+      const r = await evaluateSkills({ arquivos, repeticoes, rodar, tetoUsd });
+      return imprimir(values.json ? { ...r, pasta: base } : `${skillsEvaluationToText(r)}\nCorridas, worktrees e branches ficam para conferir; registros em ${base}`);
     }
     case 'auditar-texto':
       return imprimir(auditCopy(readFileSync(args[0], 'utf8'), { genero: values.genero }));

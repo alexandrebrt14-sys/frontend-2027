@@ -1093,7 +1093,7 @@
         "codigo/react.mjs",
         "codigo/typescript.mjs",
         "codigo/defasagem.mjs",
-        "codigo/agentes.mjs", "codigo/fronteira.mjs"
+        "codigo/agentes.mjs", "codigo/fronteira.mjs", "codigo/orcamento.mjs"
       ],
       "decisoes": [
         {
@@ -1216,7 +1216,7 @@
         "qualidade/continuidade.mjs",
         "qualidade/cara-de-ia.mjs",
         "qualidade/premissas.mjs",
-        "qualidade/duas-leituras.mjs", "qualidade/rastro.mjs", "qualidade/aceite.mjs", "qualidade/revisao.mjs", "qualidade/calibracao.mjs"
+        "qualidade/duas-leituras.mjs", "qualidade/rastro.mjs", "qualidade/aceite.mjs", "qualidade/revisao.mjs", "qualidade/calibracao.mjs", "qualidade/passagem.mjs"
       ],
       "decisoes": [
         {
