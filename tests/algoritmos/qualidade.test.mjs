@@ -38,6 +38,27 @@ test('o eixo de movimento reconhece desenho nativo por quadro e ignora relógio,
   assert.equal(eixo(`<script type="application/json">${JSON.stringify(desenho)}</script>`), 0);
 });
 
+test('quadro animado só conta quando a função chamada por ele desenha', () => {
+  const eixo = (codigo) => auditExuberance(codigo).dimensoes.movimento;
+  assert.ok(eixo("const pintar = () => { el.setAttribute('cx', x) }; function passo() { pintar(); requestAnimationFrame(passo) }") > 0);
+  assert.equal(eixo("function passo() { medir(); /* ctx.fillRect(0,0,1,1) */ log('ctx.fillText(a)'); requestAnimationFrame(passo) } function solta() { ctx.fillRect(0, 0, 1, 1) }"), 0);
+});
+
+test('quadro animado: comparação não é desenho, e milhares de chamadas repetidas seguem lidas', () => {
+  const eixo = (codigo) => auditExuberance(codigo).dimensoes.movimento;
+  assert.equal(eixo("requestAnimationFrame(() => el.style.opacity === '0')"), 0);
+  assert.ok(eixo(`function tick() { el.style.opacity = '0' } ${'requestAnimationFrame(tick);'.repeat(5000)}`) > 0);
+});
+
+test('animação só de hover ou foco soma no movimento, e o campo ausente não derruba', () => {
+  const eixo = (extra) => auditRenderedExuberance({ animacoes: 1, ...extra }).eixos.movimento;
+  assert.ok(eixo({ animacoesEmEstado: 1.5 }) > eixo({}));
+  assert.equal(eixo({ animacoesEmEstado: undefined }), eixo({}));
+  const semEstado = auditRenderedExuberance({ animacoes: 1 });
+  const ignorado = auditRenderedExuberance({ animacoes: 1, animacoesEmEstado: 1.5 }, { ignorar: semEstado.naoMedidas });
+  assert.equal(ignorado.eixos.movimento, semEstado.eixos.movimento);
+});
+
 test('auditoria de exuberância separa peça potente de peça morna e aponta cara de IA', () => {
   const morna = '<div class="text-center"><h1 class="text-3xl">Eleve seu negócio</h1><p style="font-family: Inter, sans-serif;">Texto</p></div>';
   const r1 = auditExuberance(morna);

@@ -26,8 +26,89 @@ function chromaticColors(codigo) {
   return fortes;
 }
 
-// A frame callback can also run analytics or a clock. Count native motion only alongside a drawing
-// operation in executable code. Inline trace JSON and examples printed in HTML are not animations.
+// Same source with comments and the inside of strings and regex literals blanked, position by
+// position, so names and braces found in it are code.
+function soCodigo(fonte) {
+  return fonte.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`|(?<=[(,=:[!&|?{};]\s*)\/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\//g,
+    (t) => (/^\/[/*]/.test(t) ? ' '.repeat(t.length) : t[0] + ' '.repeat(t.length - 2) + t.at(-1)));
+}
+
+// End of the block opened at `i` (a parenthesis or a brace).
+function fecho(mascara, i) {
+  let nivel = 0;
+  for (let k = i; k < mascara.length; k++) {
+    if ('([{'.includes(mascara[k])) nivel++;
+    else if (')]}'.includes(mascara[k]) && --nivel === 0) return k + 1;
+  }
+  return mascara.length;
+}
+
+// Ceilings for a large bundle: occurrences of requestAnimationFrame, function names followed,
+// bodies read and declarations kept per name.
+const MAX_QUADROS = 500;
+const MAX_NOMES = 200;
+const MAX_TRECHOS = 60;
+const MAX_DECLARACOES = 5;
+
+// Where each function is declared (declaration, assignment or method), read in one pass.
+function indiceDeFuncoes(mascara) {
+  const indice = new Map();
+  for (const m of mascara.matchAll(/function\s+([\w$]+)\s*(?=\()|(?<![\w$])([\w$]+)\s*[=:]\s*(?:async\s+)?(?:function\b[\w$\s]*)?(?=\(|[\w$]+\s*=>)|(?<![\w$])([\w$]+)\s*(?=\([^()]*\)\s*\{)/g)) {
+    const nome = m[1] ?? m[2] ?? m[3];
+    const fins = indice.get(nome) ?? [];
+    if (fins.length < MAX_DECLARACOES) indice.set(nome, [...fins, m.index + m[0].length]);
+  }
+  return indice;
+}
+
+// Spans of the bodies of the functions declared with this name.
+function corposDe(mascara, indice, nome) {
+  return (indice.get(nome) ?? []).map((fim) => {
+    let i = fim;
+    i = mascara[i] === '(' ? fecho(mascara, i) : i + /^[\w$]*/.exec(mascara.slice(i))[0].length;
+    i += /^\s*(=>)?\s*/.exec(mascara.slice(i))[0].length;
+    if (mascara[i] === '{') return [i, fecho(mascara, i)];
+    // Arrow with a single expression: up to the end of the statement.
+    let k = i;
+    while (k < mascara.length && !';\n}'.includes(mascara[k])) k = '([{'.includes(mascara[k]) ? fecho(mascara, k) : k + 1;
+    return [i, k];
+  });
+}
+
+const DESENHO = /(?:\.style\.(?:transform|translate|rotate|opacity)\s*=(?!=)|\.setAttribute\(\s*['"](?:transform|d|cx|cy)['"]|\.draw(?:Image|Arrays|Elements)\s*\(|\.fill(?:Rect|Text)\s*\()/g;
+
+// True when the callback handed to requestAnimationFrame, or a named function it calls, draws.
+function desenhaPorQuadro(fonte) {
+  const mascara = soCodigo(fonte);
+  const trechos = [];
+  const vistas = new Set();
+  let indice = null;
+  const seguir = (nome) => {
+    if (vistas.has(nome) || vistas.size >= MAX_NOMES || /^(if|for|while|switch|catch|function|requestAnimationFrame)$/.test(nome)) return;
+    vistas.add(nome);
+    indice ??= indiceDeFuncoes(mascara);
+    trechos.push(...corposDe(mascara, indice, nome));
+  };
+  let quadros = 0;
+  for (const m of mascara.matchAll(/\brequestAnimationFrame\s*\(/g)) {
+    if (++quadros > MAX_QUADROS || trechos.length >= MAX_TRECHOS) break;
+    const i = m.index + m[0].length - 1;
+    const arg = [i + 1, fecho(mascara, i) - 1];
+    const nome = /^\s*(?:[\w$]+\.)*([\w$]+)(?:\.bind\([^)]*\))?\s*$/.exec(mascara.slice(...arg))?.[1];
+    if (nome) seguir(nome); else trechos.push(arg);
+  }
+  // The list grows while it is read: functions called by the callback, and by those.
+  for (let k = 0; k < trechos.length && k < MAX_TRECHOS; k++) {
+    for (const c of mascara.slice(...trechos[k]).matchAll(/(?<![\w$.]|\bfunction\s)(?:this\.)?([A-Za-z_$][\w$]*)\s*\(/g)) {
+      if (vistas.size >= MAX_NOMES) break;
+      seguir(c[1]);
+    }
+  }
+  return [...fonte.matchAll(DESENHO)].some((d) => mascara[d.index] === '.' && trechos.some(([a, b]) => d.index >= a && d.index < b));
+}
+
+// A frame callback can also run analytics or a clock. Native motion only counts when the callback
+// draws. Inline trace JSON and examples printed in HTML are not animations.
 function movimentoPorQuadro(codigo) {
   if (!codigo.includes('requestAnimationFrame')) return false;
   const scripts = [...codigo.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
@@ -35,8 +116,7 @@ function movimentoPorQuadro(codigo) {
     const tipo = attrs.match(/\btype\s*=\s*["']?([^"'\s>]+)/i)?.[1]?.toLowerCase();
     return !tipo || tipo === 'module' || /^(text|application)\/(java|ecma)script$/.test(tipo);
   }).map((m) => m[2]) : /^\s*</.test(codigo) ? [] : [codigo];
-  return fontes.some((fonte) => /\brequestAnimationFrame\s*\(/.test(fonte)
-    && /(?:\.style\.(?:transform|translate|rotate|opacity)\s*=|\.setAttribute\(\s*['"](?:transform|d|cx|cy)['"]|\.draw(?:Image|Arrays|Elements)\s*\(|\.fill(?:Rect|Text)\s*\()/.test(fonte));
+  return fontes.some(desenhaPorQuadro);
 }
 
 const SINAIS_POTENCIA = {

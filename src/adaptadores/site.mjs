@@ -68,18 +68,30 @@ export const INSPECIONAR = ({ plataforma = {}, renomeados = [] } = {}) => {
   let truncado = false;
   const visivel = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (e.checkVisibility ? e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) : getComputedStyle(e).visibility !== 'hidden'); };
   const inventario = (sel, teto) => { const all = [...document.querySelectorAll(sel)].filter(visivel); if (all.length > teto) truncado = true; return all.slice(0, teto); };
+  // What can be reported as lost (actions, destinations, forms, fields) is complete up to a high ceiling,
+  // once per destination and label. Past it the list says `cortado`, so an absence is not read as a loss.
+  const TETO_DE_FUNCAO = 2000;
+  const totais = {};
+  const completo = (nome, lista) => { if (lista.length <= TETO_DE_FUNCAO) return lista; totais[nome] = lista.length; return lista.slice(0, TETO_DE_FUNCAO); };
+  const semRepetir = (itens) => {
+    const vistos = new Map();
+    // A primary action keeps one entry per region: the competing-actions heuristic groups by region.
+    for (const x of itens) { const k = JSON.stringify([x.destino, x.rotulo, x.primaria ? x.regiao : null]); if (!vistos.has(k)) vistos.set(k, x); }
+    return [...vistos.values()];
+  };
+  const todos = (sel) => inventario(sel, Infinity);
   const alvo = (e) => e.id ? `#${CSS.escape(e.id)}` : `${e.tagName.toLowerCase()}${e.classList.length ? '.' + [...e.classList].slice(0, 2).map((c) => CSS.escape(c)).join('.') : ''}`;
   const texto = (e) => (e.innerText || e.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
   const regiao = (e) => { const s = e.closest('section, article, header, footer, nav, main'); return s ? alvo(s) : 'body'; };
   const hash = (v) => { let n = 2166136261; for (let i = 0; i < v.length; i++) n = Math.imul(n ^ v.charCodeAt(i), 16777619); return (n >>> 0).toString(16); };
-  const acoes = inventario('button, [role=button], a[href]', 160).map((e) => ({ alvo: alvo(e), regiao: regiao(e), rotulo: texto(e).slice(0, 100), destino: e.href ?? null,
-    primaria: (e.hasAttribute('data-primary') && e.getAttribute('data-primary') !== 'false') || e.dataset.variant === 'primary' || /(?:^|[-_\s])primary(?:$|[-_\s])/.test(e.className) }));
+  const acoes = completo('acoes', semRepetir(todos('button, [role=button], a[href]').map((e) => ({ alvo: alvo(e), regiao: regiao(e), rotulo: texto(e).slice(0, 100), destino: e.href ?? null,
+    primaria: (e.hasAttribute('data-primary') && e.getAttribute('data-primary') !== 'false') || e.dataset.variant === 'primary' || /(?:^|[-_\s])primary(?:$|[-_\s])/.test(e.className) }))));
   const secoes = inventario('main section, main article, body > section, body > article', 100).filter((e) => !e.querySelector('section, article')).map((e) => {
     const t = texto(e); if (t.length > 12000) truncado = true;
     return { alvo: alvo(e), titulo: texto(e.querySelector('h2,h3') ?? e).slice(0, 100), caracteres: t.length, assinatura: t.length <= 12000 ? hash(t) : null };
   });
   const componentes = inventario('[data-component]', 160).map((e) => { const s = getComputedStyle(e); return { alvo: alvo(e), papel: e.dataset.component, variante: e.dataset.variant ?? 'padrao', estilo: [s.fontFamily, s.fontSize, s.fontWeight, s.color, s.backgroundColor, s.borderRadius, s.boxShadow].join('|') }; });
-  const navegacao = inventario('header nav a[href], body > nav a[href]', 100).map((e) => ({ alvo: alvo(e), rotulo: texto(e).slice(0, 100), destino: e.href, regiao: e.closest('nav')?.getAttribute('aria-label') ?? 'principal' }));
+  const navegacao = completo('navegacao', semRepetir(todos('header nav a[href], body > nav a[href]').map((e) => ({ alvo: alvo(e), rotulo: texto(e).slice(0, 100), destino: e.href, regiao: e.closest('nav')?.getAttribute('aria-label') ?? 'principal' }))));
   const naTela = (e) => { const r = e.getBoundingClientRect(); return visivel(e) && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
   const elementos = [...document.querySelectorAll('body *')];
   if (elementos.length > 4000) truncado = true;
@@ -99,11 +111,11 @@ export const INSPECIONAR = ({ plataforma = {}, renomeados = [] } = {}) => {
   const animacoes = document.getAnimations();
   const continuos = new Set(animacoes.filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations === Infinity && a.effect.target instanceof Element && naTela(a.effect.target)).map((a) => a.effect.target)).size;
   const caminho = (url) => { try { const u = new URL(url, location.href); return u.origin === location.origin ? u.pathname + u.search + u.hash : u.href; } catch { return url; } };
-  const funcoes = [
-    ...inventario('form', 40).map((e) => `form:${e.id || caminho(e.action)}:${e.method}`),
-    ...inventario('input:not([type=hidden]), select, textarea', 80).map((e) => `campo:${e.name || e.id || e.type || e.tagName}`),
-    ...inventario('table, canvas, video', 80).map((e, i) => `${e.tagName.toLowerCase()}:${e.id || i}`),
-  ];
+  const funcoes = completo('funcoes', [...new Set([
+    ...todos('form').map((e) => `form:${e.id || caminho(e.action)}:${e.method}`),
+    ...todos('input:not([type=hidden]), select, textarea').map((e) => `campo:${e.name || e.id || e.type || e.tagName}`),
+    ...todos('table, canvas, video').map((e, i) => `${e.tagName.toLowerCase()}:${e.id || i}`),
+  ])]);
   // What an AI agent reads and operates: named actions and fields, structured data, regions, Markdown
   // alternate and WebMCP (API in this browser or forms annotated with tool* attributes, provisional).
   const nomeDe = (e) => (e.innerText || e.getAttribute('aria-label') || e.getAttribute('title') || e.querySelector('img[alt]')?.alt || '').replace(/\s+/g, ' ').trim();
@@ -164,11 +176,76 @@ export const INSPECIONAR = ({ plataforma = {}, renomeados = [] } = {}) => {
   const copyGenerica = [...new Set([...document.querySelectorAll('h1, h2, button, a')].slice(0, 300).flatMap((e) => ((e.innerText || '').match(GENERICO) ?? []).map((m) => m.toLowerCase())))].slice(0, 8);
   const sinaisIa = { heroiCentralizado, seloAcimaDoTitulo, textoEmGradiente, gradienteAzulVioleta, trioDeCartoes, emojis, eyebrows, copyGenerica };
   const sistema = { versao: 1, tema: document.documentElement.dataset.theme ?? document.documentElement.getAttribute('data-color-mode') ?? 'padrao', acoes, secoes, componentes, navegacao, funcoes,
-    movimentos: { continuos }, camadas: { quantidade: externos.length, fracaoViewport: areaFixa / (innerWidth * innerHeight) }, truncado };
+    movimentos: { continuos }, camadas: { quantidade: externos.length, fracaoViewport: areaFixa / (innerWidth * innerHeight) }, truncado,
+    ...(Object.keys(totais).length ? { cortado: true, totais } : {}) };
   // Applied, not declared (bank of 21/12/2026): a CSS feature, an animation or a library only counts
   // when it reaches an element the visitor sees, weighted by area. Same visibility rule as MEDIR.
   const MIN_AREA = 256;
   const tela = innerWidth * innerHeight;
+  // Occlusion: same logic as the copy in MEDIR (navegador.mjs); change both together. Page code cannot
+  // import. An opaque element painted over another hides it, judged on five points inside the window.
+  const MIN_FRACAO = 0.25;
+  const TETO_CONFERIDOS = 1500;
+  const folhaDePonteiro = new CSSStyleSheet();
+  folhaDePonteiro.replaceSync('*, *::before, *::after { pointer-events: auto !important; }');
+  const fracoes = new Map();
+  const naoConferidos = new Set();
+  const cobertos = new Set();
+  let conferidos = 0;
+  const opacas = new Map();
+  const corOpaca = (c) => { if (!c || c === 'transparent') return false; const a = c.match(/^rgba\([^)]*,\s*([\d.]+)\)$/)?.[1] ?? c.match(/\/\s*([\d.]+%?)\s*\)$/)?.[1]; return a === undefined || (a.endsWith('%') ? parseFloat(a) / 100 : Number(a)) >= 0.95; };
+  // Opaque means sure to hide what is under it: solid background, full gradient, video or JPEG.
+  const opaco = (el) => {
+    if (opacas.has(el)) return opacas.get(el);
+    let sim = false;
+    if (el !== document.body && el !== document.documentElement) {
+      const s = getComputedStyle(el);
+      const fundo = s.backgroundImage ?? 'none';
+      const gradienteCheio = /gradient\(/.test(fundo) && !/url\(|transparent/.test(fundo) && /^auto( auto)?$/.test(s.backgroundSize) && (fundo.match(/(rgba?|ok(?:lch|lab)|color)\([^()]*\)/g) ?? []).every(corOpaca);
+      sim = !/text/.test(s.backgroundClip) && (corOpaca(s.backgroundColor) || gradienteCheio || el.tagName === 'VIDEO' || (el.tagName === 'IMG' && /\.jpe?g(\?|$)/i.test(el.currentSrc)));
+      if (sim && (s.mixBlendMode !== 'normal' || (s.maskImage && s.maskImage !== 'none'))) sim = false;
+      let alfa = 1;
+      for (let e = el; sim && e; e = e.parentElement) alfa *= Number(getComputedStyle(e).opacity);
+      if (alfa < 0.95) sim = false;
+    }
+    opacas.set(el, sim);
+    return sim;
+  };
+  // Share of the sampled points where the element shows; null when it cannot be checked.
+  const fracaoEm = (el, c) => {
+    if (fracoes.has(el)) return fracoes.get(el);
+    let f = null;
+    if (conferidos < TETO_CONFERIDOS && el.getRootNode() === document && getComputedStyle(el).pointerEvents !== 'none') {
+      conferidos++;
+      const pontos = [[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]];
+      let vistosAqui = 0;
+      for (const [px, py] of pontos) {
+        const x = c.left + (c.right - c.left) * px;
+        const y = c.top + (c.bottom - c.top) * py;
+        const pilha = document.elementsFromPoint(x, y);
+        let coberto = false;
+        for (let i = 0; i < pilha.length; i++) {
+          const topo = pilha[i];
+          if (el === topo || el.contains(topo)) break;
+          // An ancestor on top of the element means a negative z-index behind its background.
+          if (topo.contains(el)) { coberto = pilha.indexOf(el) > i && opaco(topo); break; }
+          if (!opaco(topo)) continue;
+          const r = topo.getBoundingClientRect();
+          if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) { coberto = true; break; }
+        }
+        if (!coberto) vistosAqui++;
+      }
+      f = vistosAqui / pontos.length;
+      if (f < MIN_FRACAO) { f = 0; cobertos.add(el); }
+    } else naoConferidos.add(el);
+    fracoes.set(el, f);
+    return f;
+  };
+  // Part of a box inside the window, or null when nothing of it can be hit-tested.
+  const naJanela = (left, top, right, bottom) => {
+    const c = { left: Math.max(left, 0), top: Math.max(top, 0), right: Math.min(right, innerWidth), bottom: Math.min(bottom, innerHeight) };
+    return c.right - c.left >= 2 && c.bottom - c.top >= 2 ? c : null;
+  };
   const areaVista = (el, { animaOpacidade = false } = {}) => {
     if (!(el instanceof Element)) return 0;
     let { left, top, right, bottom } = el.getBoundingClientRect();
@@ -182,7 +259,12 @@ export const INSPECIONAR = ({ plataforma = {}, renomeados = [] } = {}) => {
     }
     left = Math.max(left, -scrollX); top = Math.max(top, -scrollY);
     right = Math.min(right, Math.max(innerWidth, document.documentElement.scrollWidth) - scrollX);
-    const area = Math.max(0, right - left) * Math.max(0, bottom - top);
+    let area = Math.max(0, right - left) * Math.max(0, bottom - top);
+    if (area < MIN_AREA) return 0;
+    const c = naJanela(left, top, right, bottom);
+    if (!c) { naoConferidos.add(el); return area; }
+    const f = fracaoEm(el, c);
+    if (f !== null) area -= (c.right - c.left) * (c.bottom - c.top) * (1 - f);
     return area >= MIN_AREA ? area : 0;
   };
   // Full weight at 2% of the screen (a card, a small chart); several small elements add up.
@@ -216,6 +298,8 @@ export const INSPECIONAR = ({ plataforma = {}, renomeados = [] } = {}) => {
     }
   };
   for (const folha of [...document.styleSheets, ...(document.adoptedStyleSheets ?? [])]) { try { andar(folha.cssRules, {}); } catch { /* folha de outra origem */ } }
+  // From here on the hit test also sees pointer-events: none elements; removed after the last use.
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, folhaDePonteiro];
   const casados = new Map();
   const elementosDe = (seletor) => {
     if (!casados.has(seletor)) {
@@ -276,6 +360,8 @@ export const INSPECIONAR = ({ plataforma = {}, renomeados = [] } = {}) => {
     svgsGrafico: Number(somaDe(desenhos.filter((v) => v.querySelectorAll('rect, path, circle, line').length > 20)).toFixed(3)),
   };
   const h1 = [...document.querySelectorAll('h1')].find((e) => areaVista(e, { animaOpacidade: true }) > 0) ?? null;
+  document.adoptedStyleSheets = document.adoptedStyleSheets.filter((f) => f !== folhaDePonteiro);
+  aplicado.conferencia = { conferidos, naoConferidos: naoConferidos.size, cobertos: cobertos.size };
   return {
     url: location.href,
     titulo: document.title,
