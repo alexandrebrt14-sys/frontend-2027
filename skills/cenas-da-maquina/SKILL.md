@@ -7,7 +7,11 @@ description: Domínio imersivo do frontend-2027. Constrói cenas 3D e sistemas v
 
 > **Gosto do dono primeiro.** Antes de desenhar, leia `estilo-aprovado.md`, da skill `direcao-de-arte` (instalado em `~/.claude/skills/direcao-de-arte/estilo-aprovado.md`). Ele guarda o que o Alexandre aprovou e recusou, com imagens de referência: elegância de consultoria, um acento laranja queimado, uma ideia por imagem, pouca coisa na tela e movimento contínuo e fluido. Onde esta skill e o guia divergirem nas peças dele, vale o guia.
 
-Domínio `imersivo`. Módulos: `cena-3d`, `renderizacao`, `assets-3d` e `sistema-vivo` em `src/algoritmos/imersivo/`. Grafo de conhecimento em WebGL é do domínio `diagramas` (`graphEngine`).
+Domínio `imersivo`. Os módulos `cena-3d`, `renderizacao`, `assets-3d`, `sistema-vivo`, `fluxo-agentico` e `direcao-de-fluxo` ficam em `src/algoritmos/imersivo/`. Grafo de conhecimento em WebGL é do domínio `diagramas` (`graphEngine`).
+
+Para mostrar uma execução entre agentes, use `node src/cli.mjs fluxo-agentico --html saida/fluxo.html`. Personalize `receitas/imersivo/fluxo-agentico.json` e passe `--espec` para mostrar os agentes e as entregas do projeto. O módulo `imersivo/fluxo-agentico.mjs` calcula a cronologia por dependência (`agentFlowTimeline`) e reconstrói qualquer instante (`agentFlowFrame`). Em um registro real, informe os horários de início e fim das tentativas. Confira a passagem em que duas entregas liberam a próxima etapa e volte ao instante de uma falha. [Guia 55](../../orientacoes/imersivo/55-sistemas-vivos-em-escala.md#reproduzir-uma-execução-entre-agentes)
+
+Para dirigir o trabalho de agentes, use `--roteiro` para localizar uma passagem pelos horários reais da especificação. O circuito mostra a sequência de dependências e a órbita destaca o agente que concentra mais conexões. As duas vistas permitem inspecionar uma entrega e voltar à mesma posição na cronologia. Experimente a exposição de três frentes com `--espec receitas/imersivo/fluxo-curadoria.json`. `--cena` escolhe a composição inicial e `--semente` repete a direção visual.
 
 ## Sistema vivo: muitos elementos trabalhando ao mesmo tempo
 

@@ -38,5 +38,6 @@ export function installPlan(stack, camadas = [], { hoje } = {}) {
   if (dev.length) comandos.push(`npm install -D ${dev.join(' ')}`);
   if (dependencias.some((d) => d.startsWith('shadcn'))) comandos.push('npx shadcn@latest init');
   const idade = idadeDoDado(stack.revisado, hoje);
-  return { camadas: escolhidas.map((c) => c.camada), dependencias, dev, comandos, ...(idade ? { idade } : {}) };
+  const nativos = [...new Set(escolhidas.flatMap((c) => c.nativos ?? []))];
+  return { camadas: escolhidas.map((c) => c.camada), dependencias, dev, comandos, ...(nativos.length ? { nativos } : {}), ...(idade ? { idade } : {}) };
 }

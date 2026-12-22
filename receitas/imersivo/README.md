@@ -8,6 +8,8 @@ Códigos e prompts prontos, copiados das fontes. Use quando a decisão já estiv
 |---|---|---|
 | [SistemaVivo.tsx](SistemaVivo.tsx) | // Componente React do sistema vivo: monta a cena do frontend-2027 num elemento e desmonta sem deixar nada viv | 2 KB |
 | [ficha-de-cena-da-maquina.txt](ficha-de-cena-da-maquina.txt) | Ficha de cena da máquina (curso Frontends com Vibecoding, capítulo bônus, 25/09/2026) | 5 KB |
+| [fluxo-agentico.json](fluxo-agentico.json) | dados em JSON | 2 KB |
+| [fluxo-curadoria.json](fluxo-curadoria.json) | dados em JSON | 2 KB |
 | [lab-agentes-swimlane.txt](lab-agentes-swimlane.txt) | Laboratório ao vivo "agentes-swimlane" do curso Frontends com Vibecoding (capítulo bônus). | 22 KB |
 | [lab-grafo-conhecimento.txt](lab-grafo-conhecimento.txt) | Laboratório ao vivo "grafo-conhecimento" do curso Frontends com Vibecoding (capítulo bônus). | 49 KB |
 | [lab-gravar-cena-video.txt](lab-gravar-cena-video.txt) | Laboratório ao vivo "gravar-cena-video" do curso Frontends com Vibecoding (capítulo bônus). | 34 KB |

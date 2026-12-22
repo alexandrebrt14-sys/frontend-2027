@@ -42,6 +42,11 @@
       "papel": "Herói 3D, vitrine, física e realidade virtual, sempre sob demanda"
     },
     {
+      "camada": "fluxos-agenticos",
+      "nativos": ["Canvas 2D", "Path2D", "CSS Grid", "SVG", "ResizeObserver", "requestAnimationFrame", "Page Visibility API"],
+      "papel": "O Node extrai capítulos da execução e escolhe a composição pelo grafo. Circuito e órbita desenham as entregas em Canvas 2D com etapas inspecionáveis em HTML. A cronologia em SVG e CSS mostra todas as tentativas. As três vistas compartilham o relógio de reprodução offline."
+    },
+    {
       "camada": "sistemas-vivos",
       "pacotes": { "pixi.js": "8.23.0" },
       "dev": { "simple-icons": "16.39.0" },

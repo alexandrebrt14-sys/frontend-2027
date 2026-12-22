@@ -1,0 +1,41 @@
+{
+  "titulo": "Uma exposição sobre o som das marés",
+  "descricao": "Som, imagem e arquivo partem da mesma pergunta. A montagem reúne as três entregas em um percurso que a curadoria pode ouvir, ver e revisar.",
+  "origem": "simulado",
+  "direcao": {
+    "cena": "auto", "semente": 47,
+    "icones": { "som": "headset", "imagem": "eye", "arquivo": "book-open", "escuta": "list-checks" }
+  },
+  "etapas": [
+    {
+      "id": "pauta", "agente": "Curadoria", "nome": "Escolher o recorte da exposição",
+      "entrega": "A equipe vai acompanhar um dia de maré pelo som, pela imagem e pelo arquivo.",
+      "tentativas": [{ "duracaoMs": 1600 }]
+    },
+    {
+      "id": "som", "agente": "Som", "nome": "Compor a paisagem sonora", "dependeDe": ["pauta"],
+      "entrega": "Sequência sonora da maré enchente até a vazante.",
+      "tentativas": [{ "duracaoMs": 5200 }]
+    },
+    {
+      "id": "imagem", "agente": "Imagem", "nome": "Ordenar os estudos de luz", "dependeDe": ["pauta"],
+      "entrega": "Três estudos de luz para as passagens entre salas.",
+      "tentativas": [{ "duracaoMs": 3300 }]
+    },
+    {
+      "id": "arquivo", "agente": "Arquivo", "nome": "Ligar os registros às peças", "dependeDe": ["pauta"],
+      "entrega": "Cada peça ganhou uma nota de contexto e procedência.",
+      "tentativas": [{ "duracaoMs": 4100 }]
+    },
+    {
+      "id": "montagem", "agente": "Montagem", "nome": "Reunir som, imagem e arquivo", "dependeDe": ["som", "imagem", "arquivo"],
+      "entrega": "Percurso de visita com trilha, estudos de luz e notas nas três salas.",
+      "tentativas": [{ "duracaoMs": 3700 }]
+    },
+    {
+      "id": "escuta", "agente": "Revisão", "nome": "Percorrer a exposição", "dependeDe": ["montagem"],
+      "entrega": "A curadoria recebeu o percurso completo, da primeira escuta à última sala.",
+      "tentativas": [{ "duracaoMs": 2100 }]
+    }
+  ]
+}

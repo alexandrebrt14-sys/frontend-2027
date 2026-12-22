@@ -6,6 +6,8 @@ import { auditExuberance } from './algoritmos/qualidade/exuberancia.mjs';
 import { auditCopy } from './algoritmos/direcao/escrita.mjs';
 import { fillTemplate } from './categorias.mjs';
 import { providerOf } from './orquestrador.mjs';
+import { isAgentFlowRequest } from './algoritmos/imersivo/sistema-vivo.mjs';
+import { agentFlowTimeline } from './algoritmos/imersivo/fluxo-agentico.mjs';
 
 const SISTEMA = `Você é um diretor de arte e engenheiro de frontend sênior. Sua missão é exuberância e profundidade tecnológica
 em visual, layout e design: cor saturada no limite do gamut, escala tipográfica dramática, profundidade em camadas,
@@ -62,11 +64,29 @@ export function simulate(categoria, brief, orquestrador) {
   ];
 }
 
+// Review the small source spec. Fonts, icons and the player only belong in the delivered HTML.
+async function preparar(categoria, texto, fluxo) {
+  const fonte = extractArtifact(texto);
+  let artefato = fonte;
+  if (fluxo) {
+    const { agentFlowHtml } = await import('./fluxo-agentico/pagina.mjs');
+    try {
+      const espec = JSON.parse(fonte);
+      artefato = agentFlowHtml(agentFlowTimeline(espec), espec.direcao);
+    } catch (erro) {
+      if (erro.code) throw erro;
+      return { fonte, artefato: null, portoes: { forte: false, resultados: [], sugestoes: [`Corrija a especificação do fluxo. ${erro.message}`] } };
+    }
+  }
+  return { fonte, artefato, portoes: runGates(categoria, artefato) };
+}
+
 // `aoEtapa` receives each paid answer as soon as it arrives, so the caller can save it right away.
 // A failed plan or generation rejects, with `parcial` holding the spend and what was already paid for. Once there is
 // an artifact, a failed review or reinforcement only adds to `avisos` and marks `incompleto`.
 export async function runPipeline(categoria, brief, roteador, { log = () => {}, aoEtapa = () => {} } = {}) {
-  const valores = { brief, categoria: categoria.titulo, formato: categoria.formato };
+  const fluxo = categoria.nome === 'sistemas-vivos' && isAgentFlowRequest(brief);
+  const valores = { brief, categoria: categoria.titulo, formato: fluxo ? 'cronologia de execução em JSON' : categoria.formato };
   const feito = { plano: null, geracao: null, revisao: null, artefato: null };
 
   const concluir = async (etapa, { texto, alias, provedor, custo }) => {
@@ -80,7 +100,7 @@ export async function runPipeline(categoria, brief, roteador, { log = () => {}, 
   const antes = roteador.registro.length;
 
   try {
-    const r = await executarEtapas(categoria, valores, roteador, { log, concluir, feito });
+    const r = await executarEtapas(categoria, valores, roteador, { log, concluir, feito, fluxo });
     const semCusto = r.chamadas.slice(antes).filter((c) => c.custo === null).length;
     if (semCusto) r.avisos.push(`custo não informado em ${semCusto} chamada(s): o teto pode ter deixado passar mais do que promete`);
     return r;
@@ -92,7 +112,7 @@ export async function runPipeline(categoria, brief, roteador, { log = () => {}, 
   }
 }
 
-async function executarEtapas(categoria, valores, roteador, { log, concluir, feito }) {
+async function executarEtapas(categoria, valores, roteador, { log, concluir, feito, fluxo }) {
   log('Planejando');
   const plano = await roteador.call('planejamento', {
     sistema: SISTEMA,
@@ -102,17 +122,17 @@ async function executarEtapas(categoria, valores, roteador, { log, concluir, fei
   feito.plano = plano.texto;
   await concluir('planejar', plano);
 
-  log(`Gerando (${categoria.formato})`);
+  log(`Gerando (${valores.formato})`);
   const geracao = await roteador.call('codigo', {
     sistema: SISTEMA,
     mensagens: [{ papel: 'user', conteudo: fillTemplate(categoria.prompts.gerar, { ...valores, plano: plano.texto }) }],
     maxTokens: 8000,
   });
   feito.geracao = geracao.texto;
-  let artefato = extractArtifact(geracao.texto);
-  feito.artefato = artefato;
+  let entrega = await preparar(categoria, geracao.texto, fluxo);
+  feito.artefato = entrega.artefato;
   await concluir('gerar', geracao);
-  let portoes = runGates(categoria, artefato);
+  let { portoes } = entrega;
 
   // Advisory steps: with an artifact in hand, their failure never blocks delivery.
   const avisos = [];
@@ -134,7 +154,7 @@ async function executarEtapas(categoria, valores, roteador, { log, concluir, fei
       papel: 'user',
       conteudo: fillTemplate(categoria.prompts.revisar, {
         ...valores,
-        artefato,
+        artefato: entrega.fonte,
         problemas: portoes.sugestoes.join('\n') || 'nenhuma',
       }),
     }],
@@ -166,15 +186,29 @@ async function executarEtapas(categoria, valores, roteador, { log, concluir, fei
       maxTokens: 8000,
     });
     if (correcao) {
-      artefato = extractArtifact(correcao.texto);
-      feito.artefato = artefato;
       await concluir('reforcar', correcao);
-      portoes = runGates(categoria, artefato);
+      // With a valid delivery in hand, a reinforcement that is invalid or throws never replaces it.
+      let reforcada = null;
+      try {
+        reforcada = await preparar(categoria, correcao.texto, fluxo);
+        if (reforcada.artefato === null && entrega.artefato !== null) throw new Error(reforcada.portoes.sugestoes.join(' '));
+      } catch (e) {
+        if (entrega.artefato === null) throw e;
+        avisos.push(`reforcar: ${e.message}`);
+        log(`Aviso: o reforço não pôde ser usado (${e.message}); a entrega segue`);
+        reforcada = null;
+        correcao = null;
+      }
+      if (reforcada) {
+        entrega = reforcada;
+        feito.artefato = entrega.artefato;
+        portoes = entrega.portoes;
+      }
     }
   }
-
+  if (entrega.artefato === null) throw new Error(portoes.sugestoes.join('\n'));
   return {
-    artefato,
+    artefato: entrega.artefato,
     plano: plano.texto,
     revisao: revisao?.texto ?? null,
     revisaoCruzada,

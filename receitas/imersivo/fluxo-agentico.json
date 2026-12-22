@@ -1,0 +1,35 @@
+{
+  "titulo": "Da pergunta ao boletim de vendas",
+  "descricao": "A coordenação divide a apuração. Dados e pesquisa trabalham em paralelo até que a redação receba os dois resultados.",
+  "origem": "simulado",
+  "etapas": [
+    {
+      "id": "plano", "agente": "Coordenação", "nome": "Distribuir a apuração",
+      "entrega": "Duas frentes abertas para explicar a variação das vendas.",
+      "tentativas": [{ "duracaoMs": 2000 }]
+    },
+    {
+      "id": "vendas", "agente": "Dados", "nome": "Consultar as vendas", "dependeDe": ["plano"],
+      "entrega": "Totais por canal e período conferidos na base de vendas.",
+      "tentativas": [
+        { "duracaoMs": 2000, "resultado": "falha", "detalhe": "A consulta expirou. O agente aguarda antes de repetir." },
+        { "esperaMs": 1500, "duracaoMs": 3500, "detalhe": "A segunda consulta retornou os totais." }
+      ]
+    },
+    {
+      "id": "contexto", "agente": "Pesquisa", "nome": "Apurar o contexto", "dependeDe": ["plano"],
+      "entrega": "Calendário de campanhas e mudanças de preço no período.",
+      "tentativas": [{ "duracaoMs": 4500 }]
+    },
+    {
+      "id": "sintese", "agente": "Redação", "nome": "Cruzar as evidências", "dependeDe": ["vendas", "contexto"],
+      "entrega": "Boletim com a variação por canal e os eventos que podem explicá-la.",
+      "tentativas": [{ "duracaoMs": 3000 }]
+    },
+    {
+      "id": "revisao", "agente": "Revisão", "nome": "Conferir o boletim", "dependeDe": ["sintese"],
+      "entrega": "Boletim revisado, com cada conclusão ligada à sua fonte.",
+      "tentativas": [{ "duracaoMs": 2000 }]
+    }
+  ]
+}

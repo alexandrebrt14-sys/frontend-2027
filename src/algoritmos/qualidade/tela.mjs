@@ -113,6 +113,7 @@ export function auditRenderedExuberance(m, { alvo = 60, perfil = pageProfile(m),
   const escala = leitura ? Math.min(1, maior / alvoTitulo) * (maior > 110 ? 0.5 : 1) : Math.min(1, Math.max(maior / alvoTitulo, razaoEscala / 8));
   const composicao = scoreComposition(m, { perfil, faixas });
   const assinatura = scoreSignature(m, { perfil });
+  const sinaisDeMovimento = [m.scrollTimeline, m.viewTransition, m.amostraDeMovimento?.mudaram > 0].filter(Boolean).length;
   // Navigation, menus and buttons (layout/navegabilidade.mjs), measured by MEDIR in `navegacao`.
   const navegacao = m.navegacao ? scoreNavigation(m.navegacao, { perfil: leitura ? 'leitura' : 'landing', largura: m.largura }) : null;
 
@@ -120,7 +121,7 @@ export function auditRenderedExuberance(m, { alvo = 60, perfil = pageProfile(m),
     cor: Math.min(1, matizesVivos / 3 * 0.6 + Math.min(1, areaViva / (leitura ? 0.12 : 0.25)) * 0.4),
     escala,
     profundidade: Math.min(1, ((m.sombras ?? 0) + 2 * (m.vidros ?? 0) + 2 * (m.transform3d ?? 0)) / 8),
-    movimento: Math.min(1, ((m.animacoes ?? 0) + 3 * ((m.scrollTimeline ? 1 : 0) + (m.viewTransition ? 1 : 0))) / 6),
+    movimento: Math.min(1, ((m.animacoes ?? 0) + 3 * sinaisDeMovimento) / 6),
     densidade: Math.min(1, (m.numerosVisiveis ?? 0) / 30),
     'render-rico': Math.min(1, ((m.canvas ?? 0) + 2 * (m.webgl ?? 0)) / 2),
     composicao: composicao.pontos,

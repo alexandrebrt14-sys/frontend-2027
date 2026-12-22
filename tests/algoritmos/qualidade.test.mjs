@@ -28,6 +28,16 @@ test('auditoria de CSS só aponta hex solto e emoji; tema, duração e movimento
   assert.equal(auditCss('<p>Olá 🚀</p>').aprovado, false);
 });
 
+test('o eixo de movimento reconhece desenho nativo por quadro e ignora relógio, texto e JSON', () => {
+  const eixo = (codigo) => auditExuberance(codigo).dimensoes.movimento;
+  const desenho = 'function mover() { cursor.style.transform = posicao; requestAnimationFrame(mover); }';
+  assert.ok(eixo(`<script type="module">${desenho}</script>`) > 0);
+  assert.ok(eixo('requestAnimationFrame(() => ctx.drawImage(sprite, x, y))') > 0);
+  assert.equal(eixo('<script>requestAnimationFrame(() => medir())</script>'), 0);
+  assert.equal(eixo(`<article><code>${desenho}</code></article>`), 0);
+  assert.equal(eixo(`<script type="application/json">${JSON.stringify(desenho)}</script>`), 0);
+});
+
 test('auditoria de exuberância separa peça potente de peça morna e aponta cara de IA', () => {
   const morna = '<div class="text-center"><h1 class="text-3xl">Eleve seu negócio</h1><p style="font-family: Inter, sans-serif;">Texto</p></div>';
   const r1 = auditExuberance(morna);

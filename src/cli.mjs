@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Command line of frontend-2027, grouped by domain. Agents start with `plano`.
-import { readFileSync, statSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { readFileSync, statSync, existsSync, mkdirSync, writeFileSync, realpathSync } from 'node:fs';
+import { join, dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { listCategories, loadCategory } from './categorias.mjs';
@@ -36,7 +36,7 @@ import {
   stackDrift, catalogFromStack,
   refinementIntent,
   planDecisionDashboard,
-  livingSystemPlan,
+  livingSystemPlan, isAgentFlowRequest, agentFlowTimeline, agentFlowStoryboard,
 } from './algoritmos/index.mjs';
 
 const AJUDA = `frontend-2027: exuberância e profundidade tecnológica em visual, layout e design.
@@ -126,6 +126,11 @@ layout:
   painel <itens.json> [--largura 1440]   bento de 12 colunas, CSS e densidade
 
 imersivo (sistemas vivos):
+  fluxo-agentico [--espec <arquivo.json>] [--html <arquivo.html>] [--roteiro] [--json]
+                                         compõe entregas entre agentes em circuito, órbita ou cronologia.
+                                         --cena auto|circuito|orbita|cronologia e --semente n dirigem a cena.
+                                         --roteiro mostra os momentos da execução e --roteiro --json exporta a direção.
+                                         Usa o exemplo do boletim de vendas quando a especificação é omitida.
   sistema-vivo "<pedido>" [--agentes n] [--json]   plano de demonstração com muitos elementos ao mesmo tempo:
                                          padrões de keynote, camada de desenho por contagem (medida em
                                          02/12/2026), simulação contínua da frota, laços, atos e UML
@@ -197,6 +202,7 @@ const { positionals, values } = parseArgs({
     perfil: { type: 'string' }, tecnicas: { type: 'boolean' }, titulo: { type: 'string' }, subtitulo: { type: 'string' }, rotulo: { type: 'string' }, marca: { type: 'string' }, numeros: { type: 'string' }, url: { type: 'string' }, base: { type: 'string' },
     brief: { type: 'string' }, simular: { type: 'boolean' }, teto: { type: 'string' }, saida: { type: 'string' },
     html: { type: 'string' }, espec: { type: 'string' }, agentes: { type: 'string' }, modulo: { type: 'string' },
+    cena: { type: 'string' }, roteiro: { type: 'boolean' },
   },
 });
 
@@ -225,6 +231,51 @@ const lerContextoDados = (arquivo) => {
 
 // Same age and size rule as the runs; never inside a folder that is a project of its own.
 const podarSaida = (pasta) => { if (!['.git', 'package.json'].some((f) => existsSync(join(pasta, f)))) podarCapturas(pasta); };
+
+const lerEspec = (caminho) => JSON.parse(readFileSync(caminho, 'utf8').replace(/^\uFEFF/, ''));
+
+const mesmoArquivo = (a, b) => resolve(a) === resolve(b)
+  || (existsSync(a) && existsSync(b) && realpathSync.native(a) === realpathSync.native(b));
+
+async function exibirFluxoAgentico(espec) {
+  // Only a missing --espec falls back to the example; a file holding null or a list is an error.
+  const entrada = espec === undefined ? lerEspec(new URL('../receitas/imersivo/fluxo-agentico.json', import.meta.url)) : espec;
+  if (!entrada || typeof entrada !== 'object' || Array.isArray(entrada)) throw new Error('A especificação do fluxo deve ser um objeto JSON.');
+  if (values.espec && values.html && mesmoArquivo(values.espec, values.html)) {
+    throw new Error('--html aponta para o arquivo de --espec: escolha outro destino para não sobrescrever a especificação.');
+  }
+  const plano = agentFlowTimeline(entrada);
+  if (entrada.direcao !== undefined && (!entrada.direcao || typeof entrada.direcao !== 'object' || Array.isArray(entrada.direcao))) {
+    throw new Error('Informe a direção da cena como um objeto.');
+  }
+  const direcao = { ...entrada.direcao };
+  if (values.cena !== undefined) direcao.cena = values.cena;
+  if (values.semente !== undefined) direcao.semente = values.semente.trim() ? Number(values.semente) : NaN;
+  if (values.html) {
+    const { agentFlowHtml } = await import('./fluxo-agentico/pagina.mjs');
+    const html = agentFlowHtml(plano, direcao);
+    mkdirSync(dirname(values.html), { recursive: true });
+    writeFileSync(values.html, html);
+    if (!values.json) imprimir(`Reprodução offline em ${values.html} (${Buffer.byteLength(html).toLocaleString('pt-BR')} bytes).`);
+    if (!values.roteiro) return values.json ? imprimir(plano) : undefined;
+  }
+  const roteiro = agentFlowStoryboard(plano, direcao);
+  if (values.roteiro) {
+    if (values.json) return imprimir(roteiro);
+    const nomes = new Map(plano.etapas.map((e) => [e.id, e.agente]));
+    const rotulo = (f) => `${f.titulo} (${[...new Set((f.etapas ?? [f.etapa]).map((id) => nomes.get(id)))].join(', ')})`;
+    const momentos = roteiro.capitulos.map((c) => `${(c.ms / 1000).toLocaleString('pt-BR')} s — ${c.fatos.map(rotulo).join(' / ')}`);
+    const nomeCena = { circuito: 'Circuito', orbita: 'Órbita', cronologia: 'Cronologia' };
+    return imprimir([`# ${plano.titulo}`, '', `${nomeCena[roteiro.cena]}, semente ${roteiro.semente}.`, '', ...momentos].join('\n'));
+  }
+  if (values.json) return imprimir(plano);
+  const origem = plano.origem === 'registrado' ? 'Execução registrada' : 'Cenário ilustrativo';
+  const linhas = plano.etapas.map((e) => {
+    const intervalo = e.bloqueadaPor ? `bloqueada por ${e.bloqueadaPor}` : `${e.tentativas[0].inicioMs}–${e.fimMs} ms`;
+    return `- ${e.nome} (${e.agente}), ${intervalo}.`;
+  });
+  return imprimir([`# ${plano.titulo}`, '', `${origem}. Duração de ${plano.duracaoMs} ms e pico de ${plano.picoParalelo} etapas em paralelo.`, '', ...linhas].join('\n'));
+}
 
 async function main() {
   switch (comando) {
@@ -395,12 +446,14 @@ async function main() {
     }
 
     // imersivo: living systems
+    case 'fluxo-agentico':
+      return exibirFluxoAgentico(values.espec ? lerEspec(values.espec) : undefined);
     case 'sistema-vivo': {
       const pedido = args.join(' ').trim();
       const agentes = values.agentes ? Number(values.agentes) : null;
       if (values.modulo) {
         const { livingSystemModule } = await import('./sistema-vivo/pagina.mjs');
-        const espec = values.espec ? JSON.parse(readFileSync(values.espec, 'utf8').replace(/^﻿/, '')) : {};
+        const espec = values.espec ? lerEspec(values.espec) : {};
         if (agentes) espec.agentes = agentes;
         const m = livingSystemModule(espec);
         mkdirSync(dirname(values.modulo), { recursive: true });
@@ -409,8 +462,11 @@ async function main() {
         return imprimir(`módulo: ${values.modulo} (${(m.bytes / 1024).toFixed(0)} KB) e tipos em ${values.modulo.replace(/\.m?js$/, '.d.mts')}`);
       }
       if (values.html) {
+        const espec = values.espec ? lerEspec(values.espec) : {};
+        if (Object.hasOwn(espec, 'etapas') || (!values.espec && !agentes && isAgentFlowRequest(pedido))) {
+          return exibirFluxoAgentico(values.espec ? espec : undefined);
+        }
         const { livingSystemHtml } = await import('./sistema-vivo/pagina.mjs');
-        const espec = values.espec ? JSON.parse(readFileSync(values.espec, 'utf8').replace(/^\uFEFF/, '')) : {};
         if (agentes) espec.agentes = agentes;
         else if (pedido && !espec.agentes) espec.agentes = livingSystemPlan(pedido).elementos.agentes;
         if (espec.agentes && !espec.agentesMax) espec.agentesMax = Math.max(2000, espec.agentes);

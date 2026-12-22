@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path';
 import { plan, loadTaxonomy, loadCategoryTriggers, normalizar, RAIZ } from './taxonomia.mjs';
 import { refinementIntent, clarityWavePlan, CLARITY_GUIDE } from './algoritmos/qualidade/clareza.mjs';
 import { planDecisionDashboard } from './algoritmos/dados/diagnostico-decisao.mjs';
+import { isAgentFlowRequest } from './algoritmos/imersivo/sistema-vivo.mjs';
 import { decisionDataToMarkdown } from './dados-decisao.mjs';
 import { contextBudget, JANELA_PADRAO } from './algoritmos/codigo/orcamento.mjs';
 
@@ -218,6 +219,7 @@ export function planWaves(pedido, { janela = JANELA_PADRAO, maxDecisoes, repo = 
     if (id === inicio && contexto.intencao === 'ajustar') passos = passos.filter((s) => s.funcao === 'iterationRound');
     if (id === inicio && contexto.escopo === 'componente') passos = passos.slice(0, 1);
     if (id === base && !pedidosExplicitamente.has(base) && contexto.escopo !== 'produto') passos = passos.slice(0, 3);
+    if (id === 'imersivo' && !isAgentFlowRequest(pedido)) passos = passos.filter((s) => !['agentFlowTimeline', 'agentFlowStoryboard'].includes(s.funcao));
     // Focused requests keep only the decisions that talk about what was asked (plus the main audit).
     if (focado && id !== inicio) {
       const relevantes = passos.filter((s) => casa(s) || (id === fim && s.funcao === 'auditExuberance'));
