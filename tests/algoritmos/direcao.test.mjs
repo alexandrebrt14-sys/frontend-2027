@@ -230,7 +230,7 @@ test('trendFreshness cai pela meia-vida, respeita a vigência e marca a vencida'
 });
 
 test('trendRadar adota pelo domínio e pela ousadia, troca o que satura e avisa quando envelhece', () => {
-  const r = trendRadar({ dominio: 'imersivo', ousadia: 3 });
+  const r = trendRadar({ dominio: 'imersivo', ousadia: 3, hoje: RADAR_REVISAO });
   assert.equal(r.revisao, RADAR_REVISAO);
   assert.equal(r.adotar.length, 3);
   assert.ok(r.adotar.every((a) => a.fase !== 'saturando'));
@@ -241,7 +241,14 @@ test('trendRadar adota pelo domínio e pela ousadia, troca o que satura e avisa 
   const tarde = trendRadar({ dominio: 'imersivo', hoje: '2027-06-01' });
   assert.ok(tarde.aviso);
   assert.ok(tarde.linhas.some((l) => l.includes(tarde.aviso)));
-  const calma = trendRadar({ dominio: 'fundamentos', ousadia: 1, limite: 2 });
+  const calma = trendRadar({ dominio: 'fundamentos', ousadia: 1, limite: 2, hoje: RADAR_REVISAO });
   assert.ok(calma.adotar.some((a) => a.id === 'revelacao-nativa-por-rolagem'));
   assert.ok(calma.evitar.some((e) => e.id === 'gradiente-azul-violeta' && e.troca.id === 'azul-luminoso-2027'));
+});
+
+test('trendRadar sem data usa a de hoje e avisa quando a revisão fica velha', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-06-01') });
+  const r = trendRadar();
+  assert.equal(r.hoje, '2027-06-01');
+  assert.match(r.aviso, /Radar com 194 dias/);
 });

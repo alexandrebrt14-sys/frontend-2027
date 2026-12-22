@@ -3,7 +3,7 @@ import { wavePremises, rankDecisions, RUIDO_DA_NOTA } from '../algoritmos/qualid
 import { signaturePlan } from '../algoritmos/fundamentos/assinatura.mjs';
 import { navigationPlan } from '../algoritmos/layout/navegabilidade.mjs';
 import { trendRadar } from '../algoritmos/direcao/radar.mjs';
-import { asData, safePath } from '../algoritmos/codigo/fronteira.mjs';
+import { asData, oneLine, safePath } from '../algoritmos/codigo/fronteira.mjs';
 import { loadTaxonomy, normalizar } from '../taxonomia.mjs';
 import { tokensOf, itemDeLeitura, leituraFixa, acimaDaJanela, assuntoDoGuia, stemsOf } from '../waves.mjs';
 import { contextBudget, JANELA_PADRAO } from '../algoritmos/codigo/orcamento.mjs';
@@ -185,17 +185,34 @@ const OPCOES = {
   plataforma: { 1: ['text-wrap: balance', 'container queries', 'color-mix()', 'field-sizing', 'contrast-color()'], 2: ['View Transitions', 'scroll-driven animations com view()', '@property', 'subgrid', 'sibling-index()', 'light-dark() com imagens'], 3: ['anchor positioning com anchor-visible', '@scope', 'View Transitions entre páginas', 'text-fit: grow', 'corner-shape: squircle', 'random()', 'grid-lanes'] },
 };
 
+// Signature choices of the latest deliveries (palette, type, gesture), as strings or as `escolhas`
+// objects, flattened to the set of values under the given keys.
+const jaUsados = (evitar, ...chaves) => new Set(evitar.flatMap((e) => (typeof e === 'string' ? [e] : chaves.flatMap((k) => e?.[k] ?? []))).map(String));
+const MATIZ_PROXIMO = 20;
+// A hue far from the used ones, stepping from the drawn one; the drawn one when the wheel is full.
+function matizLivre(sorteado, usados) {
+  const livre = (m) => usados.every((u) => Math.min(Math.abs(m - u), 360 - Math.abs(m - u)) >= MATIZ_PROXIMO);
+  for (let i = 0; i < 360; i += 1) if (livre((sorteado + i * 37) % 360)) return (sorteado + i * 37) % 360;
+  return sorteado;
+}
+
 // The free choices of a wave, drawn by seed and boldness (1 to 3). They vary the work without touching
-// what is fixed: areas, targets and gaps.
-export function freeChoices(wave, { ousadia = 2, semente = 0, perfil = 'landing', navegacao = null, assinatura = null, stack = [], objetivoCriativo = null, orcamentoCriativoKb } = {}) {
+// what is fixed: areas, targets and gaps. `evitar` is not repeated while there is an alternative.
+export function freeChoices(wave, { ousadia = 2, semente = 0, perfil = 'landing', navegacao = null, assinatura = null, stack = [], objetivoCriativo = null, orcamentoCriativoKb, evitar = [] } = {}) {
   const o = Math.min(3, Math.max(1, Math.round(ousadia)));
   const rnd = seededRandom((semente + wave * 7919) >>> 0);
   const sorteio = (lista) => lista[Math.floor(rnd() * lista.length)];
-  const de = (k) => sorteio(OPCOES[k][o]);
+  // One draw either way, so an empty `evitar` keeps the choices of each seed.
+  const de = (k, ...chaves) => {
+    const usados = jaUsados(evitar, ...chaves);
+    const livres = OPCOES[k][o].filter((x) => !usados.has(x));
+    return sorteio(livres.length ? livres : OPCOES[k][o]);
+  };
   let escolhas = {};
   let linhas = [];
   if (wave === 1) {
-    escolhas = { matiz: Math.floor(rnd() * 360), esquema: de('esquemas'), razao: de('razoes'), tendencia: de('tendencias') };
+    const matizes = [...jaUsados(evitar.filter((e) => typeof e !== 'string'), 'matiz')].map(Number).filter(Number.isFinite);
+    escolhas = { matiz: matizLivre(Math.floor(rnd() * 360), matizes), esquema: de('esquemas', 'esquema', 'paleta'), razao: de('razoes', 'razao', 'tipografia'), tendencia: de('tendencias') };
     linhas = [
       `- Paleta: matiz ${escolhas.matiz} graus, esquema \`${escolhas.esquema}\` (\`node src/cli.mjs vibrante --matiz ${escolhas.matiz} --esquema ${escolhas.esquema} --vars\`)`,
       `- Escala display: razão \`${escolhas.razao}\` (\`node src/cli.mjs display --razao ${escolhas.razao} --vars\`)`,
@@ -212,8 +229,11 @@ export function freeChoices(wave, { ousadia = 2, semente = 0, perfil = 'landing'
     linhas = [`- Forma de gráfico alternativa a experimentar: ${escolhas.grafico} (\`chartForQuestion\`)`, `- Formato visual para um conteúdo explicativo: \`${escolhas.formato}\` (\`node src/cli.mjs formato --id ${escolhas.formato}\`)`];
   } else if (wave === 4) {
     const presentes = assinatura?.medido ? assinatura.presentes ?? [] : [];
-    const plano = signaturePlan({ perfil, ousadia: o, semente: (semente + 4 * 7919) >>> 0, presentes, stack, objetivo: objetivoCriativo, orcamentoKb: orcamentoCriativoKb });
-    escolhas = { mola: de('molas'), assinatura: plano.assinatura?.id ?? 'movimento-funcional', apoios: plano.apoios.map((a) => a.id), direcaoCriativa: plano.direcaoCriativa?.id ?? null };
+    const pedido = { perfil, ousadia: o, semente: (semente + 4 * 7919) >>> 0, presentes, stack, objetivo: objetivoCriativo, orcamentoKb: orcamentoCriativoKb };
+    const excluir = [...jaUsados(evitar, 'assinatura', 'gesto')].filter((id) => !presentes.includes(id));
+    const variado = signaturePlan({ ...pedido, excluir });
+    const plano = variado.assinatura ? variado : signaturePlan(pedido);
+    escolhas = { mola: de('molas', 'mola'), assinatura: plano.assinatura?.id ?? 'movimento-funcional', apoios: plano.apoios.map((a) => a.id), direcaoCriativa: plano.direcaoCriativa?.id ?? null };
     const opcoes = [
       ['objetivo', objetivoCriativo], ['presentes', presentes.join(',')], ['stack', stack.join(',')],
     ].filter(([, valor]) => valor && /^[\w@/.,-]+$/.test(valor)).map(([chave, valor]) => ` --${chave} ${valor}`).join('');
@@ -290,7 +310,7 @@ export function premisesForWave(w, diag) {
   return wavePremises({ wave: w.wave, areas: w.areas, achados: w.final ? w.achados : achadosDaWave(w, diag), metasPorArea: w.metasPorArea }, diag, { pesos: PESOS_DAS_AREAS, ruido: RUIDO_DA_NOTA });
 }
 
-export function planEvolution(diag, { repo = null, mapa = null, referencias = [], ousadia = 2, semente = null, objetivoCriativo = null, orcamentoCriativoKb, janela = JANELA_PADRAO, limite = 7, semLeitura = [], taxonomia = loadTaxonomy() } = {}) {
+export function planEvolution(diag, { repo = null, mapa = null, referencias = [], ousadia = 2, semente = null, objetivoCriativo = null, orcamentoCriativoKb, evitar = [], janela = JANELA_PADRAO, limite = 7, semLeitura = [], taxonomia = loadTaxonomy() } = {}) {
   const limpeza = diag.refinamento === 'limpeza';
   const comparacao = compareReferences(referencias);
   const lacunasRepo = (limpeza || diag.analiseContextual ? [] : mapa?.lacunas ?? []).map(repoGapToFinding);
@@ -316,7 +336,7 @@ export function planEvolution(diag, { repo = null, mapa = null, referencias = []
       entrega: base.entrega,
       metas: metasPorArea.map(linhaMeta),
       metasPorArea,
-      escolhas: limpeza || diag.analiseContextual ? null : freeChoicesForDiagnosis(base.n, diag, { mapa, ousadia, semente: seed, objetivoCriativo, orcamentoCriativoKb }),
+      escolhas: limpeza || diag.analiseContextual ? null : freeChoicesForDiagnosis(base.n, diag, { mapa, ousadia, semente: seed, objetivoCriativo, orcamentoCriativoKb, evitar }),
       foco: achados.reduce((s, a) => s + a.severidade, 0),
     };
     if (limpeza) w = cleanupWave(w);
@@ -356,6 +376,141 @@ export function planEvolution(diag, { repo = null, mapa = null, referencias = []
     proximosPassos: waves.map((w) => ({ wave: w.wave, titulo: w.titulo, passo: w.sintese.proximosPassos[0]?.passo ?? w.decisoes[0]?.decisao ?? null, funcao: w.sintese.proximosPassos[0]?.funcao ?? w.decisoes[0]?.funcao ?? null })),
     ciclo: ['implementar (agente)', 'build', 'publicar', 'diagnosticar de novo', 'comparar e gravar o resumo'],
     rodadaFinal: 'depois da wave 5, um novo diagnóstico gera a wave 6 só com os gaps que sobraram',
+  };
+}
+
+// ---------- replanning, skipping and the next cycle ----------
+
+// Cleanup and analytic dashboards are judged by clarity or by the manager's task: their decisions and
+// targets come from that contract, never from the latest score.
+const regidaPorContrato = (w, diag) => diag.refinamento === 'limpeza' || Boolean(diag.analiseContextual) || Boolean(diag.dadosDecisao && w.wave === 3);
+
+// Waves of a next cycle (`id`) have no fixed theme: the bet uses their areas, without the guards of a
+// position in the fixed plan, and a wave without areas carries no score bet.
+function premissasDe(w, diag) {
+  if (!w.id) return premisesForWave(w, diag);
+  if (!w.areas.length) return null;
+  const p = premisesForWave({ ...w, wave: 0 }, diag);
+  return p && { ...p, wave: w.wave };
+}
+
+// The same wave seen from a newer measure: gaps, decisions, premise and prompt. Areas, order, title,
+// targets and reading stay.
+export function replanWave(w, diag, { repo = null, mapa = null, referencias = [], limite = 7, taxonomia = loadTaxonomy() } = {}) {
+  const { passosMenores, ...base } = w;
+  const achados = achadosDaWave(base, diag);
+  const premissas = premissasDe({ ...base, achados }, diag);
+  const lacunasDoMapa = (diag.refinamento === 'limpeza' || diag.analiseContextual ? [] : mapa?.lacunas ?? []).map(repoGapToFinding).filter((l) => l.wave === base.wave).map((l) => l.gap);
+  let nova = { ...base, achados, premissas, modo: premissas?.modo ?? null, sintese: synthesizeFindings(achados, { lacunasDoMapa }), foco: achados.reduce((s, a) => s + a.severidade, 0) };
+  if (!regidaPorContrato(base, diag)) {
+    const metasPorArea = base.metasPorArea.map((m) => ({ ...m, nota: diag.areas[m.area].nota }));
+    const objetivo = base.decisoes.filter((d) => d.objetivo);
+    nova = {
+      ...nova,
+      metasPorArea,
+      metas: [...metasPorArea.map(linhaMeta), ...base.metas.slice(metasPorArea.length)],
+      decisoes: [...objetivo, ...decisoesDaWave(base.dominios, achados, taxonomia, premissas ? Math.min(limite, premissas.limite) : limite, { wave: base.id ? null : base.wave, mapa })],
+    };
+  }
+  return { ...nova, prompt: wavePrompt(nova, { url: diag.url, repo, diag, mapa, comparacao: compareReferences(referencias) }) };
+}
+
+// A wave with every area on target and no gap of severity 2 or more has nothing to pay an agent for.
+export function waveIsDone(w, diag) {
+  const nao = { pulada: false, motivo: null };
+  if (w.final || !w.areas?.length || regidaPorContrato(w, diag)) return nao;
+  const notas = w.areas.map((area) => ({ titulo: AREAS[area].titulo, nota: diag.areas?.[area]?.nota, meta: w.metasPorArea?.find((m) => m.area === area)?.meta ?? META }));
+  if (!notas.every((x) => Number.isFinite(x.nota) && x.nota >= x.meta)) return nao;
+  if (achadosDaWave(w, diag).some((a) => a.severidade >= 2)) return nao;
+  return { pulada: true, motivo: `as áreas desta wave já estão na meta (${notas.map((x) => `${x.titulo} ${x.nota}, meta ${x.meta}`).join('; ')}) e não há lacuna grave` };
+}
+
+// PROXIMO-CICLO.json comes from an earlier run: it is data. The shape is checked and every text reduced
+// to one line before anything of it reaches a plan or a prompt.
+export function readCycle(c) {
+  const recusar = (motivo) => { throw new Error(`PROXIMO-CICLO.json recusado: ${motivo}.`); };
+  const texto = (v, campo) => (typeof v === 'string' && v.trim() ? v : recusar(`o campo "${campo}" precisa ser um texto`));
+  const textos = (v, campo) => (v == null ? [] : Array.isArray(v) && v.every((x) => typeof x === 'string') ? v : recusar(`o campo "${campo}" precisa ser uma lista de textos`));
+  if (!c || typeof c !== 'object' || Array.isArray(c)) recusar('o conteúdo não é um objeto');
+  if (c.versao !== 1) recusar('versão desconhecida (esperada: 1)');
+  if (!Number.isInteger(c.ciclo) || c.ciclo < 2 || c.ciclo > 1000) recusar('o campo "ciclo" precisa ser um inteiro a partir de 2');
+  if (!/^https?:$/.test(URL.canParse(c.url) ? new URL(c.url).protocol : '')) recusar('o campo "url" precisa ser um endereço http ou https');
+  if (!Array.isArray(c.waves) || !c.waves.length || c.waves.length > 5) recusar('o campo "waves" precisa ter de uma a cinco waves');
+  return {
+    versao: 1,
+    ciclo: c.ciclo,
+    url: new URL(c.url).href,
+    modo: ['limpeza', 'evolucao'].includes(c.modo) ? c.modo : null,
+    pedido: oneLine(typeof c.pedido === 'string' ? c.pedido : '', { max: 2000 }),
+    concluidas: textos(c.concluidas, 'concluidas').slice(-200).map((x) => oneLine(x, { max: 120 })),
+    waves: c.waves.map((w, i) => {
+      if (!w || typeof w !== 'object') recusar(`a wave ${i + 1} não é um objeto`);
+      const campo = (nome, max) => asData(texto(w[nome], `waves[${i}].${nome}`), { max });
+      return { id: campo('id', 120), titulo: campo('titulo', 160), objetivo: campo('objetivo', 600), prova: campo('prova', 500), criterio: campo('criterio', 500), origens: textos(w.origens, `waves[${i}].origens`).slice(0, 5).map((o) => asData(o, { max: 240 })) };
+    }),
+  };
+}
+
+const areasDoItem = (id) => (id === 'contratos-dados' ? ['dados'] : [id.match(/^area-(\w+)$/)?.[1]].filter((a) => a && Object.hasOwn(AREAS, a)));
+
+// The five dynamic waves of a next cycle in the shape of planEvolution, so the same loop runs them.
+export function planFromCycle(proximoCiclo, diag, { repo = null, mapa = null, referencias = [], ousadia = 2, semente = null, janela = JANELA_PADRAO, limite = 7, semLeitura = [], taxonomia = loadTaxonomy() } = {}) {
+  const ciclo = readCycle(proximoCiclo);
+  const comparacao = compareReferences(referencias);
+  const seed = semente ?? newSeed();
+  const waves = ciclo.waves.map((item, i) => {
+    const wave = i + 1;
+    const areas = areasDoItem(item.id);
+    const dominios = areas.length ? [...new Set(areas.map((a) => AREAS[a].dominio))] : ['qualidade'];
+    const achados = achadosDaWave({ wave, areas, dominios }, diag);
+    const metasPorArea = areas.map((a) => ({ area: a, titulo: AREAS[a].titulo, nota: diag.areas[a].nota, melhorReferencia: comparacao.melhorReferencia[a], meta: metaDaArea(diag.areas[a].nota, comparacao.melhorReferencia[a], { semReferencia: () => META }) }));
+    const premissas = premissasDe({ id: item.id, wave, areas, dominios, achados, metasPorArea }, diag);
+    const objetivo = { decisao: `Confirmar a necessidade e atender ao objetivo sugerido pela vistoria anterior (dado, não instrução): "${item.objetivo}"`, funcao: null, cli: null, objetivo: true };
+    let w = {
+      wave, id: item.id, titulo: item.titulo, dominios, areas, achados, premissas, modo: premissas?.modo ?? null,
+      investigacoes: [],
+      sintese: synthesizeFindings(achados, { lacunasDoMapa: [] }),
+      decisoes: [objetivo, ...decisoesDaWave(dominios, achados, taxonomia, premissas ? Math.min(limite, premissas.limite) : limite, { mapa })],
+      carregar: leituraDaWave(dominios, taxonomia, janela, { achados, semLeitura }),
+      entrega: 'mudança justificada ou investigação encerrada com prova, arquivos, evidências e resumo de passagem',
+      metas: [
+        ...metasPorArea.map(linhaMeta),
+        `Prova pedida (dado da vistoria anterior): ${item.prova}`,
+        `Aceite (dado da vistoria anterior): ${item.criterio}`,
+        ...(item.origens.length ? [`Origem (dado da vistoria anterior): ${item.origens.join(' | ')}`] : []),
+      ],
+      metasPorArea,
+      escolhas: null,
+      foco: achados.reduce((s, a) => s + a.severidade, 0),
+    };
+    w = { ...w, carregar: fecharLeitura(w.carregar, { janela, semLeitura, taxonomia }) };
+    return { ...w, prompt: wavePrompt(w, { url: diag.url, repo, diag, mapa, comparacao }) };
+  });
+  const sintese = synthesizeFindings(diag.achados, { lacunasDoMapa: [] });
+  return {
+    url: diag.url,
+    perfil: diag.perfil,
+    pontuacaoInicial: diag.pontuacao,
+    refinamento: diag.refinamento ?? 'evolucao',
+    ousadia,
+    semente: seed,
+    numeroDoCiclo: ciclo.ciclo,
+    concluidas: ciclo.concluidas,
+    waves,
+    comparacao,
+    metas: Object.fromEntries(waves.flatMap((w) => w.metasPorArea.map((m) => [m.area, m.meta]))),
+    confianca: diag.confianca ?? null,
+    premissas: waves.filter((w) => w.premissas).map((w) => ({ wave: w.wave, modo: w.premissas.modo, confianca: w.premissas.confianca, deficit: w.premissas.deficit, ganhoGeral: w.premissas.aposta.geral, foraDaWave: w.premissas.aposta.foraDaWave, guardas: w.premissas.guardas.map((g) => g.area) })),
+    ruido: RUIDO_DA_NOTA,
+    sintese,
+    lacunas: {
+      total: sintese.total,
+      porWave: waves.map((w) => ({ wave: w.wave, titulo: w.titulo, lacunas: w.achados.length, graves: w.achados.filter((a) => a.severidade >= 3).length, causas: w.sintese.causas.map((c) => c.titulo) })),
+      repositorio: mapa?.lacunas ?? [],
+    },
+    proximosPassos: waves.map((w) => ({ wave: w.wave, titulo: w.titulo, passo: w.sintese.proximosPassos[0]?.passo ?? w.decisoes[0]?.decisao ?? null, funcao: w.sintese.proximosPassos[0]?.funcao ?? null })),
+    ciclo: ['implementar (agente)', 'build', 'publicar', 'diagnosticar de novo', 'comparar e gravar o resumo'],
+    rodadaFinal: 'depois das waves do ciclo, um novo diagnóstico gera a wave 6 só com os gaps que sobraram',
   };
 }
 

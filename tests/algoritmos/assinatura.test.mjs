@@ -148,6 +148,9 @@ test('wave 4 combina objetivo, perfil e semente na assinatura e nos apoios', () 
   assert.ok(a.escolhas.assinatura && a.escolhas.apoios.length === 4);
   assert.ok(a.linhas.some((l) => l.includes('Assinatura do herói')) && a.linhas.some((l) => l.includes('node src/cli.mjs assinatura')));
   assert.deepEqual(freeChoices(4, { ousadia: 3, semente: 11, perfil: 'landing' }).escolhas, a.escolhas);
+  const outra = freeChoices(4, { ousadia: 3, semente: 11, perfil: 'landing', evitar: [a.escolhas] });
+  assert.notEqual(outra.escolhas.assinatura, a.escolhas.assinatura);
+  assert.notEqual(outra.escolhas.mola, a.escolhas.mola);
   const painel = freeChoices(4, { ousadia: 1, semente: 11, perfil: 'painel' });
   assert.equal(painel.escolhas.assinatura, 'movimento-funcional');
   assert.ok(painel.escolhas.apoios.every((id) => !['cena-webgl-fixa', 'cursor-reativo'].includes(id)));

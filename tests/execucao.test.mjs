@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { runEvolution, AGENTES, LEITORES, aguardarPublicacao, registrarLicao, lerLicoes, podarCapturas, TIMEOUT_AGENTE_MS, MAX_BUFFER } from '../src/execucao.mjs';
 import { diagnoseSite, planEvolution, wavePrompt } from '../src/evolucao.mjs';
 import { mapRepo, filesChangedSince } from '../src/adaptadores/repositorio.mjs';
-import { capturaFraca, capturaForte } from './apoio/capturas.mjs';
+import { capturaFraca, capturaForte, capturaQuaseForte } from './apoio/capturas.mjs';
 import { projetoNext } from './apoio/projetos.mjs';
 import { gitFalso, SHA_FALSO } from './apoio/git.mjs';
 import { sentinelas } from './apoio/sentinelas.mjs';
@@ -32,7 +32,7 @@ const runnerFalso = (opts = {}) => {
   if (opts.git) r.git = opts.git;
   return r;
 };
-const alternar = () => { let n = 0; return async () => (n++ === 0 ? capturaFraca : { ...capturaForte, paginas: capturaFraca.paginas.map((p) => ({ ...capturaForte.paginas[0], url: p.url })) }); };
+const alternar = () => { let n = 0; return async () => (n++ === 0 ? capturaFraca : { ...capturaQuaseForte, paginas: capturaFraca.paginas.map((p) => ({ ...capturaQuaseForte.paginas[0], url: p.url })) }); };
 
 test('mapa no executor: build e publicação vêm do mapa quando o dono não passa; arquivos do mapa e origem no relatório', async () => {
   const pasta = tmp();
@@ -115,7 +115,7 @@ test('as waves nunca rodam em paralelo: a wave N+1 começa só depois da medida 
   const chamar = runner.agente;
   runner.agente = (agente, prompt, repo) => { chamar(agente, prompt, repo); const m = prompt.match(/^# Wave (\d)/); eventos.push(`wave ${m[1]}`); return { ok: true, saida: '', erro: '' }; };
   let n = 0;
-  await runEvolution({ url: URL_SITE, pasta: tmp(), repo: projetoNext(), executar: true, capturasDaBase: 1, isolar: false, build: 'build', publicar: 'publicar', producaoPorWave: true, semente: 1, runner, capturar: async () => { eventos.push('medida'); return n++ === 0 ? capturaFraca : capturaForte; } });
+  await runEvolution({ url: URL_SITE, pasta: tmp(), repo: projetoNext(), executar: true, capturasDaBase: 1, isolar: false, build: 'build', publicar: 'publicar', producaoPorWave: true, semente: 1, runner, capturar: async () => { eventos.push('medida'); return n++ === 0 ? capturaFraca : capturaQuaseForte; } });
   assert.deepEqual(eventos, ['medida', 'wave 1', 'medida', 'wave 2', 'medida', 'wave 3', 'medida', 'wave 4', 'medida', 'wave 5', 'medida', 'wave 6', 'medida']);
 });
 
@@ -128,7 +128,9 @@ test('a wave 4 usa as técnicas medidas na última prévia que chegou', async ()
     return { ...capturaFraca, paginas: [{ ...entrada, telas: entrada.telas.map((t) => ({ ...t, metricas: { ...t.metricas, tecnicas: { rive: true } } })) }, ...restantes] };
   };
   const r = await runEvolution({ url: URL_SITE, pasta, repo: projetoNext(), executar: true, capturasDaBase: 1, isolar: false, build: 'build', previa: 'previa', ousadia: 3, semente: 1, runner: runnerFalso(), capturar });
-  const planoInicial = JSON.parse(readFileSync(join(r.pasta, 'plano.json'), 'utf8'));
+  // The saved plan now keeps what was replanned: the initial one comes from a dry run.
+  const ensaio = await runEvolution({ url: URL_SITE, pasta: tmp(), repo: projetoNext(), ousadia: 3, semente: 1, capturar: async () => capturaFraca });
+  const planoInicial = JSON.parse(readFileSync(join(ensaio.pasta, 'plano.json'), 'utf8'));
   assert.doesNotMatch(planoInicial.waves[3].prompt, /--presentes/);
   assert.match(readFileSync(join(r.pasta, 'wave-4.md'), 'utf8'), /--presentes rive --stack next,tailwindcss/);
 });
@@ -159,7 +161,7 @@ test('build quebra três vezes: dois reparos, reversão conferida pelo orquestra
   const git = gitFalso();
   const runner = runnerFalso({ git, shell: (cmd) => (cmd === 'build' ? { ok: ++builds > 3, saida: '', erro: 'Type error em app/page.tsx\n  linha 2' } : { ok: true, saida: '', erro: '' }) });
   let n = 0;
-  const r = await runEvolution({ url: URL_SITE, pasta, repo, executar: true, capturasDaBase: 1, build: 'build', previa: 'previa', semente: 1, runner, capturar: async () => (n++ === 0 ? capturaFraca : capturaForte) });
+  const r = await runEvolution({ url: URL_SITE, pasta, repo, executar: true, capturasDaBase: 1, build: 'build', previa: 'previa', semente: 1, runner, capturar: async () => (n++ === 0 ? capturaFraca : capturaQuaseForte) });
   const w1 = r.historico[0];
   assert.deepEqual({ build: w1.build, publicado: w1.publicado, revertido: w1.revertido, veredito: w1.revisao.veredito }, { build: false, publicado: false, revertido: true, veredito: 'revertida' });
   assert.deepEqual({ feita: w1.reversao.feita, confirmada: w1.reversao.confirmada, sha: w1.reversao.sha }, { feita: true, confirmada: true, sha: SHA_FALSO });

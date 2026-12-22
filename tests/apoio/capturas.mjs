@@ -25,3 +25,8 @@ const todoCss = Object.fromEntries(Object.keys(inspecao().cssModerno).map((k) =>
 export const capturaForte = { url: 'https://exemplo.com/', data: '2026-11-12T00:00:00Z', paginas: [
   { url: 'https://exemplo.com/', telas: [telaForte(1440), telaForte(390)], inspecao: inspecao({ aplicado: aplicado(1, { keyframes: 12, keyframesUsados: 12, keyframesDeclarados: 12, canvas: 3, svgsGrafico: 2 }), stack: ['next', 'react', 'echarts', 'gsap', 'three'], tipografia: { familias: ['Inter Variable'], h1Px: 150 }, cssModerno: todoCss, dados: { canvas: 3, svgsGrafico: 2, svgs: 9 }, movimento: { transicoes: 60, keyframes: 12 }, estrutura: { ...inspecao().estrutura, headerFixo: true, imagensModernas: 10 }, desempenho: { carregamentoMs: 900, lcpMs: 1200, cls: 0.01, bytesJs: 150000, bytes: 400000, requisicoes: 20 } }) },
 ] };
+// Strong in identity and layout, with one gap left in movement and one in speed: waves 4 and 5 keep having work to do.
+export const capturaQuaseForte = { ...capturaForte, paginas: capturaForte.paginas.map((p) => ({ ...p,
+  telas: p.telas.map((t) => ({ ...t, metricas: { ...t.metricas, animacoes: 0, scrollTimeline: false } })),
+  inspecao: { ...p.inspecao, movimento: inspecao().movimento, desempenho: { ...p.inspecao.desempenho, carregamentoMs: 2600, lcpMs: 2900, bytesJs: 400000 }, aplicado: { ...p.inspecao.aplicado, keyframes: 0, keyframesUsados: 0, keyframesDeclarados: 0, bibliotecas: { ...p.inspecao.aplicado.bibliotecas, gsap: 0 } } },
+})) };
