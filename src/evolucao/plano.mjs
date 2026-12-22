@@ -5,7 +5,8 @@ import { navigationPlan } from '../algoritmos/layout/navegabilidade.mjs';
 import { trendRadar } from '../algoritmos/direcao/radar.mjs';
 import { asData, safePath } from '../algoritmos/codigo/fronteira.mjs';
 import { loadTaxonomy, normalizar } from '../taxonomia.mjs';
-import { tokensOf } from '../waves.mjs';
+import { tokensOf, itemDeLeitura, leituraFixa, acimaDaJanela, assuntoDoGuia, stemsOf } from '../waves.mjs';
+import { contextBudget, JANELA_PADRAO } from '../algoritmos/codigo/orcamento.mjs';
 import { clarityWavePlan, CLARITY_GUIDE } from '../algoritmos/qualidade/clareza.mjs';
 import { virgula, nomeDaStack, linhaAssinaturaMedida } from './comum.mjs';
 import { AREAS, META, PESOS_DAS_AREAS, repoGapToFinding, synthesizeFindings } from './diagnostico.mjs';
@@ -56,17 +57,62 @@ function decisoesDaWave(dominios, achados, taxonomia, limite, { wave = null, map
   return lista;
 }
 
-function leituraDaWave(dominios, taxonomia, janela) {
-  const ler = [...new Set(dominios.flatMap((d) => [`skills/${taxonomia.dominios[d].skill}/SKILL.md`, ...taxonomia.dominios[d].orientacoes.filter((o) => o.papel === 'principal').map((o) => o.arquivo)]))];
-  const escolhidos = [];
-  let tokens = 0;
-  for (const a of ler) {
-    const t = tokensOf(a);
-    if (tokens + t > janela && escolhidos.length) continue;
-    escolhidos.push(a);
-    tokens += t;
-  }
-  return { ler: escolhidos, tokens };
+// Guide names that speak to each diagnosis area.
+const GUIAS_DA_AREA = {
+  identidade: /identidade|direcao|briefing/, tipografia: /tipografia|identidade-tokens/, consistencia: /tokens|componentes/,
+  layout: /layout|componentes/, fluxos: /naveg/, conversao: /landing|conversao/, dados: /grafico|painel|dashboard|visual/,
+  movimento: /movimento|rolagem|anima/, profundidade: /cena|3d|vivos/, cssModerno: /css|plataforma|stack/, desempenho: /desempenho/,
+};
+
+// How much a guide treats the gaps of the wave: the area weighs more than shared words.
+function pesoDoGuia(arquivo, achados) {
+  const assunto = assuntoDoGuia(arquivo);
+  return achados.reduce((soma, a) => {
+    const texto = new Set(stemsOf(a.texto ?? `${a.gap ?? ''} ${a.recomendacao ?? ''}`));
+    const gravidade = a.gravidade ?? a.severidade ?? 1;
+    return soma + gravidade * ((GUIAS_DA_AREA[a.area]?.test(arquivo) ? 4 : 0) + assunto.filter((r) => texto.has(r)).length);
+  }, 0);
+}
+
+// Reading of a wave: the domain skills, then main guides and the complementary ones that treat a gap, as
+// far as the window goes with the fixed reading counted. `semLeitura` removes files on purpose.
+export function leituraDaWave(dominios, taxonomia, janela = JANELA_PADRAO, { achados = [], semLeitura = [] } = {}) {
+  const skills = [...new Set(dominios.map((d) => `skills/${taxonomia.dominios[d].skill}/SKILL.md`))];
+  const guias = [...new Map(dominios.flatMap((d) => taxonomia.dominios[d].orientacoes ?? []).map((o) => [o.arquivo, o])).values()]
+    .map((o) => ({ arquivo: o.arquivo, principal: o.papel === 'principal', peso: pesoDoGuia(o.arquivo, achados) }))
+    .filter((g) => g.principal || g.peso > 0);
+  const fixos = leituraFixa();
+  const lidas = skills.filter((a) => !semLeitura.includes(a));
+  const r = contextBudget({
+    janela,
+    fixos: [...fixos, ...lidas.filter((a) => !fixos.some((f) => f.arquivo === a)).map((a) => itemDeLeitura(a))],
+    daWave: guias.filter((g) => !semLeitura.includes(g.arquivo)).map((g) => ({ ...g, tokens: tokensOf(g.arquivo) })),
+  });
+  const ler = [...lidas, ...r.ler];
+  const retirados = [...skills, ...guias.map((g) => g.arquivo)].filter((a) => semLeitura.includes(a)).map((arquivo) => ({ arquivo, motivo: 'retirado de propósito' }));
+  return { ler, tokens: ler.reduce((n, a) => n + tokensOf(a), 0), fora: [...retirados, ...r.fora] };
+}
+
+// Last pass of a wave's reading, after every special rule: the final list goes through the budget again.
+// Skills and the guides a rule put back (`porRegra`) stay; the others only as far as the window goes.
+function fecharLeitura({ ler, fora = [], porRegra = [] }, { janela, semLeitura, taxonomia }) {
+  const principais = new Set(Object.values(taxonomia.dominios).flatMap((d) => d.orientacoes ?? []).filter((o) => o.papel === 'principal').map((o) => o.arquivo));
+  const saem = ler.filter((a) => semLeitura.includes(a));
+  const ficam = ler.filter((a) => !saem.includes(a));
+  const obrigatorios = ficam.filter((a) => a.endsWith('/SKILL.md') || porRegra.includes(a));
+  const fixos = leituraFixa();
+  const r = contextBudget({
+    janela,
+    fixos: [...fixos, ...obrigatorios.filter((a) => !fixos.some((f) => f.arquivo === a)).map((a) => itemDeLeitura(a))],
+    daWave: ficam.filter((a) => !obrigatorios.includes(a)).map((a) => itemDeLeitura(a, { principal: principais.has(a) })),
+  });
+  const final = [...obrigatorios, ...r.ler];
+  const motivos = [...acimaDaJanela(janela, obrigatorios), ...saem.map((arquivo) => ({ arquivo, motivo: 'retirado de propósito' })), ...fora, ...r.fora];
+  return {
+    ler: final,
+    tokens: final.reduce((n, a) => n + tokensOf(a), 0),
+    fora: [...new Map(motivos.filter((f) => !final.includes(f.arquivo)).map((f) => [f.arquivo, f])).values()],
+  };
 }
 
 // ---------- what the repository map says to each wave ----------
@@ -213,7 +259,7 @@ function cleanupWave(w) {
   const ler = ['skills/frontend-exuberante/SKILL.md', CLARITY_GUIDE];
   return { ...w, titulo: s.titulo, entrega: s.entrega, decisoes: s.decisoes, metas: s.metas,
     metasPorArea: w.metasPorArea.map((m) => ({ ...m, meta: null })), escolhas: null,
-    carregar: { ler, tokens: ler.reduce((n, f) => n + tokensOf(f), 0) } };
+    carregar: { ler, tokens: ler.reduce((n, f) => n + tokensOf(f), 0), fora: [], porRegra: ler } };
 }
 
 function decisionWave(w, plano, objetivoCriativo = null) {
@@ -227,7 +273,7 @@ function decisionWave(w, plano, objetivoCriativo = null) {
     decisoes: [{ decisao: 'Diagnosticar contratos e implementar as vistas pela pergunta e ação do gestor', funcao: 'planDecisionDashboard', cli: null }, ...w.decisoes.filter((d) => permitidas.has(d.funcao))],
     metasPorArea: w.metasPorArea.map((m) => ({ ...m, meta: null })),
     metas: [...(stage?.provas ?? plano.aceite), ...(direcao ? [direcao.gesto, direcao.reserva, direcao.prova] : []), 'A nota visual não comprova correção estatística; reconciliar origem e tarefa antes de declarar o dashboard pronto.'],
-    carregar: { ler, tokens: ler.reduce((n, f) => n + tokensOf(f), 0) },
+    carregar: { ler, tokens: ler.reduce((n, f) => n + tokensOf(f), 0), fora: w.carregar.fora, porRegra: [...(w.carregar.porRegra ?? []), guia] },
   };
 }
 
@@ -244,7 +290,7 @@ export function premisesForWave(w, diag) {
   return wavePremises({ wave: w.wave, areas: w.areas, achados: w.final ? w.achados : achadosDaWave(w, diag), metasPorArea: w.metasPorArea }, diag, { pesos: PESOS_DAS_AREAS, ruido: RUIDO_DA_NOTA });
 }
 
-export function planEvolution(diag, { repo = null, mapa = null, referencias = [], ousadia = 2, semente = null, objetivoCriativo = null, orcamentoCriativoKb, janela = 28000, limite = 7, taxonomia = loadTaxonomy() } = {}) {
+export function planEvolution(diag, { repo = null, mapa = null, referencias = [], ousadia = 2, semente = null, objetivoCriativo = null, orcamentoCriativoKb, janela = JANELA_PADRAO, limite = 7, semLeitura = [], taxonomia = loadTaxonomy() } = {}) {
   const limpeza = diag.refinamento === 'limpeza';
   const comparacao = compareReferences(referencias);
   const lacunasRepo = (limpeza || diag.analiseContextual ? [] : mapa?.lacunas ?? []).map(repoGapToFinding);
@@ -266,7 +312,7 @@ export function planEvolution(diag, { repo = null, mapa = null, referencias = []
       modo: premissas?.modo ?? null,
       sintese: synthesizeFindings(achados, { lacunasDoMapa: lacunasRepo.filter((l) => l.wave === base.n).map((l) => l.gap) }),
       decisoes: decisoesDaWave(dominios, achados, taxonomia, premissas ? Math.min(limite, premissas.limite) : limite, { wave: base.n, mapa }),
-      carregar: leituraDaWave(dominios, taxonomia, janela),
+      carregar: leituraDaWave(dominios, taxonomia, janela, { achados, semLeitura }),
       entrega: base.entrega,
       metas: metasPorArea.map(linhaMeta),
       metasPorArea,
@@ -279,12 +325,13 @@ export function planEvolution(diag, { repo = null, mapa = null, referencias = []
       if (!limpeza) w = decisionWave(w, diag.dadosDecisao);
       const guide = 'orientacoes/dados/50-dashboards-decisao-contextual.md';
       const ler = [...new Set([...w.carregar.ler, guide])];
-      w = { ...w, carregar: { ler, tokens: ler.reduce((n, f) => n + tokensOf(f), 0) },
+      w = { ...w, carregar: { ...w.carregar, ler, porRegra: [...(w.carregar.porRegra ?? []), guide] },
         decisoes: [{ decisao: 'Confirmar contexto, contratos de métricas e plano de visuais acionáveis antes de implementar', funcao: 'planDecisionDashboard', cli: null }, ...w.decisoes.filter((d) => d.funcao !== 'planDecisionDashboard')],
         metas: [...w.metas, ...diag.dadosDecisao.aceite],
       };
     }
-    return { ...w, prompt: wavePrompt(w, { url: diag.url, repo, diag, mapa }) };
+    w = { ...w, carregar: fecharLeitura(w.carregar, { janela, semLeitura, taxonomia }) };
+    return { ...w, prompt: wavePrompt(w, { url: diag.url, repo, diag, mapa, comparacao }) };
   });
   const sintese = synthesizeFindings(diag.achados, { lacunasDoMapa: limpeza || diag.analiseContextual ? [] : mapa?.lacunas ?? [] });
   return {
@@ -315,7 +362,7 @@ export function planEvolution(diag, { repo = null, mapa = null, referencias = []
 // Final round: whatever is still below the target after wave 5 becomes wave 6. A wave reverted for a
 // broken build brings its areas back here, with the lesson beside them; a refuted bet brings its area
 // back asking for a different approach.
-export function finalRound(inicial, atual, { repo = null, mapa = null, referencias = [], wavesRevertidas = [], premissasRefutadas = [], janela = 28000, taxonomia = loadTaxonomy() } = {}) {
+export function finalRound(inicial, atual, { repo = null, mapa = null, referencias = [], wavesRevertidas = [], premissasRefutadas = [], janela = JANELA_PADRAO, semLeitura = [], taxonomia = loadTaxonomy() } = {}) {
   const limpeza = atual.refinamento === 'limpeza';
   const comparacao = compareReferences(referencias);
   const meta = (k) => metaDaArea(atual.areas[k].nota, comparacao.melhorReferencia[k], { semReferencia: () => META });
@@ -345,7 +392,7 @@ export function finalRound(inicial, atual, { repo = null, mapa = null, referenci
     sintese,
     proximosPassos: sintese.proximosPassos,
     decisoes: decisoesDaWave(dominios, achados, taxonomia, premissas ? Math.min(4, premissas.limite) : 4),
-    carregar: leituraDaWave(dominios, taxonomia, janela),
+    carregar: leituraDaWave(dominios, taxonomia, janela, { achados, semLeitura }),
     entrega: achados.length ? 'cada gap restante resolvido ou registrado com o motivo' : 'polimento: uma ousadia a mais e um enfeite a menos em cada página',
     metas: metasPorArea.map(linhaMeta),
     metasPorArea,
@@ -354,6 +401,7 @@ export function finalRound(inicial, atual, { repo = null, mapa = null, referenci
   };
   if (limpeza) w = cleanupWave(w);
   if (atual.analiseContextual && !limpeza) w = decisionWave(w, atual.dadosDecisao);
+  w = { ...w, carregar: fecharLeitura(w.carregar, { janela, semLeitura, taxonomia }) };
   return { ...w, prompt: wavePrompt(w, { url: atual.url, repo, diag: atual, mapa }) };
 }
 

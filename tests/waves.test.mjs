@@ -5,6 +5,10 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { readContext, planWaves, wavesToMarkdown, stemsOf } from '../src/waves.mjs';
+import { leituraDaWave } from '../src/evolucao/plano.mjs';
+import { diagnoseSite, planEvolution } from '../src/evolucao.mjs';
+import { capturaFraca } from './apoio/capturas.mjs';
+import { loadTaxonomy } from '../src/taxonomia.mjs';
 import { auditRenderedExuberance, combineAudits, chromaOf } from '../src/algoritmos/qualidade/index.mjs';
 
 test('lê intenção, escopo pelo primeiro substantivo, arquivos e pressa', () => {
@@ -27,13 +31,13 @@ test('lê a stack que já existe no package.json do projeto alvo', () => {
   writeFileSync(join(pasta, 'package.json'), JSON.stringify({ dependencies: { next: '^16.0.1', react: '19.2.0' }, devDependencies: { tailwindcss: '~4.1.0' } }));
   const r = planWaves('landing do curso com herói 3D', { repo: pasta });
   assert.deepEqual(r.contexto.stack, ['next@16.0.1', 'react@19.2.0', 'tailwindcss@4.1.0']);
-  assert.ok(!r.waves.some((w) => w.dominio === 'codigo'));
+  assert.deepEqual(r.waves.filter((w) => w.dominio === 'codigo').map((w) => w.titulo), ['Integração'], 'com stack pronta, código só integra');
   assert.ok(r.regras.some((x) => x.includes('next@16.0.1')));
 });
 
 test('pedido amplo vira uma wave por etapa, na ordem do frontend, cada uma dentro da janela', () => {
   const r = planWaves('landing de lançamento com painel de métricas e cena 3D');
-  assert.deepEqual([...new Set(r.waves.map((w) => w.dominio))], ['direcao', 'fundamentos', 'layout', 'dados', 'imersivo', 'qualidade']);
+  assert.deepEqual([...new Set(r.waves.map((w) => w.dominio))], ['direcao', 'fundamentos', 'layout', 'dados', 'imersivo', 'qualidade', 'codigo']);
   assert.match(r.waves.find((w) => w.dominio === 'imersivo').titulo, /\(1\/2\)/, 'etapa grande se divide em duas waves');
   for (const w of r.waves) {
     assert.ok(w.decisoes.length <= 6 || w.dominio === 'qualidade', w.titulo);
@@ -84,4 +88,47 @@ test('auditoria da tela renderizada pontua o que foi pintado e combina com a do 
   const c = combineAudits({ pontuacao: 50, sugestoes: ['x'] }, [viva, morna]);
   assert.equal(c.telas.length, 2);
   assert.ok(c.sugestoes.includes('x'));
+});
+
+test('nenhuma wave sai sem guia e o que não coube vem com motivo', () => {
+  const r = planWaves('Landing do curso com herói 3D');
+  assert.ok(r.waves.every((w) => w.carregar.ler.length >= 1 && Array.isArray(w.fora)));
+  const apertada = planWaves('Landing do curso com herói 3D', { janela: 8000 });
+  assert.ok(apertada.waves.some((w) => w.fora.some((f) => /guia principal .*não coube/.test(f.motivo))));
+  assert.match(wavesToMarkdown(apertada), /Ficou fora da leitura:/);
+});
+
+test('criar página fecha com uma wave curta de integração; ajustar não', () => {
+  const ultima = planWaves('landing do curso').waves.at(-1);
+  assert.deepEqual([ultima.dominio, ultima.titulo, ultima.decisoes.length], ['codigo', 'Integração', 2]);
+  assert.ok(!planWaves('ajustar os botões da página').waves.some((w) => w.titulo === 'Integração'));
+});
+
+test('semLeitura tira o arquivo e a lacuna puxa o guia dela', () => {
+  const taxonomia = loadTaxonomy();
+  const guia = 'orientacoes/layout/42-landing-pages-persuasao-e-conversao.md';
+  const achados = [{ area: 'conversao', texto: 'CTA sem prova', gravidade: 3 }];
+  assert.ok(leituraDaWave(['layout', 'direcao'], taxonomia, undefined, { achados }).ler.includes(guia));
+  const sem = leituraDaWave(['layout', 'direcao'], taxonomia, undefined, { achados, semLeitura: [guia] });
+  assert.ok(!sem.ler.includes(guia));
+  assert.ok(sem.fora.some((f) => f.arquivo === guia && f.motivo === 'retirado de propósito'));
+});
+
+test('pedido focado: cada guia principal que o tema ou o limite deixou de fora aparece em fora', () => {
+  const taxonomia = structuredClone(loadTaxonomy());
+  const [a, c, b] = ['orientacoes/layout/35-botoes-leadlovers.md', 'orientacoes/fundamentos/36-botoes-visual-e-movimento-leadlovers.md', 'orientacoes/layout/99-botoes-b.md'];
+  const outro = 'orientacoes/layout/04-componentes-e-catalogo.md';
+  taxonomia.dominios.layout.orientacoes = [{ arquivo: a, papel: 'principal' }, { arquivo: c, papel: 'complementar' }, { arquivo: b, papel: 'principal' }, { arquivo: outro, papel: 'principal' }];
+  const w = planWaves('ajustar os botões do cabeçalho', { taxonomia }).waves[0];
+  assert.ok(!w.carregar.ler.includes(b));
+  assert.deepEqual(w.fora.filter((f) => [b, outro].includes(f.arquivo)).map((f) => f.motivo), ['pedido focado: limite de dois guias', 'pedido focado: fora do assunto']);
+});
+
+test('janela pequena: regra especial não esconde o que passou da janela', () => {
+  const p = planEvolution(diagnoseSite(capturaFraca, { modo: 'limpeza' }), { semente: 1, janela: 8000 });
+  for (const w of p.waves) {
+    assert.ok(w.carregar.ler.some((f) => f.includes('49-')), 'a wave sai com o guia da regra');
+    assert.match(w.carregar.fora[0].motivo, /^leitura obrigatória acima da janela: [\d.]+ de 6\.000 tokens/);
+    assert.ok(w.carregar.fora.every((f) => !w.carregar.ler.includes(f.arquivo)));
+  }
 });

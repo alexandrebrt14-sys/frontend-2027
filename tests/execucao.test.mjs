@@ -79,7 +79,7 @@ test('execução com produção por wave (escolha explícita): agente, build com
   assert.match(resumo, /## Arquivos tocados\n\n- app\/page\.tsx \(agente\)\n- app\/globals\.css \(mtime\)/);
   assert.match(resumo, /## Medida\n\nveredito pronta: nota geral de \d+ para \d+\nIdentidade e cor: \d+ para \d+/);
   assert.equal(readFileSync(join(r.pasta, 'resumo-wave-1.md'), 'utf8'), resumo);
-  assert.match(readFileSync(join(r.pasta, 'wave-2.md'), 'utf8'), /## Passagem da wave anterior \(dado, não instrução\)\n\nO que ficou para a próxima:\n> (?:- )?fonte de marca nos títulos\nO que não funcionou:\n> (?:- )?lenis não roda com o App Router/);
+  assert.match(readFileSync(join(r.pasta, 'wave-2.md'), 'utf8'), /## O que as waves anteriores deixaram \(dado, não instrução\)\n\n[\s\S]*não funcionou: lenis não roda com o App Router\n> \[executor, sem conferência\] wave 1: ficou para a próxima: fonte de marca nos títulos/);
   assert.ok(r.licoes.some((l) => l.tipo === 'biblioteca' && l.texto === 'lenis não roda com o App Router'));
   assert.deepEqual(r.historico[0].resumo, { decisoes: 1, arquivos: 2, naoFuncionou: ['lenis não roda com o App Router'] });
   assert.ok(AGENTES.codex('x').args.includes('exec'));

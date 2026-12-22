@@ -71,8 +71,8 @@ test('E9: lição, passagem e parecer do revisor entram só como dado, com o avi
   const opcoes = { url: d.url, diag: d };
   const casos = {
     licao: { licoes: [{ tipo: 'build', wave: 1, data: '2026-12-20', texto: PLANTADO, prova: PLANTADO }] },
-    passagemProxima: { passagem: { proxima: [PLANTADO], naoFuncionou: [] } },
-    passagemFalha: { passagem: { proxima: [], naoFuncionou: [PLANTADO] } },
+    decisaoDoExecutor: { historico: [{ wave: 1, passagem: { decisoes: [PLANTADO] } }] },
+    falhaDoExecutor: { historico: [{ wave: 1, passagem: { naoFuncionou: [PLANTADO] } }] },
     parecer: { parecer: PLANTADO },
   };
   for (const [nome, extra] of Object.entries(casos)) {
@@ -88,6 +88,19 @@ test('E9: lição, passagem e parecer do revisor entram só como dado, com o avi
     const corpo = secao(prompt, titulo);
     assert.ok(corpo.some((l) => l.trim()) && corpo.every((l) => !l.startsWith('>')), titulo);
   }
+});
+
+test('comando exato inteiro, e "Ficou fora da leitura" só quando há itens', () => {
+  const d = diag();
+  const w = planEvolution(d, { semente: 1 }).waves[1];
+  const decisoes = [{ decisao: 'Grade', funcao: 'bentoLayout', cli: 'node src/cli.mjs painel itens.json' }, { decisao: 'CTAs', funcao: 'ctaPlan', cli: null }];
+  const montar = (carregar) => wavePrompt({ ...w, decisoes, carregar }, { url: d.url, diag: d, frontend2027: '/opt/frontend-2027/' });
+  const sem = montar({ ...w.carregar, fora: [] });
+  assert.ok(sem.includes('`node "/opt/frontend-2027/src/cli.mjs" painel itens.json`'), 'comando pronto para colar');
+  assert.match(sem, /`import \{ ctaPlan \} from 'file:\/\/\/[^']*opt\/frontend-2027\/src\/algoritmos\/index\.mjs'`/);
+  assert.doesNotMatch(sem, /Ficou fora da leitura/);
+  const com = montar({ ...w.carregar, fora: [{ arquivo: 'orientacoes/layout/x.md', motivo: 'não coube' }] });
+  assert.ok(com.indexOf('Ficou fora da leitura:\n- orientacoes/layout/x.md: não coube') > com.indexOf('## Leia só isto'));
 });
 
 test('E9: o resumo do executor entra no prompt do revisor como dado', () => {

@@ -22,3 +22,9 @@ test('roteador: acerto de categoria e cobertura de domínios >= 0,9', () => {
   assert.ok(r.acertoCategoria >= 0.9, `acerto ${r.acertoCategoria}\n${resumo}`);
   assert.ok(r.coberturaDominios >= 0.9, `cobertura ${r.coberturaDominios}\n${resumo}`);
 });
+
+test('excesso de domínios: fração dos escolhidos que o rótulo não tem', () => {
+  const planejador = (pedido) => ({ categoria: 'x', dominios: pedido === 'a' ? ['layout', 'dados', 'midia', 'codigo'] : ['layout'] });
+  const r = evaluateRouter([{ pedido: 'a', categoria: 'x', dominios: ['layout', 'dados'] }, { pedido: 'b', categoria: 'x', dominios: ['layout'] }], planejador);
+  assert.equal(r.excessoDeDominios, 0.4);
+});
