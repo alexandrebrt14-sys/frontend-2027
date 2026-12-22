@@ -88,10 +88,10 @@ test('fórmulas diferentes: com métricas brutas repontua os dois lados; sem ela
   assert.ok(r.amostra.motivos.includes('fórmulas de versões diferentes'));
 });
 
-test('recurso falho, estado diferente, ambiente ou áreas diferentes impedem conclusão comparativa', () => {
+test('recurso falho, erro de estado, ambiente ou áreas diferentes impedem conclusão comparativa', () => {
   for (const change of [
     (c) => { c.paginas[0].telas[0].recursosFalhos = ['https://exemplo.com/app.js']; },
-    (c) => { c.paginas[0].estados = [{ largura: 390, estados: [{ estado: 'menu', detalhes: { aberto: true } }] }]; },
+    (c) => { c.paginas[0].estados = [{ largura: 390, estados: [], erros: [{ estado: 'menu', motivo: 'tempo' }] }]; },
     (c) => { c.ambiente = { navegador: 'firefox' }; },
     (c) => { c.paginas.forEach((p) => { p.inspecao.desempenho = {}; }); },
   ]) {

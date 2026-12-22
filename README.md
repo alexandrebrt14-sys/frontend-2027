@@ -70,7 +70,7 @@ O plano sempre segue a mesma forma:
 | `AGENTS.md` | Protocolo para qualquer agente e regras do repositório; `CLAUDE.md` importa este arquivo |
 | `MISSAO.md` | O que é e o que não é função do repositório |
 | `taxonomia.json` e `TAXONOMIA.md` | O mapa: domínios, decisões com função, módulos, categorias, skills, guias, receitas e fronteiras entre categorias |
-| `src/algoritmos/<dominio>/` | <!-- numeros:modulos -->66<!-- /numeros --> módulos com <!-- numeros:exportacoes -->517<!-- /numeros --> exportações (<!-- numeros:funcoes -->376<!-- /numeros --> funções puras e as tabelas que elas consultam), sem dependência, exportadas por `src/algoritmos/index.mjs` |
+| `src/algoritmos/<dominio>/` | <!-- numeros:modulos -->66<!-- /numeros --> módulos com <!-- numeros:exportacoes -->519<!-- /numeros --> exportações (<!-- numeros:funcoes -->378<!-- /numeros --> funções puras e as tabelas que elas consultam), sem dependência, exportadas por `src/algoritmos/index.mjs` |
 | `src/waves.mjs` | O planejador de waves: lê intenção, escopo, arquivos, stack e pressa, e fatia o trabalho por etapa dentro da janela de contexto |
 | `src/taxonomia.mjs` | O roteador: pedido vira domínios, categoria, skills, decisões, guias e comandos (<!-- numeros:pedidos -->120<!-- /numeros --> pedidos de avaliação em `avaliacoes/`; acerto de categoria de 0,97 no conjunto de ajuste, de onde nasceram os gatilhos, de 0,86 no conjunto de desenvolvimento de 64 pedidos, lido para corrigir o roteador, e de 0,79 no conjunto de teste de 80 pedidos, escrito por outra família de modelo e nunca usado para ajustar; a categoria sai dos gatilhos somados a pesos aprendidos de um corpus de 1.280 pedidos, com `npm run roteador`; `avaliar-roteador` refaz a conta) |
 | `skills/` | <!-- numeros:skills -->9<!-- /numeros --> skills: o orquestrador `frontend-exuberante` e uma por domínio |
@@ -106,6 +106,10 @@ O plano sempre segue a mesma forma:
 | `npm run mcp` | Servidor MCP só de leitura, por stdio: plano de waves, taxonomia, diagnóstico salvo e lições do site. No Claude Code, o `.mcp.json` da raiz já basta: abra o repositório e aceite o servidor; no Codex, veja o trecho abaixo da tabela |
 | `avaliar-roteador` | Acerto de categoria, cobertura e excesso de domínios (sem e com os de base) do roteador em três conjuntos lado a lado: ajuste (os gatilhos nasceram dele), desenvolvimento (lido para corrigir o roteador; não mede generalização) e teste (nunca usado para ajustar, sem piso em teste automático; é o número que vale). Mostra as três categorias com menor acerto em cada um |
 | `avaliar-skills <url> --repo <pasta> --arquivos a,b` | Roda a mesma wave com e sem um arquivo de leitura, várias vezes, e mostra veredito, custo, tokens e tempo de cada corrida, com mediana e dispersão; `--teto-usd` para as corridas |
+| `pares <pasta da corrida>` | Monta os pares de antes e depois de uma corrida, fora do git, para marcar em `avaliacoes/preferencias/marcar.html` |
+| `calibrar --exploratorio <exploratorio.json> --juiz claude` | Em quantos pares de imagem aprovada e recusada o juiz prefere a aprovada, com intervalo e teto de gasto |
+| `evoluir --limpar --repo <pasta> [--sim]` | Lista as worktrees que as corridas deixaram no repositório e, com `--sim`, remove as encerradas |
+| `npm run test:rapido` | Suíte sem os testes de processo real, em menos de 6 s; `npm test` roda tudo |
 | `calibrar <pares.json>` | Concordância da nota e do juiz visual com as escolhas do dono em pares de antes e depois (percentual, kappa e intervalo); os pares se marcam em `avaliacoes/preferencias/marcar.html` |
 | `categorias` e `gerar <categoria> --brief` | Pipeline pelo geo-orchestrator, com revisão em outro provedor e rodada de reforço |
 

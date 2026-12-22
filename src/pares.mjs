@@ -36,10 +36,15 @@ function imagensDoPar(corrida, antes, depois) {
   return escolhidas.filter((r) => r.antes && r.depois);
 }
 
-function notaDa(revisao) {
-  if (revisao.vereditoMedido === 'regrediu' || revisao.veredito === 'regrediu') return 'antes';
-  return ['avancou', 'pronta'].includes(revisao.veredito) ? 'depois' : 'empate';
+// Where the score itself went, whatever the verdict says.
+const RUIDO_SEM_REGISTRO = 2;
+function notaDa({ antes, depois, ruido }) {
+  const delta = depois - antes;
+  if (Math.abs(delta) <= (Number.isFinite(ruido?.geral) ? ruido.geral : RUIDO_SEM_REGISTRO)) return 'empate';
+  return delta > 0 ? 'depois' : 'antes';
 }
+
+const SEM_PAR = ['sem medida', 'não executada', 'pulada', 'desfeita', 'revertida', 'reversão não confirmada'];
 
 // Each measured wave against the measure in force before it: an undone wave does not move that base.
 function medidas(corrida) {
@@ -52,11 +57,12 @@ function medidas(corrida) {
     const revisao = registro.revisao;
     // The wave number goes into a file name.
     if (!Number.isInteger(registro.wave) || registro.wave < 1) continue;
-    if (!revisao?.veredito || ['sem medida', 'não executada'].includes(revisao.veredito)) continue;
+    // An undone wave is skipped before it can move the base.
+    if (!revisao?.veredito || SEM_PAR.includes(revisao.veredito)) continue;
     const depois = diagnostico(`wave-${registro.wave}`);
     if (!depois) continue;
-    lista.push({ registro, antes, depois });
-    if (revisao.veredito !== 'desfeita') antes = depois;
+    if (Number.isFinite(revisao.antes) && Number.isFinite(revisao.depois)) lista.push({ registro, antes, depois });
+    antes = depois;
   }
   return lista;
 }
@@ -114,7 +120,7 @@ export function buildPairs({ corrida, saida = join('saida', 'pares') }) {
         pares.push({
           id, pagina: tela.pagina, largura: tela.largura, ...(imagens.posicao ? { posicao: imagens.posicao } : {}),
           antes: destino.antes, depois: destino.depois, escolha: null,
-          nota: notaDa(registro.revisao), juiz: tela.largura === 1440 && caminho(tela.pagina) === entrada ? juiz : null, hash,
+          nota: notaDa(registro.revisao), notaAntes: registro.revisao.antes, notaDepois: registro.revisao.depois, juiz: tela.largura === 1440 && caminho(tela.pagina) === entrada ? juiz : null, hash,
         });
         vistos.add(chave(hash));
         ids.add(id);

@@ -42,3 +42,15 @@ test('inventário real limita escopo, exclui ocultos e mede união de camadas se
     assert.ok(cortado.sistema.totais.acoes > 2000);
   } finally { await browser.close(); }
 });
+
+test('link dentro de SVG não derruba a inspeção', { skip: process.env.FRONTEND2027_NAVEGADOR_REAL !== '1', timeout: 30000 }, async () => {
+  const { chromium } = await loadPlaywright(process.env);
+  const navegador = await chromium.launch();
+  try {
+    const pagina = await navegador.newPage();
+    await pagina.setContent('<base href="https://exemplo.com/"><header><nav><svg width="40" height="40"><a href="/mapa"><rect width="40" height="40"/></a></svg></nav></header>');
+    const i = await pagina.evaluate(INSPECIONAR);
+    assert.equal(i.falhasDeInspecao, undefined);
+    assert.deepEqual(i.sistema.navegacao.map((n) => n.destino), ['https://exemplo.com/mapa']);
+  } finally { await navegador.close(); }
+});

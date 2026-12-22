@@ -300,6 +300,8 @@ export function finalReportToMarkdown(r) {
     ...(r.dadosDecisao ? ['', decisionDataToMarkdown(r.dadosDecisao, { wave: 5 })] : []),
     ...(r.comparacao.amostra?.motivos?.length ? r.comparacao.amostra.motivos.map((m) => `- Comparação: ${m}`) : []),
     ...(r.comparacao.analise ? [r.comparacao.analise] : []),
+    ...['estadosNovos', 'estadosPerdidos'].flatMap((k) => (r.comparacao.amostra?.[k]?.length ? [`Estados interativos ${k === 'estadosNovos' ? 'novos' : 'que deixaram de existir'}: ${r.comparacao.amostra[k].slice(0, 8).map((e) => `${asData(e.estado, { max: 40 })} em ${asData(e.rota, { max: 80 })} (${e.largura} px)`).join(', ')}.`] : [])),
+    ...(r.comparacao.recursos?.quebradosDepois.length || r.comparacao.recursos?.quebradosAntes.length ? [`Recursos quebrados (arquivo apontado pela página e ausente): ${r.comparacao.recursos.quebradosAntes.length} antes, ${r.comparacao.recursos.quebradosDepois.length} depois${r.comparacao.recursos.novos.length ? `; novos: ${r.comparacao.recursos.novos.slice(0, 5).map((x) => asData(x, { max: 120 })).join(', ')}` : ''}.`] : []),
     `Build: ${r.comandos?.build ?? 'não encontrado'} (${r.buildOrigem ?? 'nenhum'}) · publicar: ${r.comandos?.publicar ?? 'não encontrado'} (${r.publicarOrigem ?? 'nenhum'}) · semente ${r.semente}, ousadia ${r.ousadia}`,
     '',
     '## Áreas',

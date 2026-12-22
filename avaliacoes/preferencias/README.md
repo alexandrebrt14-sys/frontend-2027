@@ -10,7 +10,7 @@ Pelo comando, a partir de uma corrida do `evoluir`:
 node src/cli.mjs pares saida/evolucao/<site>/<corrida>
 ```
 
-Ele grava (ou estende, sem apagar escolhas) `saida/pares/pares.json` e copia as imagens para `saida/pares/imagens/`, fora do git. Só entram waves medidas, e imagens idênticas ficam de fora. `nota` diz `depois` quando a wave avançou além do ruído, `antes` quando regrediu e `empate` no resto. `juiz` só vem preenchido na página de entrada a 1440 px, a única tela que o juiz viu. Abra `marcar.html`, escolha esse `pares.json` e as imagens, e rode `calibrar` no arquivo baixado.
+Ele grava (ou estende, sem apagar escolhas) `saida/pares/pares.json` e copia as imagens para `saida/pares/imagens/`, fora do git. Só entram waves medidas, e imagens idênticas ficam de fora. `nota` diz para que lado a nota geral foi: `depois` quando subiu além do ruído do site (2 pontos quando a corrida não o gravou), `antes` quando caiu além dele e `empate` dentro do ruído, seja qual for o veredito. `notaAntes` e `notaDepois` guardam os dois números, que a página de marcação não mostra. Wave desfeita, pulada ou sem medida não gera par. `juiz` só vem preenchido na página de entrada a 1440 px, a única tela que o juiz viu. Abra `marcar.html`, escolha esse `pares.json` e as imagens, e rode `calibrar` no arquivo baixado.
 
 À mão, o caminho é este:
 
