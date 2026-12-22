@@ -29,9 +29,16 @@ test('inventário real limita escopo, exclui ocultos e mede união de camadas se
     assert.equal(i.sistema.componentes[0].papel, 'acao');
     assert.ok(i.sistema.funcoes.includes('campo:consulta'));
     assert.doesNotMatch(JSON.stringify(i.sistema), /segredo-fixture|Oculto por ancestral/);
+    // The same button repeated is one function: the inventory has no cut and no false growth.
     await page.evaluate(() => { for (let n = 0; n < 170; n++) { const b = document.createElement('button'); b.textContent = 'Consultar'; document.body.append(b); } });
-    const capped = await page.evaluate(INSPECIONAR);
-    assert.equal(capped.sistema.acoes.length, 160);
-    assert.equal(capped.sistema.truncado, true);
+    const repetidos = await page.evaluate(INSPECIONAR);
+    assert.ok(repetidos.sistema.acoes.length <= i.sistema.acoes.length + 1, 'the same button in another region is at most one more entry');
+    assert.equal(repetidos.sistema.cortado, undefined);
+    // Past the ceiling of distinct functions the list says it was cut and how many there were.
+    await page.evaluate(() => { for (let n = 0; n < 2100; n++) { const b = document.createElement('button'); b.textContent = `Abrir item ${n}`; document.body.append(b); } });
+    const cortado = await page.evaluate(INSPECIONAR);
+    assert.equal(cortado.sistema.acoes.length, 2000);
+    assert.equal(cortado.sistema.cortado, true);
+    assert.ok(cortado.sistema.totais.acoes > 2000);
   } finally { await browser.close(); }
 });

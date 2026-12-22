@@ -63,6 +63,7 @@ export function auditClarity(captura = {}) {
   if (!amostras.length) pendencias.push('Inventário de clareza não medido; não concluir que a interface está limpa.');
   if (amostras.length < esperadas || amostras.some((s) => s.truncado)) pendencias.push('Inventário parcial: há tela ausente ou teto de coleta atingido.');
   if (unique(amostras.map((s) => s.pagina)).length < 2) pendencias.push('Uma rota não demonstra coerência do produto; inspecionar rotas vizinhas e consumidores no código.');
+  if (amostras.some((s) => s.cortado)) pendencias.push('Inventário cortado: a ausência de um item nessas telas não conta como perda.');
   pendencias.push('A captura não conhece a tarefa de negócio nem prova que uma função é dispensável; validar jornadas antes e depois.');
   return { versao: 1, amostras, estado: !amostras.length ? 'nao-medido' : amostras.length < esperadas || amostras.some((s) => s.truncado) ? 'parcial' : 'amostra-medida',
     achados, pendencias,
@@ -77,20 +78,24 @@ export function compareClarity(antes, depois) {
   const key = (s) => JSON.stringify([s.rota, s.largura, s.tema]);
   const samples = (d) => (d?.amostras ?? []).map(key).sort();
   if (JSON.stringify(samples(a)) !== JSON.stringify(samples(b))) motivos.push('Rotas, larguras ou temas diferentes no inventário.');
+  // Cut inventory: marked by `cortado`, or an older one (no mark) truncated at the old ceilings.
+  const incompleto = (p) => p.cortado ?? (p.truncado && (p.acoes?.length === 160 || p.navegacao?.length === 100));
   const perdas = [];
+  // Absent from a cut inventory: neither present nor lost.
+  const naoVerificadas = [];
   for (const s of a?.amostras ?? []) {
     const next = b?.amostras.find((n) => key(s) === key(n));
     if (!next) continue;
     const functions = (p) => unique([...(p.acoes ?? []).map((x) => x.destino ? `destino:${destination(x.destino, p.pagina)}` : `acao:${x.rotulo}`), ...(p.navegacao ?? []).map((x) => `destino:${destination(x.destino, p.pagina)}`), ...(p.funcoes ?? [])]);
     const available = new Set(functions(next));
-    for (const f of functions(s)) if (!available.has(f)) perdas.push({ pagina: s.pagina, largura: s.largura, funcao: f });
+    for (const f of functions(s)) if (!available.has(f)) (incompleto(s) || incompleto(next) ? naoVerificadas : perdas).push({ pagina: s.pagina, largura: s.largura, funcao: f });
   }
   if (perdas.length) motivos.push('Funções ou destinos observados desapareceram; confirmar substituição e jornada antes de declarar melhoria.');
   const conflicts = (d) => new Set((d?.achados ?? []).map((f) => JSON.stringify([f.id, f.evidencias.map((e) => [route(e.pagina), e.largura, e.regiao ?? e.papel ?? e.alvo ?? '']).sort()])));
   const previous = conflicts(a), current = conflicts(b);
   const resolvidos = [...previous].filter((k) => !current.has(k)).length;
   const novos = [...current].filter((k) => !previous.has(k)).length;
-  return { veredito: motivos.length ? 'inconclusiva' : novos ? 'regrediu' : resolvidos ? 'avancou' : 'parada', motivos, perdas,
+  return { veredito: motivos.length ? 'inconclusiva' : novos ? 'regrediu' : resolvidos ? 'avancou' : 'parada', motivos, perdas, naoVerificadas,
     sinaisAntes: previous.size, sinaisDepois: current.size, resolvidos: motivos.length ? null : resolvidos, novos: motivos.length ? null : novos,
     limite: 'O veredito compara sinais heurísticos de clareza. Conclusão da tarefa e preservação do conteúdo único exigem prova da jornada; nenhum ganho de nota substitui essa prova.' };
 }

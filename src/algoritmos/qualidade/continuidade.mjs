@@ -5,6 +5,7 @@ import { compareClarity } from './clareza.mjs';
 export const CONTINUATION_SOURCE = 'https://alexandrecaramaschi.com/educacao/prompt-engineering-avancado#oficina-prompts-marketing-estrategia';
 const route = (url) => { try { const u = new URL(url); return u.pathname + u.search; } catch { return url ?? ''; } };
 const unique = (xs) => [...new Set(xs)];
+const semBarra = (r) => String(r).replace(/(?<=.)\/+(?=$|\?)/, '');
 const clean = (x, n = 500) => String(x ?? '').replace(/[\r\n]+/g, ' ').slice(0, n);
 const json = (v) => JSON.stringify(v, null, 2).replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
 const findingKey = (a) => JSON.stringify([a.id ?? a.gap, a.area, (a.evidencias ?? []).map((e) => [route(e.pagina ?? a.pagina), e.largura, e.estado ?? '', e.alvo ?? '', e.metrica ?? '']).sort()]);
@@ -19,11 +20,21 @@ export function inspectDelivery(inicial, final, { entrega = {}, historico = [], 
   if (!medida) motivos.push('Entrega final sem captura vinculada à versão servida; não usar a nota anterior como resultado entregue.');
   if (!inicial.cobertura || !final.cobertura) motivos.push('Diagnóstico legado sem cobertura explícita: repetir a amostra.');
   const comparavel = medida && protocoloIgual && Boolean(inicial.cobertura && final.cobertura) && amostra.comparavel && comparacao?.amostra?.comparavel !== false;
-  const antes = new Map((inicial.achados ?? []).map((a) => [findingKey(a), a]));
+  // A route the first inspection had and the final one does not: its gaps were not looked at.
+  const { rotasPerdidas } = amostra;
+  const perdida = (p) => Boolean(p) && rotasPerdidas.includes(semBarra(route(p)));
+  // Evidence on lost routes leaves before the keys are built; a finding with none left is `semRota`.
+  const semPerdidas = (a) => {
+    const paginas = [a.pagina, ...(a.evidencias ?? []).map((e) => e.pagina)].filter(Boolean);
+    if (!paginas.some(perdida)) return a;
+    if (paginas.every(perdida)) return { ...a, semRota: true };
+    return { ...a, pagina: perdida(a.pagina) ? undefined : a.pagina, evidencias: (a.evidencias ?? []).filter((e) => !perdida(e.pagina ?? a.pagina)) };
+  };
+  const antes = new Map((inicial.achados ?? []).map(semPerdidas).map((a) => [findingKey(a), a]));
   const depois = new Map((final.achados ?? []).map((a) => [findingKey(a), a]));
   const matriz = [...unique([...antes.keys(), ...depois.keys()])].map((k) => {
     const a = antes.get(k), b = depois.get(k);
-    return { ...brief(b ?? a), estado: !comparavel ? 'nao-confirmado' : a && b ? 'persistente' : b ? 'novo' : 'nao-reproduzido', antes: a ? brief(a) : null, depois: b ? brief(b) : null };
+    return { ...brief(b ?? a), estado: !comparavel ? 'nao-confirmado' : a && b ? 'persistente' : b ? 'novo' : a.semRota ? 'nao-verificada' : 'nao-reproduzido', antes: a ? brief(a) : null, depois: b ? brief(b) : null };
   });
   const preservacao = compareClarity(inicial, final);
   const visualPendente = (final.cobertura?.amostras ?? []).filter((s) => s.valida && !provasVisuais.some((v) => route(v.pagina) === s.rota && v.largura === s.largura && v.evidencia && v.resultado && ['topo', 'meio', 'fim'].every((p) => v.trechos?.includes(p))));
@@ -31,6 +42,8 @@ export function inspectDelivery(inicial, final, { entrega = {}, historico = [], 
   const pendencias = unique([
     ...motivos.filter((m) => !amostra.comparavel || !comparavel),
     ...(final.cobertura?.pendencias ?? []), ...preservacao.motivos,
+    ...rotasPerdidas.map((r) => `Rota perdida: ${clean(r, 120)}. As lacunas dela ficam como não verificadas.`),
+    ...(preservacao.naoVerificadas.length ? [`Inventário cortado: ${preservacao.naoVerificadas.length} ausência(s) não verificada(s).`] : []),
     ...visualPendente.map((s) => `Leitura visual de topo, meio e fim pendente: ${s.rota}, ${s.largura} px. Captura salva não é captura analisada.`),
     ...(final.dadosDecisao ? ['A reconciliação das métricas com a origem e a tarefa do gestor continuam exigindo prova; o briefing não valida dados.'] : []),
     ...historico.filter((h) => h.revertido || h.agente?.ok === false).map((h) => `Wave ${h.wave}: ${h.revertido ? 'revertida' : 'executor não confirmou conclusão'}; conferir escopo não entregue.`),
@@ -38,7 +51,7 @@ export function inspectDelivery(inicial, final, { entrega = {}, historico = [], 
   return {
     versao: 1, url: final.url ?? inicial.url, data: final.data ?? null, pedido: inicial.pedido ?? '', modo: inicial.refinamento ?? 'evolucao',
     estado: !comparavel ? 'inconclusiva' : regressao ? 'regressao-observada' : pendencias.length ? 'vistoria-parcial' : 'amostra-vistoriada',
-    entrega, comparavel, motivos: unique(motivos), matriz, preservacao, pendencias,
+    entrega, comparavel, motivos: unique(motivos), rotasPerdidas, matriz, preservacao, pendencias,
     cobertura: { inicial: inicial.cobertura ?? null, final: final.cobertura ?? null },
     notas: { inicial: inicial.pontuacao ?? null, final: medida ? final.pontuacao : null, delta: comparavel ? comparacao?.delta ?? null : null },
     ganhos: matriz.filter((a) => a.estado === 'nao-reproduzido').map((a) => ({ id: a.id, area: a.area, gap: a.gap, limite: 'Sinal não reapareceu na amostra equivalente; não prova causa, conversão ou cobertura fora da amostra.' })),
@@ -80,7 +93,7 @@ export function planNextCycle(vistoria, { ciclo = 2, concluidas = [] } = {}) {
     ['retorno', 'Retorno e recuperação', 'Investigar links diretos, voltar, recarregar e recuperação após falha.'],
     ['custo', 'Custo das melhorias', 'Medir bytes, memória e tempo de interação antes de escolher novas dependências.'],
     ['tarefa', 'Adequação à tarefa real', 'Observar se o usuário identifica o próximo passo e preserva contexto ao navegar.'],
-  ]) add(`explorar-${id}`, titulo, objetivo, 'Nova evidência localizada, distinta do que já foi concluído; se não houver necessidade, registrar nenhuma alteração.', 'Investigação encerrada com prova e justificativa; nenhuma mudança cosmética obrigatória.', 0, 'oportunidade-condicional');
+  ]) if (!concluidas.includes(`explorar-${id}`)) add(`explorar-${id}`, titulo, objetivo, 'Nova evidência localizada, distinta do que já foi concluído; se não houver necessidade, registrar nenhuma alteração.', 'Investigação encerrada com prova e justificativa; nenhuma mudança cosmética obrigatória.', 0, 'oportunidade-condicional');
   const ordenadas = candidatos.sort((a, b) => b.prioridade - a.prioridade || a.id.localeCompare(b.id));
   const escolhidas = ordenadas.slice(0, 5);
   return { versao: 1, ciclo, estado: 'sugerido', executarAutomaticamente: false, url: vistoria.url, modo: vistoria.modo, pedido: vistoria.pedido,

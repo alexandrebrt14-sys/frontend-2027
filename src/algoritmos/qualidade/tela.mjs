@@ -88,7 +88,11 @@ export function scoreSignature(m, { perfil = pageProfile(m) } = {}) {
 // piece keeps color, motion and rich rendering in front, with composition as the gate that
 // catches a broken grid or a wall of text. Returns `problemas` (they cost 5 points each) and
 // `avisos` (what the host's chrome shows and the page cannot fix; they cost nothing).
-export function auditRenderedExuberance(m, { alvo = 60, perfil = pageProfile(m), faixas = FAIXAS } = {}) {
+// `naoMedidas` lists the terms this capture lacks (older formula); `ignorar` leaves terms out of the
+// account, so a comparison drops from both sides what one side did not measure.
+export function auditRenderedExuberance(m, { alvo = 60, perfil = pageProfile(m), faixas = FAIXAS, ignorar = [] } = {}) {
+  const naoMedidas = m.animacoesEmEstado === undefined ? ['animacoesEmEstado'] : [];
+  const emEstado = ignorar.includes('animacoesEmEstado') ? 0 : m.animacoesEmEstado ?? 0;
   const cores = (m.cores ?? []).map((c) => ({ ...c, croma: chromaOf(c.cor) })).filter((c) => c.croma !== null);
   const area = cores.reduce((s, c) => s + (c.area ?? 1), 0) || 1;
   // Reading pages carry color on tinted surfaces (chroma 0.08 to 0.12 over large areas); hero pieces
@@ -121,7 +125,7 @@ export function auditRenderedExuberance(m, { alvo = 60, perfil = pageProfile(m),
     cor: Math.min(1, matizesVivos / 3 * 0.6 + Math.min(1, areaViva / (leitura ? 0.12 : 0.25)) * 0.4),
     escala,
     profundidade: Math.min(1, ((m.sombras ?? 0) + 2 * (m.vidros ?? 0) + 2 * (m.transform3d ?? 0)) / 8),
-    movimento: Math.min(1, ((m.animacoes ?? 0) + 3 * sinaisDeMovimento) / 6),
+    movimento: Math.min(1, ((m.animacoes ?? 0) + emEstado + 3 * sinaisDeMovimento) / 6),
     densidade: Math.min(1, (m.numerosVisiveis ?? 0) / 30),
     'render-rico': Math.min(1, ((m.canvas ?? 0) + 2 * (m.webgl ?? 0)) / 2),
     composicao: composicao.pontos,
@@ -162,7 +166,7 @@ export function auditRenderedExuberance(m, { alvo = 60, perfil = pageProfile(m),
   };
   const sugestoes = Object.entries(eixos).filter(([, v]) => v < 0.5).sort((a, b) => a[1] - b[1]).map(([k]) => SUGESTOES[k]);
   const nivel = pontuacao >= 80 ? 'exuberante' : pontuacao >= alvo ? 'potente' : pontuacao >= 35 ? 'morno' : 'tímido';
-  return { largura: m.largura, perfil, pontuacao, nivel, eixos: Object.fromEntries(Object.entries(eixos).map(([k, v]) => [k, Number(v.toFixed(2))])), problemas, avisos, sugestoes, assinatura: assinatura.medido ? { medido: true, presentes: assinatura.presentes, assinaturas: assinatura.assinaturas, apoios: assinatura.apoios, faltam: assinatura.faltam } : { medido: false }, navegacao: navegacao?.medido ? { medido: true, pontos: navegacao.pontos, presentes: navegacao.presentes, faltam: navegacao.faltam, problemas: navegacao.problemas } : { medido: false } };
+  return { naoMedidas, largura: m.largura, perfil, pontuacao, nivel, eixos: Object.fromEntries(Object.entries(eixos).map(([k, v]) => [k, Number(v.toFixed(2))])), problemas, avisos, sugestoes, assinatura: assinatura.medido ? { medido: true, presentes: assinatura.presentes, assinaturas: assinatura.assinaturas, apoios: assinatura.apoios, faltam: assinatura.faltam } : { medido: false }, navegacao: navegacao?.medido ? { medido: true, pontos: navegacao.pontos, presentes: navegacao.presentes, faltam: navegacao.faltam, problemas: navegacao.problemas } : { medido: false } };
 }
 
 // Interactive states (src/adaptadores/site.mjs, captureStates): each entry is

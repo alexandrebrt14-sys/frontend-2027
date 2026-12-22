@@ -12,9 +12,9 @@ const rota = (u) => { try { const x = new URL(u); return (x.pathname.replace(/\/
 
 // Scores a saved diagnosis again from its raw metrics, with the current formula and the mode it was
 // made with; `comuns` restricts it to those routes.
-function rescore(d, comuns) {
+function rescore(d, comuns, ignorar = []) {
   const paginas = (d.brutas.paginas ?? []).filter((p) => !comuns || (p.telas ?? []).some((t) => comuns.has(rota((t.navegacao?.ok !== false && t.navegacao?.urlFinal) || p.url))));
-  return diagnoseSite({ ...d.brutas, paginas }, { modo: d.refinamento ?? 'auto', pedido: d.pedido ?? '', contextoDados: d.analiseContextual ? {} : null });
+  return diagnoseSite({ ...d.brutas, paginas }, { modo: d.refinamento ?? 'auto', pedido: d.pedido ?? '', contextoDados: d.brutas.contextoDados ?? (d.analiseContextual ? {} : null), ignorar });
 }
 
 // Before/after comparison per area, used in the review step of every wave. The verdict never comes
@@ -41,6 +41,10 @@ export function compareDiagnoses(antes, depois, { areas: daWave = null, metas = 
   if ((rotasMudaram || outraFormula) && comBrutas && comuns?.size !== 0) {
     antes = rescore(antes, comuns);
     depois = rescore(depois, comuns);
+    // A parcel that one side never measured (an older capture) is left out on both sides, or the
+    // change of instrument would read as a change of the page.
+    const ignorar = [...new Set([...(antes.naoMedidas ?? []), ...(depois.naoMedidas ?? [])])];
+    if (ignorar.length) { antes = rescore(antes, comuns, ignorar); depois = rescore(depois, comuns, ignorar); }
     amostra = { ...compareDiagnosticSamples(antes, depois), rotasNovas, rotasPerdidas };
   } else if (outraFormula && !comBrutas) amostra.motivos.push('fórmulas de versões diferentes');
   if (Boolean(antes.analiseContextual) !== Boolean(depois.analiseContextual)) { amostra.comparavel = false; amostra.motivos.push('Protocolo de decisão analítica diferente.'); }
@@ -121,7 +125,7 @@ export function compareDiagnoses(antes, depois, { areas: daWave = null, metas = 
     pedeSegundaCaptura,
     criterio: limpeza ? 'clareza-e-preservacao' : 'potencia-visual',
     ...(clareza ? { clareza } : {}),
-    funcoes: { perdidas },
+    funcoes: { perdidas, ...(preservacao.naoVerificadas.length ? { naoVerificadas: preservacao.naoVerificadas } : {}) },
     ...(analisePendente ? { analise: 'Comparação visual; contratos, consulta de origem e tarefa gerencial ainda exigem prova. Não é validação estatística.' } : {}),
     amostra,
     ruido: { geral: ruido.geral, area: ruido.area, porArea: ruido.porArea ?? {} },

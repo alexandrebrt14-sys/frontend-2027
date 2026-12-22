@@ -48,6 +48,7 @@ test('enfeite invisível não sobe a nota: CSS sem uso, global vazia, canvas e s
 test('o diagnóstico salvo repontua a partir de d.brutas', () => {
   const d = diagnoseSite({ ...capturaForte, brutas: compactCapture(capturaForte) });
   assert.equal(d.formula, VERSAO_DA_FORMULA);
+  assert.equal(VERSAO_DA_FORMULA, 4);
   const outra = diagnoseSite(JSON.parse(JSON.stringify(d.brutas)));
   assert.equal(outra.pontuacao, d.pontuacao);
   assert.deepEqual(Object.values(outra.areas).map((a) => a.nota), Object.values(d.areas).map((a) => a.nota));

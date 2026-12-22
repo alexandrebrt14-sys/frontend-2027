@@ -118,3 +118,18 @@ test('dados externos ficam delimitados, sem fechar os marcadores do material', (
   assert.equal(prompt.split('</material_verificado>').length, 2);
   assert.match(prompt, /\\u003c\/material_verificado\\u003e/);
 });
+
+test('rota que deixou de existir não vira ganho e investigação concluída não volta', () => {
+  const a = diag([gap('menu', 'fluxos', '/sumiu')]), b = diag();
+  a.cobertura.rotas = ['/', '/sumiu']; b.cobertura.rotas = ['/'];
+  a.cobertura.amostras.push(sample('/sumiu'));
+  const v = inspectDelivery(a, b, { entrega });
+  assert.deepEqual(v.rotasPerdidas, ['/sumiu']);
+  assert.equal(v.matriz[0].estado, 'nao-verificada');
+  assert.deepEqual(v.ganhos, []);
+  const dois = gap('menu');
+  dois.evidencias.push({ ...dois.evidencias[0], pagina: 'https://exemplo.com/sumiu' });
+  a.achados = [dois];
+  assert.deepEqual(inspectDelivery(a, { ...b, achados: [gap('menu')] }, { entrega }).matriz.map((x) => x.estado), ['persistente']);
+  assert.ok(!planNextCycle(v, { concluidas: ['explorar-custo'] }).backlog.concat(planNextCycle(v, { concluidas: ['explorar-custo'] }).waves).some((w) => w.id === 'explorar-custo'));
+});
