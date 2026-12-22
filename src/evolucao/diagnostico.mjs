@@ -38,7 +38,9 @@ const ESFORCO = { identidade: 2, tipografia: 2, consistencia: 4, layout: 4, flux
 export const META = 80;
 // Version of the scoring formula. 2 (21/12/2026): CSS, libraries, canvas and animations only score on
 // visible elements, weighted by area, and the captured interactive states enter motion and flows.
-export const VERSAO_DA_FORMULA = 2;
+// 3 (21/12/2026): inline transforms that change on a visible element during the FPS window count as a
+// motion signal (`amostraDeMovimento`).
+export const VERSAO_DA_FORMULA = 3;
 // Weight of each area in the overall score; the same weights turn an area gain into overall points.
 export const PESOS_DAS_AREAS = { identidade: 13, tipografia: 11, consistencia: 5, layout: 11, fluxos: 9, conversao: 10, dados: 11, movimento: 11, profundidade: 9, cssModerno: 5, desempenho: 5 };
 const ROTULOS_CONVERSAO = { estrutura: 'estrutura', cta: 'CTA', prova: 'prova', oferta: 'oferta', objecoes: 'objeções', velocidade: 'velocidade', geo: 'GEO' };

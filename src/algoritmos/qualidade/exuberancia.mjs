@@ -26,11 +26,28 @@ function chromaticColors(codigo) {
   return fortes;
 }
 
+// A frame callback can also run analytics or a clock. Count native motion only alongside a drawing
+// operation in executable code. Inline trace JSON and examples printed in HTML are not animations.
+function movimentoPorQuadro(codigo) {
+  if (!codigo.includes('requestAnimationFrame')) return false;
+  const scripts = [...codigo.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
+  const fontes = scripts.length ? scripts.filter(([, attrs]) => {
+    const tipo = attrs.match(/\btype\s*=\s*["']?([^"'\s>]+)/i)?.[1]?.toLowerCase();
+    return !tipo || tipo === 'module' || /^(text|application)\/(java|ecma)script$/.test(tipo);
+  }).map((m) => m[2]) : /^\s*</.test(codigo) ? [] : [codigo];
+  return fontes.some((fonte) => /\brequestAnimationFrame\s*\(/.test(fonte)
+    && /(?:\.style\.(?:transform|translate|rotate|opacity)\s*=|\.setAttribute\(\s*['"](?:transform|d|cx|cy)['"]|\.draw(?:Image|Arrays|Elements)\s*\(|\.fill(?:Rect|Text)\s*\()/.test(fonte));
+}
+
 const SINAIS_POTENCIA = {
   cor: (c) => Math.min(1, chromaticColors(c) / 6 + contar(c, /(linear|radial|conic)-gradient/gi) / 4),
   escala: (c) => Math.min(1, maxFontPx(c) / 120),
   profundidade: (c) => Math.min(1, (contar(c, /box-shadow|drop-shadow/gi) + 2 * contar(c, /backdrop-filter|perspective|preserve-3d|mix-blend-mode|filter\s*:\s*blur/gi)) / 6),
-  movimento: (c) => Math.min(1, (contar(c, /@keyframes|animation\s*:/gi) + 3 * contar(c, /animation-timeline|view-transition|startViewTransition|gsap|ScrollTrigger|motion\/react|useSpring|linear\(/gi)) / 6),
+  movimento: (c) => {
+    const animacoes = contar(c, /@keyframes|animation\s*:/gi);
+    const recursos = contar(c, /animation-timeline|view-transition|startViewTransition|gsap|ScrollTrigger|motion\/react|useSpring|linear\(/gi);
+    return Math.min(1, (animacoes + 3 * (recursos + Number(movimentoPorQuadro(c)))) / 6);
+  },
   densidade: (c) => {
     const texto = c.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>|<[^>]+>/gi, ' ');
     return Math.min(1, contar(texto, /\b\d[\d.,]*\s*(%|k|mi|bi|R\$|US\$|ms|s)?/g) / 40);

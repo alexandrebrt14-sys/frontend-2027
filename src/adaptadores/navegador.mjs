@@ -66,6 +66,8 @@ export const MEDIR = async ({ semFps = false } = {}) => {
   let comSnap = raizes.some((el) => !/^(none)?$/.test(getComputedStyle(el).scrollSnapType ?? ''));
   let comTransicao = [...document.styleSheets].some((f) => { try { return [...f.cssRules].some((r) => /^@view-transition/.test(r.cssText)); } catch { return false; } });
   const fontesVistas = new Set();
+  const amostra = [];
+  const transformacao = (el) => `${el.style?.transform ?? ''}|${el.getAttribute('transform') ?? ''}`;
   for (const el of document.querySelectorAll('body *')) {
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight * 3) continue;
@@ -74,6 +76,9 @@ export const MEDIR = async ({ semFps = false } = {}) => {
     const area = Math.min(r.width, larguraTela) * Math.min(r.height, innerHeight);
     const naTela = areaVista(el);
     const w = peso(naTela);
+    if (!semFps && naTela && amostra.length < 64 && r.top < innerHeight && r.right > 0 && r.left < larguraTela && (el.style?.transform || el.hasAttribute('transform'))) {
+      amostra.push({ el, inicial: transformacao(el), mudou: false });
+    }
     const somar = (cor, quanto) => { if (cor && !/(rgba\([^)]*,\s*0\)|\/\s*0(\.0+)?%?\s*\))$/.test(cor) && cor !== 'transparent') { vistos.set(cor, (vistos.get(cor) ?? 0) + quanto); if (naTela) coresVistas.set(cor, (coresVistas.get(cor) ?? 0) + quanto); } };
     somar(s.backgroundColor, area);
     if (s.backgroundImage && s.backgroundImage !== 'none') for (const c of s.backgroundImage.match(/rgba?\([^)]*\)|ok(?:lch|lab)\([^)]*\)|color\([^)]*\)/g) ?? []) somar(c, area / 3);
@@ -318,7 +323,19 @@ export const MEDIR = async ({ semFps = false } = {}) => {
   const fps = semFps ? null : await new Promise((ok) => {
     let n = 0;
     const t0 = performance.now();
-    const passo = (t) => { n++; if (t - t0 < 1000) requestAnimationFrame(passo); else ok((n * 1000) / (t - t0)); };
+    let proximaLeitura = t0 + 200;
+    const passo = (t) => {
+      n++;
+      // Sample inline transforms during the existing FPS window, without forcing new layouts.
+      if (t >= proximaLeitura) {
+        for (const item of amostra) {
+          if (!item.mudou && item.el.isConnected) item.mudou = transformacao(item.el) !== item.inicial;
+        }
+        proximaLeitura = t + 200;
+      }
+      if (t - t0 < 1000) requestAnimationFrame(passo);
+      else ok((n * 1000) / (t - t0));
+    };
     requestAnimationFrame(passo);
   });
   return {
@@ -328,6 +345,7 @@ export const MEDIR = async ({ semFps = false } = {}) => {
     visto: { ...visto, cores: [...coresVistas].filter(([, area]) => area >= MIN_AREA).map(([cor, area]) => ({ cor, area })), fontesPx: [...fontesVistas] },
     sombras, vidros, transform3d, transformados,
     animacoes: animacoes.length,
+    amostraDeMovimento: semFps ? null : { observados: amostra.length, mudaram: amostra.filter((s) => s.mudou).length },
     scrollTimeline,
     viewTransition: 'startViewTransition' in document && !!document.querySelector('[style*="view-transition-name"], [class*="vt-"]'),
     canvas: canvas.length,

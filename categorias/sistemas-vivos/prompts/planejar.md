@@ -4,6 +4,12 @@ Pedido:
 
 {{brief}}
 
+O formato encomendado é {{formato}}. Para a cronologia de execução em JSON, liste a pergunta que inicia o trabalho, o agente e a entrega de cada etapa, as dependências e os intervalos de cada tentativa. Indique quais frentes podem começar juntas e o que a junção espera. Use os horários da fonte quando houver registro e identifique cenários ilustrativos. Esse plano já alimenta o reprodutor `fluxo-agentico`.
+
+Escolha o circuito quando a pergunta for sobre a sequência de entregas, a órbita quando uma etapa concentrar as conexões e a cronologia quando o leitor precisar comparar durações. Use `auto` se a composição puder ser decidida pela estrutura do fluxo.
+
+Para a demonstração da frota, siga os itens abaixo.
+
 Antes de qualquer código, escreva um plano curto em tópicos com:
 
 1. A pergunta que a demonstração responde em dez segundos e quem vai assistir.

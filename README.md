@@ -52,7 +52,7 @@ Tudo se organiza em <!-- numeros:dominios -->9<!-- /numeros --> domínios. Cada 
 | `layout` | Como a página se organiza, se navega e se adapta? | `layout-e-navegacao` | paginas, componentes-ui | <!-- numeros:guias-layout -->7<!-- /numeros --> e <!-- numeros:receitas-layout -->11<!-- /numeros --> |
 | `dados` | Que gráfico, que técnica e quantos números por tela? | `dados-e-paineis` | graficos, paineis-densos | <!-- numeros:guias-dados -->5<!-- /numeros --> e <!-- numeros:receitas-dados -->4<!-- /numeros --> |
 | `diagramas` | Diagrama técnico, peça de comunicação ou rede de nós? | `diagramas-e-formatos` | diagramas, formatos-visuais, grafos-rede | <!-- numeros:guias-diagramas -->4<!-- /numeros --> e <!-- numeros:receitas-diagramas -->5<!-- /numeros --> |
-| `imersivo` | Que cena 3D ou sistema vivo mostra a máquina trabalhando, com quantos elementos ao mesmo tempo? | `cenas-da-maquina` | cenas-imersivas, sistemas-vivos | <!-- numeros:guias-imersivo -->6<!-- /numeros --> e <!-- numeros:receitas-imersivo -->9<!-- /numeros --> |
+| `imersivo` | Que cena 3D ou sistema vivo mostra a máquina trabalhando, com quantos elementos ao mesmo tempo? | `cenas-da-maquina` | cenas-imersivas, sistemas-vivos | <!-- numeros:guias-imersivo -->6<!-- /numeros --> e <!-- numeros:receitas-imersivo -->11<!-- /numeros --> |
 | `midia` | Em que tamanho, ritmo e série sai a mídia? | `video-e-pecas` | video, pecas-sociais, apresentacoes, ilustracao-imagem | <!-- numeros:guias-midia -->8<!-- /numeros --> e <!-- numeros:receitas-midia -->5<!-- /numeros --> |
 | `codigo` | Que stack, onde mora o estado, código limpo? | `stack-moderna-2027` | (stack por camada) | <!-- numeros:guias-codigo -->4<!-- /numeros --> e <!-- numeros:receitas-codigo -->11<!-- /numeros --> |
 | `qualidade` | Ficou potente e sem cara de IA? | `frontend-exuberante` | (fecha todo plano) | <!-- numeros:guias-qualidade -->7<!-- /numeros --> e <!-- numeros:receitas-qualidade -->3<!-- /numeros --> |
@@ -70,14 +70,14 @@ O plano sempre segue a mesma forma:
 | `AGENTS.md` | Protocolo para qualquer agente e regras do repositório; `CLAUDE.md` importa este arquivo |
 | `MISSAO.md` | O que é e o que não é função do repositório |
 | `taxonomia.json` e `TAXONOMIA.md` | O mapa: domínios, decisões com função, módulos, categorias, skills, guias, receitas e fronteiras entre categorias |
-| `src/algoritmos/<dominio>/` | <!-- numeros:modulos -->64<!-- /numeros --> módulos com <!-- numeros:exportacoes -->508<!-- /numeros --> exportações (<!-- numeros:funcoes -->368<!-- /numeros --> funções puras e as tabelas que elas consultam), sem dependência, exportadas por `src/algoritmos/index.mjs` |
+| `src/algoritmos/<dominio>/` | <!-- numeros:modulos -->66<!-- /numeros --> módulos com <!-- numeros:exportacoes -->515<!-- /numeros --> exportações (<!-- numeros:funcoes -->374<!-- /numeros --> funções puras e as tabelas que elas consultam), sem dependência, exportadas por `src/algoritmos/index.mjs` |
 | `src/waves.mjs` | O planejador de waves: lê intenção, escopo, arquivos, stack e pressa, e fatia o trabalho por etapa dentro da janela de contexto |
 | `src/taxonomia.mjs` | O roteador: pedido vira domínios, categoria, skills, decisões, guias e comandos (<!-- numeros:pedidos -->120<!-- /numeros --> pedidos de avaliação em `avaliacoes/`; acerto de categoria de 0,98 no conjunto de ajuste e de 0,44 no conjunto reservado de 64 pedidos novos, que só mede; `avaliar-roteador` refaz a conta) |
 | `skills/` | <!-- numeros:skills -->9<!-- /numeros --> skills: o orquestrador `frontend-exuberante` e uma por domínio |
 | `categorias/` | <!-- numeros:categorias -->16<!-- /numeros --> categorias do pipeline, cada uma com domínio, gatilhos, método, critérios e três prompts |
 | `orientacoes/<dominio>/` | <!-- numeros:guias -->57<!-- /numeros --> guias, de seis cursos, oito guias de design, da pesquisa de plataforma e tendências de 2026 e da medição das camadas de desenho de 02/12/2026, com índice gerado em cada pasta |
-| `receitas/<dominio>/` | <!-- numeros:receitas -->62<!-- /numeros --> arquivos de código e prompts prontos, com índice gerado em cada pasta |
-| `stacks/exuberante.json` | Stack completa em <!-- numeros:camadas -->12<!-- /numeros --> camadas, com versões |
+| `receitas/<dominio>/` | <!-- numeros:receitas -->64<!-- /numeros --> arquivos de código, dados e prompts prontos, com índice gerado em cada pasta |
+| `stacks/exuberante.json` | Stack completa em <!-- numeros:camadas -->13<!-- /numeros --> camadas, com versões de pacotes e recursos nativos por meio de entrega |
 | `bibliotecas/` | Catálogo de <!-- numeros:recursos -->175<!-- /numeros --> recursos com nível de uso, forma de entrega recomendada e licença quando registrada. Os recursos testados registram a evidência e o ambiente. Inclui o guia das dez principais e o guia de 01/12/2026. |
 | `tests/` | Testes por domínio em `tests/algoritmos/`, mais taxonomia, categorias, roteador e missão |
 
@@ -90,6 +90,7 @@ O plano sempre segue a mesma forma:
 | `waves "<pedido>" [--wave n] [--repo pasta]` | Lê intenção, escopo e stack e divide o trabalho em waves que cabem na janela |
 | `plano "<pedido>" [--json]` | Plano completo de uma vez |
 | `taxonomia` e `dominio <id>` | Os <!-- numeros:dominios -->9<!-- /numeros --> domínios; as decisões, módulos, guias e receitas de um domínio |
+| `fluxo-agentico [--espec <json>] --html <arquivo>` | Reproduz a execução em circuito, órbita ou cronologia. `--roteiro` lista os momentos que podem ser revisitados. `--json` exporta a cronologia e `--roteiro --json` exporta a direção. |
 | `sistema-vivo "<pedido>"`, `sistema-vivo --espec <json> --html <arquivo>` e `--modulo <arquivo.mjs>` | Sistema funcionando com muitos elementos ao mesmo tempo: plano de camadas pela contagem medida, simulação contínua da frota, laços, atos e UML; e a página única e offline com robôs, pacotes, fluxo em WebGL2, UML de sequência e de estados, logos em órbita, KPIs, roadmap, gêmeo digital em 3D e gravação de 10 s; ou o módulo ES com o componente React em `receitas/imersivo/SistemaVivo.tsx` |
 | `vibrante`, `paleta`, `display`, `tipografia`, `mola` | Fundamentos: cor, escala e movimento |
 | `painel <itens.json>` | Bento de 12 colunas com densidade |
@@ -107,6 +108,19 @@ O plano sempre segue a mesma forma:
 | `avaliar-skills <url> --repo <pasta> --arquivos a,b` | Roda a mesma wave com e sem um arquivo de leitura, várias vezes, e mostra veredito, custo, tokens e tempo de cada corrida, com mediana e dispersão; `--teto-usd` para as corridas |
 | `calibrar <pares.json>` | Concordância da nota e do juiz visual com as escolhas do dono em pares de antes e depois (percentual, kappa e intervalo); os pares se marcam em `avaliacoes/preferencias/marcar.html` |
 | `categorias` e `gerar <categoria> --brief` | Pipeline pelo geo-orchestrator, com revisão em outro provedor e rodada de reforço |
+
+## Reproduzir o trabalho de agentes
+
+O exemplo acompanha um boletim de vendas. A coordenação abre duas frentes, uma consulta expira e a redação só começa quando recebe as duas entregas. Abra por duplo clique o arquivo produzido pelo comando.
+
+```sh
+node src/cli.mjs fluxo-agentico --html saida/boletim.html
+node src/cli.mjs fluxo-agentico --espec receitas/imersivo/fluxo-curadoria.json --html saida/exposicao.html
+```
+
+No boletim, selecione **Falha** para ver por que a consulta parou e **Junção** para descobrir quando a redação recebeu as duas fontes. Na exposição, a órbita põe a montagem no centro. Selecione **Em paralelo** para acompanhar som, imagem e arquivo e alterne para **Cronologia** para comparar a duração dos três trabalhos.
+
+Para usar uma execução própria, passe seu arquivo com `--espec`. Para dirigir a composição, use `--cena circuito`, `--cena orbita` ou `--cena cronologia`. `--semente 47` repete a paleta e a orientação da órbita. O reprodutor aceita durações de um cenário ou horários de um registro e abre offline por duplo clique. [Boletim](receitas/imersivo/fluxo-agentico.json) · [Exposição](receitas/imersivo/fluxo-curadoria.json) · [Guia da execução](orientacoes/imersivo/55-sistemas-vivos-em-escala.md#reproduzir-uma-execução-entre-agentes)
 
 ## Fontes
 
