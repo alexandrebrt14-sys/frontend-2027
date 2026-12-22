@@ -131,3 +131,13 @@ test('falha da captura local na linha de base não derruba a corrida: segue sem 
   assert.ok(log.some((m) => m.startsWith('Aviso: as waves não serão medidas')));
   assert.ok(lerLicoes(pasta).some((l) => l.tipo === 'captura' && l.texto.includes('linha de base')));
 });
+
+test('medida local com a URL de origem fora do ar: aviso único no relatório, sem lição', async () => {
+  const semLeitura = { url: URL_SITE, paginas: [{ url: URL_SITE, telas: [] }] };
+  const capturar = async (alvo) => (alvo.startsWith(URL_SITE) ? semLeitura : capturaFraca);
+  const pasta = tmp();
+  const r = await runEvolution(local({ repo: comDist(), pasta, ateWave: undefined, publicar: 'publicar', runner: runnerFalso(), capturar }));
+  const texto = readFileSync(join(r.pasta, 'RELATORIO-FINAL.md'), 'utf8');
+  assert.equal(texto.split('a URL de origem não foi lida').length, 2);
+  assert.ok(!lerLicoes(r.pastaDoHost).some((l) => l.texto.startsWith('página sem leitura')));
+});

@@ -11,6 +11,7 @@ import { diagnosticCoverage, diagnosticProbePlan, diagnosticFindings } from '../
 import { auditClarity, refinementIntent } from '../algoritmos/qualidade/clareza.mjs';
 import { planDecisionDashboard } from '../algoritmos/dados/diagnostico-decisao.mjs';
 import { decisionDataToMarkdown } from '../dados-decisao.mjs';
+import { oneLine } from '../algoritmos/codigo/fronteira.mjs';
 import { virgula, linhaAchado, linhaPasso, linhaAssinaturaMedida } from './comum.mjs';
 
 const media = (xs) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : 0);
@@ -40,7 +41,9 @@ export const META = 80;
 // visible elements, weighted by area, and the captured interactive states enter motion and flows.
 // 3 (21/12/2026): inline transforms that change on a visible element during the FPS window count as a
 // motion signal (`amostraDeMovimento`).
-export const VERSAO_DA_FORMULA = 3;
+// 4 (21/12/2026): what an opaque element covers stops counting, the motion sample compares what the
+// browser applies, and animations started only by hover or focus count half (`animacoesEmEstado`).
+export const VERSAO_DA_FORMULA = 4;
 // Weight of each area in the overall score; the same weights turn an area gain into overall points.
 export const PESOS_DAS_AREAS = { identidade: 13, tipografia: 11, consistencia: 5, layout: 11, fluxos: 9, conversao: 10, dados: 11, movimento: 11, profundidade: 9, cssModerno: 5, desempenho: 5 };
 const ROTULOS_CONVERSAO = { estrutura: 'estrutura', cta: 'CTA', prova: 'prova', oferta: 'oferta', objecoes: 'objeções', velocidade: 'velocidade', geo: 'GEO' };
@@ -110,7 +113,8 @@ function aplicacao(paginas) {
   if (medido) {
     for (const k of Object.keys(todas[0]?.cssModerno ?? {})) if (declarouCss(k) && !peso(k)) semUso.push(`CSS ${k} sem elemento visível`);
     for (const k of BIBLIOTECAS_PONTUADAS) if (temLib(k) && !lib(k)) semUso.push(`biblioteca ${k} sem nada desenhado na tela`);
-    const quadros = maior(medidas.map((a) => (a.keyframesDeclarados ?? 0) - (a.keyframesUsados ?? 0)));
+    const emEstado = maior(paginas.flatMap((p) => p.telas.map((t) => t.metricas?.visto?.quadrosEmEstado)));
+    const quadros = maior(medidas.map((a) => (a.keyframesDeclarados ?? 0) - (a.keyframesUsados ?? 0))) - Math.max(0, emEstado);
     if (quadros > 0) semUso.push(`${quadros} @keyframes sem elemento visível`);
   }
   const ocultos = paginas.flatMap((p) => p.telas.map((t) => t.metricas?.visto?.ocultos)).filter(Boolean);
@@ -118,24 +122,29 @@ function aplicacao(paginas) {
     const n = maior(ocultos.map((o) => o[k]));
     if (n > 0) semUso.push(`${n} ${rotulo} em elemento invisível ou minúsculo`);
   }
+  const cobertos = maior(ocultos.map((o) => o.cobertos));
+  if (cobertos > 0) semUso.push(`${cobertos} elemento(s) coberto(s) por outro`);
   return { medido, peso, lib, graficos: Number(graficos.toFixed(1)), keyframes, semUso };
 }
 
 // Full diagnosis of a captured site: per-area score, findings with severity, estimated effort, the
 // function that answers each one and the points it gives back, confidence of each area score, rendered
 // score per page and width, stack, profile and the synthesis.
-export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDados = null } = {}) {
+export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDados = null, ignorar = [] } = {}) {
   const refinamento = refinementIntent(pedido, { modo });
   const clareza = auditClarity(captura);
   const analiseContextual = Boolean(contextoDados || /painel|dashboard|analytics|metricas/.test(normalizar(pedido)));
   const temDados = /painel|dashboard|analytics|metricas/.test(normalizar(pedido)) || (captura.paginas ?? []).some((p) => p.inspecao?.estrutura?.tabelas > 0 || p.inspecao?.stack?.some((s) => ['echarts', 'chartjs'].includes(s)));
-  const dadosDecisao = contextoDados || temDados ? planDecisionDashboard(contextoDados ?? {}) : null;
+  // The data context comes from outside: every text is reduced to one line before any use. It changes
+  // the diagnosis of the data areas, so it is kept with the raw metrics for the rescore.
+  const contexto = contextoDados && JSON.parse(JSON.stringify(contextoDados, (k, v) => (typeof v === 'string' ? oneLine(v, { max: 2000 }) : v)));
+  const dadosDecisao = contexto || temDados ? planDecisionDashboard(contexto ?? {}) : null;
   const cobertura = diagnosticCoverage(captura);
   const investigacoes = diagnosticProbePlan(captura);
   const paginas = (captura.paginas ?? []).filter((p) => p.inspecao).map((p) => ({ ...p, telas: (p.telas ?? []).filter((t) => cobertura.amostras.some((a) => a.pagina === p.url && a.largura === t.largura && a.valida)) })).filter((p) => p.telas.length);
   const paginaEntrada = captura.url?.split('#')[0] ?? null;
   const { brutas: guardadas, ...propria } = captura;
-  const rastro = { formula: VERSAO_DA_FORMULA, brutas: guardadas ?? propria };
+  const rastro = { formula: VERSAO_DA_FORMULA, brutas: { ...(guardadas ?? propria), ...(contexto ? { contextoDados: contexto } : {}) } };
   if (!paginas.length) return {
     ...rastro, declaradoSemUso: [], url: captura.url, data: captura.data, paginas: [], stack: [], perfil: 'desconhecido', sinais: {}, pontuacao: null, confianca: 0,
     areas: Object.fromEntries(Object.entries(AREAS).map(([k, a]) => [k, { titulo: a.titulo, wave: a.wave, nota: null, estado: 'nao-medido', confianca: 0, nivelConfianca: 'baixa', semMedida: ['nenhuma tela válida'] }])),
@@ -145,7 +154,7 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
   const telas = paginas.flatMap((p) => p.telas.map((t) => {
     const vista = comEstadosDaTela(p, t);
     respostas.push(...vista.respostas);
-    return { url: p.url, ...auditRenderedExuberance(vista.metricas), largura: t.largura, metricas: vista.metricas };
+    return { url: p.url, ...auditRenderedExuberance(vista.metricas, { ignorar }), largura: t.largura, metricas: vista.metricas };
   }));
   const desktop = telas.filter((t) => t.largura >= 1000);
   const celular = telas.filter((t) => t.largura < 600);
@@ -387,6 +396,7 @@ export function diagnoseSite(captura, { modo = 'auto', pedido = '', contextoDado
   const sintese = synthesizeFindings(ordenados);
   return {
     ...rastro,
+    naoMedidas: [...new Set(telas.flatMap((t) => t.naoMedidas))],
     declaradoSemUso: uso.semUso,
     url: captura.url,
     data: captura.data,

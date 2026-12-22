@@ -395,7 +395,16 @@ async function diagnosticar(ctx, alvo, rotulo, extra = null) {
   ctx.log(`Diagnosticando ${alvo} (${rotulo})`);
   const inicio = Date.now();
   const captura = await ctx.capturar(alvo, join(ctx.dir, rotulo), ...(extra ? [extra] : []));
-  for (const p of (captura.paginas ?? []).filter((p) => !p.inspecao)) licao(ctx, { tipo: 'captura', texto: `página sem leitura: ${p.url}`, prova: p.erro ?? p.url });
+  // Measuring on the local build, the original site may be offline or only a name: a warning, not a lesson.
+  const origem = (u) => { try { return new URL(u).origin; } catch { return null; } };
+  const foraDaMedida = ctx.local && origem(alvo) === origem(ctx.o.url) && origem(alvo) !== origem(ctx.o.urlLocal);
+  for (const p of (captura.paginas ?? []).filter((p) => !p.inspecao)) {
+    if (!foraDaMedida) licao(ctx, { tipo: 'captura', texto: `página sem leitura: ${p.url}`, prova: p.erro ?? p.url });
+    else if (!ctx.estado.avisoOrigem) {
+      salvarEstado(ctx, { avisoOrigem: `Aviso: a URL de origem não foi lida (${oneLine(p.url, { max: 200 })}); conferir se ela está no ar.` });
+      ctx.log(ctx.estado.avisoOrigem);
+    }
+  }
   const d = diagnoseSite(captura, opcoesDoDiagnostico(ctx, rotulo));
   d.provasCaptura = (captura.paginas ?? []).flatMap((p) => (p.telas ?? []).map((t) => ({ pagina: p.url, largura: t.largura, arquivo: t.captura ?? null, transformada: t.capturaTransformada ?? false })));
   gravarDiagnostico(ctx, rotulo, d);
@@ -1578,7 +1587,7 @@ async function fechar(ctx, fechamento, podaInicio) {
   gravarAtomico(join(ctx.dir, 'relatorio.json'), relatorio);
   // Right under the title: the report ends with the continuation prompt.
   const [titulo, ...corpo] = finalReportToMarkdown(relatorio).split('\n');
-  writeFileSync(join(ctx.dir, 'RELATORIO-FINAL.md'), [titulo, ...(relatorio.trabalho ? ['', relatorio.trabalho] : []), ...linhasDaEntrega(relatorio), ...corpo].join('\n'));
+  writeFileSync(join(ctx.dir, 'RELATORIO-FINAL.md'), [titulo, ...(relatorio.trabalho ? ['', relatorio.trabalho] : []), ...(ctx.estado.avisoOrigem ? ['', ctx.estado.avisoOrigem] : []), ...linhasDaEntrega(relatorio), ...corpo].join('\n'));
   if (relatorio.trabalho) ctx.log(relatorio.trabalho);
   if (pendencia) {
     esquecerEfeitos(ctx, 'final');

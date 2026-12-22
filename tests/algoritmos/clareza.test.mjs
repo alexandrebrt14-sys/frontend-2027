@@ -130,3 +130,25 @@ test('clarityWavePlan: cada wave traz o domínio e o critério dela; fora das ci
   const fora = clarityWavePlan(6);
   assert.deepEqual([fora.wave, fora.dominio, fora.titulo], [6, 'qualidade', 'Fechamento da clareza']);
 });
+
+import { acceptanceCriteria, checkAcceptance } from '../../src/algoritmos/qualidade/aceite.mjs';
+
+test('inventário cortado não gera perda, não rebaixa o veredito e deixa o critério sem medida', () => {
+  const a = diagnose(capture({ acoes: actions() }));
+  const b = diagnose(capture({ acoes: actions(false).slice(1), cortado: true, totais: { acoes: 2400 } }));
+  const r = compareDiagnoses(a, b);
+  assert.deepEqual(r.funcoes.perdidas, []);
+  assert.ok(r.funcoes.naoVerificadas.length > 0);
+  assert.notEqual(r.veredito, 'inconclusiva');
+  const fora = checkAcceptance(acceptanceCriteria(a, {}), a, b, r).itens.find((i) => i.texto.includes('/comprar'));
+  assert.deepEqual([fora.passou, fora.evidencia], [null, 'inventário cortado']);
+  const antigo = (n) => diagnose(capture({ truncado: true, acoes: Array.from({ length: 160 }, (_, i) => ({ rotulo: `L${i + n}`, destino: `/l/${i + n}` })) }));
+  assert.deepEqual(compareClarity(antigo(0), antigo(1)).perdas, []);
+});
+
+test('contexto de dados fica salvo com as medidas brutas e reproduz a decisão na repontuação', () => {
+  const contextoDados = { persona: { papel: 'gestor\ncomercial' }, decisao: { pergunta: 'Qual canal cresce?' } };
+  const d = diagnoseSite(capture(), { contextoDados });
+  assert.equal(d.brutas.contextoDados.persona.papel, 'gestor comercial');
+  assert.deepEqual(diagnoseSite(d.brutas, { contextoDados: d.brutas.contextoDados }).dadosDecisao, d.dadosDecisao);
+});

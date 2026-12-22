@@ -24,7 +24,8 @@ export function describeFunction(funcao) {
 // Every function of the baseline, by the same rules compareClarity applies: comparing the inventory
 // against an emptied copy of itself reports all of them as lost.
 function funcoesDaBase(diag) {
-  const amostras = diag?.clareza?.amostras ?? [];
+  // The baseline against nothing: a cut mark would hide every function it does list.
+  const amostras = (diag?.clareza?.amostras ?? []).map(({ cortado, truncado, ...s }) => s);
   const vazias = amostras.map((s) => ({ rota: s.rota, largura: s.largura, tema: s.tema }));
   return compareClarity({ clareza: { amostras } }, { clareza: { amostras: vazias } }).perdas;
 }
@@ -66,9 +67,11 @@ function destinoDe(u, pagina) {
   return p.origin === new URL(pagina).origin ? p.pathname + p.search + p.hash : p.href;
 }
 
-function conferirFuncao(alvo, depois, perdidas) {
-  const sumiu = perdidas.filter((p) => p.pagina === alvo.pagina && p.funcao === alvo.funcao);
+function conferirFuncao(alvo, depois, perdidas, naoVerificadas) {
+  const este = (p) => p.pagina === alvo.pagina && p.funcao === alvo.funcao;
+  const sumiu = perdidas.filter(este);
   if (sumiu.length) return { passou: false, evidencia: `sumiu em ${[...new Set(sumiu.map((p) => `${p.largura} px`))].join(' e ')}` };
+  if (naoVerificadas.some(este)) return { passou: null, evidencia: 'inventário cortado' };
   const chave = (s) => JSON.stringify([s.rota, s.largura, s.tema]);
   const medidas = new Set((depois?.clareza?.amostras ?? []).map(chave));
   return alvo.amostras.length && alvo.amostras.every((s) => medidas.has(chave(s)))
@@ -87,10 +90,12 @@ function conferirArea({ area, meta }, comparacao) {
 }
 
 export function checkAcceptance(criterios, antes, depois, comparacao) {
-  const perdas = comparacao?.funcoes?.perdidas ?? compareClarity(antes, depois).perdas;
+  const inventario = comparacao?.funcoes ? null : compareClarity(antes, depois);
+  const perdas = comparacao?.funcoes?.perdidas ?? inventario.perdas;
+  const naoVerificadas = comparacao?.funcoes ? comparacao.funcoes.naoVerificadas ?? [] : inventario.naoVerificadas;
   const itens = (criterios ?? []).map(({ id, tipo, texto, alvo }) => ({
     id, tipo, texto,
-    ...(tipo === 'funcao' ? conferirFuncao(alvo, depois, perdas)
+    ...(tipo === 'funcao' ? conferirFuncao(alvo, depois, perdas, naoVerificadas)
       : alvo.area ? conferirArea(alvo, comparacao)
         : { passou: null, evidencia: 'critério observável sem medida automática; conferir na página servida' }),
   }));

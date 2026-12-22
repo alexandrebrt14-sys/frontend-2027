@@ -35,10 +35,88 @@ export const MEDIR = async ({ semFps = false } = {}) => {
   let textoMenorPx = Infinity;
   let textoMenorPxFora = Infinity;
   const larguraTela = innerWidth;
+  // Same logic as the copy in INSPECIONAR (site.mjs): change both together. Page code cannot import.
+  // Occlusion: an opaque element painted over another hides it. Five points of the part inside the
+  // window are hit-tested; below MIN_FRACAO of them the element is covered, above it the area inside
+  // the window is weighted by the share. What is outside the window keeps the rule without occlusion.
+  // A temporary sheet lets elementsFromPoint see pointer-events: none elements; an element that still
+  // refuses the pointer is left unchecked, never taken as covered.
+  const MIN_FRACAO = 0.25;
+  const TETO_CONFERIDOS = 1500;
+  // Rechecks of the motion sample have a budget of their own, spent even after the first sweep used up.
+  const TETO_RECONFERIDOS = 320;
+  let reconferindo = false;
+  let reconferidos = 0;
+  const ownCursor = [...document.querySelectorAll('[class*="cursor" i]')].filter((el) => { const s = getComputedStyle(el); return s.position === 'fixed' && s.pointerEvents === 'none'; });
+  const folhaDePonteiro = new CSSStyleSheet();
+  folhaDePonteiro.replaceSync('*, *::before, *::after { pointer-events: auto !important; }');
+  const ligarPonteiro = () => { document.adoptedStyleSheets = [...document.adoptedStyleSheets, folhaDePonteiro]; };
+  const desligarPonteiro = () => { document.adoptedStyleSheets = document.adoptedStyleSheets.filter((f) => f !== folhaDePonteiro); };
+  const fracoes = new Map();
+  const naoConferidos = new Set();
+  const cobertos = new Set();
+  let conferidos = 0;
+  const opacas = new Map();
+  const corOpaca = (c) => { if (!c || c === 'transparent') return false; const a = c.match(/^rgba\([^)]*,\s*([\d.]+)\)$/)?.[1] ?? c.match(/\/\s*([\d.]+%?)\s*\)$/)?.[1]; return a === undefined || (a.endsWith('%') ? parseFloat(a) / 100 : Number(a)) >= 0.95; };
+  // Opaque means sure to hide what is under it: solid background, full gradient, video or JPEG.
+  const opaco = (el) => {
+    if (opacas.has(el)) return opacas.get(el);
+    let sim = false;
+    if (el !== document.body && el !== document.documentElement) {
+      const s = getComputedStyle(el);
+      const fundo = s.backgroundImage ?? 'none';
+      const gradienteCheio = /gradient\(/.test(fundo) && !/url\(|transparent/.test(fundo) && /^auto( auto)?$/.test(s.backgroundSize) && (fundo.match(/(rgba?|ok(?:lch|lab)|color)\([^()]*\)/g) ?? []).every(corOpaca);
+      sim = !/text/.test(s.backgroundClip) && (corOpaca(s.backgroundColor) || gradienteCheio || el.tagName === 'VIDEO' || (el.tagName === 'IMG' && /\.jpe?g(\?|$)/i.test(el.currentSrc)));
+      if (sim && (s.mixBlendMode !== 'normal' || (s.maskImage && s.maskImage !== 'none'))) sim = false;
+      let alfa = 1;
+      for (let e = el; sim && e; e = e.parentElement) alfa *= Number(getComputedStyle(e).opacity);
+      if (alfa < 0.95) sim = false;
+    }
+    opacas.set(el, sim);
+    return sim;
+  };
+  // Share of the sampled points where the element shows; null when it cannot be checked.
+  const fracaoEm = (el, c) => {
+    if (fracoes.has(el)) return fracoes.get(el);
+    let f = null;
+    if ((reconferindo ? reconferidos < TETO_RECONFERIDOS : conferidos < TETO_CONFERIDOS) && el.getRootNode() === document && getComputedStyle(el).pointerEvents !== 'none') {
+      if (reconferindo) reconferidos++; else conferidos++;
+      const pontos = [[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]];
+      let vistosAqui = 0;
+      for (const [px, py] of pontos) {
+        const x = c.left + (c.right - c.left) * px;
+        const y = c.top + (c.bottom - c.top) * py;
+        const pilha = document.elementsFromPoint(x, y);
+        let coberto = false;
+        for (let i = 0; i < pilha.length; i++) {
+          const topo = pilha[i];
+          if (el === topo || el.contains(topo)) break;
+          // An ancestor on top of the element means a negative z-index behind its background.
+          if (topo.contains(el)) { coberto = pilha.indexOf(el) > i && opaco(topo); break; }
+          if (!opaco(topo)) continue;
+          const r = topo.getBoundingClientRect();
+          if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) { coberto = true; break; }
+        }
+        if (!coberto) vistosAqui++;
+      }
+      f = vistosAqui / pontos.length;
+      if (f < MIN_FRACAO) { f = 0; cobertos.add(el); }
+    } else naoConferidos.add(el);
+    fracoes.set(el, f);
+    return f;
+  };
+  // Part of a box inside the window, or null when nothing of it can be hit-tested.
+  const naJanela = (left, top, right, bottom) => {
+    const c = { left: Math.max(left, 0), top: Math.max(top, 0), right: Math.min(right, innerWidth), bottom: Math.min(bottom, innerHeight) };
+    return c.right - c.left >= 2 && c.bottom - c.top >= 2 ? c : null;
+  };
+  const coberto = (el) => { const r = el.getBoundingClientRect(); const c = naJanela(r.left, r.top, r.right, r.bottom); return !!c && fracaoEm(el, c) === 0; };
+  ligarPonteiro();
   // What a visitor sees: painted area after the clipping of overflow:hidden ancestors, zero below
-  // MIN_AREA, when hidden or fully transparent (unless the animation itself drives the opacity) and
-  // when the box sits outside the document. `visto` repeats the raw counters with this filter, each
-  // element weighted by its area, so ornament nobody sees does not move the score.
+  // MIN_AREA, when hidden or fully transparent (unless the animation itself drives the opacity),
+  // covered by something opaque, or when the box sits outside the document. `visto` repeats the raw
+  // counters with this filter, each element weighted by its area, so ornament nobody sees does not
+  // move the score.
   const MIN_AREA = 256;
   const areaVista = (el, { animaOpacidade = false } = {}) => {
     if (!(el instanceof Element)) return 0;
@@ -53,7 +131,12 @@ export const MEDIR = async ({ semFps = false } = {}) => {
     }
     left = Math.max(left, -scrollX); top = Math.max(top, -scrollY);
     right = Math.min(right, Math.max(larguraTela, document.documentElement.scrollWidth) - scrollX);
-    const area = Math.max(0, right - left) * Math.max(0, bottom - top);
+    let area = Math.max(0, right - left) * Math.max(0, bottom - top);
+    if (area < MIN_AREA) return 0;
+    const c = naJanela(left, top, right, bottom);
+    if (!c) { naoConferidos.add(el); return area; }
+    const f = fracaoEm(el, c);
+    if (f !== null) area -= (c.right - c.left) * (c.bottom - c.top) * (1 - f);
     return area >= MIN_AREA ? area : 0;
   };
   const tela = larguraTela * innerHeight;
@@ -67,7 +150,12 @@ export const MEDIR = async ({ semFps = false } = {}) => {
   let comTransicao = [...document.styleSheets].some((f) => { try { return [...f.cssRules].some((r) => /^@view-transition/.test(r.cssText)); } catch { return false; } });
   const fontesVistas = new Set();
   const amostra = [];
-  const transformacao = (el) => `${el.style?.transform ?? ''}|${el.getAttribute('transform') ?? ''}`;
+  // What the browser applies: computed transform, the effective SVG matrix and where the box is.
+  const transformacao = (el) => {
+    const r = el.getBoundingClientRect();
+    const m = el instanceof SVGGraphicsElement ? el.getCTM() : null;
+    return [getComputedStyle(el).transform, m ? [m.a, m.b, m.c, m.d, m.e, m.f].map((v) => v.toFixed(2)) : '', (r.x + scrollX).toFixed(1), (r.y + scrollY).toFixed(1), r.width.toFixed(1), r.height.toFixed(1)].join('|');
+  };
   for (const el of document.querySelectorAll('body *')) {
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight * 3) continue;
@@ -77,7 +165,7 @@ export const MEDIR = async ({ semFps = false } = {}) => {
     const naTela = areaVista(el);
     const w = peso(naTela);
     if (!semFps && naTela && amostra.length < 64 && r.top < innerHeight && r.right > 0 && r.left < larguraTela && (el.style?.transform || el.hasAttribute('transform'))) {
-      amostra.push({ el, inicial: transformacao(el), mudou: false });
+      amostra.push({ el, mudou: false });
     }
     const somar = (cor, quanto) => { if (cor && !/(rgba\([^)]*,\s*0\)|\/\s*0(\.0+)?%?\s*\))$/.test(cor) && cor !== 'transparent') { vistos.set(cor, (vistos.get(cor) ?? 0) + quanto); if (naTela) coresVistas.set(cor, (coresVistas.get(cor) ?? 0) + quanto); } };
     somar(s.backgroundColor, area);
@@ -122,6 +210,48 @@ export const MEDIR = async ({ semFps = false } = {}) => {
     visto.animacoes += w;
     if (a.timeline && /Scroll|View/.test(a.timeline.constructor?.name)) visto.scrollTimeline = true;
   }
+  // @keyframes that only a :hover or :focus rule starts: half the weight of a running animation,
+  // and only while the element the rule styles is visible at rest.
+  const quadros = new Set();
+  const regrasDeEstado = [];
+  const ESTADO = /:(hover|focus-visible|focus-within|focus)\b/;
+  const andarRegras = (lista, pai) => {
+    for (const r of lista) {
+      if (typeof CSSKeyframesRule !== 'undefined' && r instanceof CSSKeyframesRule) quadros.add(r.name);
+      else if (r.selectorText !== undefined) {
+        const sel = pai ? (r.selectorText.includes('&') ? r.selectorText.replaceAll('&', `:is(${pai})`) : `:is(${pai}) ${r.selectorText}`) : r.selectorText;
+        const nome = r.style?.animationName;
+        if (ESTADO.test(sel) && nome && nome !== 'none') regrasDeEstado.push({ sel, nomes: nome.split(', ') });
+        if (r.cssRules?.length) andarRegras(r.cssRules, sel);
+      } else if (r.styleSheet) { try { andarRegras(r.styleSheet.cssRules, pai); } catch { /* folha de outra origem */ } }
+      else if (r.cssRules && !(r.media && !matchMedia(r.media.mediaText).matches)) andarRegras(r.cssRules, pai);
+    }
+  };
+  for (const f of [...document.styleSheets, ...document.adoptedStyleSheets]) { try { andarRegras(f.cssRules); } catch { /* folha de outra origem */ } }
+  const contados = new Map();
+  const nomesEmEstado = new Set();
+  visto.animacoesEmEstado = 0;
+  for (const { sel, nomes } of regrasDeEstado) {
+    // Commas inside :is() or :not() stay together.
+    for (const parte of sel.split(/,(?![^(]*\))/).filter((p) => ESTADO.test(p))) {
+      let base = parte.replace(/::?(before|after)\b|:(hover|focus-visible|focus-within|focus)\b/g, '').trim();
+      if (!base || /[>+~]$/.test(base)) base = `${base} *`;
+      let alvos = [];
+      try { alvos = [...document.querySelectorAll(base)].slice(0, 200); } catch { /* seletor que o DOM não consulta */ }
+      for (const el of alvos) {
+        const emRepouso = getComputedStyle(el).animationName.split(', ');
+        for (const nome of nomes) {
+          if (!quadros.has(nome) || emRepouso.includes(nome) || contados.get(el)?.has(nome)) continue;
+          const w = peso(areaVista(el));
+          if (!w) continue;
+          contados.set(el, (contados.get(el) ?? new Set()).add(nome));
+          nomesEmEstado.add(nome);
+          visto.animacoesEmEstado += w / 2;
+        }
+      }
+    }
+  }
+  visto.quadrosEmEstado = nomesEmEstado.size;
   visto.viewTransition = 'startViewTransition' in document && [...document.querySelectorAll('[style*="view-transition-name"], [class*="vt-"]')].some((el) => areaVista(el) > 0);
   const texto = document.body.innerText;
   const numerosVisiveis = (texto.match(/\d[\d.,]*\s*(%|k|mi|bi|ms|s)?/g) ?? []).length;
@@ -180,12 +310,13 @@ export const MEDIR = async ({ semFps = false } = {}) => {
   // it holds a chart, diagram, scene or image of at least 160 x 100 px, or a group of three or more icons.
   const grande = (el) => { const r = el.getBoundingClientRect(); return r.width >= 160 && r.height >= 100; };
   const ehIcone = (el) => { const r = el.getBoundingClientRect(); return r.width >= 12 && r.width <= 48 && r.height >= 12 && r.height <= 48; };
-  const todosSvg = [...document.querySelectorAll('svg')].filter(visivel);
+  const descoberto = (el) => visivel(el) && !coberto(el);
+  const todosSvg = [...document.querySelectorAll('svg')].filter(descoberto);
   const icones = todosSvg.filter(ehIcone).length;
-  const graficos = [...document.querySelectorAll('svg, canvas')].filter((g) => visivel(g) && grande(g) && (g.tagName === 'CANVAS' || g.querySelectorAll('rect, path, circle, line, polyline, polygon').length >= 5)).length;
-  const secoesComVisual = listaSecoes.filter((s) => [...s.querySelectorAll('svg, canvas, img, video, picture, figure')].some((v) => visivel(v) && grande(v)) || [...s.querySelectorAll('svg')].filter((v) => visivel(v) && ehIcone(v)).length >= 3).length;
+  const graficos = [...document.querySelectorAll('svg, canvas')].filter((g) => descoberto(g) && grande(g) && (g.tagName === 'CANVAS' || g.querySelectorAll('rect, path, circle, line, polyline, polygon').length >= 5)).length;
+  const secoesComVisual = listaSecoes.filter((s) => [...s.querySelectorAll('svg, canvas, img, video, picture, figure')].some((v) => grande(v) && descoberto(v)) || [...s.querySelectorAll('svg')].filter((v) => ehIcone(v) && descoberto(v)).length >= 3).length;
   const palavras = (texto.trim().match(/\S+/g) ?? []).length;
-  const midiaVisivel = [...document.querySelectorAll('img, video, canvas, svg, picture')].filter((m) => { const r = m.getBoundingClientRect(); return r.width >= 120 && r.height >= 80; }).length;
+  const midiaVisivel = [...document.querySelectorAll('img, video, canvas, svg, picture')].filter((m) => { const r = m.getBoundingClientRect(); return r.width >= 120 && r.height >= 80 && !coberto(m); }).length;
   // Any computed notation (rgb, oklch, oklab, color(), color-mix) goes through a 1x1 canvas, which
   // Chromium resolves to sRGB bytes; null when the browser rejects the color or it is transparent.
   const pixel = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
@@ -229,15 +360,15 @@ export const MEDIR = async ({ semFps = false } = {}) => {
   // element, or a visible element whose class names it. The word "ticker" in a stylesheet is not one.
   const vgX = (k) => { const m = String(k.transform ?? '').match(/translate(?:X|3d)?\(\s*(-?[\d.]+[a-z%]*)/i); if (m) return m[1]; const tr = String(k.translate ?? 'none').trim(); return tr && tr !== 'none' ? tr.split(/\s+/)[0] : null; };
   const vgMoveX = (kfs) => { const xs = kfs.map((k) => vgX(k) ?? '0'); if (kfs.length === 1) xs.push('0'); return new Set(xs.map((x) => (parseFloat(x) === 0 ? '0' : x))).size >= 2; };
-  const vgLetreiroAnimado = animacoes.some((a) => { try { return a.playState === 'running' && !(window.CSSTransition && a instanceof CSSTransition) && vgVisivel(a.effect?.target) && vgMoveX(a.effect.getKeyframes()); } catch { return false; } });
-  const vgLetreiroPorClasse = [...document.querySelectorAll('[class*="marquee" i], [class*="ticker" i], [class*="letreiro" i]')].some(vgVisivel);
+  const vgLetreiroAnimado = animacoes.some((a) => { try { return a.playState === 'running' && !(window.CSSTransition && a instanceof CSSTransition) && vgVisivel(a.effect?.target) && !coberto(a.effect.target) && vgMoveX(a.effect.getKeyframes()); } catch { return false; } });
+  const vgLetreiroPorClasse = [...document.querySelectorAll('[class*="marquee" i], [class*="ticker" i], [class*="letreiro" i]')].some((el) => vgVisivel(el) && !coberto(el));
   const vgSecoes = [...document.querySelectorAll('section, article')].filter((s) => s.getBoundingClientRect().height > 200);
   const vgPrimeira = vgSecoes[0];
   const vgUltima = vgSecoes[vgSecoes.length - 1];
   const vgLuz = (el) => lum(fundoDe(el));
   const tecnicas = {
     // A canvas scene behind the hero (2D or WebGL) also counts as the signature scene.
-    cenaHeroi: canvas.some((c) => { const r = c.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0 && r.width * r.height >= innerWidth * innerHeight * 0.2 && !!c.closest('header, [class*="hero" i], [class*="heroi" i]'); }),
+    cenaHeroi: canvas.some((c) => { const r = c.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0 && r.width * r.height >= innerWidth * innerHeight * 0.2 && !coberto(c) && !!c.closest('header, [class*="hero" i], [class*="heroi" i]'); }),
     cenaFixa: canvas.some((c) => { try { return areaVista(c) >= tela * 0.2 && c.getContext('2d') === null && vgPreso(c); } catch { return false; } }),
     // A library counts by what it drew: the global or the script name alone is not a scene.
     rive: ((!!window.rive || /rive/i.test(vgScripts)) && canvas.some((c) => areaVista(c) >= tela * 0.02)) || [...document.querySelectorAll('[data-rive], rive-player, canvas[class*="rive" i]')].some((el) => areaVista(el) > 0),
@@ -251,7 +382,7 @@ export const MEDIR = async ({ semFps = false } = {}) => {
     snap: comSnap,
     // Custom cursor: the body hides the system cursor, or a visible fixed element named cursor lets
     // the pointer pass through it. A `cursor: none` left in a stylesheet does not count.
-    cursor: getComputedStyle(document.body).cursor === 'none' || [...document.querySelectorAll('[class*="cursor" i]')].some((el) => { const s = getComputedStyle(el); return vgVisivel(el) && s.position === 'fixed' && s.pointerEvents === 'none'; }),
+    cursor: getComputedStyle(document.body).cursor === 'none' || ownCursor.some(vgVisivel),
     preloader: document.querySelectorAll('[class*="preload" i], [class*="loader" i], [id*="loader" i]').length,
     letreiro: vgLetreiroAnimado || vgLetreiroPorClasse,
     mascaras, filtros, misturas,
@@ -265,6 +396,9 @@ export const MEDIR = async ({ semFps = false } = {}) => {
       lenis: !!(window.lenis || window.Lenis) || /lenis/i.test(vgCodigo),
     }).filter(([, v]) => v).map(([k]) => k),
   };
+  desligarPonteiro();
+  visto.ocultos.cobertos = cobertos.size;
+  visto.conferencia = { conferidos, naoConferidos: naoConferidos.size };
   // Navigation, menus and buttons (layout/navegabilidade.mjs reads this block).
   const raizNav = document.querySelector('main') ?? document.body;
   const doSite = (el) => { const h = el.closest('header, nav, footer, [role="banner"], [role="navigation"]'); return !!h && !h.closest('main'); };
@@ -322,14 +456,27 @@ export const MEDIR = async ({ semFps = false } = {}) => {
   }
   const fps = semFps ? null : await new Promise((ok) => {
     let n = 0;
+    for (const item of amostra) item.inicial = transformacao(item.el);
+    // A change only counts while the element is still visible, by the same rule as the first reading;
+    // a recheck that could not test occlusion does not confirm it.
+    const aindaVisivel = (el) => {
+      ligarPonteiro();
+      fracoes.delete(el);
+      opacas.clear();
+      reconferindo = true;
+      const area = areaVista(el);
+      reconferindo = false;
+      desligarPonteiro();
+      return area > 0 && fracoes.get(el) !== null;
+    };
     const t0 = performance.now();
     let proximaLeitura = t0 + 200;
     const passo = (t) => {
       n++;
-      // Sample inline transforms during the existing FPS window, without forcing new layouts.
+      // Sample the candidates during the existing FPS window, a few reads apart.
       if (t >= proximaLeitura) {
         for (const item of amostra) {
-          if (!item.mudou && item.el.isConnected) item.mudou = transformacao(item.el) !== item.inicial;
+          if (!item.mudou && item.el.isConnected) item.mudou = transformacao(item.el) !== item.inicial && aindaVisivel(item.el);
         }
         proximaLeitura = t + 200;
       }
