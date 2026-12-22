@@ -7,6 +7,7 @@ import { runEvolution } from '../src/execucao.mjs';
 import { lessonPrint } from '../src/algoritmos/qualidade/licoes.mjs';
 import { base, camera, runnerFalso, tmp } from './apoio/laco.mjs';
 import { projeto } from './apoio/projetos.mjs';
+import { lento } from './apoio/lento.mjs';
 
 test('base: só acréscimo, linha quebrada vira aviso e acima do teto as mais antigas saem', () => {
   const avisos = [];
@@ -22,7 +23,7 @@ test('base: só acréscimo, linha quebrada vira aviso e acima do teto as mais an
   assert.ok(ondas.at(-1) === 40 && !ondas.includes(1));
 });
 
-test('trava presa por outra corrida: a linha entra mesmo assim, com aviso', () => {
+test('trava presa por outra corrida: a linha entra mesmo assim, com aviso', lento, () => {
   const avisos = [];
   const b = abrirBase(tmp(), { aviso: (m) => avisos.push(m) });
   mkdirSync(join(b.pasta, 'corridas.jsonl.trava'));

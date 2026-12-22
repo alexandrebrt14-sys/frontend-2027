@@ -14,6 +14,7 @@ import { loadCategory } from '../src/categorias.mjs';
 import { runPipeline } from '../src/pipeline.mjs';
 import { loadPlaywright, MEDIR } from '../src/adaptadores/navegador.mjs';
 import { auditRenderedExuberance } from '../src/algoritmos/qualidade/tela.mjs';
+import { lento } from './apoio/lento.mjs';
 
 const cli = fileURLToPath(new URL('../src/cli.mjs', import.meta.url));
 const exemplo = JSON.parse(readFileSync(new URL('../receitas/imersivo/fluxo-agentico.json', import.meta.url)));
@@ -113,7 +114,7 @@ test('navegador mostra o resultado da tentativa escolhida mesmo depois da entreg
   }
 });
 
-test('cenas escolhidas no JSON e no CLI alimentam o mesmo roteiro e preservam a cronologia', () => {
+test('cenas escolhidas no JSON e no CLI alimentam o mesmo roteiro e preservam a cronologia', lento, () => {
   const arquivo = fileURLToPath(new URL('../receitas/imersivo/fluxo-curadoria.json', import.meta.url));
   const rodar = (...flags) => spawnSync(process.execPath, [cli, 'fluxo-agentico', '--espec', arquivo, ...flags], { encoding: 'utf8' });
   const p = agentFlowTimeline(exposicao);
@@ -147,7 +148,7 @@ test('reforço que faz a preparação lançar não derruba o fluxo já válido',
   assert.match(r.avisos.join('\n'), /^reforcar: /m);
 });
 
-test('CLI recusa sobrescrever a especificação e especificação que não é objeto', () => {
+test('CLI recusa sobrescrever a especificação e especificação que não é objeto', lento, () => {
   const dir = mkdtempSync(join(tmpdir(), 'fluxo-agentico-'));
   const rodar = (...args) => spawnSync(process.execPath, [cli, 'fluxo-agentico', ...args], { cwd: dir, encoding: 'utf8' });
   try {
@@ -170,7 +171,7 @@ test('CLI recusa sobrescrever a especificação e especificação que não é ob
   }
 });
 
-test('CLI gera o exemplo offline e reproduz um registro com BOM pela entrada sistema-vivo', () => {
+test('CLI gera o exemplo offline e reproduz um registro com BOM pela entrada sistema-vivo', lento, () => {
   const dir = mkdtempSync(join(tmpdir(), 'fluxo-agentico-'));
   const rodar = (...args) => spawnSync(process.execPath, [cli, ...args], { cwd: dir, encoding: 'utf8' });
   try {

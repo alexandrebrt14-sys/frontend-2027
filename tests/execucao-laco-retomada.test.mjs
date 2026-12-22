@@ -9,6 +9,7 @@ import { capturaFraca } from './apoio/capturas.mjs';
 import { projetoNext } from './apoio/projetos.mjs';
 import { gitReal } from './apoio/git.mjs';
 import { tmp, OK, runnerFalso, camera, base, json, repoComGit, head, eventosDe, retratar } from './apoio/laco.mjs';
+import { lento } from './apoio/lento.mjs';
 
 test('Adendo 2: queda depois do agente e da publicação: a retomada não paga nem publica de novo', async () => {
   const pasta = tmp();
@@ -29,7 +30,7 @@ test('Adendo 2: queda depois do agente e da publicação: a retomada não paga n
   assert.equal(r.historico[1].publicado, true);
 });
 
-test('Adendo 2: reversão interrompida é terminada na retomada, sem chamar o agente', async () => {
+test('Adendo 2: reversão interrompida é terminada na retomada, sem chamar o agente', lento, async () => {
   const repo = repoComGit();
   const partida = head(repo);
   const pasta = tmp();
@@ -61,7 +62,7 @@ test('Adendo 2: reversão interrompida é terminada na retomada, sem chamar o ag
   assert.deepEqual({ revertido: r.historico[0].revertido, confirmada: r.historico[0].reversao.confirmada }, { revertido: true, confirmada: true });
 });
 
-test('Adendo 2 K: queda antes de o isolamento ser gravado: a retomada volta para a worktree da corrida', async () => {
+test('Adendo 2 K: queda antes de o isolamento ser gravado: a retomada volta para a worktree da corrida', lento, async () => {
   const repo = repoComGit();
   const partida = head(repo);
   const pasta = tmp();
@@ -83,7 +84,7 @@ test('Adendo 2 K: queda antes de o isolamento ser gravado: a retomada volta para
   assert.deepEqual([head(repo), gitReal(['status', '--porcelain'], repo).saida], [partida, '']);
 });
 
-test('Adendo 2 M: a retomada encerra o processo do agente anterior antes de chamar outro', async () => {
+test('Adendo 2 M: a retomada encerra o processo do agente anterior antes de chamar outro', lento, async () => {
   const anterior = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore', detached: process.platform !== 'win32' });
   const saiu = new Promise((ok) => anterior.once('exit', () => ok(true)));
   try {

@@ -64,12 +64,20 @@ export function criteriaFromStyle(textoDoEstiloAprovado) {
 }
 
 // Two screenshots under neutral labels: no order in time and nothing written by the executor.
-export function judgePrompt({ criterios = [], rotuloA = 'A', rotuloB = 'B' } = {}) {
+// Each side is one image (`rotuloA`/`rotuloB`) or a set (`imagensA`/`imagensB`): a path, or
+// `{ arquivo, largura, posicao }`, where width and position say nothing about which screen came first.
+export function judgePrompt({ criterios = [], imagensA = [], imagensB = [], rotuloA = 'A', rotuloB = 'B' } = {}) {
+  const conjunto = imagensA.length > 0 || imagensB.length > 0;
   const imagem = (letra, rotulo) => (rotulo === letra ? [] : [`Imagem ${letra}: ${oneLine(rotulo, { max: 1000 })}`]);
+  const lado = (letra, imagens) => imagens.map((x, i) => {
+    const onde = [x?.largura ? `${x.largura} px` : null, x?.posicao].filter(Boolean).join(', ') || `${i + 1}`;
+    return `Lado ${letra}, ${oneLine(onde, { max: 80 })}: ${oneLine(x?.arquivo ?? x, { max: 1000 })}`;
+  });
   return [
-    'Você julga duas telas da mesma página, a imagem A e a imagem B. Elas chegam em ordem sorteada. Julgue só pelo que se vê nas imagens; não edite arquivos.',
-    ...imagem('A', rotuloA),
-    ...imagem('B', rotuloB),
+    conjunto
+      ? 'Você julga duas versões da mesma página, o lado A e o lado B. Cada lado é um conjunto de imagens (recortes da tela em posições e larguras diferentes); compare o conjunto, par a par quando houver a mesma largura e posição. Os lados chegam em ordem sorteada. Julgue só pelo que se vê nas imagens; não edite arquivos.'
+      : 'Você julga duas telas da mesma página, a imagem A e a imagem B. Elas chegam em ordem sorteada. Julgue só pelo que se vê nas imagens; não edite arquivos.',
+    ...(conjunto ? [...lado('A', imagensA), ...lado('B', imagensB)] : [...imagem('A', rotuloA), ...imagem('B', rotuloB)]),
     '',
     'Compare critério por critério, um de cada vez, e só então escolha a preferida. Quando o critério não puder ser visto em uma imagem parada, responda "empate".',
     '',

@@ -370,6 +370,6 @@ Skill: `skills/frontend-exuberante/SKILL.md`. Guias: `orientacoes/qualidade/`. R
 - `src/algoritmos/qualidade/rastro.mjs`: `summarizeTrace`
 - `src/algoritmos/qualidade/aceite.mjs`: `describeFunction`, `acceptanceCriteria`, `checkAcceptance`, `auditSummary`
 - `src/algoritmos/qualidade/revisao.mjs`: `reviewContract`, `parseReview`, `criteriaFromStyle`, `judgePrompt`, `parseJudgment`, `medianJudgment`
-- `src/algoritmos/qualidade/calibracao.mjs`: `agreement`
+- `src/algoritmos/qualidade/calibracao.mjs`: `agreement`, `drawPreferencePairs`, `preferenceScore`
 - `src/algoritmos/qualidade/passagem.mjs`: `handoffFromRecord`
 - `src/algoritmos/qualidade/licoes.mjs`: `stackOf`, `lessonKey`, `lessonState`, `functionForArea`, `lessonPrint`, `sameStack`, `lessonTransition`, `lessonEvent`, `validLessons`, `lessonsForPrompt`, `latestLessons`, `crossSiteLessons`, `learningTable`, `corridasNaBase`, `learningTableToMarkdown`, `learningProposal`

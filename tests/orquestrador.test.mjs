@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { Orquestrador, providerOf, conversationToPrompt, loadOrchestratorConfig, runMotor, MOTOR_PADRAO } from '../src/orquestrador.mjs';
 import { parseEnv } from '../src/env.mjs';
+import { lento } from './apoio/lento.mjs';
 
 test('cada tarefa tem alias e reserva, e o provedor sai da família do alias', () => {
   const config = loadOrchestratorConfig();
@@ -119,7 +120,7 @@ const motorDeTeste = (codigo) => {
   return arquivo;
 };
 
-test('E10: runMotor encerra o motor no prazo e rejeita em português', { skip: semPython, timeout: 30000 }, async () => {
+test('E10: runMotor encerra o motor no prazo e rejeita em português', { ...lento, skip: semPython, timeout: 30000 }, async () => {
   const motor = motorDeTeste('import time\ntime.sleep(8)\n');
   const inicio = Date.now();
   await assert.rejects(runMotor({ alias: 'teste', prompt: 'p', maxTokens: 10, motor, timeoutMs: 700 }), /prazo|tempo/i);

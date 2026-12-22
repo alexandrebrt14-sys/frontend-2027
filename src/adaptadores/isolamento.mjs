@@ -1,9 +1,14 @@
 // Runs the waves away from the owner's working tree: a git worktree on its own branch. Commit and
 // revert only happen where nothing of the owner can be lost. Every git call goes through the injected
 // git(args, cwd) -> { ok, saida, erro }; this module never starts a process by itself.
-import { existsSync, lstatSync, mkdirSync, readlinkSync, rmdirSync, statSync, symlinkSync, unlinkSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmdirSync, statSync, symlinkSync, unlinkSync } from 'node:fs';
+import { basename, dirname, join, relative, resolve } from 'node:path';
+import { pidVivo } from '../estado.mjs';
 
+const PREFIXO = 'frontend-2027/';
+const DIAS_DE_PAUSA = 7;
+// Git config key that follows the branch and says where its run folder is, without touching any tree.
+const chaveDaCorrida = (branch) => `branch.${branch}.frontend2027Corrida`;
 const AVISO_LINK = 'node_modules compartilhado com a árvore do dono: instalar pacote pelo executor altera a pasta dele; use --preparar para isolar';
 const SEM_REVERSAO = 'corrida no lugar: o orquestrador não reverte a árvore do dono';
 const COMMIT_DO_EXECUTOR = 'corrida no lugar: o commit fica com o executor';
@@ -66,7 +71,7 @@ function ligarDependencias(repo, pasta) {
 }
 
 // `destino`, when given, is the exact folder of the worktree; otherwise it is `<raiz>/<corrida>`.
-export async function abrirIsolamento({ repo, corrida, git, raiz = null, destino: pastaPedida = null, isolar = true, preparar = null, shell = null, log = () => {} }) {
+export async function abrirIsolamento({ repo, corrida, git, raiz = null, destino: pastaPedida = null, pastaCorrida = null, isolar = true, preparar = null, shell = null, log = () => {} }) {
   // 'no-lugar' exists only by the owner's choice (isolar === false). When the isolation was wanted and could
   // not be opened the answer is 'indisponivel', with no folder to run in: the caller must not fall back to
   // the owner's tree by itself.
@@ -93,7 +98,7 @@ export async function abrirIsolamento({ repo, corrida, git, raiz = null, destino
     return noLugar('a pasta indicada ainda não está no último commit', base, limpa);
   }
   const destino = pastaPedida ? resolve(pastaPedida) : resolve(raiz, corrida);
-  const branch = `frontend-2027/${corrida}`;
+  const branch = `${PREFIXO}${corrida}`;
   try { mkdirSync(dirname(destino), { recursive: true }); } catch { /* git reports the failure below */ }
   // Idempotent per run: a resumed run (a crash between the creation and the saved state, for instance
   // during `preparar`) finds its own worktree or its own branch and uses them again.
@@ -115,6 +120,9 @@ export async function abrirIsolamento({ repo, corrida, git, raiz = null, destino
     }
     if (!criada.ok) log(`O git avisou ao criar a worktree, mas ela está pronta na branch ${branch}: ${primeiraLinha(criada)}`);
   }
+  // The run folder is where estado.json and corrida.lock are: the cleanup of leftovers needs it.
+  const pastaDaCorrida = pastaCorrida ?? (basename(destino) === 'alvo' ? dirname(destino) : null);
+  if (pastaDaCorrida) await rodar(git, ['config', chaveDaCorrida(branch), resolve(pastaDaCorrida)], repo);
   if (reaproveitada) log(`Worktree da corrida reaproveitada em ${destino} (branch ${branch}).`);
   const pasta = sub ? join(destino, sub) : destino;
   if (limpa === false) log('A árvore do dono tem mudanças não commitadas: a corrida parte do último commit e elas ficam de fora, intactas.');
@@ -204,4 +212,155 @@ export async function arquivosDaWave({ isolamento, git, desde }) {
     .filter((l) => l.startsWith('?? ') && !(link && eLinkNaoRastreado(l)))
     .map((l) => l.slice(3));
   return [...new Set([...mudados, ...novos])];
+}
+
+// ---------- leftovers of earlier runs: one worktree and one branch each ----------
+
+const lerJson = (arquivo) => { try { return JSON.parse(readFileSync(arquivo, 'utf8')); } catch { return null; } };
+
+function blocosDeWorktree(saida) {
+  return saida.split(/\r?\n\r?\n/).map((bloco) => {
+    const campos = {};
+    for (const linha of bloco.split(/\r?\n/).filter(Boolean)) {
+      const [chave, ...resto] = linha.split(' ');
+      campos[chave] = resto.join(' ');
+    }
+    return campos;
+  }).filter((c) => c.worktree);
+}
+
+// Unless the run folder is found and its state read, the state is unknown, whatever the age of the branch:
+// a live run may have left no record, and a folder that is not there may sit on a disk that is offline.
+const DESCONHECIDA = 'estado desconhecido';
+function situacaoDaCorrida(pasta, corrida, { agora, vivo }) {
+  const ausente = { estado: DESCONHECIDA, data: null, motivo: null };
+  if (!pasta) return ausente;
+  const lock = join(pasta, 'corrida.lock');
+  // An unreadable lock is not evidence that the run is over.
+  if (existsSync(lock)) {
+    const dono = lerJson(lock);
+    if (!dono || vivo(dono.pid)) return { estado: 'em andamento', data: null, motivo: 'corrida em andamento (corrida.lock vivo)' };
+  }
+  const arquivo = join(pasta, 'estado.json');
+  if (!existsSync(arquivo)) return ausente;
+  const salvo = lerJson(arquivo);
+  if (!salvo) return { estado: 'ilegível', data: null, motivo: 'estado.json ilegível' };
+  if (salvo.corrida !== corrida) return ausente;
+  const quando = statSync(arquivo).mtime;
+  const data = quando.toISOString();
+  if (salvo.estado === 'concluida') return { estado: 'concluida', data, motivo: null };
+  if (salvo.estado !== 'pausada') return { estado: String(salvo.estado), data, motivo: 'corrida interrompida, sem conclusão nem pausa gravada' };
+  const antiga = agora.getTime() - quando.getTime() > DIAS_DE_PAUSA * 86400000;
+  return { estado: 'pausada', data, motivo: antiga ? null : `pausada há ${DIAS_DE_PAUSA} dias ou menos` };
+}
+
+// Links inside a worktree that git does not track (the shared node_modules junction above all). Git on
+// Windows walks into a junction when it removes a worktree, so they leave first. Links are never followed.
+function linksSoltos(raiz, rastreados) {
+  const achados = [];
+  const andar = (pasta) => {
+    for (const item of readdirSync(pasta, { withFileTypes: true })) {
+      const caminho = join(pasta, item.name);
+      if (item.isSymbolicLink()) {
+        if (!rastreados.has(relative(raiz, caminho).replaceAll('\\', '/'))) achados.push({ caminho, alvo: readlinkSync(caminho) });
+      } else if (item.isDirectory()) andar(caminho);
+    }
+  };
+  andar(raiz);
+  return achados;
+}
+
+async function mudancaPendente(git, caminho) {
+  const r = await rodar(git, ['status', '--porcelain', '--untracked-files=normal'], caminho);
+  if (!r.ok) return `não foi possível ler a worktree: ${primeiraLinha(r)}`;
+  const linhas = r.saida.split('\n').map((l) => l.trimEnd()).filter(Boolean);
+  const soLink = (l) => {
+    if (!eLinkNaoRastreado(l)) return false;
+    try { return lstatSync(join(caminho, l.slice(3).replace(/^"|"$/g, '').replace(/\/$/, ''))).isSymbolicLink(); } catch { return false; }
+  };
+  return linhas.some((l) => !soLink(l)) ? 'há mudança não commitada' : null;
+}
+
+// Read only. Every worktree and branch of this orchestrator (prefix `frontend-2027/`), except the main
+// worktree; `motivo` null means it can be removed.
+export async function listarRestos({ repo, git, agora = new Date(), vivo = pidVivo, incluirDesconhecidas = false, descartarTrabalho = false, somente = null }) {
+  const lista = await rodar(git, ['worktree', 'list', '--porcelain'], repo);
+  if (!lista.ok) return { ok: false, motivo: primeiraLinha(lista), restos: [] };
+  const [principal, ...outras] = blocosDeWorktree(lista.saida);
+  const nomes = await rodar(git, ['for-each-ref', '--format=%(refname:short)', `refs/heads/${PREFIXO}`], repo);
+  if (!nomes.ok) return { ok: false, motivo: primeiraLinha(nomes), restos: [] };
+  const daBranch = (b) => (b.branch ?? '').replace(/^refs\/heads\//, '');
+  const nossas = outras.filter((b) => daBranch(b).startsWith(PREFIXO));
+  const soltas = nomes.saida.split('\n').map((l) => l.trim())
+    .filter((n) => n.startsWith(PREFIXO) && n !== daBranch(principal ?? {}) && !nossas.some((b) => daBranch(b) === n));
+  const restos = [];
+  for (const bloco of [...nossas, ...soltas.map((n) => ({ branch: `refs/heads/${n}` }))].filter((b) => !somente || daBranch(b) === somente)) {
+    const branch = daBranch(bloco);
+    const caminho = bloco.worktree ? resolve(bloco.worktree) : null;
+    const registrada = (await rodar(git, ['config', '--get', chaveDaCorrida(branch)], repo)).saida.trim();
+    // Without the record, the default place (`<run folder>/alvo`) still tells, when the state is there.
+    const padrao = caminho && basename(caminho) === 'alvo' && ['estado.json', 'corrida.lock'].some((a) => existsSync(join(dirname(caminho), a))) ? dirname(caminho) : null;
+    const situacao = situacaoDaCorrida(registrada || padrao, branch.slice(PREFIXO.length), { agora, vivo });
+    let { motivo, data } = situacao;
+    const desconhecida = situacao.estado === DESCONHECIDA;
+    if (!motivo && desconhecida && !incluirDesconhecidas) motivo = 'estado desconhecido, mantida';
+    if (!motivo && 'locked' in bloco) motivo = 'worktree bloqueada pelo git';
+    if (!motivo && caminho && existsSync(caminho)) motivo = await mudancaPendente(git, caminho);
+    if (!data) data = (await rodar(git, ['log', '-1', '--format=%cI', `refs/heads/${branch}`], repo)).saida.trim() || null;
+    // Another run branch does not count as keeping the work: it may leave in the same cleanup.
+    const conta = await rodar(git, ['rev-list', '--count', `refs/heads/${branch}`, '--not', `--exclude=${PREFIXO}*`, '--branches'], repo);
+    const commitsSoNela = conta.ok ? Number(conta.saida.trim()) : null;
+    if (!motivo && desconhecida && commitsSoNela !== 0 && !descartarTrabalho) motivo = 'estado desconhecido e commits que só ela tem';
+    const sha = (await rodar(git, ['rev-parse', '--verify', `refs/heads/${branch}`], repo)).saida.trim() || null;
+    restos.push({ branch, caminho, estado: situacao.estado, data, sha, commitsSoNela, motivo });
+  }
+  return { ok: true, motivo: null, restos };
+}
+
+async function removerWorktree(git, repo, caminho) {
+  let links = [];
+  if (existsSync(caminho)) {
+    const rastreados = await rodar(git, ['ls-files', '-z'], caminho);
+    if (!rastreados.ok) return primeiraLinha(rastreados);
+    try {
+      links = linksSoltos(caminho, new Set(rastreados.saida.split('\0')));
+      for (const l of links) desfazerLink(l.caminho);
+    } catch (e) { return `não foi possível desfazer os links da worktree: ${e.message}`; }
+  }
+  const r = await rodar(git, ['worktree', 'remove', caminho], repo);
+  if (r.ok) return null;
+  for (const l of links) { try { symlinkSync(l.alvo, l.caminho, 'junction'); } catch { /* the failure below is what matters */ } }
+  return primeiraLinha(r);
+}
+
+// Without `sim` nothing is touched. Branches stay unless `comBranches`, and a branch holding commits that
+// no other branch has also needs `descartarTrabalho`.
+export async function limparRestos({ repo, git, sim = false, comBranches = false, descartarTrabalho = false, incluirDesconhecidas = false, agora, vivo }) {
+  const opcoes = { repo, git, agora, vivo, incluirDesconhecidas, descartarTrabalho };
+  const achado = await listarRestos(opcoes);
+  const restos = [];
+  for (const r of achado.restos) {
+    const item = { ...r, worktreeRemovida: false, branchRemovida: false };
+    restos.push(item);
+    if (!sim || r.motivo) continue;
+    // Read again right before removing: a paused run may have been resumed while the others were examined.
+    const agoraMesmo = (await listarRestos({ ...opcoes, somente: r.branch })).restos[0];
+    if (!agoraMesmo || agoraMesmo.motivo || ['caminho', 'estado', 'data', 'sha'].some((c) => agoraMesmo[c] !== r[c])) {
+      item.motivo = `mudou desde a listagem${agoraMesmo?.motivo ? ` (${agoraMesmo.motivo})` : ''}`;
+      continue;
+    }
+    if (r.caminho) {
+      const falha = await removerWorktree(git, repo, r.caminho);
+      if (falha) { item.motivo = falha; continue; }
+      item.worktreeRemovida = true;
+    }
+    if (comBranches && r.sha && (r.commitsSoNela === 0 || descartarTrabalho)) {
+      // Fails when the tip moved since the listing.
+      const apagada = await rodar(git, ['update-ref', '-d', `refs/heads/${r.branch}`, r.sha], repo);
+      item.branchRemovida = apagada.ok;
+      if (apagada.ok) await rodar(git, ['config', '--remove-section', `branch.${r.branch}`], repo);
+      else item.motivo = primeiraLinha(apagada);
+    }
+  }
+  return { ok: achado.ok, motivo: achado.motivo, sim, comBranches, descartarTrabalho, incluirDesconhecidas, restos };
 }

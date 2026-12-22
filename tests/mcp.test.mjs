@@ -9,7 +9,11 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 test('mcp: initialize, tools/list e chamadas pelo stdio', { timeout: 30000 }, async (t) => {
-  const filho = spawn(process.execPath, [fileURLToPath(new URL('../src/mcp.mjs', import.meta.url))], { stdio: ['pipe', 'pipe', 'inherit'] });
+  const dentro = mkdtempSync(join(tmpdir(), 'mcp-raiz-'));
+  t.after(() => rmSync(dentro, { recursive: true, force: true }));
+  writeFileSync(join(dentro, 'diagnostico-exemplo.json'), JSON.stringify({ url: 'https://a.exemplo', pontuacao: 71, areas: { layout: { nota: 60 } }, lacunas: [{ area: 'layout', gap: 'grade solta' }] }));
+  writeFileSync(join(dentro, 'licoes.json'), JSON.stringify([{ tipo: 'premissa', texto: 'grade densa rendeu', estado: 'confirmada' }]));
+  const filho = spawn(process.execPath, [fileURLToPath(new URL('../src/mcp.mjs', import.meta.url)), '--raiz', dentro], { stdio: ['pipe', 'pipe', 'inherit'] });
   t.after(() => filho.kill());
   const linhas = createInterface({ input: filho.stdout })[Symbol.asyncIterator]();
   const enviar = (m) => filho.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', ...m })}\n`);
@@ -30,6 +34,11 @@ test('mcp: initialize, tools/list e chamadas pelo stdio', { timeout: 30000 }, as
   assert.deepEqual(lista.result.tools.map((f) => f.name), ['plano_de_waves', 'taxonomia', 'diagnostico_salvo', 'licoes_do_site']);
   assert.ok((await chamar(3, 'taxonomia', {})).some((d) => d.id === 'dados'));
   assert.ok((await chamar(4, 'plano_de_waves', { pedido: 'criar uma landing' })).waves.length > 0);
+
+  const diag = await chamar(7, 'diagnostico_salvo', { caminho: join(dentro, 'diagnostico-exemplo.json') });
+  assert.deepEqual([diag.dados.pontuacao, diag.dados.notas.layout, diag.dados.totalDeLacunas], [71, 60, 1]);
+  const licoes = await chamar(8, 'licoes_do_site', { pasta: dentro });
+  assert.equal(licoes.dados[0].texto, 'grade densa rendeu');
 
   const fora = mkdtempSync(join(tmpdir(), 'mcp-fora-'));
   t.after(() => rmSync(fora, { recursive: true, force: true }));

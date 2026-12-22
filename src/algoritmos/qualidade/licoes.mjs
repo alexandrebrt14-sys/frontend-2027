@@ -14,10 +14,14 @@ const finito = (n) => typeof n === 'number' && Number.isFinite(n);
 
 // "next@16", "tailwindcss@4": only the major version, from the map of the target repository.
 export function stackOf(mapa) {
-  return ordenada(DO_ALVO.map((k) => mapa?.stack?.[k]).filter((x) => x?.pacote).map((x) => {
+  const pacotes = DO_ALVO.map((k) => mapa?.stack?.[k]).filter((x) => x?.pacote).map((x) => {
     const maior = String(x.versao ?? '').match(/\d+/)?.[0];
     return maior ? `${x.pacote}@${maior}` : x.pacote;
-  }));
+  });
+  // A static site is a stack too: only a map read whole, with a readable manifest (or none) and pages to
+  // serve, says so. A missing or partial map stays unknown.
+  const estatico = !pacotes.length && mapa?.parcial === false && mapa.stack && !mapa.stack.manifestoIlegivel && mapa.rotas?.tipo === 'html';
+  return ordenada(estatico ? ['estatico'] : pacotes);
 }
 
 // Stable across runs: no scores, waves or line numbers. A lesson without area and function (build, agent)

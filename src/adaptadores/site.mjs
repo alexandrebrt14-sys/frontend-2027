@@ -703,7 +703,30 @@ export function pickReserve(links, capturadas, base) {
 // The capture without screenshot paths and timings of the collection: same shape, so it can be scored
 // again by another version of the formula.
 export function compactCapture({ url, data, ambiente = null, agentesSite = null, paginas = [] }) {
-  return JSON.parse(JSON.stringify({ url, data, ambiente, agentesSite, paginas }, (k, v) => (['captura', 'capturaPath', 'capturaTransformada', 'duracaoMs'].includes(k) ? undefined : v)));
+  return JSON.parse(JSON.stringify({ url, data, ambiente, agentesSite, paginas }, (k, v) => (['captura', 'capturaPath', 'capturaTransformada', 'recortes', 'avisoRecorte', 'duracaoMs'].includes(k) ? undefined : v)));
+}
+
+// Viewport-sized shots of the top, middle and end of the page, for who judges by eye. A page shorter than
+// two windows only has the positions that do not repeat each other. Returns the page to the top.
+async function capturarRecortes(pagina, base) {
+  const recortes = {};
+  let aviso = null;
+  try {
+    const { altura, janela } = await pagina.evaluate(() => ({ altura: document.documentElement.scrollHeight, janela: window.innerHeight }));
+    const resto = altura - janela;
+    const posicoes = [['topo', 0], ...(altura >= 2 * janela ? [['meio', Math.round(resto / 2)]] : []), ...(resto > 0 ? [['fim', resto]] : [])];
+    for (const [nome, y] of posicoes) {
+      await pagina.evaluate((top) => window.scrollTo({ top, left: 0, behavior: 'instant' }), y);
+      await pagina.waitForTimeout(250);
+      const arquivo = `${base}-recorte-${nome}.png`;
+      await pagina.screenshot({ path: arquivo, fullPage: false });
+      recortes[nome] = arquivo;
+    }
+  } catch (e) {
+    aviso = `Recorte: ${String(e.message).slice(0, 160)}`;
+  }
+  await pagina.evaluate(() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' })).catch(() => {});
+  return { recortes, aviso };
 }
 
 export async function captureSite(url, { maxPaginas = 5, larguras = [390, 1440], pasta = 'saida/diagnostico', env = process.env, rolar = true, estados = true, tetoEstadosMs = 6000, tetoRolagemMs = 4000, agentes = true, fetchFn = globalThis.fetch, rotas = null, reserva = false, paralelo = 1 } = {}) {
@@ -723,6 +746,7 @@ export async function captureSite(url, { maxPaginas = 5, larguras = [390, 1440],
   const vistas = new Set();
   const finais = new Set();
   const maior = Math.max(...larguras);
+  const chaveInicial = fila[0]?.chave;
 
   const capturarPagina = async ({ chave, href: alvo }, doRegistro) => {
     const registro = { url: chave, telas: [] };
@@ -780,6 +804,12 @@ export async function captureSite(url, { maxPaginas = 5, larguras = [390, 1440],
       if (congelar) await congelar.evaluate((el) => el.remove()).catch(() => {});
       tela.captura = capturada ? captura : null;
       tela.capturaTransformada = Boolean(congelar);
+      // Only the entry page of the main pass (not the reserve), so the cost does not grow with the site.
+      if (chave === chaveInicial && doRegistro === larguras && (largura === 390 || largura === 1440)) {
+        const { recortes, aviso } = await capturarRecortes(pagina, join(pasta, `${nome}-${largura}`));
+        if (Object.keys(recortes).length) tela.recortes = recortes;
+        if (aviso) tela.avisoRecorte = aviso;
+      }
       registro.telas.push(tela);
       if (largura === maior || !registro.inspecao) {
         registro.inspecao = tela.inspecao;

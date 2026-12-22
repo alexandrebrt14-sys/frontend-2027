@@ -145,6 +145,8 @@ function lerStack(raiz, pkg, deps) {
   }
   return {
     manifesto: pkg ? 'package.json' : null,
+    // Present and unreadable is a different fact from absent: the framework is then unknown.
+    manifestoIlegivel: !pkg && existeArquivo(join(raiz, 'package.json')),
     nome: pkg?.name ?? null,
     engines: pkg?.engines?.node ?? null,
     type: pkg ? pkg.type ?? 'commonjs' : null,
@@ -472,7 +474,7 @@ function proximosPassosDoMapa(m) {
   const d = m.defasagem?.resumo;
   if (d && (d.major || d.minor || d.patch)) passo(`atualizar a stack em lotes (${d.major} major, ${d.minor + d.patch} patch ou minor): patches e minors num PR, uma major por PR com a nota de migração (\`node src/cli.mjs defasagem --repo <pasta>\`, \`stackDrift\`)`, d.major ? 2 : 1, 2);
   if (c.length < 3) passo('rodar `node src/cli.mjs evoluir <url> --repo <pasta>` para o diagnóstico em onze áreas e as 5 waves', 1, 1);
-  if (c.length < 3 && m.tamanho.maiorCss) passo(`auditar o maior CSS: \`node src/cli.mjs auditar-css ${safePath(m.tamanho.maiorCss.arquivo)}\``, 1, 1);
+  if (c.length < 3 && m.tamanho.maiorCss) passo(`auditar o maior CSS: \`node src/cli.mjs auditar-css "${safePath(m.tamanho.maiorCss.arquivo)}"\``, 1, 1);
   return c.sort((a, b) => b.efeito / b.esforco - a.efeito / a.esforco || b.efeito - a.efeito).slice(0, 7).map((x) => x.texto);
 }
 

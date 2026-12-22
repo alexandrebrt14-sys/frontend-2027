@@ -372,7 +372,7 @@ async function isolarAlvo(ctx) {
   if (!isolamento?.modo || !isolamento.pasta || perdida) {
     const { repo, raizWorktrees, isolar, preparar } = ctx.o;
     const shell = (comando, pasta) => ctx.runner.shell(comando, pasta, { completo: true });
-    isolamento = await abrirIsolamento({ repo, corrida: ctx.corrida, git: ctx.git, ...(raizWorktrees ? { raiz: raizWorktrees } : { destino: join(ctx.dir, 'alvo') }), isolar, preparar, shell, log: ctx.log });
+    isolamento = await abrirIsolamento({ repo, corrida: ctx.corrida, pastaCorrida: ctx.dir, git: ctx.git, ...(raizWorktrees ? { raiz: raizWorktrees } : { destino: join(ctx.dir, 'alvo') }), isolar, preparar, shell, log: ctx.log });
     // No silent fallback to the owner's tree: working in place is only ever the owner's choice.
     if (isolamento.modo === 'indisponivel') throw new Error(`Não foi possível isolar a corrida: ${isolamento.motivo}. Para trabalhar no próprio repositório, rode de novo com --no-lugar.`);
     // What was not committed went away with the folder: the pending wave starts over.
@@ -406,7 +406,8 @@ async function diagnosticar(ctx, alvo, rotulo, extra = null) {
     }
   }
   const d = diagnoseSite(captura, opcoesDoDiagnostico(ctx, rotulo));
-  d.provasCaptura = (captura.paginas ?? []).flatMap((p) => (p.telas ?? []).map((t) => ({ pagina: p.url, largura: t.largura, arquivo: t.captura ?? null, transformada: t.capturaTransformada ?? false })));
+  d.provasCaptura = (captura.paginas ?? []).flatMap((p) => (p.telas ?? []).map((t) => ({ pagina: p.url, largura: t.largura, arquivo: t.captura ?? null, transformada: t.capturaTransformada ?? false, ...(t.recortes ? { recortes: t.recortes } : {}) })));
+  for (const t of (captura.paginas ?? []).flatMap((p) => p.telas ?? [])) if (t.avisoRecorte) ctx.log(`Aviso (${rotulo}, ${t.largura} px): ${oneLine(t.avisoRecorte, { max: 200 })}`);
   gravarDiagnostico(ctx, rotulo, d);
   registrarEvento(ctx, 'diagnostico', { rotulo, ok: true, ms: Date.now() - inicio });
   return { d, captura };
@@ -710,7 +711,7 @@ async function passoCommit(ctx, wave, mensagem, efeito = 'commit') {
 
 // Build with two repairs: one with the error, a second with the touched files. Returns the last build, or
 // { pausa } when the commit of a repair is refused.
-async function passoBuild(ctx, w, tocados) {
+async function passoBuild(ctx, w, tocados, registro) {
   const { build } = ctx.comandos;
   let b = await rodarShell(ctx, 'build', build);
   for (const tentativa of [1, 2]) {
@@ -730,14 +731,58 @@ async function passoBuild(ctx, w, tocados) {
     // File names come from the repository: they go after the notice, quoted like the log (E9).
     const arquivos = tentativa === 2 ? dataBlock('Arquivos tocados nesta wave', lista, { limite: 40, max: 300 }) : [];
     const prompt = [instrucao, '', AVISO_DE_DADO, '', ...(arquivos.length ? [...arquivos, ''] : []), ...dataBlock('Saída do build', recorte, { max: 300, limite: 40 })].join('\n');
-    const reparo = await chamarExecutor(ctx, { wave: w.wave, efeito, etapa: 'reparo', prompt });
+    const reparo = await chamarExecutor(ctx, { wave: w.wave, efeito, etapa: 'reparo', prompt, dados: { shaDoReparo: await cabecaDe({ isolamento: ctx.estado.isolamento, git: ctx.git }) } });
     // A repair that did not finish is spent: nothing of it is committed or built.
     if (reparo.ok === false) continue;
     const pausa = await passoCommit(ctx, w.wave, `wave ${w.wave}: reparo ${tentativa} do build`, `commit-${efeito}`);
     if (pausa) return { pausa };
     b = await rodarShell(ctx, 'build', build);
   }
+  await conferirArquivosDoReparo(ctx, w, registro, b.ok);
   return b;
+}
+
+// A repair that makes the build pass may break something beside it. No model call and no pause: what the
+// repairs changed is recorded here, and the functions of the page once the wave is measured. Read from
+// the marks, so a resumed run sees the repairs made before the interruption.
+async function conferirArquivosDoReparo(ctx, w, registro, verde) {
+  const marcas = [1, 2].map((tentativa) => ({ tentativa, marca: marcaDe(ctx, w.wave, `reparo-${tentativa}`) })).filter((m) => m.marca?.depois);
+  if (!marcas.length) return;
+  registro.reparos = marcas.map((m, i) => ({ tentativa: m.tentativa, build: verde && i === marcas.length - 1, conferencia: null }));
+  const ultimo = registro.reparos.at(-1);
+  if (!ultimo.build) return;
+  const desde = marcas[0].marca.shaDoReparo;
+  let arquivos = null;
+  let fora = [];
+  if (ctx.estado.isolamento.modo === 'worktree') {
+    // A check that cannot be made is said, never taken as approval; the build result stays as it is.
+    try {
+      arquivos = desde ? await mudancasDaWave(ctx, { shaAntes: desde }, () => []) : null;
+      // Same reach as the commit of the wave: the folder of the run, never the dependencies.
+      const prefixo = arquivos?.length ? await ctx.git(['rev-parse', '--show-prefix'], ctx.alvo) : null;
+      if (!arquivos || (prefixo && !prefixo.ok)) throw new Error('o git não respondeu');
+      const pasta = prefixo ? prefixo.saida.trim() : '';
+      fora = arquivos.filter((f) => !f.startsWith(pasta) || /(^|\/)node_modules(\/|$)/.test(f));
+    } catch (e) {
+      ultimo.conferencia = { estado: 'inconclusiva', motivo: oneLine(e?.message ?? e, { max: 300 }), arquivos, fora: null, funcoes: null };
+      registro.aviso = `conferência do reparo do build inconclusiva: ${ultimo.conferencia.motivo}`;
+      return;
+    }
+  }
+  ultimo.conferencia = { arquivos, fora, funcoes: null };
+  if (fora.length) registro.aviso = `o reparo do build mexeu fora do alcance da wave: ${oneLine(fora.slice(0, 5).join(', '), { max: 300 })}`;
+}
+
+// The served page answered and kept its functions? Compared with the diagnosis from before the wave.
+function conferirFuncoesDoReparo(ctx, registro, antes) {
+  const conferencia = registro.reparos?.at(-1)?.conferencia;
+  if (!conferencia) return;
+  const depois = ctx.atual;
+  const medida = depois !== antes && antes?.clareza?.amostras?.length && depois?.clareza?.amostras?.length;
+  conferencia.funcoes = medida
+    ? { estado: 'conferidas', respondeu: true, perdidas: registro.revisao?.funcoes?.perdidas ?? [] }
+    : { estado: 'reparo sem conferência de função', respondeu: depois !== antes ? true : null, perdidas: [] };
+  if (!medida) registro.aviso = [registro.aviso, conferencia.funcoes.estado].filter(Boolean).join('; ');
 }
 
 // Third build failure: the orchestrator reverts and checks; the executor is never asked to reset.
@@ -856,12 +901,17 @@ async function diffDaWave(ctx, registro) {
 // local server changes at each measure.
 const caminhoDaPagina = (u) => { try { const p = new URL(u); return p.pathname + p.search; } catch { return String(u); } };
 const provasEmDisco = (d) => (d?.provasCaptura ?? []).filter((p) => p.arquivo && existsSync(p.arquivo));
+// Top, middle and end shots of one capture that are still on disk.
+const recortesEmDisco = (p) => ['topo', 'meio', 'fim'].filter((posicao) => p?.recortes?.[posicao] && existsSync(p.recortes[posicao])).map((posicao) => ({ largura: p.largura, posicao, arquivo: p.recortes[posicao] }));
 
 function capturasParaRevisar(antes, depois) {
   const grupos = {};
   for (const [momento, d] of [['antes', antes], ['depois', depois]]) {
     const inicial = d?.provasCaptura?.[0]?.pagina;
-    for (const p of provasEmDisco(d).filter((p) => caminhoDaPagina(p.pagina) === caminhoDaPagina(inicial))) (grupos[`${momento} ${p.largura} px`] ??= []).push(resolve(p.arquivo));
+    for (const p of provasEmDisco(d).filter((p) => caminhoDaPagina(p.pagina) === caminhoDaPagina(inicial))) {
+      const recortes = recortesEmDisco(p);
+      for (const r of recortes.length ? recortes : [p]) (grupos[`${momento} ${p.largura} px${r.posicao ? ` ${r.posicao}` : ''}`] ??= []).push(resolve(r.arquivo));
+    }
   }
   return grupos;
 }
@@ -887,7 +937,7 @@ async function passoRevisor(ctx, w, registro, { antes, depois, tocados }) {
         criterios: registro.aceite?.itens ?? ctx.criteriosDaWave ?? [], arquivosDaWave: await mudancasDaWave(ctx, registro, tocados) ?? [], capturas: capturasParaRevisar(antes, depois),
       });
       marcar(ctx, w.wave, 'revisor', 'antes');
-      const r = await ctx.runner.leitor(revisor, prompt, ctx.alvo, { aoIniciar: guardarPid(ctx, w.wave, 'revisor') });
+      const r = await ctx.runner.leitor(revisor, prompt, ctx.alvo, { aoIniciar: guardarPid(ctx, w.wave, 'revisor'), modelo: ctx.o.modeloRevisor ?? null });
       eventoDeChamada(ctx, 'revisor', revisor, r);
       // Only stdout is an answer; stderr just explains a failure.
       resposta = String(r.saida ?? '').trim();
@@ -914,13 +964,22 @@ const JULGAMENTOS = 3;
 // The score and the judge point to opposite sides. 'nao-mexer' sides with the screen from before.
 const divergem = (revisao, preferida) => (revisao?.delta > 0 && ['antes', 'nao-mexer'].includes(preferida)) || (revisao?.delta < 0 && preferida === 'depois');
 
-// The entry page at 1440 px, before and after, under neutral names and in an order drawn from the seed of
-// the run; the reader runs inside the folder that only holds the two images.
-async function julgar(ctx, w, registro, antes, depois) {
-  const larga = (d, pagina) => provasEmDisco(d).find((p) => p.largura === 1440 && caminhoDaPagina(p.pagina) === pagina);
+// The images of one side of the comparison: the entry page, before and after. With recortes of both sides
+// at some width, the sets of those widths; without them (an older diagnosis), the 1440 px capture alone.
+function ladosDoJuiz(antes, depois) {
   const inicial = caminhoDaPagina(antes?.provasCaptura?.[0]?.pagina);
-  const provas = { antes: larga(antes, inicial), depois: larga(depois, inicial) };
-  if (!provas.antes || !provas.depois) return { estado: 'sem capturas' };
+  const daPagina = (d, largura) => provasEmDisco(d).find((p) => p.largura === largura && caminhoDaPagina(p.pagina) === inicial);
+  const comRecortes = [390, 1440].filter((l) => [antes, depois].every((d) => recortesEmDisco(daPagina(d, l)).length));
+  const lado = (d) => (comRecortes.length ? comRecortes.flatMap((l) => recortesEmDisco(daPagina(d, l))) : [daPagina(d, 1440)].filter(Boolean));
+  return { antes: lado(antes), depois: lado(depois), conjunto: comRecortes.length > 0 };
+}
+
+// Before and after under neutral names and in an order drawn from the seed of the run; the reader runs
+// inside the folder that only holds those images.
+async function julgar(ctx, w, registro, antes, depois) {
+  const lados = ladosDoJuiz(antes, depois);
+  if (!lados.antes.length || !lados.depois.length) return { estado: 'sem capturas' };
+  const modelo = ctx.o.modeloJuiz ?? (ctx.o.juizVisual === 'claude' ? 'sonnet' : null);
   const estilo = criteriaFromStyle(readFileSync(join(RAIZ, 'skills', 'direcao-de-arte', 'estilo-aprovado.md'), 'utf8'));
   const areas = (registro.revisao?.areas ?? []).filter((a) => w.areas.includes(a.area)).map((a) => ({ id: `area-${a.area}`, texto: a.titulo }));
   const aceitos = [];
@@ -943,12 +1002,15 @@ async function julgar(ctx, w, registro, antes, depois) {
       const instante = new Date();
       // Always A then B, with the same date: neither order nor time of the files tells which is which.
       for (const letra of ['A', 'B']) {
-        const { arquivo } = provas[letra === antesEm ? 'antes' : 'depois'];
-        imagem[letra] = join(pasta, `${letra}${extname(arquivo)}`);
-        copyFileSync(arquivo, imagem[letra]);
-        utimesSync(imagem[letra], instante, instante);
+        imagem[letra] = lados[letra === antesEm ? 'antes' : 'depois'].map(({ largura, posicao, arquivo }) => {
+          const copia = join(pasta, `${letra}${posicao ? `-${largura}-${posicao}` : ''}${extname(arquivo)}`);
+          copyFileSync(arquivo, copia);
+          utimesSync(copia, instante, instante);
+          return { largura, posicao, arquivo: copia };
+        });
       }
-      const r = await ctx.runner.leitor(ctx.o.juizVisual, judgePrompt({ criterios: [...estilo, ...areas], rotuloA: imagem.A, rotuloB: imagem.B }), pasta, { aoIniciar: guardarPid(ctx, w.wave, 'juiz') });
+      const rotulos = lados.conjunto ? { imagensA: imagem.A, imagensB: imagem.B } : { rotuloA: imagem.A[0].arquivo, rotuloB: imagem.B[0].arquivo };
+      const r = await ctx.runner.leitor(ctx.o.juizVisual, judgePrompt({ criterios: [...estilo, ...areas], ...rotulos }), pasta, { aoIniciar: guardarPid(ctx, w.wave, 'juiz'), modelo });
       eventoDeChamada(ctx, 'juiz', ctx.o.juizVisual, r);
       const lido = r.ok !== false && !r.codigo ? parseJudgment(r.saida) : null;
       if (!lido?.ok) continue;
@@ -961,7 +1023,7 @@ async function julgar(ctx, w, registro, antes, depois) {
   // One answer alone is not a median.
   const resultado = aceitos.length < 2 ? falhou(`só ${aceitos.length} de ${JULGAMENTOS} julgamentos com resposta válida`) : (() => {
     const { preferida, votos } = medianJudgment(aceitos, { ordem });
-    return { estado: 'ok', preferida, votos };
+    return { estado: 'ok', preferida, votos, imagens: { antes: lados.antes.length, depois: lados.depois.length } };
   })();
   marcar(ctx, w.wave, 'juiz', 'depois', { resultado });
   return resultado;
@@ -1239,7 +1301,7 @@ async function executarWave(ctx, w) {
     if (recusa) return recusa;
     // Publishing with a broken build never happens: the measured URL would lie.
     if (ctx.comandos.build) {
-      const b = await passoBuild(ctx, w, tocados);
+      const b = await passoBuild(ctx, w, tocados, registro);
       if (b.pausa) return b.pausa;
       if (b.ok) registro.build = true;
       else {
@@ -1254,6 +1316,7 @@ async function executarWave(ctx, w) {
     return concluirWave(ctx, w, registro, { semReversao: !registro.reversao.confirmada });
   }
 
+  const antesDaMedida = ctx.atual;
   let publicou = false;
   let falhaDaPublicacao = null;
   if (ctx.publicaNaWave) {
@@ -1268,6 +1331,7 @@ async function executarWave(ctx, w) {
   } else if (ctx.medeNaWave) await passoMedida(ctx, w, registro, publicou, tocados);
   else registro.medida = ctx.motivoSemMedida ?? SEM_PREVIA;
 
+  conferirFuncoesDoReparo(ctx, registro, antesDaMedida);
   await passoResumo(ctx, w, registro, tocados);
   if (ctx.o.manterMelhor && registro.revisao?.veredito === 'regrediu') {
     if (isolamento.modo === 'worktree') {
@@ -1651,6 +1715,8 @@ export async function runEvolution({
   revisor = null,
   leitor = null,
   juizVisual = null,
+  modeloJuiz = null,
+  modeloRevisor = null,
   build = null,
   previa = null,
   publicar = null,
@@ -1690,7 +1756,7 @@ export async function runEvolution({
   runner = runnerPadrao,
   log = () => {},
 }) {
-  const opcoes = { url, urlRevisao, repo, agente, revisor, build, previa, publicar, producaoPorWave, referencias, semLeitura, ousadia, objetivoCriativo, orcamentoCriativoKb, modoRefinamento, pedido, contextoDados, semente, modelo, tetoUsd, ateWave, intervaloMs, tetoMs, isolar, raizWorktrees, preparar, servir, urlLocal, capturasDaBase, juizVisual, manterMelhor, ciclo: ciclo ? readCycle(ciclo) : null };
+  const opcoes = { url, urlRevisao, repo, agente, revisor, build, previa, publicar, producaoPorWave, referencias, semLeitura, ousadia, objetivoCriativo, orcamentoCriativoKb, modoRefinamento, pedido, contextoDados, semente, modelo, tetoUsd, ateWave, intervaloMs, tetoMs, isolar, raizWorktrees, preparar, servir, urlLocal, capturasDaBase, juizVisual, modeloJuiz, modeloRevisor, manterMelhor, ciclo: ciclo ? readCycle(ciclo) : null };
   const ctx = abrirCorrida({ retomar, corrida, pasta, executar, ateWave, metadados, agora, runner, capturar, mapear, leitor, log, opcoes });
   if (ctx.pronto) return ctx.pronto;
   Object.assign(ctx, { ruidoDaBase, confirmar });

@@ -6,6 +6,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync, chmodS
 import { join, delimiter } from 'node:path';
 import { tmpdir } from 'node:os';
 import { comandoDoAgente, AGENTES, LEITORES, executar, encerrarArvore, lerSaidaDoAgente, criarRunner, runnerPadrao, TIMEOUT_AGENTE_MS, TIMEOUT_SHELL_MS, MAX_BUFFER, encerrarRestos } from '../src/runner.mjs';
+import { lento } from './apoio/lento.mjs';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'runner-'));
 const script = (pasta, nome, codigo) => { const arquivo = join(pasta, nome); writeFileSync(arquivo, codigo); return arquivo; };
@@ -144,7 +145,7 @@ setTimeout(() => writeFileSync(marca, 'x'), Number(process.argv[3] ?? 2000));
 const estaVivo = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 
 for (const shell of [false, true]) {
-  test(`prazo encerra pai e filho do filho (shell: ${shell})`, async () => {
+  test(`prazo encerra pai e filho do filho (shell: ${shell})`, lento, async () => {
     // A busy machine may not even start the grandchild before a short deadline: then the scenario proves
     // nothing, and it runs again with a longer one. The proof is the grandchild's own process being gone.
     for (const prazo of [1000, 3000, 8000]) {
@@ -175,7 +176,7 @@ for (const shell of [false, true]) {
   });
 }
 
-test('processo que termina deixando um filho com a saída aberta não segura a chamada até o prazo', async () => {
+test('processo que termina deixando um filho com a saída aberta não segura a chamada até o prazo', lento, async () => {
   const pasta = tmp();
   const pid = join(pasta, 'filho.pid');
   const filho = script(pasta, 'longo.mjs', 'setTimeout(() => {}, 20000);');
@@ -190,7 +191,7 @@ test('processo que termina deixando um filho com a saída aberta não segura a c
 
 // A closed terminal kills the orchestrator and, with it, the wrapper the runner started; the real agent
 // stays alive as an orphan. encerrarRestos reaches it through the recorded pid.
-test('encerrarRestos: encerra o filho órfão de um processo gravado que já morreu', async () => {
+test('encerrarRestos: encerra o filho órfão de um processo gravado que já morreu', lento, async () => {
   const pasta = tmp();
   const arquivoPid = join(pasta, 'orfao.pid');
   const orfao = script(pasta, 'orfao.mjs', 'setInterval(() => {}, 1000);');

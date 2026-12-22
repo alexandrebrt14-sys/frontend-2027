@@ -7,7 +7,8 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, mkdirSync, existsSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { abrirIsolamento, commitDaWave, reverterPara, cabecaDe, arquivosDaWave } from '../src/adaptadores/isolamento.mjs';
+import { abrirIsolamento, commitDaWave, reverterPara, cabecaDe, arquivosDaWave, limparRestos } from '../src/adaptadores/isolamento.mjs';
+import { lento } from './apoio/lento.mjs';
 
 const CORRIDA = '20261221-100000-ab12';
 
@@ -48,7 +49,7 @@ const retratoDoDono = (repo, nomes) => ({
   arquivos: nomes.map((n) => hash(join(repo, n))),
 });
 
-test('abrirIsolamento: worktree na branch da corrida a partir do HEAD, sem o que o dono não commitou', async () => {
+test('abrirIsolamento: worktree na branch da corrida a partir do HEAD, sem o que o dono não commitou', lento, async () => {
   const p = projeto();
   escrever(p.repo, 'pagina.html', 'edição do dono\n');
   const avisos = [];
@@ -65,7 +66,7 @@ test('abrirIsolamento: worktree na branch da corrida a partir do HEAD, sem o que
   assert.equal(avisos.length, 1);
 });
 
-test('E1: commit e reversão na worktree deixam a árvore do dono idêntica, inclusive a edição feita durante a corrida', async () => {
+test('E1: commit e reversão na worktree deixam a árvore do dono idêntica, inclusive a edição feita durante a corrida', lento, async () => {
   const p = projeto({ modulos: true });
   escrever(p.repo, 'pagina.html', 'edição não commitada\n');
   escrever(p.repo, 'preparado.txt', 'no índice\n');
@@ -99,7 +100,7 @@ test('E1: commit e reversão na worktree deixam a árvore do dono idêntica, inc
 });
 
 for (const [caso, ignorar] of [['ignorado', 'node_modules/\n'], ['fora do .gitignore', '*.log\n']]) {
-  test(`node_modules ${caso}: ligado na worktree, fora do commit e preservado na origem depois da reversão`, async () => {
+  test(`node_modules ${caso}: ligado na worktree, fora do commit e preservado na origem depois da reversão`, lento, async () => {
     const p = projeto({ modulos: true, ignorar });
     const iso = await abrir(p);
     assert.equal(iso.dependencias.como, 'link');
@@ -119,7 +120,7 @@ for (const [caso, ignorar] of [['ignorado', 'node_modules/\n'], ['fora do .gitig
   });
 }
 
-test('executor que commita o node_modules por conta própria: a reversão não apaga a pasta da origem', async () => {
+test('executor que commita o node_modules por conta própria: a reversão não apaga a pasta da origem', lento, async () => {
   const p = projeto({ modulos: true, ignorar: '*.log\n' });
   const iso = await abrir(p);
   escrever(iso.pasta, 'novo.js', 'x\n');
@@ -129,7 +130,7 @@ test('executor que commita o node_modules por conta própria: a reversão não a
   assert.equal(readFileSync(join(p.repo, 'node_modules', 'pacote', 'index.js'), 'utf8'), 'export default 1;\n');
 });
 
-test('preparar: roda o comando do dono na worktree e não cria link', async () => {
+test('preparar: roda o comando do dono na worktree e não cria link', lento, async () => {
   const p = projeto({ modulos: true });
   const chamadas = [];
   const iso = await abrir(p, { preparar: 'npm ci', shell: async (cmd, pasta) => { chamadas.push([cmd, pasta]); return { ok: false }; } });
@@ -138,7 +139,7 @@ test('preparar: roda o comando do dono na worktree e não cria link', async () =
   assert.ok(!existsSync(join(iso.pasta, 'node_modules')));
 });
 
-test('repo apontando uma subpasta: a corrida trabalha na mesma subpasta e a limpeza alcança a worktree inteira', async () => {
+test('repo apontando uma subpasta: a corrida trabalha na mesma subpasta e a limpeza alcança a worktree inteira', lento, async () => {
   const p = projeto();
   const iso = await abrirIsolamento({ repo: join(p.repo, 'web'), corrida: CORRIDA, git, raiz: p.raiz });
   assert.equal(iso.pasta, join(p.raiz, CORRIDA, 'web'));
@@ -148,7 +149,7 @@ test('repo apontando uma subpasta: a corrida trabalha na mesma subpasta e a limp
   assert.ok(!existsSync(join(p.raiz, CORRIDA, 'na-raiz.txt')));
 });
 
-test('reverterPara: SHA curto confirma; build quebrado ou HEAD diferente não confirmam', async () => {
+test('reverterPara: SHA curto confirma; build quebrado ou HEAD diferente não confirmam', lento, async () => {
   const p = projeto();
   const iso = await abrir(p);
   const curto = await reverterPara({ isolamento: iso, git, sha: iso.base.slice(0, 7) });
@@ -181,7 +182,7 @@ test('no lugar ou sem isolamento, reverterPara e commitDaWave não executam nenh
   assert.equal(chamadas, 0);
 });
 
-test('pasta isolada que deixou de ser worktree dentro do repositório do dono: nada é executado', async () => {
+test('pasta isolada que deixou de ser worktree dentro do repositório do dono: nada é executado', lento, async () => {
   const p = projeto();
   const iso = await abrir({ ...p, raiz: join(p.repo, 'web', 'alvo') });
   rmSync(join(iso.pasta, '.git'));
@@ -204,7 +205,7 @@ test('no lugar por escolha do dono: a corrida usa o próprio repositório e o or
   assert.equal(exigir(['rev-parse', 'HEAD'], p.repo).trim(), iso.base, 'nenhum commit do orquestrador');
 });
 
-test('sem git, git que falha ou worktree recusada: isolamento indisponível, sem pasta para rodar; com isolar false, no lugar', async () => {
+test('sem git, git que falha ou worktree recusada: isolamento indisponível, sem pasta para rodar; com isolar false, no lugar', lento, async () => {
   const pasta = mkdtempSync(join(tmpdir(), 'sem git '));
   for (const g of [undefined, () => ({ ok: false, saida: '', erro: 'ENOENT' }), async () => { throw new Error('ENOENT'); }]) {
     const iso = await abrirIsolamento({ repo: pasta, corrida: CORRIDA, git: g, raiz: join(pasta, 'alvo') });
@@ -230,7 +231,7 @@ test('sem git, git que falha ou worktree recusada: isolamento indisponível, sem
   assert.deepEqual({ modo: deNovo.modo, pasta: deNovo.pasta, reaproveitada: deNovo.reaproveitada }, { modo: 'worktree', pasta: retomada.pasta, reaproveitada: true });
 });
 
-test('arquivosDaWave: modificado, commitado e não rastreado, com espaço e acento no nome', async () => {
+test('arquivosDaWave: modificado, commitado e não rastreado, com espaço e acento no nome', lento, async () => {
   const p = projeto();
   const iso = await abrir(p);
   escrever(iso.pasta, 'pagina.html', 'commitado na wave\n');
@@ -240,4 +241,74 @@ test('arquivosDaWave: modificado, commitado e não rastreado, com espaço e acen
   escrever(iso.pasta, 'nova pasta/seção.html', 'novo\n');
   const lista = await arquivosDaWave({ isolamento: iso, git, desde: iso.base });
   assert.deepEqual(lista.sort(), ['estilo.css', 'nova pasta/seção.html', 'pagina.html']);
+});
+
+test('limpar: lista sem tocar, remove com sim e poupa worktree suja, corrida viva e trabalho não aproveitado', lento, async () => {
+  const p = projeto({ modulos: true });
+  const criar = async (corrida, estado) => {
+    const pasta = join(p.raiz, corrida);
+    mkdirSync(pasta, { recursive: true });
+    const iso = await abrirIsolamento({ repo: p.repo, corrida, git, destino: join(pasta, 'alvo') });
+    escrever(pasta, 'estado.json', JSON.stringify({ corrida, estado }));
+    return { ...iso, run: pasta };
+  };
+  const limpa = await criar('c-limpa', 'concluida');
+  const comTrabalho = await criar('c-trabalho', 'concluida');
+  escrever(comTrabalho.pasta, 'novo.js', 'x\n');
+  await commitDaWave({ isolamento: comTrabalho, git, mensagem: 'wave 1' });
+  const suja = await criar('c-suja', 'concluida');
+  escrever(suja.pasta, 'pagina.html', 'sem commit\n');
+  const viva = await criar('c-viva', 'concluida');
+  escrever(viva.run, 'corrida.lock', JSON.stringify({ pid: process.pid }));
+  const recente = await criar('c-pausada', 'pausada');
+  exigir(['branch', 'do-dono'], p.repo);
+  const pastas = [limpa, comTrabalho, suja, viva, recente].map((i) => i.pasta);
+
+  const ensaio = await limparRestos({ repo: p.repo, git, comBranches: true });
+  assert.deepEqual(ensaio.restos.map((r) => [r.branch.split('/')[1], r.motivo === null, r.commitsSoNela]).sort(), [['c-limpa', true, 0], ['c-pausada', false, 0], ['c-suja', false, 0], ['c-trabalho', true, 1], ['c-viva', false, 0]]);
+  assert.ok(pastas.every((x) => existsSync(x)));
+
+  await limparRestos({ repo: p.repo, git, sim: true, comBranches: true });
+  assert.deepEqual(pastas.map((x) => existsSync(x)), [false, false, true, true, true]);
+  const branches = exigir(['branch', '--format=%(refname:short)'], p.repo).split('\n').filter(Boolean);
+  assert.ok(branches.includes('do-dono') && branches.includes('frontend-2027/c-trabalho') && !branches.includes('frontend-2027/c-limpa'));
+  assert.equal(readFileSync(join(p.repo, 'node_modules', 'pacote', 'index.js'), 'utf8'), 'export default 1;\n', 'o link saiu sem levar a pasta do dono');
+
+  await limparRestos({ repo: p.repo, git, sim: true, comBranches: true, descartarTrabalho: true });
+  assert.ok(!exigir(['branch', '--list', 'frontend-2027/c-trabalho'], p.repo).trim());
+});
+
+test('limpar: corrida viva com worktree limpa em raiz fora do padrão não é removida', lento, async () => {
+  const p = projeto();
+  const run = join(p.base, 'corrida');
+  mkdirSync(run);
+  const iso = await abrir(p, { pastaCorrida: run });
+  escrever(run, 'estado.json', JSON.stringify({ corrida: CORRIDA, estado: 'rodando' }));
+  escrever(run, 'corrida.lock', JSON.stringify({ pid: process.pid }));
+  const r = await limparRestos({ repo: p.repo, git, sim: true, comBranches: true });
+  assert.match(r.restos[0].motivo, /em andamento/);
+  // Without the record (runs from before it) the run is kept as unknown, however old the commit.
+  exigir(['config', '--unset', `branch.${iso.branch}.frontend2027Corrida`], p.repo);
+  const depois = new Date(Date.now() + 365 * 86400000);
+  const semRegistro = await limparRestos({ repo: p.repo, git, sim: true, agora: depois });
+  assert.equal(semRegistro.restos[0].motivo, 'estado desconhecido, mantida');
+
+  // Something changes between the listing and the removal: that item is skipped.
+  let listagens = 0;
+  const mexe = (args, cwd) => {
+    if (args[0] === 'worktree' && args[1] === 'list' && ++listagens === 2) escrever(iso.pasta, 'pagina.html', 'retomada\n');
+    return git(args, cwd);
+  };
+  const pulada = await limparRestos({ repo: p.repo, git: mexe, sim: true, comBranches: true, incluirDesconhecidas: true });
+  assert.match(pulada.restos[0].motivo, /^mudou desde a listagem/);
+  assert.ok(existsSync(iso.pasta));
+
+  // A worktree of the owner whose folder is away keeps its registration: nothing is pruned.
+  const doDono = join(p.base, 'do dono');
+  exigir(['worktree', 'add', '-q', doDono, '-b', 'do-dono'], p.repo);
+  rmSync(doDono, { recursive: true, force: true });
+  exigir(['checkout', '--', 'pagina.html'], iso.pasta);
+  const limpou = await limparRestos({ repo: p.repo, git, sim: true, comBranches: true, incluirDesconhecidas: true });
+  assert.deepEqual([limpou.restos[0].worktreeRemovida, limpou.restos[0].branchRemovida], [true, true]);
+  assert.match(exigir(['worktree', 'list', '--porcelain'], p.repo), /refs\/heads\/do-dono/);
 });

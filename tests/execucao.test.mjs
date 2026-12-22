@@ -13,6 +13,7 @@ import { capturaFraca, capturaForte, capturaQuaseForte } from './apoio/capturas.
 import { projetoNext } from './apoio/projetos.mjs';
 import { gitFalso, SHA_FALSO } from './apoio/git.mjs';
 import { sentinelas } from './apoio/sentinelas.mjs';
+import { lento } from './apoio/lento.mjs';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'execucao-'));
 const URL_SITE = 'https://exemplo.com/';
@@ -154,7 +155,7 @@ test('modos de publicação em ensaio: build-apenas mede só no fim, prévia med
   assert.ok(d.historico.every((h) => h.aviso === 'sem comando de build; publicado sem compilar'));
 });
 
-test('build quebra três vezes: dois reparos, reversão conferida pelo orquestrador, lição, nada publicado, lição no prompt seguinte e gaps de volta na wave 6; quebra uma vez e passa: publica', async () => {
+test('build quebra três vezes: dois reparos, reversão conferida pelo orquestrador, lição, nada publicado, lição no prompt seguinte e gaps de volta na wave 6; quebra uma vez e passa: publica', lento, async () => {
   const pasta = tmp();
   const repo = projetoNext();
   let builds = 0;
@@ -257,7 +258,7 @@ test('última wave com build quebrado não publica produção no fechamento', as
   assert.equal(r.publicacaoFinal.ok, false); assert.equal(r.final, null);
 });
 
-test('revisor opcional em modo só leitura: recusa o mesmo agente, roda com os argumentos de leitura, grava o parecer fora do repo e a wave seguinte o recebe', async () => {
+test('revisor opcional em modo só leitura: recusa o mesmo agente, roda com os argumentos de leitura, grava o parecer fora do repo e a wave seguinte o recebe', lento, async () => {
   await assert.rejects(runEvolution({ url: URL_SITE, pasta: tmp(), agente: 'claude', revisor: 'claude', capturar: async () => capturaFraca }), /Quem escreve não corrige a própria prova/);
   assert.deepEqual(LEITORES.claude('r').args, ['-p', '--permission-mode', 'plan', '--output-format', 'json']);
   assert.deepEqual(LEITORES.codex('r').args, ['exec', '-C', 'r', '-s', 'read-only', '--json', '-']);

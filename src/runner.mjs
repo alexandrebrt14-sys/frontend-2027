@@ -389,8 +389,10 @@ export function criarRunner({ modelo = null, tetoUsd = null, env = process.env, 
   const envDoExecutor = ambiente.env;
   // Hooks of the target repository run inside git: they get the executor's environment, never the owner's.
   const envDoGit = semVariaveis(envDoExecutor, REDIRECIONAM_O_GIT);
-  const chamar = async (agente, prompt, repo, leitura, { aoIniciar = null } = {}) => {
-    const c = comandoDoAgente(agente, repo, { leitura, modelo, tetoUsd, permitidos });
+  // A call may bring its own model (the readers do); `modelo: null` there means the agent's default.
+  const chamar = async (agente, prompt, repo, leitura, { aoIniciar = null, modelo: doLeitor } = {}) => {
+    const usado = doLeitor === undefined ? modelo : doLeitor;
+    const c = comandoDoAgente(agente, repo, { leitura, modelo: usado, tetoUsd, permitidos });
     const p = await executar({ ...c, input: prompt, env: envDoExecutor, timeoutMs: TIMEOUT_AGENTE_MS, aoIniciar });
     const lido = analisar(agente, p.saida);
     const erro = p.erro.slice(-2000);
@@ -407,7 +409,7 @@ export function criarRunner({ modelo = null, tetoUsd = null, env = process.env, 
       ms: p.ms,
       uso: lido.uso,
       custoUsd: lido.custoUsd,
-      modelo: lido.modelo ?? modelo,
+      modelo: lido.modelo ?? usado,
       turnos: lido.turnos,
       negadas: lido.negadas,
     };

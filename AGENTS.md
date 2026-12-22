@@ -93,7 +93,7 @@ Princípios da entrada por link:
   - texto visível, prompts e documentação em português do Brasil com acentuação completa;
   - zero emoji.
 - **O que não entra:** portão, prompt ou skill que reprove ou rebaixe um design por contraste WCAG, movimento reduzido, leitor de tela, privacidade ou conformidade. O teste `tests/repositorio.test.mjs` guarda a missão.
-- **Testes:** o orquestrador recebe `executar` por parâmetro e o teste nunca chama a rede nem o motor.
+- **Testes:** o orquestrador recebe `executar` por parâmetro e o teste nunca chama a rede nem o motor. Durante o trabalho, `npm run test:rapido` pula os testes marcados com `lento` (processo, git e servidor de verdade; `tests/apoio/lento.mjs`); antes de entregar, `npm test` roda tudo.
 - **Geração por API:** `gerar` chama o motor do geo-orchestrator (`scripts/orquestrador/motor.py`, pasta em `GEO_ORCHESTRATOR_DIR`), com os aliases de `config/orquestrador.json` e revisão em outro provedor. Cada etapa é gravada quando termina; em erro, o próximo candidato entra uma vez e o custo da chamada que falhou conta no teto; a revisão troca de provedor ou avisa (`revisaoCruzada: false`).
 - **Segredos:** chave de API nunca entra no repositório.
 - **CI:** leve, só `npm test`.
