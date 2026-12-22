@@ -1,7 +1,7 @@
 {
   "versao": 1,
-  "data": "2026-12-22",
   "corpus": 1280,
+  "hash": "24a0afb7cb5d",
   "aprendizado": 1024,
   "peso": 0.35,
   "categorias": {

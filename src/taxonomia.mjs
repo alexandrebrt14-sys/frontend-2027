@@ -115,7 +115,10 @@ function escolherCategoria(pedido, texto, categorias, notas, modelo) {
   }).filter((c) => c.nota > 0 || c.modelo > 0);
   const primeira = Math.min(...vistas.filter((c) => c.nota >= 1).map((c) => c.posicao));
   const total = (c) => c.nota + (c.nota >= 1 && c.posicao === primeira ? 1.25 : 0) + c.modelo;
-  return vistas.sort((a, b) => total(b) - total(a) || a.posicao - b.posicao || (notas[b.dominio] ?? 0) - (notas[a.dominio] ?? 0))[0];
+  // Positions are compared, never subtracted (Infinity - Infinity is NaN); the name settles the rest,
+  // so the order of the list never decides.
+  const ordem = (x, y) => (x < y ? -1 : x > y ? 1 : 0);
+  return vistas.sort((a, b) => total(b) - total(a) || ordem(a.posicao, b.posicao) || (notas[b.dominio] ?? 0) - (notas[a.dominio] ?? 0) || ordem(a.nome, b.nome))[0];
 }
 
 // Plan for a request. Direction always opens, the visual base (fundamentos) always follows and
@@ -129,7 +132,7 @@ export function plan(pedido, { taxonomia = loadTaxonomy(), categorias = loadCate
   // Without any category word, a domain that speaks for itself still points at its usual piece.
   const reserva = taxonomia.ordem.find((id) => Object.hasOwn(CATEGORIA_DO_DOMINIO, id) && notas[id] > 0 && !(notas.layout > 0));
   const categoria = vencedora?.nome ?? CATEGORIA_DO_DOMINIO[reserva] ?? 'paginas';
-  if (vencedora && (vencedora.nota >= 1 || vencedora.modelo >= 1)) notas[vencedora.dominio] = Math.max(1, notas[vencedora.dominio] ?? 0);
+  if (vencedora) notas[vencedora.dominio] = Math.max(1, notas[vencedora.dominio] ?? 0);
   let meio = taxonomia.ordem.filter((id) => id !== inicio && id !== fim && notas[id] > 0);
   if (!meio.length) meio = ['layout'];
   // The visual base (palette, display scale, tokens) enters every plan; in full when asked for.

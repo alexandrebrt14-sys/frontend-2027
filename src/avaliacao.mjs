@@ -85,15 +85,38 @@ export function evaluateRouter(pedidos, planFn, { taxonomia = loadTaxonomy(), ca
   };
 }
 
+const chave = (pedido) => normalizar(pedido).replace(/\s+/g, ' ').trim();
+
+// How many requests of each set also appear in another one (the test set, also in the learning
+// corpus). Only counts leave this function: the repeated text is never shown.
+function contarRepetidos(pasta, conjuntos) {
+  const textos = conjuntos.map((c) => new Set((c.pedidos ?? []).map((p) => chave(p.pedido))));
+  const arquivo = join(pasta, 'corpus-gatilhos.jsonl');
+  const corpus = new Set(existsSync(arquivo) ? checkLines(arquivo).map((p) => chave(p.pedido)) : []);
+  return conjuntos.map((c, i) => (c.pedidos ?? []).filter((p) => {
+    const t = chave(p.pedido);
+    return textos.some((outro, j) => j !== i && outro.has(t)) || (c.conjunto === 'teste' && corpus.has(t));
+  }).length);
+}
+
+// The corpus lines carry no domains: only the request text is read, a bad line is skipped.
+function checkLines(arquivo) {
+  return readFileSync(arquivo, 'utf8').replace(/^\uFEFF/, '').split('\n').flatMap((linha) => {
+    try { const p = JSON.parse(linha); return typeof p?.pedido === 'string' ? [p] : []; } catch { return []; }
+  });
+}
+
 // The three sets side by side. A set whose file does not exist is reported as absent.
 export function evaluateSets(pasta, planFn, opcoes) {
-  return CONJUNTOS.map(({ conjunto, arquivo, papel }) => {
+  const lidos = CONJUNTOS.map(({ conjunto, arquivo, papel }) => {
     const base = { conjunto, papel, arquivo: `avaliacoes/${arquivo}` };
     const caminho = join(pasta, arquivo);
     if (!existsSync(caminho)) return { ...base, ausente: true };
     const { pedidos, invalidas } = checkRequests(caminho, opcoes);
-    return { ...base, ausente: false, tamanho: pedidos.length, ...evaluateRouter(pedidos, planFn, opcoes), invalidas };
+    return { ...base, ausente: false, tamanho: pedidos.length, ...evaluateRouter(pedidos, planFn, opcoes), invalidas, pedidos };
   });
+  const repetidos = contarRepetidos(pasta, lidos);
+  return lidos.map(({ pedidos, ...c }, i) => (c.ausente ? c : { ...c, repetidos: repetidos[i], contaminada: repetidos[i] > 0 }));
 }
 
 export function setsToText(conjuntos) {
@@ -115,6 +138,9 @@ export function setsToText(conjuntos) {
     ...conjuntos.map((c) => `${c.conjunto}: ${c.papel}`),
     '',
     ...conjuntos.map((c) => `menor acerto em ${c.conjunto}: ${c.ausente ? 'ausente' : piores(c) || 'sem pedidos'}`),
+    ...(conjuntos.some((c) => c.contaminada)
+      ? conjuntos.filter((c) => c.contaminada).map((c) => `medida contaminada em ${c.conjunto}: ${c.repetidos} pedido(s) repetido(s)`)
+      : ['nenhum pedido repetido entre os conjuntos e o corpus']),
     ...conjuntos.flatMap((c) => (c.invalidas ?? []).map((i) => `linha inválida, fora da conta: ${c.arquivo}:${i.linha} (${i.motivo})`)),
   ].join('\n');
 }

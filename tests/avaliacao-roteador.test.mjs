@@ -45,3 +45,14 @@ test('avaliar-roteador: conjunto sem arquivo aparece como ausente e linha invál
     rmSync(pasta, { recursive: true, force: true });
   }
 });
+
+test('avaliar-roteador: pedido do teste que também está no corpus marca a medida como contaminada', () => {
+  const pasta = mkdtempSync(join(tmpdir(), 'f27-roteador-'));
+  try {
+    writeFileSync(join(pasta, 'pedidos-teste.jsonl'), '{"pedido":"Um  Gráfico","categoria":"graficos","dominios":["dados"]}\n');
+    writeFileSync(join(pasta, 'corpus-gatilhos.jsonl'), '{"pedido":"um grafico","categoria":"graficos"}\n');
+    assert.match(setsToText(evaluateSets(pasta, plan)), /medida contaminada em teste: 1 pedido/);
+  } finally {
+    rmSync(pasta, { recursive: true, force: true });
+  }
+});

@@ -2,6 +2,7 @@
 // orientacoes/ and receitas/ must describe the same structure, with no ambiguity or duplication.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -129,6 +130,8 @@ test('modelo aprendido do roteador: 16 categorias, até 80 KB e pedido de leigo 
   const arquivo = 'categorias/modelo-roteador.json';
   assert.ok(statSync(join(raiz, arquivo)).size < 80 * 1024);
   assert.deepEqual(Object.keys(JSON.parse(ler(arquivo)).categorias).sort(), pastas('categorias').sort());
+  const corpus = ler('avaliacoes/corpus-gatilhos.jsonl').replace(/\r\n/g, '\n');
+  assert.equal(JSON.parse(ler(arquivo)).hash, createHash('sha256').update(corpus).digest('hex').slice(0, 12));
   const casos = [
     ['umas telinhas pra eu passar no datashow na reunião de pais da escola', 'apresentacoes'],
     ['um desenho fofo de um padeiro sorrindo pra colocar no saquinho de pão', 'ilustracao-imagem'],
@@ -139,4 +142,12 @@ test('modelo aprendido do roteador: 16 categorias, até 80 KB e pedido de leigo 
     assert.equal(p.categoria, categoria, pedido);
     assert.ok(p.evidencia.termos.length || p.evidencia.gatilhos.length, pedido);
   }
+});
+
+test('a vencedora só do modelo traz o domínio dela, e o empate não depende da ordem da lista', () => {
+  const categorias = [{ nome: 'graficos', dominio: 'dados', gatilhos: [] }, { nome: 'diagramas', dominio: 'diagramas', gatilhos: [] }];
+  const modelo = (nomes) => ({ peso: 0.35, categorias: Object.fromEntries(nomes.map((n) => [n, { xyzzy: 2 }])) });
+  assert.ok(plan('xyzzy', { categorias, modelo: modelo(['graficos']) }).dominios.includes('dados'));
+  const empate = modelo(['graficos', 'diagramas']);
+  assert.equal(plan('xyzzy', { categorias, modelo: empate }).categoria, plan('xyzzy', { categorias: [...categorias].reverse(), modelo: empate }).categoria);
 });
