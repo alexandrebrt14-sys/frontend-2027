@@ -112,9 +112,9 @@ Skill: `skills/sistema-visual/SKILL.md`. Guias: `orientacoes/fundamentos/`. Rece
 
 ### Categorias do pipeline
 
-- `tokens-tema`: Tokens de design e temas. Gatilhos: tokens, tema, paleta, tipografia, design.md, tailwind, fonte, escala tipografica, variaveis css, regras visuais, gradiente, contraste, modo escuro.
-- `movimento`: Movimento e microinterações. Gatilhos: animacao, movimento, microinteracao, transicao, mola, motion, shimmer, skeleton, hover, parallax, rolagem, scroll, easing, animac, revelacao, transicoes.
-- `icones`: Ícones, sprites e favicons. Gatilhos: icone, sprite, favicon, pictograma, emoji, biblioteca de icones.
+- `tokens-tema`: Tokens de design e temas. Gatilhos: tokens, tema, paleta, tipografia, design.md, tailwind, fonte, escala tipografica, variaveis css, regras visuais, gradiente, contraste, modo escuro, cores, modo claro, sombras, espacamento, raios de borda, guia de estilo, padronizar, padronizac, variaveis de, cor da marca, identidade de cor.
+- `movimento`: Movimento e microinterações. Gatilhos: animacao, movimento, microinteracao, transicao, mola, motion, shimmer, skeleton, hover, parallax, rolagem, scroll, easing, animac, revelacao, transicoes, animar, animad, anima , anime , mexer, balanc, pular, quicar, deslizar, piscar, pulsar, tremer, infla, efeito ao, ao tocar, ao clicar, ao passar, quando tocar, quando eu tocar, quando eu clicar, suavemente, surgir, aparecer aos poucos, ganhe vida, girando, encolhe, enquanto rola, chacoalh, fade, balanco, transic, cresce, sumir, entrando, saindo, girar ao.
+- `icones`: Ícones, sprites e favicons. Gatilhos: icone, sprite, favicon, pictograma, emoji, biblioteca de icones, simbolo, traco fino, icones de, conjunto de icones, sinaletica, desenhinhos, pequenos desenhos, simbolos, logotipinhos.
 
 ## Layout e navegação (`layout`)
 
@@ -154,8 +154,8 @@ Skill: `skills/layout-e-navegacao/SKILL.md`. Guias: `orientacoes/layout/`. Recei
 
 ### Categorias do pipeline
 
-- `paginas`: Páginas. Gatilhos: pagina, landing, site, lancamento, artigo, captura, vitrine, home , institucional, portfolio, blog, e-commerce, landing page, conversao, oferta, pagina de vendas, lead magnet, pricing, pagina de agradecimento.
-- `componentes-ui`: Componentes de interface. Gatilhos: botao, cta, componente, formulario, modal, card de interface, design system, variante, input, dropdown, toast, tooltip, tabs, select, card de produto, catalogo de componentes, checkbox.
+- `paginas`: Páginas. Gatilhos: pagina, landing, site, lancamento, artigo, captura, vitrine, home , institucional, portfolio, blog, e-commerce, landing page, conversao, oferta, pagina de vendas, lead magnet, pricing, pagina de agradecimento, pagina unica, uma tela so, one page, hotsite, inscricao, confirmar presenca, cair num, link na bio, agendar, marcar horario, cardapio online, loja online, meu negocio, endereco, apresentar meu, meus servicos, as pessoas entrarem.
+- `componentes-ui`: Componentes de interface. Gatilhos: botao, cta, componente, formulario, modal, card de interface, design system, variante, input, dropdown, toast, tooltip, tabs, select, card de produto, catalogo de componentes, checkbox, seletor, datepicker, calendario, campo de, caixa de selecao, menu, barra de busca, autocompletar, upload, controle deslizante, slider, sanfona, acordeao, interruptor, combobox, breadcrumb, paginacao, avaliacao por estrelas, lista suspensa, botoes, caixinha, caixa de texto, tela de login, liga e desliga, chave para ligar, anexar, enviar arquivo, arrastar arquivo, barra de progresso, estrelas, carrinho, contador, notificacao, janelinha, popup, ao selecionar, filtro, editavel, campos, selecionar, escolher, digitar, preencher, clicar em, caixa de, lista de opcoes, abrir e fechar, aviso, tela de cadastro, assinatura digital.
 
 ## Dados e painéis (`dados`)
 
@@ -185,8 +185,8 @@ Skill: `skills/dados-e-paineis/SKILL.md`. Guias: `orientacoes/dados/`. Receitas:
 
 ### Categorias do pipeline
 
-- `graficos`: Gráficos e painéis de dados. Gatilhos: grafico, barra, linha, dispersao, chart, histograma, rosca, pizza, donut, plot, barras, heatmap, mapa de calor, echarts, sparkline, serie temporal, series temporais.
-- `paineis-densos`: Painéis densos de dados. Gatilhos: painel, dashboard, kpi, indicadores, cockpit, metricas, dash, okr, painel executivo, acompanhamento de indicadores, tempo real.
+- `graficos`: Gráficos e painéis de dados. Gatilhos: grafico, barra, linha, dispersao, chart, histograma, rosca, pizza, donut, plot, barras, heatmap, mapa de calor, echarts, sparkline, serie temporal, series temporais, comparativo, proporcao, porcentagem, percentual, fatia, mais escuro, distribuicao, curva de, colunas, gastos, vendas por, ao longo do, mapa de arvore, velas, radar chart, comparar, barrinha, queda, quanto cada, ver os numeros, evolucao.
+- `paineis-densos`: Painéis densos de dados. Gatilhos: painel, dashboard, kpi, indicadores, cockpit, metricas, dash, okr, painel executivo, acompanhamento de indicadores, tempo real, na tv, acompanhar, monitorar, monitoramento, central de controle, visao geral, resumo do dia, meta por, numa tela so, todos os numeros, placar, diretoria, bater a meta, todo dia, gestao, controle diario, relatorio diario, numeros do.
 
 ## Diagramas e formatos visuais (`diagramas`)
 
@@ -219,9 +219,9 @@ Skill: `skills/diagramas-e-formatos/SKILL.md`. Guias: `orientacoes/diagramas/`. 
 
 ### Categorias do pipeline
 
-- `diagramas`: Diagramas de fluxo, arquitetura e processo. Gatilhos: diagrama, arquitetura, c4, sequencia, mermaid, d2, er , estados.
-- `formatos-visuais`: Formatos visuais: quadros, infográficos e diagramas de negócio. Gatilhos: infografico, roadmap, funil, matriz, canvas, linha do tempo, mapa mental, iceberg, blueprint, swimlane, raias, fluxograma.
-- `grafos-rede`: Grafos, redes e fluxos vivos. Gatilhos: grafo, rede, nos, entidades, conhecimento, conexoes, network, cluster, nos , rede de relacionamento, citacoes, layout de forca, centralidade.
+- `diagramas`: Diagramas de fluxo, arquitetura e processo. Gatilhos: diagrama, arquitetura, c4, sequencia, mermaid, d2, er , estados, plantuml, fluxo de, passo a passo, caminho de, esquema, organograma, etapas do processo, quem fala com, sistema conversa, diagramar, integracao entre, mapear, bpmn, fluxo para, quem aprova, banco de dados, tabelas do banco, como funciona, desenho do processo, o que acontece, for reprovad, infografia, ciclo de, historia da empresa, quem faz o, como os sistemas, conversam, servidores, estrutura do sistema, entidades e, ordem das.
+- `formatos-visuais`: Formatos visuais: quadros, infográficos e diagramas de negócio. Gatilhos: infografico, roadmap, funil, matriz, canvas, linha do tempo, mapa mental, iceberg, blueprint, swimlane, raias, fluxograma, quadrante, priorizac, swot, cronograma, gantt, piramide, jornada, numa folha, resumo visual, modelo de negocio, versus, mapa de ideias, fases do, quadro comparativo, mapa estrategico, infografia, historia da empresa, pros e contras, lado a lado, em circulo, ciclo de, uma pagina so, explicar visualmente, passos para, raci, cronologia, numa imagem, em uma imagem, resumir em, em etapas, fases, organograma, tabela comparativa.
+- `grafos-rede`: Grafos, redes e fluxos vivos. Gatilhos: grafo, rede, entidades, conhecimento, conexoes, network, cluster, rede de relacionamento, citacoes, layout de forca, centralidade, topologia, nos ligados, ligacoes, bloquinhos, ligar blocos, editor de fluxo, arrastar os blocos, quem conhece quem, quem esta ligado, teia, vinculos, dependencias entre, mil nos, nos e arestas, blocos, fios, nos e ligacoes, conectad, relacoes entre, ligad, quem indica, mapa de relacionamentos, rede de.
 
 ## Cenas imersivas (`imersivo`)
 
@@ -256,8 +256,8 @@ Skill: `skills/cenas-da-maquina/SKILL.md`. Guias: `orientacoes/imersivo/`. Recei
 
 ### Categorias do pipeline
 
-- `cenas-imersivas`: Cenas imersivas 3D e WebGL. Gatilhos: 3d, webgl, imersiv, realidade virtual, robo, fisica, orquestrador, simulacao, blender, three, particula, showroom, vr , orbit, shader, cena 3d, cena imersiv.
-- `sistemas-vivos`: Sistemas vivos em escala. Gatilhos: sistema funcionando, sistema vivo, sistemas vivos, demonstracao de plataforma, demo de plataforma, keynote, frota, agentes trabalhando, agentic, fluxo de agente, fluxos de agente, fluxo animado de agente, fluxos animados de agente, replay de agentes, passagem entre agentes, passagem de trabalho entre agentes, robos trabalhando, trabalho continuo, simultane, ao mesmo tempo, muitos elementos, uml animad, uml que se mexe, logos de integra, integracoes, pacotes, fluxo de dados, sala de controle, linha do agora, gemeo digital.
+- `cenas-imersivas`: Cenas imersivas 3D e WebGL. Gatilhos: 3d, webgl, imersiv, realidade virtual, robo, fisica, orquestrador, simulacao, blender, three, particula, showroom, vr , orbit, shader, cena 3d, cena imersiv, andar , caminhar, passear, navegavel, maquete, 360, por dentro, explorar o, tour , museu virtual, ambiente virtual, oculos de realidade, metaverso, girar o objeto, girar, ambiente, em tres dimensoes, galeria virtual, passeio, visita virtual, tridimensional, visitar, 360 graus, girar o, modelo do.
+- `sistemas-vivos`: Sistemas vivos em escala. Gatilhos: sistema funcionando, sistema vivo, sistemas vivos, demonstracao de plataforma, demo de plataforma, keynote, frota, agentes trabalhando, agentic, fluxo de agente, fluxos de agente, fluxo animado de agente, fluxos animados de agente, replay de agentes, passagem entre agentes, passagem de trabalho entre agentes, robos trabalhando, trabalho continuo, simultane, ao mesmo tempo, muitos elementos, uml animad, uml que se mexe, logos de integra, integracoes, pacotes, fluxo de dados, sala de controle, linha do agora, gemeo digital, fluxo animad, fluxos animad, simul, sem parar, circulando, rodando, robozinho, em movimento, publico virtual, milhares de, centenas de, recalculando, formar filas, operacao funcionando, trabalhando sozinhos, linha de producao, transito, acontecendo, funcionando, em operacao, trabalhando, atendendo, chegando, lotando, drones, caminhoes, entregadores, bonequinhos, andando pel, agentes, cada um, filas.
 
 ## Mídia: vídeo, imagem e peças (`midia`)
 
@@ -284,10 +284,10 @@ Skill: `skills/video-e-pecas/SKILL.md`. Guias: `orientacoes/midia/`. Receitas: `
 
 ### Categorias do pipeline
 
-- `video`: Vídeo. Gatilhos: video, reels, shorts, tiktok, storyboard, legenda, cortes, reel, roteiro, webinar, trilha, render, edicao de video.
-- `pecas-sociais`: Peças sociais. Gatilhos: carrossel, card, capa, miniatura, post, thumb, post , posts, story, stories, feed , instagram, linkedin, thumbnail.
-- `apresentacoes`: Apresentações e slides. Gatilhos: apresentacao, deck, palestra, slide, pitch, convencao.
-- `ilustracao-imagem`: Ilustrações e imagens geradas. Gatilhos: imagem, foto, fotografia, arte gerada, ilustra, mascote, personagem, aquarela, gerada, prompt de imagem.
+- `video`: Vídeo. Gatilhos: video, reels, shorts, tiktok, storyboard, legenda, cortes, reel, roteiro, webinar, trilha, render, edicao de video, filme, filminho, segundos, mp4, clipe, vinheta, teaser, trailer, gravacao, edicao do, gravei, filmagem, gravar, narracao, locucao, editar o.
+- `pecas-sociais`: Peças sociais. Gatilhos: carrossel, card, capa, miniatura, post, thumb, post , posts, story, stories, feed , instagram, linkedin, thumbnail, arte vertical, arte quadrada, arte pro, arte para, status, insta, pro lado, banner, flyer, panfleto, folheto, encarte, divulgar, divulgacao, anuncio, figurinha, convite, cartao, selo de, zap .
+- `apresentacoes`: Apresentações e slides. Gatilhos: apresentacao, deck, palestra, slide, pitch, convencao, apresenta, projetar, projetor, telao, seminario, powerpoint, power point, lamina, plateia, conferencia, para a turma, pra turma, banca, aula , reuniao com.
+- `ilustracao-imagem`: Ilustrações e imagens geradas. Gatilhos: imagem, foto, fotografia, arte gerada, ilustra, mascote, personagem, aquarela, gerada, prompt de imagem, a lapis, fundo transparente, pintura, cartoon, quadrinho, estampa, retrato de, vetorial, caricatura, colagem, desenho, desenha um, desenha uma, desenhad, desenhar, ilustrar.
 
 ## Código e stack (`codigo`)
 

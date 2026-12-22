@@ -2,6 +2,7 @@
 // orientacoes/ and receitas/ must describe the same structure, with no ambiguity or duplication.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -114,4 +115,39 @@ test('o plano roteia pedidos típicos para o domínio e a categoria certos', () 
     assert.ok(p.skills[0] === t.orquestrador && p.passos.length >= 10);
   }
   assert.match(planToMarkdown(plan('Landing do curso')), /^# Plano: Landing do curso\n/);
+});
+
+test('pedido do dia a dia, sem o nome técnico, não cai em "paginas"', () => {
+  const casos = [
+    ['Preciso de um lugar para a pessoa anexar o comprovante e ver a barrinha de progresso', 'componentes-ui'],
+    ['Quero um papelzinho para divulgar a quermesse do bairro', 'pecas-sociais'],
+    ['Dá para ver meus entregadores trabalhando na cidade com os chamados chegando?', 'sistemas-vivos'],
+  ];
+  for (const [pedido, categoria] of casos) assert.equal(plan(pedido).categoria, categoria, pedido);
+});
+
+test('modelo aprendido do roteador: 16 categorias, até 80 KB e pedido de leigo na categoria certa', () => {
+  const arquivo = 'categorias/modelo-roteador.json';
+  assert.ok(statSync(join(raiz, arquivo)).size < 80 * 1024);
+  assert.deepEqual(Object.keys(JSON.parse(ler(arquivo)).categorias).sort(), pastas('categorias').sort());
+  const corpus = ler('avaliacoes/corpus-gatilhos.jsonl').replace(/\r\n/g, '\n');
+  assert.equal(JSON.parse(ler(arquivo)).hash, createHash('sha256').update(corpus).digest('hex').slice(0, 12));
+  const casos = [
+    ['umas telinhas pra eu passar no datashow na reunião de pais da escola', 'apresentacoes'],
+    ['um desenho fofo de um padeiro sorrindo pra colocar no saquinho de pão', 'ilustracao-imagem'],
+    ['quero enxergar quanto vendi de cada sabor de sorvete mês a mês, com barrinhas', 'graficos'],
+  ];
+  for (const [pedido, categoria] of casos) {
+    const p = plan(pedido);
+    assert.equal(p.categoria, categoria, pedido);
+    assert.ok(p.evidencia.termos.length || p.evidencia.gatilhos.length, pedido);
+  }
+});
+
+test('a vencedora só do modelo traz o domínio dela, e o empate não depende da ordem da lista', () => {
+  const categorias = [{ nome: 'graficos', dominio: 'dados', gatilhos: [] }, { nome: 'diagramas', dominio: 'diagramas', gatilhos: [] }];
+  const modelo = (nomes) => ({ peso: 0.35, categorias: Object.fromEntries(nomes.map((n) => [n, { xyzzy: 2 }])) });
+  assert.ok(plan('xyzzy', { categorias, modelo: modelo(['graficos']) }).dominios.includes('dados'));
+  const empate = modelo(['graficos', 'diagramas']);
+  assert.equal(plan('xyzzy', { categorias, modelo: empate }).categoria, plan('xyzzy', { categorias: [...categorias].reverse(), modelo: empate }).categoria);
 });

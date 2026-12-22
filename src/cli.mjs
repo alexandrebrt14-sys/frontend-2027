@@ -13,7 +13,7 @@ import { tsconfigFor, tsErrorFix } from './algoritmos/codigo/typescript.mjs';
 import { auditCopy, headlineVariants } from './algoritmos/direcao/escrita.mjs';
 import { loadTaxonomy, plan, planToMarkdown, RAIZ } from './taxonomia.mjs';
 import { planWaves, wavesToMarkdown } from './waves.mjs';
-import { checkRequests, evaluateRouter } from './avaliacao.mjs';
+import { evaluateSets, setsToText } from './avaliacao.mjs';
 import { evaluateSkills, skillsEvaluationToText, runResultFromReport } from './avaliacao-skills.mjs';
 import { diagnoseSite, diagnosisToMarkdown, evolutionToMarkdown } from './evolucao.mjs';
 import { runEvolution, saveClosure, podarCapturas } from './execucao.mjs';
@@ -94,8 +94,10 @@ Entrada para agentes:
                                          lê intenção, escopo e stack do pedido e divide o trabalho em
                                          waves por etapa do frontend, cada uma com o que carregar
   plano "<pedido>" [--json]              domínios, categoria, skills, decisões em ordem, guias e comandos
-  avaliar-roteador [--json]              acerto de categoria, cobertura e excesso de domínios no conjunto de
-                                         ajuste e no reservado (avaliacoes/)
+  avaliar-roteador [--json]              acerto de categoria, cobertura e excesso de domínios em três conjuntos
+                                         (avaliacoes/): ajuste (os gatilhos nasceram dele), desenvolvimento
+                                         (lido para corrigir o roteador; não mede generalização) e teste
+                                         (nunca usado para ajustar; é o número que vale)
   avaliar-skills <url> --repo <pasta> --arquivos a,b [--repeticoes 3] [--teto-usd n] [--build cmd]
           [--agente claude|codex] [--modelo nome] [--semente 7] [--ousadia 1..3] [--json]
                                          roda a wave 1 com e sem os arquivos de leitura, em corridas pagas,
@@ -300,22 +302,8 @@ async function main() {
       return imprimir(wavesToMarkdown(r, { so }));
     }
     case 'avaliar-roteador': {
-      const conjuntos = [['ajuste', 'pedidos.jsonl'], ['reservado', 'pedidos-reservados.jsonl']].map(([conjunto, arquivo]) => {
-        const { pedidos, invalidas } = checkRequests(join(RAIZ, 'avaliacoes', arquivo));
-        return { conjunto, arquivo: `avaliacoes/${arquivo}`, tamanho: pedidos.length, ...evaluateRouter(pedidos, plan), invalidas };
-      });
-      if (values.json) return imprimir({ conjuntos });
-      const [a, r] = conjuntos;
-      const linha = (nome, x, y) => `${nome.padEnd(22)}${String(x).padStart(10)}${String(y).padStart(12)}`;
-      const pct = (v) => v.toFixed(3).replace('.', ',');
-      return imprimir([
-        linha('', a.conjunto, r.conjunto),
-        linha('pedidos', a.tamanho, r.tamanho),
-        linha('acerto de categoria', pct(a.acertoCategoria), pct(r.acertoCategoria)),
-        linha('cobertura de domínios', pct(a.coberturaDominios), pct(r.coberturaDominios)),
-        linha('excesso de domínios', pct(a.excessoDeDominios), pct(r.excessoDeDominios)),
-        ...conjuntos.flatMap((c) => c.invalidas.map((i) => `linha inválida, fora da conta: ${c.arquivo}:${i.linha} (${i.motivo})`)),
-      ].join('\n'));
+      const conjuntos = evaluateSets(join(RAIZ, 'avaliacoes'), plan);
+      return imprimir(values.json ? { conjuntos } : setsToText(conjuntos));
     }
     case 'avaliar-skills': {
       const url = args[0];
