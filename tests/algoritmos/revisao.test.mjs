@@ -30,6 +30,14 @@ test('judgePrompt: rótulos neutros, um critério por linha e a saída "nao-mexe
   assert.doesNotMatch(prompt, /\bantes\b|\bdepois\b|executor/i);
 });
 
+test('judgePrompt: conjunto de seis imagens por lado com rótulos neutros; uma imagem só continua', () => {
+  const lado = (letra) => [390, 1440].flatMap((largura) => ['topo', 'meio', 'fim'].map((posicao) => ({ largura, posicao, arquivo: `${letra}-${largura}-${posicao}.png` })));
+  const prompt = judgePrompt({ imagensA: lado('A'), imagensB: lado('B') });
+  assert.equal(prompt.match(/^Lado [AB], (390|1440) px, (topo|meio|fim): [AB]-/gm).length, 12);
+  assert.doesNotMatch(prompt, /\bantes\b|\bdepois\b/i);
+  assert.match(judgePrompt({ rotuloA: 'x/A.png', rotuloB: 'x/B.png' }), /Imagem A: x\/A\.png\nImagem B: x\/B\.png/);
+});
+
 test('parseJudgment: lê "nao-mexer" e recusa preferida inválida', () => {
   const dados = { preferida: 'nao-mexer', criterios: [{ id: 'estilo-1', melhor: 'empate' }], motivo: 'As duas estão boas.' };
   assert.deepEqual(parseJudgment(JSON.stringify(dados)), { ok: true, dados });

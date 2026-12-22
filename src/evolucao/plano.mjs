@@ -453,7 +453,7 @@ export function readCycle(c) {
 
 const areasDoItem = (id) => (id === 'contratos-dados' ? ['dados'] : [id.match(/^area-(\w+)$/)?.[1]].filter((a) => a && Object.hasOwn(AREAS, a)));
 
-// The five dynamic waves of a next cycle in the shape of planEvolution, so the same loop runs them.
+// The dynamic waves of a next cycle (one to five) in the shape of planEvolution, so the same loop runs them.
 export function planFromCycle(proximoCiclo, diag, { repo = null, mapa = null, referencias = [], ousadia = 2, semente = null, janela = JANELA_PADRAO, limite = 7, semLeitura = [], taxonomia = loadTaxonomy() } = {}) {
   const ciclo = readCycle(proximoCiclo);
   const comparacao = compareReferences(referencias);

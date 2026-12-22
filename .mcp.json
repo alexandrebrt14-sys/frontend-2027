@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "frontend-2027": {
+      "command": "node",
+      "args": ["src/mcp.mjs"]
+    }
+  }
+}

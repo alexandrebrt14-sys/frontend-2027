@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { lento } from './apoio/lento.mjs';
 
 const raiz = fileURLToPath(new URL('../', import.meta.url));
 const cli = (...args) => spawnSync(process.execPath, ['src/cli.mjs', ...args], { cwd: raiz, encoding: 'utf8', timeout: 60000 });
@@ -32,7 +33,7 @@ const envLimpo = (extra = {}) => ({ ...Object.fromEntries(Object.entries(process
 const CLI = join(raiz, 'src', 'cli.mjs');
 const rodar = (args, opcoes = {}) => spawnSync(process.execPath, [CLI, ...args], { cwd: raiz, encoding: 'utf8', timeout: 60000, env: envLimpo(), ...opcoes });
 
-test('corrida pausada sai com 2; toda revertida ou não executada sai com 1; concluída, 0', () => {
+test('corrida pausada sai com 2; toda revertida ou não executada sai com 1; concluída, 0', lento, () => {
   // Resuming a finished run only reads its report back: no network, no agent.
   const retomar = (relatorio) => {
     const pasta = mkdtempSync(join(tmpdir(), 'cli-'));

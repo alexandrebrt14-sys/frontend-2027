@@ -8,8 +8,9 @@ import { runEvolution, lerLicoes } from '../src/execucao.mjs';
 import { projetoNext } from './apoio/projetos.mjs';
 import { gitReal } from './apoio/git.mjs';
 import { tmp, OK, waveDo, runnerFalso, camera, base, json, repoComGit, head, ultimoCommit } from './apoio/laco.mjs';
+import { lento } from './apoio/lento.mjs';
 
-test('Adendo 2 B2: falha dupla pausa na mesma wave, sem sujeira, e a retomada recomeça por ela', async () => {
+test('Adendo 2 B2: falha dupla pausa na mesma wave, sem sujeira, e a retomada recomeça por ela', lento, async () => {
   const repo = repoComGit();
   const retratos = [];
   let chamada = 0;
@@ -36,7 +37,7 @@ test('Adendo 2 B2: falha dupla pausa na mesma wave, sem sujeira, e a retomada re
   assert.deepEqual(segundo.chamadas.agente.map((c) => c.wave), [1]);
 });
 
-test('Adendo 2 L: commit recusado pausa com o trabalho na worktree e a retomada commita sem refazer o agente', async () => {
+test('Adendo 2 L: commit recusado pausa com o trabalho na worktree e a retomada commita sem refazer o agente', lento, async () => {
   const repo = repoComGit();
   const gancho = join(repo, '.git', 'hooks', 'pre-commit');
   writeFileSync(gancho, '#!/bin/sh\necho recusado >&2\nexit 1\n', { mode: 0o755 });
@@ -69,7 +70,7 @@ test('Adendo 2 N: publicação final que falha deixa a corrida pausada e a retom
   assert.deepEqual({ estado: fim.estado, ok: fim.publicacaoFinal.ok }, { estado: 'concluida', ok: true });
 });
 
-test('Adendo 2 O: wave em que o agente não muda nada fica marcada; a que muda um arquivo, não', async () => {
+test('Adendo 2 O: wave em que o agente não muda nada fica marcada; a que muda um arquivo, não', lento, async () => {
   const runner = runnerFalso({ git: gitReal, agente: (prompt, alvo) => { if (waveDo(prompt) === 2) writeFileSync(join(alvo, 'mudou.txt'), 'mudou\n'); } });
   const pasta = tmp();
   const r = await runEvolution(base({ repo: repoComGit(), pasta, ateWave: 2, runner, capturar: camera() }));

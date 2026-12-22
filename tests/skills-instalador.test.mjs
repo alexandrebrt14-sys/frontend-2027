@@ -6,10 +6,11 @@ import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readF
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { lento } from './apoio/lento.mjs';
 
 const script = fileURLToPath(new URL('../scripts/instalar-skills.mjs', import.meta.url));
 
-test('instalação reescreve links, guarda a cópia alterada e a simulação não grava', (t) => {
+test('instalação reescreve links, guarda a cópia alterada e a simulação não grava', lento, (t) => {
   const home = mkdtempSync(join(tmpdir(), 'f27-skills-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const rodar = (...args) => execFileSync(process.execPath, [script, '--destino', 'claude,codex', ...args], { encoding: 'utf8', env: { ...process.env, FRONTEND_2027_HOME: home } });

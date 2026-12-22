@@ -53,8 +53,9 @@ export function asPath(valor, { max = 400 } = {}) {
 // block: it enters only when it looks like what it claims to be. The original stays in the data block.
 const VERSION = /^[\w.^~<>=*|-]+( \|\| [\w.^~<>=*|-]+)*$/;
 const PACKAGE = /^(@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*$/i;
-// No spaces: a path with words apart reads as a sentence.
-const PATH = /^[\p{L}\p{N}_./@()\[\]+$~-]+$/u;
+// Single inner spaces are part of real folder names; a path in a command goes between double quotes, so
+// nothing that opens a substitution or closes the quotes is accepted.
+const PATH = /^(?! )(?!.* $)(?!.* {2})(?!.*\$\()(?!(?:.*\/)?\.\.(?:\/|$))[\p{L}\p{N} _./@()\[\]+$~-]+$/u;
 
 export function safeVersion(valor) {
   const text = asText(valor);
@@ -67,8 +68,10 @@ export function safePackage(valor) {
 }
 
 export function safePath(valor) {
-  const text = asData(valor, { max: Infinity });
-  return PATH.test(text) ? asPath(text) : 'caminho de nome não reconhecido: veja o bloco do mapa';
+  // Line breaks and controls are judged on the raw value: asData would turn them into plain spaces.
+  const bruto = asText(valor);
+  const text = asData(bruto, { max: Infinity });
+  return bruto.search(CONTROL) < 0 && PATH.test(text) ? asPath(text) : 'caminho de nome não reconhecido: veja o bloco do mapa';
 }
 
 // A block of external lines, labelled as data. Returns an array of lines ready to join into a prompt.

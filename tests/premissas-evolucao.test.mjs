@@ -12,6 +12,7 @@ import { sentinelas } from './apoio/sentinelas.mjs';
 import { MODOS_DA_WAVE } from '../src/algoritmos/qualidade/premissas.mjs';
 import { capturaFraca, capturaForte, inspecao, telaFraca } from './apoio/capturas.mjs';
 import { projetoNext } from './apoio/projetos.mjs';
+import { lento } from './apoio/lento.mjs';
 
 const copia = (x) => structuredClone(x);
 // A diagnosis with chosen area scores, to exercise the verdict without the capture.
@@ -144,7 +145,7 @@ test('aposta refutada volta na rodada final pedindo outra abordagem, com o que j
   assert.ok(!finalRound(d, comNotas(d, { identidade: 90 }), { premissasRefutadas: [r] }).achados.some((a) => a.fonte === 'premissa'));
 });
 
-test('execução simulada em que nada muda: cada wave fica parada, a aposta vira lição e a wave 6 pede outra abordagem', async () => {
+test('execução simulada em que nada muda: cada wave fica parada, a aposta vira lição e a wave 6 pede outra abordagem', lento, async () => {
   const pasta = mkdtempSync(join(tmpdir(), 'premissas-'));
   const repo = projetoNext();
   const pagina = sentinelas();

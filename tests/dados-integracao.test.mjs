@@ -11,6 +11,7 @@ import { runEvolution } from '../src/execucao.mjs';
 import { decisionDataToMarkdown } from '../src/dados-decisao.mjs';
 import { planDecisionDashboard } from '../src/algoritmos/dados/diagnostico-decisao.mjs';
 import { capturaForte } from './apoio/capturas.mjs';
+import { lento } from './apoio/lento.mjs';
 
 const ctx = () => ({ persona: { papel: 'Gestora de operações', nivel: 'operacional' }, decisao: { pergunta: 'Onde investigar atraso?', acao: 'Priorizar atendimento da fila', horizonte: 'turno', cadencia: '15 minutos' }, dados: { origem: 'fila_eventos', granularidade: 'pedido', metricas: [{ id: 'atraso', unidade: 'minutos', definicao: 'Tempo desde o pedido', agregacao: 'mediana' }], dimensoes: [{ id: 'equipe', tipo: 'categoria', cardinalidade: 8 }] }, perguntas: [{ pergunta: 'Comparar atraso entre equipes', intencao: 'comparar', metrica: 'atraso', dimensoes: ['equipe'], acao: 'Abrir a fila da equipe selecionada' }] });
 
@@ -85,7 +86,7 @@ test('execução em ensaio conserva modo, briefing e plano até o relatório fin
   assert.match(readFileSync(join(r.pasta, 'RELATORIO-FINAL.md'), 'utf8'), /Não é validação estatística/);
 });
 
-test('CLI lê contexto limitado e gera propostas e waves sem navegador nem consulta de dados', () => {
+test('CLI lê contexto limitado e gera propostas e waves sem navegador nem consulta de dados', lento, () => {
   const pasta = mkdtempSync(join(tmpdir(), 'fe-contexto-'));
   const file = join(pasta, 'contexto.json');
   writeFileSync(file, JSON.stringify(ctx()));

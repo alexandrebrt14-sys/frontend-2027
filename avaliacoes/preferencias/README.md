@@ -4,6 +4,16 @@ Aqui fica o que o dono escolheu entre duas versões da mesma página. Com isso s
 
 ## De onde vêm os pares
 
+Pelo comando, a partir de uma corrida do `evoluir`:
+
+```
+node src/cli.mjs pares saida/evolucao/<site>/<corrida>
+```
+
+Ele grava (ou estende, sem apagar escolhas) `saida/pares/pares.json` e copia as imagens para `saida/pares/imagens/`, fora do git. Só entram waves medidas, e imagens idênticas ficam de fora. `nota` diz `depois` quando a wave avançou além do ruído, `antes` quando regrediu e `empate` no resto. `juiz` só vem preenchido na página de entrada a 1440 px, a única tela que o juiz viu. Abra `marcar.html`, escolha esse `pares.json` e as imagens, e rode `calibrar` no arquivo baixado.
+
+À mão, o caminho é este:
+
 Cada par são as capturas de antes e depois da **mesma página e largura**, na **mesma corrida**. As capturas ficam em `saida/evolucao/<site>/<corrida>/`, uma pasta por medição (a linha de base é `inicial`; cada wave medida tem a sua), com nomes como `<rota>-<código>-1440.png`. O "antes" de uma wave é a medição anterior a ela.
 
 1. Copie as duas imagens para uma pasta sua, em WebP pequeno, com nome único (`p01-antes.webp`, `p01-depois.webp`). Exemplo: `ffmpeg -i captura.png -vf "scale='min(960,iw)':-2" -quality 75 p01-antes.webp`.
@@ -54,6 +64,21 @@ Sai um resultado para a nota e outro para o juiz:
 - `kappa`: concordância descontado o acaso. Zero é chute; 1 é acordo total; `null` quando não dá para calcular.
 - `intervalo`: faixa de 95% (Wilson) da concordância. Faixa larga pede mais pares; decida olhando o limite de baixo.
 - `semDado`: pares sem escolha do dono ou sem resposta da fonte.
+
+## Primeira leitura do juiz nas 16 imagens
+
+```
+node src/cli.mjs calibrar --exploratorio avaliacoes/preferencias/exploratorio.json --juiz claude
+```
+
+São chamadas pagas, uma por par (21 pares, modelo `sonnet`, teto de US$ 3; mude com `--pares`, `--modelo-juiz`, `--teto-usd` e `--semente`). Cada par tem uma imagem aprovada e uma recusada, sob os rótulos A e B em ordem sorteada.
+
+- acertos de total: pares respondidos em que o juiz preferiu a aprovada (empate e "nao-mexer" contam como erro).
+- proporção: acertos divididos pelo total. Perto de 0,5 é chute.
+- intervalo de Wilson de 95%: "acima do acaso" só quando ele fica inteiro acima de 0,5.
+- custo somado e pares que falharam (ficam fora do total).
+
+Os votos ficam em `saida/calibracao/`. Com `--juiz codex` o custo é desconhecido: ele roda sem teto, salvo se você passar `--teto-usd`, e aí para depois do primeiro par. As 16 imagens são figuras de aula e dão só uma primeira leitura; a decisão de ligar o juiz no laço pede os pares de páginas marcados pelo dono.
 
 ## Quando o resultado vale
 

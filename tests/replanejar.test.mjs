@@ -5,10 +5,12 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runEvolution } from '../src/execucao.mjs';
+import { continuationPrompt } from '../src/algoritmos/qualidade/continuidade.mjs';
 import { capturaFraca } from './apoio/capturas.mjs';
 import { projetoNext } from './apoio/projetos.mjs';
 import { gitReal } from './apoio/git.mjs';
 import { tmp, waveDo, runnerFalso, camera, base, json, repoComGit, head, forte, eventosDe } from './apoio/laco.mjs';
+import { lento } from './apoio/lento.mjs';
 
 // The camera answers by label: `por(rotulo)` picks the capture of each moment.
 const cameraPor = (por) => async (_, destino) => por(destino.split(/[\\/]/).at(-1));
@@ -49,7 +51,7 @@ test('passos menores: depois de uma reversão, a wave seguinte recebe a instruç
   assert.equal(principais(r.pasta), Math.ceil(principais(cheio.pasta) / 2));
 });
 
-test('--manter-melhor: wave que regrediu é desfeita com a reversão conferida e a seguinte parte da melhor versão', async () => {
+test('--manter-melhor: wave que regrediu é desfeita com a reversão conferida e a seguinte parte da melhor versão', lento, async () => {
   const vistos = {};
   const runner = runnerFalso({
     git: gitReal,
@@ -67,7 +69,7 @@ test('--manter-melhor: wave que regrediu é desfeita com a reversão conferida e
   assert.equal(json(join(r.pasta, 'estado.json')).atual, 'diagnostico-wave-2.json');
 });
 
-test('continuar: as waves do PROXIMO-CICLO.json rodam pelo laço e o fechamento grava o ciclo 3 com o que foi concluído', async () => {
+test('continuar: as waves do PROXIMO-CICLO.json rodam pelo laço e o fechamento grava o ciclo 3 com o que foi concluído', lento, async () => {
   const primeira = await runEvolution(base({ repo: projetoNext(), pasta: tmp(), runner: runnerFalso(), capturar: camera() }));
   const ciclo = json(join(primeira.pasta, 'PROXIMO-CICLO.json'));
   assert.equal(ciclo.ciclo, 2);
@@ -89,4 +91,41 @@ test('desfeita cuja republicação falha: a medida fica incerta e a wave seguint
   const runner = runnerFalso({ shell: (cmd) => ({ ok: !(cmd === 'publicar' && ++publicacoes === 4), saida: '', erro: 'deploy recusado' }) });
   const r = await runEvolution(base({ repo: projetoNext(), pasta: tmp(), manterMelhor: true, producaoPorWave: true, publicar: 'publicar', ateWave: 4, runner, capturar: cameraPor((x) => (x === 'inicial' || x.startsWith('wave-3') ? capturaFraca : forte)) }));
   assert.deepEqual([r.historico[2].estado, r.historico[3].estado === 'pulada'], ['desfeita', false]);
+});
+
+test('continuar com três waves: o laço roda as três e o fechamento grava o ciclo seguinte', lento, async () => {
+  const primeira = await runEvolution(base({ repo: projetoNext(), pasta: tmp(), runner: runnerFalso(), capturar: camera() }));
+  const ciclo = json(join(primeira.pasta, 'PROXIMO-CICLO.json'));
+  const curto = { ...ciclo, waves: ciclo.waves.slice(0, 3) };
+  assert.match(continuationPrompt({ ...primeira.vistoria }, curto), /exatamente três waves dinâmicas/);
+  const runner = runnerFalso();
+  const r = await runEvolution(base({ repo: projetoNext(), pasta: tmp(), ciclo: curto, runner, capturar: camera() }));
+  assert.equal(r.estado, 'concluida');
+  assert.deepEqual(json(join(r.pasta, 'plano.json')).waves.map((w) => w.id), curto.waves.map((w) => w.id));
+  assert.deepEqual(r.historico.map((h) => h.wave).filter((n) => n < 6), [1, 2, 3]);
+});
+
+test('reparo: passa no build e perde um destino, e a conferência da wave registra os arquivos e a perda', lento, async () => {
+  const inventario = (destinos) => ({ ...capturaFraca, paginas: capturaFraca.paginas.map((p) => ({ ...p, telas: p.telas.map((t) => ({ ...t, inspecao: { sistema: { versao: 1, truncado: false, acoes: [], secoes: [], componentes: [], funcoes: [], navegacao: destinos.map((destino) => ({ destino, rotulo: destino })) } } })) })) });
+  let builds = 0;
+  const runner = runnerFalso({
+    git: gitReal,
+    agente: (prompt, alvo) => { writeFileSync(join(alvo, prompt.startsWith('O build quebrou') ? 'reparo.txt' : 'wave.txt'), 'x\n'); },
+    shell: (cmd) => (cmd === 'build' ? { ok: ++builds > 1, saida: '', erro: 'erro em app/page.tsx' } : { ok: true, saida: '', erro: '' }),
+  });
+  const r = await runEvolution(base({ repo: repoComGit(), pasta: tmp(), ateWave: 1, runner, capturar: cameraPor((x) => inventario(x.startsWith('wave-') ? [] : ['/sobre'])) }));
+  const [reparo] = r.historico[0].reparos;
+  assert.equal(reparo.build, true);
+  assert.deepEqual(reparo.conferencia.arquivos, ['reparo.txt']);
+  assert.deepEqual(reparo.conferencia.fora, []);
+  assert.equal(reparo.conferencia.funcoes.estado, 'conferidas');
+  assert.ok(reparo.conferencia.funcoes.perdidas.some((p) => p.funcao === 'destino:/sobre'));
+  assert.ok(r.historico[0].revisao.funcoes.perdidas.length > 0);
+
+  // git failing during the check: inconclusive and said, with the build result untouched.
+  builds = 0;
+  const semPrefixo = (args, cwd) => { if (args.includes('--show-prefix')) throw new Error('git caiu'); return gitReal(args, cwd); };
+  const cego = await runEvolution(base({ repo: repoComGit(), pasta: tmp(), ateWave: 1, runner: { ...runner, git: semPrefixo }, capturar: camera() }));
+  assert.deepEqual([cego.historico[0].build, cego.historico[0].reparos[0].conferencia.estado], [true, 'inconclusiva']);
+  assert.match(cego.historico[0].aviso, /inconclusiva/);
 });

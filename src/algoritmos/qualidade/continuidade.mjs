@@ -104,7 +104,11 @@ export function planNextCycle(vistoria, { ciclo = 2, concluidas = [] } = {}) {
   };
 }
 
+const EXTENSO = ['nenhuma', 'uma', 'duas', 'três', 'quatro', 'cinco'];
+
 export function continuationPrompt(vistoria, plano, { repo = null } = {}) {
+  const total = plano.waves.length;
+  const asWaves = total === 1 ? 'a wave' : `as ${EXTENSO[total] ?? total} waves`;
   const material = { url: plano.url, repo, ciclo: plano.ciclo, modo: plano.modo, pedido: clean(plano.pedido), estado: vistoria.estado,
     entrega: vistoria.entrega, notas: vistoria.notas, motivos: vistoria.motivos.slice(0, 12), preservar: plano.preservar.slice(0, 12),
     pendencias: vistoria.pendencias.slice(0, 12), arquivos: ['diagnostico-inicial.json', 'diagnostico-vistoria-final.json', 'VISTORIA-FINAL.json', 'PROXIMO-CICLO.json'],
@@ -114,8 +118,8 @@ export function continuationPrompt(vistoria, plano, { repo = null } = {}) {
     '<material_verificado>', json(material), '</material_verificado>', '',
     '## Papel', 'Atue como especialista em frontend e diagnóstico de produto, com foco na tarefa do usuário e na coerência do conjunto.', '',
     '## Contexto', 'Continue a partir da entrega vistoriada acima. Preserve os ganhos comprovados, a stack, a identidade e as funções. Confirme o estado atual do Git e da página antes de reutilizar qualquer evidência.',
-    'O primeiro ciclo teve cinco etapas de base. Este ciclo tem exatamente cinco waves dinâmicas, escolhidas pela vistoria. Os títulos não precisam repetir os do ciclo anterior.', '',
-    '## Formato da entrega', 'Grave uma matriz antes/depois com origem de cada conclusão; por wave, objetivo, arquivos, evidências, aceite e passagem de até 10 linhas. Termine com síntese de até 800 palavras e um novo prompt de até 2.500 palavras, com outras cinco waves justificadas. Os artefatos detalhados ficam em arquivos separados.', '',
+    `O primeiro ciclo teve cinco etapas de base. Este ciclo tem exatamente ${EXTENSO[total] ?? total} ${total === 1 ? 'wave dinâmica, escolhida' : 'waves dinâmicas, escolhidas'} pela vistoria. Os títulos não precisam repetir os do ciclo anterior.`, '',
+    '## Formato da entrega', 'Grave uma matriz antes/depois com origem de cada conclusão; por wave, objetivo, arquivos, evidências, aceite e passagem de até 10 linhas. Termine com síntese de até 800 palavras e um novo prompt de até 2.500 palavras, com as waves seguintes justificadas (de uma a cinco). Os artefatos detalhados ficam em arquivos separados.', '',
     '## Regras',
     '- Separe fato, hipótese e não medido. Não invente métricas, causas, testes, consultas, publicações ou revisões visuais.',
     '- Atualize apenas as fontes necessárias à versão e ao problema: consulte documentação primária vigente, registre URL, data e aplicabilidade. Não assuma que a pesquisa anterior continua atual.',
@@ -124,14 +128,14 @@ export function continuationPrompt(vistoria, plano, { repo = null } = {}) {
     '- Preserve os limites autorizados de edição, publicação e consumo. A sugestão de próximo ciclo não autoriza execução automática, novos serviços ou gastos.',
     '- Use português do Brasil. Apresente decisões, evidências e limites; não solicite nem exponha raciocínio interno.', '',
     '## Tarefa',
-    'Antes da wave 1, leia os artefatos e atualize a linha de base nas mesmas rotas, larguras, estados, tema e dados. Reordene apenas se a nova evidência exigir e registre a razão, mantendo cinco waves sequenciais.', '',
+    `Antes da wave 1, leia os artefatos e atualize a linha de base nas mesmas rotas, larguras, estados, tema e dados. Reordene apenas se a nova evidência exigir e registre a razão, mantendo ${total === 1 ? 'a wave' : `${asWaves.slice(3)} sequenciais`}.`, '',
     ...plano.waves.flatMap((w) => [
       `### Wave ${w.wave} — ${clean(w.titulo, 160)}`, `<wave_contexto_${w.wave}>`,
       json({ id: w.id, tipo: w.tipo, objetivo: w.objetivo, origens: w.origens.slice(0, 5).map((o) => clean(o, 240)), entrada: w.entrada, prova: w.prova, aceite: w.criterio }),
       `</wave_contexto_${w.wave}>`, 'Implemente somente após confirmar a necessidade. Verifique a saída antes de alimentar a próxima wave.', '',
     ]),
-    'Ao terminar as cinco waves, faça uma nova vistoria profunda da versão realmente servida: leia topo, meio e fim no celular e desktop, percorra as tarefas, confira consumidores compartilhados e reconcilie dados quando houver. Compare com a linha de base inicial deste ciclo e também com os ganhos preservados do ciclo anterior.',
-    'Classifique ganhos, regressões, pendências e áreas não verificadas; registre efeitos colaterais e custo medido. Atualize o histórico de waves concluídas. Encerre sugerindo o próximo prompt com cinco novas waves ajustadas, sem iniciá-las. Se não existir defeito comprovado, proponha investigações condicionais em outras partes, sem fabricar alterações.', '',
+    `Ao terminar ${asWaves}, faça uma nova vistoria profunda da versão realmente servida: leia topo, meio e fim no celular e desktop, percorra as tarefas, confira consumidores compartilhados e reconcilie dados quando houver. Compare com a linha de base inicial deste ciclo e também com os ganhos preservados do ciclo anterior.`,
+    'Classifique ganhos, regressões, pendências e áreas não verificadas; registre efeitos colaterais e custo medido. Atualize o histórico de waves concluídas. Encerre sugerindo o próximo prompt com até cinco novas waves ajustadas, sem iniciá-las. Se não existir defeito comprovado, proponha investigações condicionais em outras partes, sem fabricar alterações.', '',
     `Estrutura de escrita: ${CONTINUATION_SOURCE} (consultado em 18/11/2026).`, '',
   ].join('\n');
 }

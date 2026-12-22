@@ -283,6 +283,7 @@ function secoesDoJuizo(r) {
     ...secao('Critérios reprovados e funções perdidas', criterios),
     ...secao('O que o executor contestou', h.flatMap((x) => dataBlock(`Wave ${x.wave}`, x.contestacao, { max: 500, limite: 10 }))),
     ...secao('Divergências entre nota e juiz', divergencias),
+    ...secao('Imagens que o juiz viu', h.filter((x) => x.juiz?.imagens).map((x) => `- Wave ${x.wave}: ${x.juiz.imagens.antes} de antes e ${x.juiz.imagens.depois} de depois.`)),
     ...secao('Linhas do relato sem prova', h.flatMap((x) => dataBlock(`Wave ${x.wave}`, (x.relato?.linhas ?? []).filter((l) => l.comprovada === false).map((l) => `${l.secao}: ${l.linha}`), { max: 300, limite: 20 }))),
   ];
 }

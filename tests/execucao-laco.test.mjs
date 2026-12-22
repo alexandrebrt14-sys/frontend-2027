@@ -11,8 +11,9 @@ import { runEvolution, lerLicoes } from '../src/execucao.mjs';
 import { projetoNext } from './apoio/projetos.mjs';
 import { gitFalso, gitReal, SHA_FALSO } from './apoio/git.mjs';
 import { tmp, URL_SITE, OK, waveDo, runnerFalso, camera, base, json, repoComGit, head, ultimoCommit } from './apoio/laco.mjs';
+import { lento } from './apoio/lento.mjs';
 
-test('E1: build sempre quebrado não toca na árvore do dono (commit, edição, arquivo preparado e não rastreado)', async () => {
+test('E1: build sempre quebrado não toca na árvore do dono (commit, edição, arquivo preparado e não rastreado)', lento, async () => {
   const repo = repoComGit();
   writeFileSync(join(repo, 'notas.txt'), 'edição do dono sem commit\n');
   writeFileSync(join(repo, 'preparado.txt'), 'preparado\n');
@@ -119,7 +120,7 @@ test('E6a: captura que lança na wave 3 deixa só essa wave sem medida e as segu
   assert.ok(lerLicoes(pasta).some((l) => l.tipo === 'captura'));
 });
 
-test('E6b: --ate-wave 2 pausa e a retomada continua da wave 3 sem refazer as waves 1 e 2', async () => {
+test('E6b: --ate-wave 2 pausa e a retomada continua da wave 3 sem refazer as waves 1 e 2', lento, async () => {
   const repo = projetoNext();
   const primeiro = runnerFalso();
   const r = await runEvolution(base({ repo, pasta: tmp(), ateWave: 2, runner: primeiro, capturar: camera() }));
@@ -162,7 +163,7 @@ test('E6d: trava de um processo vivo recusa a segunda corrida na mesma pasta, se
   assert.equal(readFileSync(trava, 'utf8'), conteudo);
 });
 
-test('E6e: queda no meio do agente: a retomada devolve a worktree ao SHA de partida e chama o agente de novo', async () => {
+test('E6e: queda no meio do agente: a retomada devolve a worktree ao SHA de partida e chama o agente de novo', lento, async () => {
   const repo = repoComGit();
   const pasta = tmp();
   let partida = null;
@@ -198,7 +199,7 @@ test('E6e: queda no meio do agente: a retomada devolve a worktree ao SHA de part
   assert.deepEqual(visto, { head: partida, metade: false, sobra: false });
 });
 
-test('D8: cada chamada de agente vira um evento com tokens e custo, e o total soma só o que foi informado', async () => {
+test('D8: cada chamada de agente vira um evento com tokens e custo, e o total soma só o que foi informado', lento, async () => {
   const uso = { entrada: 100, cacheLido: 10, cacheGravado: null, saida: 50 };
   const runner = runnerFalso({ agente: (prompt) => (waveDo(prompt) % 2 === 1 ? { ...OK, uso, custoUsd: 0.5, modelo: 'modelo-x', ms: 1000 } : { ...OK, uso: null, custoUsd: null, modelo: null, ms: 1000 }) });
   const r = await runEvolution(base({ repo: projetoNext(), pasta: tmp(), runner, capturar: camera() }));
