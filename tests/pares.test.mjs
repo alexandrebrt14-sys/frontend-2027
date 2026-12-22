@@ -20,7 +20,7 @@ test('pares: corrida vira pares com nomes únicos, no formato de calibrar, sem r
   };
   diagnostico('inicial', 'https://exemplo.invalid', ['a', 'b']);
   diagnostico('wave-1', 'http://127.0.0.1:4000', ['c', 'd']);
-  gravar('historico.json', [{ wave: 1, revisao: { veredito: 'avancou' }, juiz: { estado: 'ok', preferida: 'antes' } }, { wave: 2, revisao: { veredito: 'sem medida' } }]);
+  gravar('historico.json', [{ wave: 1, revisao: { veredito: 'inconclusiva', antes: 37, depois: 57, ruido: { geral: 2 } }, juiz: { estado: 'ok', preferida: 'antes' } }, { wave: 2, revisao: { veredito: 'sem medida' } }]);
   const saida = join(corrida, 'saida');
   assert.equal(buildPairs({ corrida, saida }).novos, 2);
   assert.equal(buildPairs({ corrida, saida }).novos, 0);
@@ -29,6 +29,7 @@ test('pares: corrida vira pares com nomes únicos, no formato de calibrar, sem r
   assert.equal(new Set(pares.flatMap((p) => [basename(p.antes), basename(p.depois)])).size, 4);
   assert.ok(pares.every((p) => existsSync(join(saida, p.antes)) && existsSync(join(saida, p.depois))));
   assert.deepEqual(pares.map((p) => [p.largura, p.escolha, p.nota, p.juiz]), [[1440, null, 'depois', 'antes'], [390, null, 'depois', null]]);
+  assert.deepEqual([pares[0].notaAntes, pares[0].notaDepois], [37, 57]);
   assert.match(pares[0].hash.antes, /^sha256:[0-9a-f]{64}$/);
 
   // Another image already holds the name: it stays as it is.

@@ -1,6 +1,6 @@
 // Evolution, part 4: before and after comparison of two diagnoses.
 import { checkPremises, RUIDO_DA_NOTA, noiseOf } from '../algoritmos/qualidade/premissas.mjs';
-import { compareDiagnosticSamples } from '../algoritmos/qualidade/diagnostico.mjs';
+import { compareDiagnosticSamples, compareResources } from '../algoritmos/qualidade/diagnostico.mjs';
 import { compareClarity } from '../algoritmos/qualidade/clareza.mjs';
 import { describeFunction } from '../algoritmos/qualidade/aceite.mjs';
 import { virgula } from './comum.mjs';
@@ -101,7 +101,11 @@ export function compareDiagnoses(antes, depois, { areas: daWave = null, metas = 
   // A wave that hit its targets but lost a function of the page is not finished.
   const semFuncao = visual === 'pronta' && perdidas.length > 0;
   const sumidas = [...new Set(perdidas.map((p) => `${describeFunction(p.funcao)} em ${oneLine(rota(p.pagina), { max: 120 })}`))];
-  const motivoVeredito = semFuncao ? `bateu a meta, mas sumiu: ${sumidas.slice(0, 3).join(', ')}${sumidas.length > 3 ? ` (+${sumidas.length - 3})` : ''}`
+  // The same for a wave that left the page pointing to a file it does not have.
+  const recursos = compareResources(...inteiros);
+  const novosQuebrados = recursos?.novos ?? [];
+  const falta = novosQuebrados.length ? `recurso quebrado novo, falta o arquivo: ${novosQuebrados.slice(0, 3).join(', ')}${novosQuebrados.length > 3 ? ` (+${novosQuebrados.length - 3})` : ''}` : null;
+  const motivoBase = semFuncao ? `bateu a meta, mas sumiu: ${sumidas.slice(0, 3).join(', ')}${sumidas.length > 3 ? ` (+${sumidas.length - 3})` : ''}`
     : delta === null || limpeza || visual === 'pronta' ? null
     : visual === 'ja-na-meta' ? 'as áreas já batiam a meta antes e nada passou do ruído medido'
       : visual === 'regrediu' && perdaGeral && deltaDaWave > 0 ? `as áreas da wave subiram (${sinal(deltaDaWave)} ponderado), mas a nota geral caiu ${-delta}: ${colaterais.map((c) => `${c.titulo} ${c.delta}`).join(', ') || 'perda espalhada'}`
@@ -110,6 +114,10 @@ export function compareDiagnoses(antes, depois, { areas: daWave = null, metas = 
           : visual === 'regrediu' && cairam.length ? `caiu além do ruído: ${listar(cairam)}`
             : visual === 'parada' ? `nenhuma área ${daWave?.length ? 'da wave ' : ''}passou do ruído medido (${daWave?.length ? alvo.map((k) => `${AREAS[k].titulo} ${noiseOf(k, ruido)}`).join(', ') : `nota geral ${ruido.geral}`})`
               : null;
+  // Said in the reason, without lowering the verdict by itself.
+  const semEstado = amostra.estadosPerdidos?.length
+    ? `estado que a página deixou de ter: ${amostra.estadosPerdidos.slice(0, 3).map((e) => `${e.estado} em ${oneLine(e.rota, { max: 120 })} (${e.largura} px)`).join(', ')}` : null;
+  const motivoVeredito = [motivoBase, falta, semEstado].filter(Boolean).join('; ') || null;
   // A gap seen only on routes that left the sample was not resolved, it was not looked at.
   const semRota = (a) => {
     const paginas = [a.pagina, ...(a.evidencias ?? []).map((e) => e.pagina)].filter(Boolean);
@@ -120,13 +128,14 @@ export function compareDiagnoses(antes, depois, { areas: daWave = null, metas = 
     depois: depois.pontuacao,
     delta,
     deltaDaWave,
-    veredito: !amostra.comparavel ? 'inconclusiva' : limpeza ? falhaNova ? 'regrediu' : clareza.veredito : semFuncao ? 'avancou' : visual,
+    veredito: !amostra.comparavel ? 'inconclusiva' : limpeza ? falhaNova ? 'regrediu' : clareza.veredito : semFuncao || (falta && visual === 'pronta') ? 'avancou' : visual,
     ...(motivoVeredito ? { motivoVeredito } : {}),
     pedeSegundaCaptura,
     criterio: limpeza ? 'clareza-e-preservacao' : 'potencia-visual',
     ...(clareza ? { clareza } : {}),
     funcoes: { perdidas, ...(preservacao.naoVerificadas.length ? { naoVerificadas: preservacao.naoVerificadas } : {}) },
     ...(analisePendente ? { analise: 'Comparação visual; contratos, consulta de origem e tarefa gerencial ainda exigem prova. Não é validação estatística.' } : {}),
+    ...(recursos ? { recursos } : {}),
     amostra,
     ruido: { geral: ruido.geral, area: ruido.area, porArea: ruido.porArea ?? {} },
     colaterais,

@@ -180,3 +180,29 @@ test('recortes no navegador: topo, meio e fim só da página inicial, sem repeti
   const curta = await captureSite(pathToFileURL(join(raiz, 'curta.html')).href, opcoes('b'));
   assert.deepEqual(Object.keys(curta.paginas[0].telas[0].recortes), ['topo']);
 });
+
+test('recortes: os dois lados recebem conjuntos iguais, só com o que existe antes e depois', async () => {
+  // `doAntes` lists the widths that have recortes in the baseline; the waves have both.
+  const julgar = async (doAntes) => {
+    const capturar = async (_, destino) => {
+      mkdirSync(destino, { recursive: true });
+      const gravar = (nome) => { const arquivo = join(destino, nome); writeFileSync(arquivo, 'x'); return arquivo; };
+      const larguras = destino.split(/[\\/]/).at(-1) === 'inicial' ? doAntes : [390, 1440];
+      return { ...capturaFraca, paginas: capturaFraca.paginas.map((p, i) => ({ ...p, telas: [390, 1440].map((largura) => ({
+        ...p.telas[0], largura, captura: gravar(`p${i}-${largura}.png`),
+        ...(larguras.includes(largura) ? { recortes: Object.fromEntries(['topo', 'meio', 'fim'].map((q) => [q, gravar(`p${i}-${largura}-${q}.png`)])) } : {}),
+      })) })) };
+    };
+    const runner = runnerFalso({ leitor: () => ({ ok: true, saida: JSON.stringify({ preferida: 'empate', criterios: [], motivo: 'x' }), erro: '' }) });
+    const r = await runEvolution(base({ repo: projetoNext(), pasta: tmp(), isolar: false, ateWave: 1, juizVisual: 'claude', revisor: 'codex', runner, capturar }));
+    return { imagens: r.historico[0].juiz.imagens, juiz: runner.chamadas.leitor[0], revisor: runner.chamadas.leitor[3] };
+  };
+  const sem = await julgar([]);
+  assert.deepEqual(sem.imagens, { antes: 1, depois: 1 });
+  assert.doesNotMatch(sem.juiz, /topo\.png|meio|fim\.png/);
+  assert.doesNotMatch(sem.revisor, /px (topo|meio|fim)/);
+  const parcial = await julgar([1440]);
+  assert.deepEqual(parcial.imagens, { antes: 3, depois: 3 });
+  assert.doesNotMatch(parcial.juiz, /390 px/);
+  assert.equal(parcial.revisor.match(/(antes|depois) 1440 px (topo|meio|fim)/g).length, 6);
+});

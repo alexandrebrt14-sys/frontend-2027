@@ -3,6 +3,7 @@
 import { asData } from '../codigo/fronteira.mjs';
 import { compareClarity } from './clareza.mjs';
 import { noiseOf } from './premissas.mjs';
+import { compareResources } from './diagnostico.mjs';
 
 const TETO_DE_FUNCOES = 20;
 
@@ -58,7 +59,8 @@ export function acceptanceCriteria(diag, w) {
   const deInvestigacao = (w?.investigacoes ?? []).filter((p) => p.criterio && p.estado !== 'condicional').map((p) => ({
     id: `investigacao-${p.id}`, tipo: 'wave', texto: `${asData(p.titulo, { max: 80 })}: ${asData(p.criterio, { max: 240 })}`, alvo: { investigacao: p.id },
   }));
-  return [...deFuncao, ...deArea, ...deInvestigacao];
+  const deRecurso = diag?.brutas?.paginas ? [{ id: 'recursos', tipo: 'recurso', texto: 'nenhum recurso quebrado novo', alvo: {} }] : [];
+  return [...deFuncao, ...deRecurso, ...deArea, ...deInvestigacao];
 }
 
 // The destination form compareClarity uses: a path inside the same origin, the full address outside.
@@ -79,6 +81,13 @@ function conferirFuncao(alvo, depois, perdidas, naoVerificadas) {
     : { passou: null, evidencia: 'rota, largura ou tema fora da amostra depois da wave' };
 }
 
+function conferirRecursos(recursos) {
+  if (!recursos) return { passou: null, evidencia: 'sem captura bruta para conferir' };
+  return recursos.novos.length
+    ? { passou: false, evidencia: `falta: ${recursos.novos.slice(0, 5).map((r) => asData(r, { max: 120 })).join(', ')}` }
+    : { passou: true, evidencia: 'nenhum arquivo novo sem resposta' };
+}
+
 function conferirArea({ area, meta }, comparacao) {
   const a = (comparacao?.areas ?? []).find((x) => x.area === area);
   if (!Number.isFinite(a?.depois)) return { passou: null, evidencia: 'área sem nota depois da wave' };
@@ -96,6 +105,7 @@ export function checkAcceptance(criterios, antes, depois, comparacao) {
   const itens = (criterios ?? []).map(({ id, tipo, texto, alvo }) => ({
     id, tipo, texto,
     ...(tipo === 'funcao' ? conferirFuncao(alvo, depois, perdas, naoVerificadas)
+      : tipo === 'recurso' ? conferirRecursos(comparacao?.recursos ?? compareResources(antes, depois))
       : alvo.area ? conferirArea(alvo, comparacao)
         : { passou: null, evidencia: 'critério observável sem medida automática; conferir na página servida' }),
   }));

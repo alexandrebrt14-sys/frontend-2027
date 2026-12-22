@@ -361,7 +361,7 @@ Skill: `skills/frontend-exuberante/SKILL.md`. Guias: `orientacoes/qualidade/`. R
 - `src/algoritmos/qualidade/svg.mjs`: `auditSvg`
 - `src/algoritmos/qualidade/tela.mjs`: `chromaOf`, `pageProfile`, `scoreComposition`, `scoreSignature`, `auditRenderedExuberance`, `scoreStates`, `mergeStatesIntoMetrics`, `combineAudits`
 - `src/algoritmos/qualidade/referencias.mjs`: `REFERENCIAS`, `familiaDe`, `faixasDeReferencia`, `FAIXAS`, `compareWithReferences`
-- `src/algoritmos/qualidade/diagnostico.mjs`: `diagnosticCoverage`, `DIAGNOSTIC_PROBES`, `diagnosticProbePlan`, `diagnosticFindings`, `compareDiagnosticSamples`, `clsSessionValue`
+- `src/algoritmos/qualidade/diagnostico.mjs`: `classifyResourceFailure`, `compareResources`, `diagnosticCoverage`, `DIAGNOSTIC_PROBES`, `diagnosticProbePlan`, `diagnosticFindings`, `compareDiagnosticSamples`, `clsSessionValue`
 - `src/algoritmos/qualidade/clareza.mjs`: `refinementIntent`, `CLARITY_GUIDE`, `CLARITY_WAVES`, `clarityWavePlan`, `auditClarity`, `compareClarity`
 - `src/algoritmos/qualidade/continuidade.mjs`: `CONTINUATION_SOURCE`, `inspectDelivery`, `planNextCycle`, `continuationPrompt`, `inspectionToMarkdown`
 - `src/algoritmos/qualidade/cara-de-ia.mjs`: `FAIXAS_CARA_DE_IA`, `SINAIS_CARA_DE_IA`, `aiLookFromRender`

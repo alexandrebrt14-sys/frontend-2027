@@ -904,16 +904,24 @@ const provasEmDisco = (d) => (d?.provasCaptura ?? []).filter((p) => p.arquivo &&
 // Top, middle and end shots of one capture that are still on disk.
 const recortesEmDisco = (p) => ['topo', 'meio', 'fim'].filter((posicao) => p?.recortes?.[posicao] && existsSync(p.recortes[posicao])).map((posicao) => ({ largura: p.largura, posicao, arquivo: p.recortes[posicao] }));
 
+// The entry page on both sides, as equal sets: only the width and position that exist before and after.
+// Without any shot in common, the full capture of each width both sides have. A side never gets more images,
+// or another kind of image, than the other: that would tell the judge which one is which.
+function paresDaPagina(antes, depois) {
+  const inicial = caminhoDaPagina(antes?.provasCaptura?.[0]?.pagina);
+  const daPagina = (d) => provasEmDisco(d).filter((p) => caminhoDaPagina(p.pagina) === inicial);
+  const doDepois = daPagina(depois);
+  const telas = daPagina(antes).map((a) => [a, doDepois.find((p) => p.largura === a.largura)]).filter(([, d]) => d).sort(([x], [y]) => x.largura - y.largura);
+  const recortes = telas.flatMap(([a, d]) => recortesEmDisco(a).flatMap((r) => {
+    const outro = recortesEmDisco(d).find((x) => x.posicao === r.posicao);
+    return outro ? [{ largura: r.largura, posicao: r.posicao, antes: r.arquivo, depois: outro.arquivo }] : [];
+  }));
+  return recortes.length ? recortes : telas.map(([a, d]) => ({ largura: a.largura, posicao: null, antes: a.arquivo, depois: d.arquivo }));
+}
+
 function capturasParaRevisar(antes, depois) {
-  const grupos = {};
-  for (const [momento, d] of [['antes', antes], ['depois', depois]]) {
-    const inicial = d?.provasCaptura?.[0]?.pagina;
-    for (const p of provasEmDisco(d).filter((p) => caminhoDaPagina(p.pagina) === caminhoDaPagina(inicial))) {
-      const recortes = recortesEmDisco(p);
-      for (const r of recortes.length ? recortes : [p]) (grupos[`${momento} ${p.largura} px${r.posicao ? ` ${r.posicao}` : ''}`] ??= []).push(resolve(r.arquivo));
-    }
-  }
-  return grupos;
+  const pares = paresDaPagina(antes, depois);
+  return Object.fromEntries(['antes', 'depois'].flatMap((momento) => pares.map((p) => [`${momento} ${p.largura} px${p.posicao ? ` ${p.posicao}` : ''}`, [resolve(p[momento])]])));
 }
 
 async function passoRevisor(ctx, w, registro, { antes, depois, tocados }) {
@@ -964,14 +972,13 @@ const JULGAMENTOS = 3;
 // The score and the judge point to opposite sides. 'nao-mexer' sides with the screen from before.
 const divergem = (revisao, preferida) => (revisao?.delta > 0 && ['antes', 'nao-mexer'].includes(preferida)) || (revisao?.delta < 0 && preferida === 'depois');
 
-// The images of one side of the comparison: the entry page, before and after. With recortes of both sides
-// at some width, the sets of those widths; without them (an older diagnosis), the 1440 px capture alone.
+// The images of each side for the judge: the shots both sides share, or else the 1440 px capture alone.
 function ladosDoJuiz(antes, depois) {
-  const inicial = caminhoDaPagina(antes?.provasCaptura?.[0]?.pagina);
-  const daPagina = (d, largura) => provasEmDisco(d).find((p) => p.largura === largura && caminhoDaPagina(p.pagina) === inicial);
-  const comRecortes = [390, 1440].filter((l) => [antes, depois].every((d) => recortesEmDisco(daPagina(d, l)).length));
-  const lado = (d) => (comRecortes.length ? comRecortes.flatMap((l) => recortesEmDisco(daPagina(d, l))) : [daPagina(d, 1440)].filter(Boolean));
-  return { antes: lado(antes), depois: lado(depois), conjunto: comRecortes.length > 0 };
+  const pares = paresDaPagina(antes, depois);
+  const conjunto = pares.some((p) => p.posicao);
+  const usados = conjunto ? pares : pares.filter((p) => p.largura === 1440);
+  const lado = (momento) => usados.map((p) => ({ largura: p.largura, posicao: p.posicao, arquivo: p[momento] }));
+  return { antes: lado('antes'), depois: lado('depois'), conjunto };
 }
 
 // Before and after under neutral names and in an order drawn from the seed of the run; the reader runs

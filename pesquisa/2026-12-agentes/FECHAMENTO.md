@@ -1,5 +1,7 @@
 # Fechamento da demanda: prática agêntica em cinco waves
 
+> Este é o relato do fim da primeira rodada, em 21/12/2026. As cinco próximas waves propostas no fim dele foram executadas em seguida, e o executor real voltou a responder: o que mudou está em [FECHAMENTO-RODADA-2.md](FECHAMENTO-RODADA-2.md). O texto abaixo fica como foi escrito.
+
 As cinco waves estão na `main`. O laço de `evoluir --executar` passou a trabalhar numa cópia isolada do repositório, a medir toda wave no build local, a conferir critérios e relato, a escrever a passagem a partir do registro e a refazer o plano com a última medida. Nenhuma corrida teve um modelo de verdade editando um site: os dois CLIs de agente ficaram indisponíveis no ambiente da prova, e todas as corridas de ponta a ponta usaram um executor simulado. O que este relato prova é o comportamento do orquestrador. O efeito na qualidade da página entregue continua por medir, e é a primeira das cinco próximas waves.
 
 ## O que cada wave deixou

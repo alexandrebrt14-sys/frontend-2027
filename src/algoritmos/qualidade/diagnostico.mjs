@@ -1,10 +1,56 @@
 // Evidence and next probes, separate from the project's visual preference score.
 // Pure functions: no browser, network, model, writes or new dependencies.
+import { oneLine } from '../codigo/fronteira.mjs';
 const finite = (v) => typeof v === 'number' && Number.isFinite(v);
 const route = (url) => { try { const u = new URL(url); return u.pathname + u.search; } catch { return url; } };
 // Route identity between two diagnoses: with or without the trailing slash is the same page.
 const samePage = (r) => String(r).replace(/(?<=.)\/+(?=$|\?)/, '');
 const usable = (t) => t.metricas && Object.keys(t.metricas).some((k) => k !== 'largura') && t.navegacao?.ok !== false && (!('inspecao' in t) || Boolean(t.inspecao));
+
+// A file the page points to and does not have is a defect of the page: the screen was measured as the
+// person sees it. Anything else that failed (stylesheet, script, 5xx, timeout, abort, doubt) spoils it.
+const TIPOS_AUXILIARES = new Set(['image', 'font', 'media', 'manifest', 'texttrack']);
+const EXTENSAO_AUXILIAR = /\.(png|jpe?g|gif|webp|avif|svg|ico|bmp|woff2?|ttf|otf|eot|mp4|webm|ogv|ogg|mp3|m4a|wav|vtt|webmanifest)$/i;
+const caminhoDe = (url) => { try { return new URL(url).pathname; } catch { return String(url ?? ''); } };
+// Older captures hold only the text: "404 https://site/a.png", or the address alone when the request failed.
+const comoFalha = (f) => {
+  if (typeof f !== 'string') return f ?? {};
+  const m = f.match(/^(\d{3})\s+(.*)$/);
+  return m ? { status: Number(m[1]), url: m[2] } : { status: null, url: f };
+};
+export function classifyResourceFailure(falha) {
+  const { status, url, tipo } = comoFalha(falha);
+  if ((status !== 404 && status !== 410) || ['stylesheet', 'script', 'document'].includes(tipo)) return 'compromete-medida';
+  return TIPOS_AUXILIARES.has(tipo) || EXTENSAO_AUXILIAR.test(caminhoDe(url)) ? 'recurso-ausente' : 'compromete-medida';
+}
+const falhasDaTela = (t) => (t.falhasDeRecurso ?? t.recursosFalhos ?? []).map(comoFalha);
+const ausentesDaTela = (t) => falhasDaTela(t).filter((f) => classifyResourceFailure(f) === 'recurso-ausente');
+
+// The local server changes port between measures, so a file of the site is named by its path.
+function nomeDoRecurso(url, pagina) {
+  try {
+    const u = new URL(url);
+    const local = ['127.0.0.1', 'localhost'].includes(u.hostname) || u.origin === new URL(pagina).origin;
+    return oneLine(local ? u.pathname : u.origin + u.pathname, { max: 200 });
+  } catch { return oneLine(url, { max: 200 }); }
+}
+
+// Missing files before and after; null when a side kept no raw capture to read them from.
+export function compareResources(antes, depois) {
+  if (!antes?.brutas?.paginas || !depois?.brutas?.paginas) return null;
+  const quebrados = (d) => [...new Set(d.brutas.paginas.flatMap((p) => (p.telas ?? []).flatMap((t) => ausentesDaTela(t).map((f) => nomeDoRecurso(f.url, p.url)))))].sort();
+  const quebradosAntes = quebrados(antes), quebradosDepois = quebrados(depois);
+  return { quebradosAntes, quebradosDepois, novos: quebradosDepois.filter((r) => !quebradosAntes.includes(r)) };
+}
+
+// How many failures of a sample spoil its measure. A saved diagnosis without the count is read from its
+// raw capture; with neither, every failure counts.
+function comprometem(amostra, diag) {
+  if (finite(amostra.comprometem)) return amostra.comprometem;
+  if (!amostra.falhas) return 0;
+  const tela = (diag.brutas?.paginas ?? []).filter((p) => p.url === amostra.pagina).flatMap((p) => p.telas ?? []).find((t) => t.largura === amostra.largura);
+  return tela ? falhasDaTela(tela).length - ausentesDaTela(tela).length : amostra.falhas;
+}
 
 // Older captures may hold the same page twice (`/produto` and `/produto/`): one per canonical route, the
 // first that was actually read. A failed navigation keeps the requested address.
@@ -25,7 +71,8 @@ export function diagnosticCoverage(captura = {}) {
     pagina: p.url, rota: route(t.navegacao?.urlFinal ?? p.url), largura: t.largura,
     valida: Boolean(p.inspecao && usable(t)),
     estados: (p.estados ?? []).filter((s) => s.largura === t.largura).flatMap((s) => s.estados ?? []).map((s) => s.estado).sort(),
-    falhas: t.recursosFalhos?.length ?? 0,
+    falhas: falhasDaTela(t).length,
+    comprometem: falhasDaTela(t).length - ausentesDaTela(t).length,
     rolagemCompleta: t.rolagem?.completa ?? null,
     avisos: t.erros ?? [],
   })));
@@ -33,7 +80,8 @@ export function diagnosticCoverage(captura = {}) {
   const pendencias = [];
   if (!validas.length) pendencias.push('Nenhuma tela válida: confirmar URL, resposta HTTP e acesso antes de propor alterações.');
   if (validas.length < amostras.length) pendencias.push('Parte das telas falhou; a nota descreve somente a amostra válida.');
-  if (amostras.some((a) => a.falhas)) pendencias.push('Recursos falharam ao carregar; repetir a captura antes de atribuir o problema ao design.');
+  if (amostras.some((a) => a.comprometem)) pendencias.push('Recursos falharam ao carregar; repetir a captura antes de atribuir o problema ao design.');
+  if (amostras.some((a) => a.falhas > a.comprometem)) pendencias.push('A página aponta para arquivo que não existe; o defeito é da página e a medida vale.');
   if (amostras.some((a) => a.avisos.length)) pendencias.push('Há erro de coleta registrado; conferir a etapa antes de usar a medição.');
   if (amostras.some((a) => a.rolagemCompleta === false)) pendencias.push('A rolagem atingiu o teto; o fim da página ainda precisa de inspeção.');
   if (validas.length && !validas.some((a) => a.largura < 600)) pendencias.push('Celular não medido.');
@@ -114,6 +162,8 @@ export function diagnosticFindings(captura = {}) {
       if (i.midia?.quebradas > 0) add(p, t.largura, 'dados', 3, 'midia', 'midia-quebrada', `${i.midia.quebradas} imagem(ns) sem conteúdo decodificado`, 'Confirmar URL e formato de resposta; restaurar a mídia antes de avaliar a direção de arte.', { metrica: 'imagensQuebradas', valor: i.midia.quebradas }, 'V03');
       if (i.midia?.superdimensionadas > 0) add(p, t.largura, 'desempenho', 5, 'qualidade', 'midia-dimensoes', `${i.midia.superdimensionadas} imagem(ns) excedem duas vezes a largura exibida multiplicada pelo DPR`, 'Conferir srcset e sizes; medir bytes e preservar a nitidez no tamanho de exibição.', { metrica: 'imagensSuperdimensionadas', valor: i.midia.superdimensionadas }, 'B02');
       if (finite(i.desempenho?.lcpMs) && i.desempenho.lcpMs > 2500) add(p, t.largura, 'desempenho', 5, 'qualidade', 'lcp-por-tela', `LCP de laboratório de ${Math.round(i.desempenho.lcpMs)} ms em ${t.largura} px`, 'Identificar o elemento LCP e decompor espera, transferência e renderização; repetir a medida com a mesma condição de cache.', { metrica: 'lcpMs', valor: i.desempenho.lcpMs }, 'B02');
+      const ausentes = [...new Set(ausentesDaTela(t).map((f) => nomeDoRecurso(f.url, p.url)))];
+      if (ausentes.length) add(p, t.largura, 'cssModerno', 5, 'codigo', 'recurso-ausente', `${ausentes.length} arquivo(s) apontado(s) pela página não existe(m): ${ausentes.slice(0, 3).join(', ')}`, 'Criar o arquivo no caminho apontado ou corrigir a referência; conferir a resposta na página servida.', { metrica: 'recursosAusentes', valor: ausentes.length }, 'P03');
       if (t.errosRuntime?.length) add(p, t.largura, 'cssModerno', 5, 'codigo', 'runtime', `${t.errosRuntime.length} erro(s) JavaScript durante a captura`, 'Reproduzir o fluxo e localizar o primeiro erro causal no código e no bundle servido.', { metrica: 'errosRuntime', valor: t.errosRuntime.length }, 'P03');
     }
   }
@@ -122,8 +172,8 @@ export function diagnosticFindings(captura = {}) {
 
 export function compareDiagnosticSamples(antes, depois) {
   const a = antes?.cobertura, b = depois?.cobertura;
-  const rotasNovas = [], rotasPerdidas = [];
-  if (!a || !b) return { comparavel: true, motivos: ['Captura legada sem protocolo de cobertura; comparação heurística.'], rotasNovas, rotasPerdidas };
+  const rotasNovas = [], rotasPerdidas = [], estadosNovos = [], estadosPerdidos = [];
+  if (!a || !b) return { comparavel: true, motivos: ['Captura legada sem protocolo de cobertura; comparação heurística.'], rotasNovas, rotasPerdidas, estadosNovos, estadosPerdidos };
   const motivos = [];
   // When both sides list their routes, only the pages present in both are compared: a wave that creates
   // or removes a route lists it instead of making the whole comparison inconclusive.
@@ -134,18 +184,41 @@ export function compareDiagnosticSamples(antes, depois) {
     if (a.rotas.length && b.rotas.length && rotasPerdidas.length === a.rotas.length) motivos.push('Nenhuma rota em comum entre as capturas.');
   }
   const comuns = (x) => (comRotas ? x.amostras.filter((s) => a.rotas.includes(samePage(s.rota)) && b.rotas.includes(samePage(s.rota))) : x.amostras);
-  const key = (x) => JSON.stringify([samePage(x.rota), x.largura, x.estados, x.rolagemCompleta]);
+  const key = (x) => JSON.stringify([samePage(x.rota), x.largura, x.rolagemCompleta]);
   const keys = (x) => [...new Set(comuns(x).filter((s) => s.valida).map(key))].sort();
   if (!a.telasMedidas || !b.telasMedidas) motivos.push('Há diagnóstico sem tela válida.');
-  if (JSON.stringify(keys(a)) !== JSON.stringify(keys(b))) motivos.push('Rotas, larguras, estados ou cobertura de rolagem diferentes.');
-  if ([...comuns(a), ...comuns(b)].some((x) => !x.valida || x.falhas || x.avisos.length)) motivos.push('Uma amostra está incompleta ou contaminada por falha de recurso ou coleta.');
+  if (JSON.stringify(keys(a)) !== JSON.stringify(keys(b))) motivos.push('Rotas, larguras ou cobertura de rolagem diferentes.');
+  // A state that appeared or vanished because the page changed is part of the change. One that the other
+  // side has and this one skipped by limit was not collected (collection errors are checked below).
+  const estadosDe = (x) => {
+    const m = new Map();
+    for (const s of comuns(x).filter((c) => c.valida)) m.set(JSON.stringify([samePage(s.rota), s.largura]), s);
+    return m;
+  };
+  const antesPorTela = estadosDe(a), depoisPorTela = estadosDe(b);
+  let naoColetado = false;
+  for (const [chave, x] of antesPorTela) {
+    const y = depoisPorTela.get(chave);
+    if (!y) continue;
+    const diferenca = (de, para, cobertura, saida) => {
+      for (const estado of de.estados.filter((e) => !para.estados.includes(e))) {
+        if ((cobertura.pulados ?? []).some((p) => p.pagina === para.pagina && p.largura === para.largura && p.estado === estado)) naoColetado = true;
+        else saida.push({ rota: samePage(de.rota), largura: de.largura, estado });
+      }
+    };
+    diferenca(x, y, b, estadosPerdidos);
+    diferenca(y, x, a, estadosNovos);
+  }
+  if (naoColetado) motivos.push('Estado existente ficou sem captura pelo limite da coleta.');
+  const contaminada = (d) => (x) => !x.valida || comprometem(x, d) > 0 || x.avisos.length > 0;
+  if (comuns(a).some(contaminada(antes)) || comuns(b).some(contaminada(depois))) motivos.push('Uma amostra está incompleta ou contaminada por falha de recurso ou coleta.');
   if (JSON.stringify(a.ambiente) !== JSON.stringify(b.ambiente)) motivos.push('Ambiente de captura diferente.');
   // Consistency between pages only exists with two of them: a second route appearing is not a new denominator.
   const soUmaPagina = comRotas && Math.min(a.rotas.length, b.rotas.length) < 2;
   const measured = (d) => Object.keys(d.areas ?? {}).filter((k) => finite(d.areas[k].nota) && !(soUmaPagina && k === 'consistencia')).sort();
   if (JSON.stringify(measured(antes)) !== JSON.stringify(measured(depois))) motivos.push('Áreas medidas diferentes; o denominador da nota mudou.');
   if (a.errosEstados.length || b.errosEstados.length) motivos.push('Erro durante a captura de estado.');
-  return { comparavel: motivos.length === 0, motivos, rotasNovas, rotasPerdidas };
+  return { comparavel: motivos.length === 0, motivos, rotasNovas, rotasPerdidas, estadosNovos, estadosPerdidos };
 }
 
 // Layout Instability: maximum session window, with <1 s gaps and <5 s duration.
